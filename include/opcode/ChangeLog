@@ -1,5 +1,11 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* mips.h (OP_MASK_VECBYTE, OP_SH_VECBYTE, OP_MASK_VECALIGN)
+	(OP_SH_VECALIGN, INSN_5400): Define.  Document "e", "%", "["
+	and "]".
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* mips.h (OP_MASK_DEST, OP_SH_DEST, OP_MASK_FSF, OP_SH_FSF)
 	(OP_MASK_FTF, OP_SH_FTF, OP_MASK_BC, OP_SH_BC, OP_MASK_VCALLMS)
 	(OP_SH_VCALLMS): Define.  Document the "+" operands.
