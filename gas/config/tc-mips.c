@@ -903,6 +903,10 @@ md_begin ()
 	       || strcmp (cpu, "mips64vr5000") == 0)
         mips_cpu = 5000;
 
+      else if (strcmp (cpu, "r5400") == 0
+	       || strcmp (cpu, "mips64vr5400") == 0)
+        mips_cpu = 5400;
+
       else if (strcmp (cpu, "r5900") == 0
 	       || strcmp (cpu, "mips64r5900") == 0)
         mips_cpu = 5900;
@@ -940,6 +944,7 @@ md_begin ()
     mips_isa_from_cpu = 3;
 
   else if (mips_cpu == 5000
+	   || mips_cpu == 5400
 	   || mips_cpu == 8000
                || mips_cpu == 10000)
     mips_isa_from_cpu = 4;
@@ -6896,6 +6901,10 @@ validate_mips_insn (opc)
       case ',': break;
       case '(': break;
       case ')': break;
+      case '[': break;
+      case ']': break;
+      case 'e':	USE_BITS (OP_MASK_VECBYTE,	OP_SH_VECBYTE);	break;
+      case '%':	USE_BITS (OP_MASK_VECALIGN,	OP_SH_VECALIGN); break;
       case '<': USE_BITS (OP_MASK_SHAMT,	OP_SH_SHAMT);	break;
       case '>':	USE_BITS (OP_MASK_SHAMT,	OP_SH_SHAMT);	break;
       case 'A': break;
@@ -7201,7 +7210,8 @@ mips_ip (str, ip)
 		    )
 		   && (insn->membership & INSN_4100) != 0)
 	       || (mips_cpu == 3900 && (insn->membership & INSN_3900) != 0)
-	       || (mips_cpu == 5900 && (insn->membership & INSN_5900) != 0))
+	       || (mips_cpu == 5900 && (insn->membership & INSN_5900) != 0)
+	       || (mips_cpu == 5400 && (insn->membership & INSN_5400) != 0))
 	ok = true;
       else
 	ok = false;
@@ -7293,9 +7303,41 @@ mips_ip (str, ip)
 		}
 
 	    case ')':		/* these must match exactly */
+	    case '[':
+	    case ']':
 	      if (*s++ == *args)
 		continue;
 	      break;
+
+	    case 'e':		/* VR5400 vector element */
+	      my_getExpression (&imm_expr, s);
+	      check_absolute_expr (ip, &imm_expr);
+	      if ((unsigned long) imm_expr.X_add_number
+		  > (unsigned long) OP_MASK_VECBYTE)
+		{
+		  as_bad (_("bad byte vector index (%ld)"),
+			  (long) imm_expr.X_add_number);
+		  imm_expr.X_add_number = 0;
+		}
+	      ip->insn_opcode |= imm_expr.X_add_number << OP_SH_VECBYTE;
+	      imm_expr.X_op = O_absent;
+	      s = expr_end;
+	      continue;
+
+	    case '%':		/* VR5400 vector byte alignment */
+	      my_getExpression (&imm_expr, s);
+	      check_absolute_expr (ip, &imm_expr);
+	      if ((unsigned long) imm_expr.X_add_number
+		  > (unsigned long) OP_MASK_VECALIGN)
+		{
+		  as_bad (_("bad byte vector index (%ld)"),
+			  (long) imm_expr.X_add_number);
+		  imm_expr.X_add_number = 0;
+		}
+	      ip->insn_opcode |= imm_expr.X_add_number << OP_SH_VECALIGN;
+	      imm_expr.X_op = O_absent;
+	      s = expr_end;
+	      continue;
 
 	    case '<':		/* must be at least one digit */
 	      /*
@@ -9262,6 +9304,10 @@ struct option md_longopts[] = {
   {"m3900", no_argument, NULL, OPTION_M3900},
 #define OPTION_NO_M3900 (OPTION_MD_BASE + 27)
   {"no-m3900", no_argument, NULL, OPTION_NO_M3900},
+#define OPTION_M5400 (OPTION_MD_BASE + 28)
+  {"m5400", no_argument, NULL, OPTION_M5400},
+#define OPTION_NO_M5400 (OPTION_MD_BASE + 29)
+  {"no-m5400", no_argument, NULL, OPTION_NO_M5400},
 #define OPTION_M5900 (OPTION_MD_BASE + 30)
   {"m5900", no_argument, NULL, OPTION_M5900},
 #define OPTION_NO_M5900 (OPTION_MD_BASE + 31)
@@ -9419,6 +9465,8 @@ md_parse_option (c, arg)
 		    || strcmp (p, "5k") == 0
 		    || strcmp (p, "5K") == 0)
 		  mips_cpu = 5000;
+		else if (strcmp (p, "5400") == 0)
+		  mips_cpu = 5400;
 		else if (strcmp (p, "5900") == 0)
 		  mips_cpu = 5900;
 		break;
@@ -9446,7 +9494,8 @@ md_parse_option (c, arg)
 	    if (sv
 		&& (mips_cpu != 4300
 		    && mips_cpu != 4100
-		    && mips_cpu != 5000))
+		    && mips_cpu != 5000
+		    && mips_cpu != 5400))
 	      {
 		as_bad (_("ignoring invalid leading 'v' in -mcpu=%s switch"), arg);
 		return 0;
@@ -9488,6 +9537,13 @@ md_parse_option (c, arg)
       break;
       
     case OPTION_NO_M3900:
+      break;
+
+    case OPTION_M5400:
+      mips_cpu = 5400;
+      break;
+
+    case OPTION_NO_M5400:
       break;
 
     case OPTION_M5900:
@@ -9672,6 +9728,7 @@ MIPS options:\n\
   show (stream, "4600", &column, &first);
   show (stream, "4650", &column, &first);
   show (stream, "5000", &column, &first);
+  show (stream, "5400", &column, &first);
   show (stream, "5900", &column, &first);
   show (stream, "6000", &column, &first);
   show (stream, "8000", &column, &first);
@@ -9689,6 +9746,7 @@ MIPS options:\n\
   show (stream, "4010", &column, &first);
   show (stream, "4100", &column, &first);
   show (stream, "4650", &column, &first);
+  show (stream, "5400", &column, &first);
   show (stream, "5900", &column, &first);
   fputc ('\n', stream);
 

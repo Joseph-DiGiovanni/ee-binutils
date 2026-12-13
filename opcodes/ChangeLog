@@ -1,5 +1,13 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* mips-opc.c (N5): Define.
+	(mips_builtin_opcodes): Add the VR5400 instructions (the .ob
+	vector instructions, the macc and mul families, dror, ror, rorv,
+	dbreak, dret, mfdr, mtdr); mfpc, mfps, mtpc and mtps for the
+	VR5400 ahead of the R5900 ones.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* mips-opc.c (CP2): Define.
 	(mips_builtin_opcodes): Add the VU0 macro instructions, qmfc2,
 	qmtc2, lqc2, sqc2 and the .i and .ni forms of cfc2 and ctc2.

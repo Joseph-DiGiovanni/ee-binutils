@@ -1551,6 +1551,12 @@ elf_mips_mach (flags)
     case E_MIPS_MACH_4650:
       return bfd_mach_mips4650;
 
+    case E_MIPS_MACH_5000:
+      return bfd_mach_mips5000;
+
+    case E_MIPS_MACH_5400:
+      return bfd_mach_mips5400;
+
     case E_MIPS_MACH_5900:
       return bfd_mach_mips5900;
 
@@ -1978,6 +1984,14 @@ _bfd_mips_elf_final_write_processing (abfd, linker)
 
     case bfd_mach_mips5900:
       val = E_MIPS_ARCH_3 | E_MIPS_MACH_5900;
+      break;
+
+    case bfd_mach_mips5000:
+      val = E_MIPS_ARCH_4 | E_MIPS_MACH_5000;
+      break;
+
+    case bfd_mach_mips5400:
+      val = E_MIPS_ARCH_4 | E_MIPS_MACH_5400;
       break;
 
     case bfd_mach_mips8000:

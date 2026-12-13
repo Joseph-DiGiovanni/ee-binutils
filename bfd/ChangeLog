@@ -1,5 +1,16 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* archures.c (bfd_mach_mips5400): Define.
+	* bfd-in2.h: Regenerate.
+	* cpu-mips.c (I_mips5400): New.
+	(arch_info_struct): Add mips:5400.
+	* elf32-mips.c (elf_mips_mach): Handle E_MIPS_MACH_5000 and
+	E_MIPS_MACH_5400.
+	(_bfd_mips_elf_final_write_processing): Handle bfd_mach_mips5000
+	and bfd_mach_mips5400.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* reloc.c (BFD_RELOC_MIPS15_S3): New.
 	* bfd-in2.h, libbfd.h: Regenerate.
 	* elf32-mips.c (elf_mips15_s3_howto): New.

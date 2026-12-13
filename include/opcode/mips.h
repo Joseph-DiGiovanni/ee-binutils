@@ -126,6 +126,11 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  *
 #define OP_MASK_MMISUB          0x1f
 #define OP_MASK_PERFREG		0x1f	/* Performance monitoring */
 #define OP_SH_PERFREG		1
+/* VR5400 vector instruction fields.  */
+#define OP_MASK_VECBYTE		0x7	/* vector element */
+#define OP_SH_VECBYTE		22
+#define OP_MASK_VECALIGN	0x7	/* vector byte alignment */
+#define OP_SH_VECALIGN		21
 /* R5900 VU0 macro instruction fields.  */
 #define OP_MASK_DEST		0xf	/* xyzw destination mask */
 #define OP_SH_DEST		21
@@ -207,6 +212,11 @@ struct mips_opcode
    "V" 5 bit same register used as floating source and destination (OP_*_FS)
    "W" 5 bit same register used as floating target and destination (OP_*_FT)
 
+   VR5400 vector instructions:
+   "e" 3 bit vector element, written in brackets after "T" (OP_*_VECBYTE)
+   "%" 3 bit vector byte alignment (OP_*_VECALIGN)
+   "[" "]" the brackets around "e"
+
    Coprocessor instructions:
    "E" 5 bit target register (OP_*_RT)
    "G" 5 bit destination register (OP_*_RD)
@@ -251,9 +261,9 @@ struct mips_opcode
    ","  separates operands
 
    Characters used so far, for quick reference when adding more:
-   "<>(),+"
+   "<>(),+%[]"
    "ABCDEFGILMNSTRVW"
-   "abcdfhijklopqrstuvwxz"
+   "abcdefhijklopqrstuvwxz"
 */
 
 /* These are the bits which may be set in the pinfo field of an
@@ -357,6 +367,8 @@ struct mips_opcode
 #define INSN_3900                   0x00000080
 /* Toshiba/Sony R5900 (Emotion Engine) instruction.  */
 #define INSN_5900                   0x00000100
+/* NEC VR5400 instruction.  */
+#define INSN_5400                   0x00000200
 
 
 /* This is a list of macro expanded instructions.

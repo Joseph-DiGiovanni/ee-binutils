@@ -148,7 +148,9 @@ END_RELOC_NUMBERS
 #define E_MIPS_MACH_4100	0x00830000
 #define E_MIPS_MACH_4650	0x00850000
 #define E_MIPS_MACH_4111	0x00880000
+#define E_MIPS_MACH_5400	0x00910000
 #define E_MIPS_MACH_5900	0x00920000
+#define E_MIPS_MACH_5000	0x00930000
 
 
 /* Processor specific section indices.  These sections do not actually

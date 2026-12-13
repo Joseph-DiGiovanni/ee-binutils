@@ -1,5 +1,16 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (md_begin): Handle the r5400 target CPU, with
+	ISA IV.
+	(md_longopts): Add -m5400 and -no-m5400.
+	(md_parse_option): Handle them.  Accept 5400 for -mcpu.
+	(md_show_usage): List 5400.
+	(validate_mips_insn): Handle "e", "%", "[" and "]".
+	(mips_ip): Likewise.  Accept INSN_5400 instructions for
+	-mcpu=5400.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (mips_vu0_freg, mips_vu0_ireg)
 	(mips_vu0_dest_bit, mips_vu0_operand_dest): New functions.
 	(validate_mips_insn): Handle the "+" operands.
