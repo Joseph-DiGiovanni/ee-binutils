@@ -317,6 +317,29 @@ if [ -n "${host_makefile_frag}" ] ; then
   host_makefile_frag=mh-frag
 fi
 
+# The sources predate the C compilers of today.  Unless CFLAGS is given,
+# compile them with GCC as the GNU C dialect of 1989 they are written
+# in, with common symbols, and without the warnings they draw.  With
+# _GNU_SOURCE the strtol of today's GNU C library reads 0b11 as a binary
+# number, not as a 0 with something behind it.  GCC makes puts out of
+# printf, which does not print a null string as (null).
+case "${CC-gcc}" in
+  *gcc*)
+    if [ -z "${CFLAGS+set}" ]; then
+      CFLAGS="-g -O2 -std=gnu89 -fcommon -w -U_GNU_SOURCE"
+      CFLAGS="$CFLAGS -fno-builtin-printf -fno-builtin-fprintf"
+    fi
+    ;;
+esac
+
+# Without msgfmt, NLS uses the included intl library, which clashes with
+# the gettext of today's GNU C library in a static link.  Configure the
+# directories without NLS unless --enable-nls is given.
+if [ -z "${enable_nls}" ]; then
+  enable_nls=no
+  disableoptions="${disableoptions} --disable-nls"
+fi
+
 # per-target:
 
 case "${target}" in

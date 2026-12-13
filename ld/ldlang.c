@@ -1389,7 +1389,7 @@ wild (s, section, file, target, output)
 	   f != (lang_input_statement_type *) NULL;
 	   f = (lang_input_statement_type *) f->next)
 	{
-	  if (fnmatch (file, f->filename, FNM_FILE_NAME) == 0)
+	  if (fnmatch (file, f->filename, FNM_PATHNAME) == 0)
 	    wild_file (s, section, f, output);
 	}
     }
@@ -3600,7 +3600,7 @@ lang_gc_wild (s, section, file)
 	   f != (lang_input_statement_type *) NULL;
 	   f = (lang_input_statement_type *) f->next)
 	{
-	  if (fnmatch (file, f->filename, FNM_FILE_NAME) == 0)
+	  if (fnmatch (file, f->filename, FNM_PATHNAME) == 0)
 	    lang_gc_wild_file (s, section, f);
 	}
     }

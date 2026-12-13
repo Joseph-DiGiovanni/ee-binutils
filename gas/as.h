@@ -111,7 +111,7 @@ extern void *alloca ();
 #ifdef DEBUG
 #undef NDEBUG
 #endif
-#if !defined (__GNUC__) || __GNUC_MINOR__ <= 5
+#if !defined (__GNUC__) || (__GNUC__ < 3 && __GNUC_MINOR__ <= 5)
 #define __PRETTY_FUNCTION__  ((char*)0)
 #endif
 #if 0
