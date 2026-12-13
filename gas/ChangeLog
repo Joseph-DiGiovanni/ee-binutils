@@ -1,5 +1,16 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (R5900_SHORT_LOOP, OP_SPECIAL, OP_REGIMM)
+	(OP_BGTZ, OP_COP1, OP_COP2, OP_BEQL, OP_BGTZL, FUNCT_JR)
+	(FUNCT_JALR): Define.
+	(mips_r5900_branch_word, mips_r5900_loop_nops): New functions.
+	(append_insn): Pad a short loop closed by a branch on the R5900,
+	moving the branch's labels to the start of the padding and its
+	line number past it, and do not fill the delay slot of that
+	branch.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (hilo_interlocks): True for the R5900.
 	(cop_interlocks): Likewise, in reorder mode only.
 	(cop_interlocks_at_end): New.
