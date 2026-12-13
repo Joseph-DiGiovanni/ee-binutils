@@ -1,5 +1,9 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (md_convert_frag): Use memmove, not memcpy.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* as.h (__PRETTY_FUNCTION__): Do not define for GCC 3 and later.
 
 1999-04-30  Nick Clifton  <nickc@cygnus.com>
