@@ -1,5 +1,12 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (mips_vu0_reg): New function.
+	(mips_ip): Use it for every VU0 register operand.  Take the field
+	of an FSF or FTF operand right after the register, none after
+	$fN.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (R5900_SHORT_LOOP, OP_SPECIAL, OP_REGIMM)
 	(OP_BGTZ, OP_COP1, OP_COP2, OP_BEQL, OP_BGTZL, FUNCT_JR)
 	(FUNCT_JALR): Define.

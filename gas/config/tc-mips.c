@@ -7230,6 +7230,41 @@ mips_vu0_ireg (ps, regno)
   return 1;
 }
 
+/* Parse the register of an operand of a VU0 instruction at *PS: a
+   VU0 register of either kind, $vfN, vfN, $viN or viN, which gives N,
+   or a floating point register $fN, which gives 0 (and sets *FPR).
+   Return 1 and advance *PS past it if there is one.  */
+
+static int
+mips_vu0_reg (ps, regno, fpr)
+     char **ps;
+     unsigned int *regno;
+     int *fpr;
+{
+  char *s = *ps;
+  unsigned int r;
+
+  *fpr = 0;
+  if (mips_vu0_freg (ps, regno) || mips_vu0_ireg (ps, regno))
+    return 1;
+  if (s[0] != '$' || s[1] != 'f' || ! isdigit ((unsigned char) s[2]))
+    return 0;
+  s += 2;
+  r = 0;
+  do
+    {
+      r = r * 10 + *s - '0';
+      ++s;
+    }
+  while (isdigit ((unsigned char) *s));
+  if (r > 31)
+    as_bad (_("Invalid float register number (%d)"), r);
+  *regno = 0;
+  *fpr = 1;
+  *ps = s;
+  return 1;
+}
+
 /* Return the xyzw mask bit for C, or 0 if C is not one of the
    letters x, y, z and w.  Upper case letters are accepted only if
    UPPER is nonzero.  */
@@ -7297,6 +7332,7 @@ mips_ip (str, ip)
   unsigned int regno;
   unsigned int lastregno = 0;
   int vu0_name;
+  int vu0_fpr;
   char *s_reset;
   char save_c = 0;
   int full_opcode_match = 1;
@@ -8336,7 +8372,7 @@ mips_ip (str, ip)
 			  break;
 			s += 3;
 		      }
-		    else if (! mips_vu0_freg (&s, &regno))
+		    else if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
 		      break;
 		    mask = mips_vu0_operand_dest (&s, &dup);
 		    if (vu0_error == NULL)
@@ -8357,7 +8393,7 @@ mips_ip (str, ip)
 
 		case 'V':	/* VU0 register, no mask */
 		case 'W':
-		  if (! mips_vu0_freg (&s, &regno))
+		  if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
 		    break;
 		  if (*args == 'V')
 		    ip->insn_opcode |= regno << OP_SH_FT;
@@ -8369,7 +8405,7 @@ mips_ip (str, ip)
 		  {
 		    int bit;
 
-		    if (! mips_vu0_freg (&s, &regno))
+		    if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
 		      break;
 		    if (*s == ' ' && mips_vu0_dest_bit (s[1], 0) != 0)
 		      ++s;
@@ -8391,12 +8427,13 @@ mips_ip (str, ip)
 		    int bit;
 		    int field;
 
-		    if (! mips_vu0_freg (&s, &regno))
+		    if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
 		      break;
-		    if (*s == ' ' && mips_vu0_dest_bit (s[1], 0) != 0)
-		      ++s;
-		    bit = mips_vu0_dest_bit (*s, 0);
-		    if (bit == 0)
+		    /* The field follows the register directly; $fN has
+		       none.  */
+		    if (vu0_fpr)
+		      field = 0;
+		    else if ((bit = mips_vu0_dest_bit (*s, 0)) == 0)
 		      {
 			as_bad (_("Invalid FSF/FTF specification"));
 			field = 0;
@@ -8426,7 +8463,7 @@ mips_ip (str, ip)
 		case 'd':	/* VU0 integer register */
 		case 's':
 		case 't':
-		  if (! mips_vu0_ireg (&s, &regno))
+		  if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
 		    break;
 		  if (*args == 'd')
 		    ip->insn_opcode |= regno << OP_SH_FD;
@@ -8453,7 +8490,7 @@ mips_ip (str, ip)
 		      if (*s == ' ')
 			++s;
 		    }
-		  if (! mips_vu0_ireg (&s, &regno))
+		  if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
 		    break;
 		  if (*s == ' ')
 		    ++s;
