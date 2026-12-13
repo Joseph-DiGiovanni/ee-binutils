@@ -1,5 +1,11 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (mips_32bitmode): Remove.
+	(md_begin): Do not set it.
+	(mips_elf_final_processing): Do not set EF_MIPS_32BITMODE.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (md_parse_option): Do not accept 4111 for
 	-mcpu.
 	(md_show_usage): Do not list it.
