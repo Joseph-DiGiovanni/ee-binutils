@@ -1566,7 +1566,6 @@ bfd_check_overflow
  PARAMS ((enum complain_overflow how,
     unsigned int bitsize,
     unsigned int rightshift,
-    unsigned int addrsize,
     bfd_vma relocation));
 
 bfd_reloc_status_type

@@ -1747,7 +1747,6 @@ sparc64_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 
 	    r = bfd_check_overflow (howto->complain_on_overflow,
 				    howto->bitsize, howto->rightshift,
-				    bfd_arch_bits_per_address (input_bfd),
 				    relocation);
 	  }
 	  break;
@@ -1769,7 +1768,6 @@ sparc64_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 
 	    r = bfd_check_overflow (howto->complain_on_overflow,
 				    howto->bitsize, howto->rightshift,
-				    bfd_arch_bits_per_address (input_bfd),
 				    relocation);
 	  }
 	  break;
@@ -1787,7 +1785,6 @@ sparc64_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 
 	    r = bfd_check_overflow (howto->complain_on_overflow,
 				    howto->bitsize, howto->rightshift,
-				    bfd_arch_bits_per_address (input_bfd),
 				    relocation);
 	  }
 	  break;
