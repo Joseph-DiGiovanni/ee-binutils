@@ -1,5 +1,13 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* reloc.c (BFD_RELOC_MIPS15_S3): New.
+	* bfd-in2.h, libbfd.h: Regenerate.
+	* elf32-mips.c (elf_mips15_s3_howto): New.
+	(bfd_elf32_bfd_reloc_type_lookup): Handle BFD_RELOC_MIPS15_S3.
+	(mips_info_to_howto_rel): Handle R_MIPS15_S3.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	Revert the change of 1999-04-06:
 	* reloc.c (N_ONES): Remove.
 	(bfd_check_overflow): Remove the argument addrsize.  Change all

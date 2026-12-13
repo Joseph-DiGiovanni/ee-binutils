@@ -1,5 +1,9 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* mips.h (R_MIPS15_S3): New reloc number.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* mips.h (E_MIPS_MACH_5900): Define.
 
 1999-04-21  Nick Clifton  <nickc@cygnus.com>

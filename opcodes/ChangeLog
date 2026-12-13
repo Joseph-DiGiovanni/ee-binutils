@@ -1,5 +1,11 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* mips-opc.c (CP2): Define.
+	(mips_builtin_opcodes): Add the VU0 macro instructions, qmfc2,
+	qmtc2, lqc2, sqc2 and the .i and .ni forms of cfc2 and ctc2.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* mips-opc.c (EE): Define.
 	(G1, G3): Include EE.
 	(mips_builtin_opcodes): Add the R5900 and MMI instructions, the

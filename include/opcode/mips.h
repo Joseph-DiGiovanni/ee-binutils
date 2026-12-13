@@ -126,6 +126,17 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  *
 #define OP_MASK_MMISUB          0x1f
 #define OP_MASK_PERFREG		0x1f	/* Performance monitoring */
 #define OP_SH_PERFREG		1
+/* R5900 VU0 macro instruction fields.  */
+#define OP_MASK_DEST		0xf	/* xyzw destination mask */
+#define OP_SH_DEST		21
+#define OP_MASK_FSF		0x3	/* field of fs */
+#define OP_SH_FSF		21
+#define OP_MASK_FTF		0x3	/* field of ft */
+#define OP_SH_FTF		23
+#define OP_MASK_BC		0x3	/* broadcast field */
+#define OP_SH_BC		0
+#define OP_MASK_VCALLMS		0x7fff	/* microprogram address / 8 */
+#define OP_SH_VCALLMS		6
 
 /* This structure holds information for a particular instruction.  */
 
@@ -209,12 +220,38 @@ struct mips_opcode
    "f" 32 bit floating point constant
    "l" 32 bit floating point constant in .lit4
 
+   R5900 VU0 macro instructions ("+" followed by one character):
+   "+D" destination mask written as a suffix of the mnemonic
+	(.xyzw, any order); no suffix means xyzw
+   "+X" as "+D", but the only valid mask is xyz (the default)
+   "+5" VU0 floating register, optional mask suffix (OP_*_FD)
+   "+6" VU0 floating register, optional mask suffix (OP_*_FS)
+   "+7" VU0 floating register, optional mask suffix (OP_*_FT)
+   "+V" VU0 floating register, no suffix (OP_*_FT)
+   "+W" VU0 floating register, no suffix (OP_*_FS)
+   "+N" VU0 floating register, optional broadcast field suffix,
+	which must match the field in the opcode (OP_*_FT)
+   "+L" VU0 floating register and field (OP_*_FS, OP_*_FSF)
+   "+M" VU0 floating register and field (OP_*_FT, OP_*_FTF)
+   "+A" accumulator ACC, optional mask suffix
+   "+Q" Q register; "+I" I register; "+R" R register
+   "+d" VU0 integer register (OP_*_FD)
+   "+s" VU0 integer register (OP_*_FS)
+   "+t" VU0 integer register (OP_*_FT)
+   "+p" "(vi++)" with the integer register in OP_*_FS
+   "+q" "(vi++)" with the integer register in OP_*_FT
+   "+m" "(--vi)" with the integer register in OP_*_FS
+   "+n" "(--vi)" with the integer register in OP_*_FT
+   "+c" microprogram address of vcallms, in bytes (OP_*_VCALLMS)
+   "+i" 5 bit signed immediate (OP_*_FD)
+   "+r" the register vi27 (OP_*_FS)
+
    Other:
    "()" parens surrounding optional value
    ","  separates operands
 
    Characters used so far, for quick reference when adding more:
-   "<>(),"
+   "<>(),+"
    "ABCDEFGILMNSTRVW"
    "abcdfhijklopqrstuvwxz"
 */
