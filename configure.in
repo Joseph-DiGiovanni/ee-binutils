@@ -336,6 +336,13 @@ if [ -z "${enable_nls}" ]; then
   disableoptions="${disableoptions} --disable-nls"
 fi
 
+# --enable-win32-compat builds programs for a POSIX host that behave as
+# those built for Win32, which aligns doubles and long longs in
+# structures to 8 bytes.
+if [ "${enable_win32_compat}" = "yes" ]; then
+  CFLAGS="${CFLAGS} -malign-double"
+fi
+
 # per-target:
 
 case "${target}" in
