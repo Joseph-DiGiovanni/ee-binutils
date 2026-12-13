@@ -1,5 +1,10 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* subsegs.c (section_symbol): Revert the change of 1999-04-11:
+	always create a new symbol.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (mips_32bitmode): Remove.
 	(md_begin): Do not set it.
 	(mips_elf_final_processing): Do not set EF_MIPS_32BITMODE.

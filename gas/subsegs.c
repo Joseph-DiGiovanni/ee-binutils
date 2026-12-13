@@ -538,19 +538,7 @@ section_symbol (sec)
       s = symbol_create (sec->name, sec, 0, &zero_address_frag);
     }
   else
-    {
-      s = symbol_find_base (sec->name, 0);
-      if (s == NULL)
-	s = symbol_new (sec->name, sec, 0, &zero_address_frag);
-      else
-	{
-	  if (S_GET_SEGMENT (s) == undefined_section)
-	    {
-	      S_SET_SEGMENT (s, sec);
-	      s->sy_frag = &zero_address_frag;
-	    }
-	}
-    }
+    s = symbol_new (sec->name, sec, 0, &zero_address_frag);
 
   S_CLEAR_EXTERNAL (s);
 
