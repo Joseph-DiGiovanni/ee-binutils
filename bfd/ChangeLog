@@ -1,5 +1,12 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* configure.in: Look for NAME.exe when linking programs for a
+	Windows host.
+	* configure: Regenerate.
+	* sysdep.h (getuid, getgid) [_WIN32]: Define as 0.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* archures.c (bfd_mach_mips5400): Define.
 	* bfd-in2.h: Regenerate.
 	* cpu-mips.c (I_mips5400): New.

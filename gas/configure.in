@@ -10,6 +10,12 @@ AC_INIT(as.h)
 
 AC_CANONICAL_SYSTEM
 
+dnl A compiler for a Windows host adds .exe to the name of the programs
+dnl it links; the tests that link programs must look for that name.
+case "${host}" in
+  *-*-cygwin* | *-*-mingw32*) ac_exeext=.exe ;;
+esac
+
 AM_INIT_AUTOMAKE(gas, 2.9-ee-991111)
 
 AM_PROG_LIBTOOL

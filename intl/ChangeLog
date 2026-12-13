@@ -1,3 +1,9 @@
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* configure.in: Look for NAME.exe when linking programs for a
+	Windows host.
+	* configure: Regenerate.
+
 1997-09-06 02:10  Ulrich Drepper  <drepper@cygnus.com>
 
 	* intlh.inst.in: Reformat copyright.

@@ -1,3 +1,9 @@
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* configure.in: Look for NAME.exe when linking programs for a
+	Windows host.
+	* configure: Regenerate.
+
 1999-04-20  Jim Blandy  <jimb@zwingli.cygnus.com>
 
 	Fix from Dale Hawkins:

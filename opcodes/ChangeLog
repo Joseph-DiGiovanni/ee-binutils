@@ -1,5 +1,11 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* configure.in: Look for NAME.exe when linking programs for a
+	Windows host.
+	* configure: Regenerate.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* mips-opc.c (N5): Define.
 	(mips_builtin_opcodes): Add the VR5400 instructions (the .ob
 	vector instructions, the macc and mul families, dror, ror, rorv,
