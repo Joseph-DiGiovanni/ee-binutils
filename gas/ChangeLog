@@ -1,5 +1,15 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (md_begin): Handle the r5900 target CPU, with
+	ISA III.
+	(md_longopts): Add -m5900 and -no-m5900.
+	(md_parse_option): Handle them.  Accept 5900 for -mcpu.
+	(md_show_usage): List 5900.
+	* configure.in: Set the version to 2.9-ee-991111.
+	* configure: Regenerate.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (md_convert_frag): Use memmove, not memcpy.
 
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>

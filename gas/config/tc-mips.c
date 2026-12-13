@@ -891,7 +891,9 @@ md_begin ()
 	       || strcmp (cpu, "mips64vr5000") == 0)
         mips_cpu = 5000;
 
-
+      else if (strcmp (cpu, "r5900") == 0
+	       || strcmp (cpu, "mips64r5900") == 0)
+        mips_cpu = 5900;
 
       else if (strcmp (cpu, "r8000") == 0
 	       || strcmp (cpu, "mips4") == 0)
@@ -921,7 +923,8 @@ md_begin ()
 	   || mips_cpu == 4400
 	   || mips_cpu == 4300
 	   || mips_cpu == 4600
-	   || mips_cpu == 4650)
+	   || mips_cpu == 4650
+	   || mips_cpu == 5900)
     mips_isa_from_cpu = 3;
 
   else if (mips_cpu == 5000
@@ -8820,8 +8823,10 @@ struct option md_longopts[] = {
   {"m3900", no_argument, NULL, OPTION_M3900},
 #define OPTION_NO_M3900 (OPTION_MD_BASE + 27)
   {"no-m3900", no_argument, NULL, OPTION_NO_M3900},
-
-
+#define OPTION_M5900 (OPTION_MD_BASE + 30)
+  {"m5900", no_argument, NULL, OPTION_M5900},
+#define OPTION_NO_M5900 (OPTION_MD_BASE + 31)
+  {"no-m5900", no_argument, NULL, OPTION_NO_M5900},
 #define OPTION_MABI (OPTION_MD_BASE + 38)
   {"mabi", required_argument, NULL, OPTION_MABI},
 
@@ -8977,6 +8982,8 @@ md_parse_option (c, arg)
 		    || strcmp (p, "5k") == 0
 		    || strcmp (p, "5K") == 0)
 		  mips_cpu = 5000;
+		else if (strcmp (p, "5900") == 0)
+		  mips_cpu = 5900;
 		break;
 
 	      case '6':
@@ -9045,6 +9052,13 @@ md_parse_option (c, arg)
       break;
       
     case OPTION_NO_M3900:
+      break;
+
+    case OPTION_M5900:
+      mips_cpu = 5900;
+      break;
+
+    case OPTION_NO_M5900:
       break;
 
     case OPTION_MIPS16:
@@ -9223,6 +9237,7 @@ MIPS options:\n\
   show (stream, "4600", &column, &first);
   show (stream, "4650", &column, &first);
   show (stream, "5000", &column, &first);
+  show (stream, "5900", &column, &first);
   show (stream, "6000", &column, &first);
   show (stream, "8000", &column, &first);
   show (stream, "10000", &column, &first);
@@ -9239,6 +9254,7 @@ MIPS options:\n\
   show (stream, "4010", &column, &first);
   show (stream, "4100", &column, &first);
   show (stream, "4650", &column, &first);
+  show (stream, "5900", &column, &first);
   fputc ('\n', stream);
 
   fprintf(stream, _("\

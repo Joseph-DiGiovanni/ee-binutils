@@ -1,5 +1,12 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config.sub: Accept mips64r5900 and mips64r5900el; map the alias
+	ee to mips64r5900el-scei-elf.
+	* configure.in (mips64r5900*-*-*): Do not configure ld, binutils
+	and gprof.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* configure.in: Unless CFLAGS is given, compile with -g -O2
 	-std=gnu89 -fcommon -w with GCC.  Configure without NLS unless
 	--enable-nls is given.

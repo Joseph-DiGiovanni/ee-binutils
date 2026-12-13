@@ -1,3 +1,14 @@
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* archures.c (bfd_mach_mips5900): Define.
+	* bfd-in2.h: Regenerate.
+	* cpu-mips.c (I_mips5900): New.
+	(arch_info_struct): Add mips:5900.
+	* elf32-mips.c (elf_mips_mach): Handle E_MIPS_MACH_5900.
+	(_bfd_mips_elf_final_write_processing): Handle bfd_mach_mips5900.
+	* configure.in: Set the version to 2.9-ee-991111.
+	* configure: Regenerate.
+
 1999-04-29  Nick Clifton  <nickc@cygnus.com>
 
 	* coff-mcore.c (coff_mcore_relocate_section): Fix typos.

@@ -813,6 +813,10 @@ case "${target}" in
   mips*-*-bsd*)
     noconfigdirs="$noconfigdirs gprof target-libgloss"
     ;;
+  mips64r5900*-*-*)
+    # The ee target has an assembler only.
+    noconfigdirs="$noconfigdirs ld binutils gprof"
+    ;;
   mipstx39-*-*)
     noconfigdirs="$noconfigdirs gprof"   # same as generic mips
     target_configdirs="${target_configdirs} target-bsp target-libstub target-cygmon"
