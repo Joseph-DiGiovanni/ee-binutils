@@ -1,5 +1,16 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (BREAK_FMT, R5900_FP_D_MACRO): Define.
+	(macro_build): Accept R5900 instructions; reject double precision
+	ones on the R5900.
+	(mips_ip): Likewise, and double precision macros.  Accept the
+	R5900's own macros on the R5900.
+	(macro, macro2): Build the breaks of the divide and remainder
+	macros with BREAK_FMT.
+	(macro2) [M_TRUNCWS]: Use cvt.w.s on the R5900.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (mips_32bitmode): Remove.
 	(md_begin): Do not set it.
 	(mips_elf_final_processing): Do not set EF_MIPS_32BITMODE.

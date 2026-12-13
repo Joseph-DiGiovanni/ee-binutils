@@ -1,3 +1,13 @@
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* mips-opc.c (EE): Define.
+	(G1, G3): Include EE.
+	(mips_builtin_opcodes): Add the R5900 and MMI instructions, the
+	two-operand forms of the three-operand MMI instructions, div1 and
+	divu1, and the older MMI names pexoh, pexow, phmaddh, phmsubh and
+	pintoh.  Add R5900 entries for movn, movz and break with a 20-bit
+	code, and an R5900 macro for trunc.w.s with a general register.
+
 1999-04-26  Tom Tromey  <tromey@cygnus.com>
 
 	* aclocal.m4, configure: Updated for new version of libtool.

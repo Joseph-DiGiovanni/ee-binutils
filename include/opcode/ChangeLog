@@ -1,3 +1,7 @@
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* mips.h (INSN_5900): Define.
+
 1999-04-14  Doug Evans  <devans@casey.cygnus.com>
 
 	* cgen.h (CGEN_ATTR): Delete member num_nonbools.

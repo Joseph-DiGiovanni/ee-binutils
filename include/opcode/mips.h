@@ -318,6 +318,8 @@ struct mips_opcode
 #define INSN_4100                   0x00000040
 /* Toshiba R3900 instruction.  */
 #define INSN_3900                   0x00000080
+/* Toshiba/Sony R5900 (Emotion Engine) instruction.  */
+#define INSN_5900                   0x00000100
 
 
 /* This is a list of macro expanded instructions.

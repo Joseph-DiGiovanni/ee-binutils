@@ -584,6 +584,22 @@ static const int mips16_to_32_reg_map[] =
 #define internalError() as_fatal (_("MIPS internal Error"));
 #endif
 
+/* The operand format of the break the divide and remainder macros emit:
+   the R5900's break takes its code in bits 6..25 ("B"), the other CPUs'
+   in bits 16..25 ("c").  */
+#define BREAK_FMT (mips_cpu == 5900 ? "B" : "c")
+
+/* Whether INSN is a macro of the R5900 that needs double precision
+   instructions, which the R5900 does not have: the loads and stores of
+   doubles from MIPS II on, and trunc.w.d.  */
+#define R5900_FP_D_MACRO(insn) \
+  (mips_cpu == 5900 && (insn)->pinfo == INSN_MACRO \
+   && ((insn)->mask == M_TRUNCWD \
+       || (mips_opts.isa >= 2 \
+	   && ((insn)->mask == M_LDC1_AB || (insn)->mask == M_SDC1_AB \
+	       || (insn)->mask == M_L_DOB || (insn)->mask == M_L_DAB \
+	       || (insn)->mask == M_S_DOB || (insn)->mask == M_S_DAB))))
+
 enum mips_regclass { MIPS_GR_REG, MIPS_FP_REG, MIPS16_REG };
 
 static int insn_uses_reg PARAMS ((struct mips_cl_insn *ip,
@@ -2453,8 +2469,11 @@ macro_build (place, counter, ep, name, fmt, va_alist)
 		   )
 		  && (insn.insn_mo->membership & INSN_4100) != 0)
 	      || (mips_cpu == 3900
-		  && (insn.insn_mo->membership & INSN_3900) != 0))
-	  && (mips_cpu != 4650 || (insn.insn_mo->pinfo & FP_D) == 0))
+		  && (insn.insn_mo->membership & INSN_3900) != 0)
+	      || (mips_cpu == 5900
+		  && (insn.insn_mo->membership & INSN_5900) != 0))
+	  && ((mips_cpu != 4650 && mips_cpu != 5900)
+	      || (insn.insn_mo->pinfo & FP_D) == 0))
 	break;
 
       ++insn.insn_mo;
@@ -3896,7 +3915,7 @@ macro (ip)
 	  if (mips_trap)
 	    macro_build ((char *) NULL, &icnt, NULL, "teq", "s,t", 0, 0);
 	  else
-	      macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
+	      macro_build ((char *) NULL, &icnt, NULL, "break", BREAK_FMT, 7);
 	  return;
 	}
 
@@ -3917,7 +3936,7 @@ macro (ip)
 	  macro_build ((char *) NULL, &icnt, NULL,
 		       dbl ? "ddiv" : "div",
 		       "z,s,t", sreg, treg);
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
+	    macro_build ((char *) NULL, &icnt, NULL, "break", BREAK_FMT, 7);
 	}
       expr1.X_add_number = -1;
       macro_build ((char *) NULL, &icnt, &expr1,
@@ -3956,7 +3975,7 @@ macro (ip)
 	     that later insns are available for delay slot filling.  */
 	  --mips_opts.noreorder;
 
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 6);
+	    macro_build ((char *) NULL, &icnt, NULL, "break", BREAK_FMT, 6);
 	}
       macro_build ((char *) NULL, &icnt, NULL, s, "d", dreg);
       break;
@@ -4003,7 +4022,7 @@ macro (ip)
 	  if (mips_trap)
 	    macro_build ((char *) NULL, &icnt, NULL, "teq", "s,t", 0, 0);
 	  else
-	      macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
+	      macro_build ((char *) NULL, &icnt, NULL, "break", BREAK_FMT, 7);
 	  return;
 	}
       if (imm_expr.X_op == O_constant && imm_expr.X_add_number == 1)
@@ -4074,7 +4093,7 @@ macro (ip)
 	  /* We want to close the noreorder block as soon as possible, so
 	     that later insns are available for delay slot filling.  */
 	  --mips_opts.noreorder;
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
+	    macro_build ((char *) NULL, &icnt, NULL, "break", BREAK_FMT, 7);
 	}
       macro_build ((char *) NULL, &icnt, NULL, s2, "d", dreg);
       return;
@@ -5959,7 +5978,7 @@ macro2 (ip)
 	  expr1.X_add_number = 8;
 	  macro_build ((char *) NULL, &icnt, &expr1, "beq", "s,t,p", dreg, AT);
 	  macro_build ((char *) NULL, &icnt, NULL, "nop", "", 0);
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 6);
+	    macro_build ((char *) NULL, &icnt, NULL, "break", BREAK_FMT, 6);
 	}
       --mips_opts.noreorder;
       macro_build ((char *) NULL, &icnt, NULL, "mflo", "d", dreg);
@@ -5992,7 +6011,7 @@ macro2 (ip)
 	  expr1.X_add_number = 8;
 	  macro_build ((char *) NULL, &icnt, &expr1, "beq", "s,t,p", AT, 0);
 	  macro_build ((char *) NULL, &icnt, NULL, "nop", "", 0);
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 6);
+	    macro_build ((char *) NULL, &icnt, NULL, "break", BREAK_FMT, 6);
 	}
       --mips_opts.noreorder;
       break;
@@ -6346,8 +6365,17 @@ macro2 (ip)
       macro_build ((char *) NULL, &icnt, NULL, s, "s,t", sreg, AT);
       break;
 
-    case M_TRUNCWD:
     case M_TRUNCWS:
+      /* The R5900's cvt.w.s always rounds toward zero.  */
+      if (mips_cpu == 5900)
+	{
+	  macro_build ((char *) NULL, &icnt, NULL, "cvt.w.s", "D,S",
+		       (ip->insn_opcode >> 6) & 0x1f,
+		       (ip->insn_opcode >> 11) & 0x1f);
+	  break;
+	}
+      /* Fall through.  */
+    case M_TRUNCWD:
       assert (mips_opts.isa < 2);
       sreg = (ip->insn_opcode >> 11) & 0x1f;	/* floating reg */
       dreg = (ip->insn_opcode >> 06) & 0x1f;	/* floating reg */
@@ -7015,7 +7043,8 @@ mips_ip (str, ip)
 
       if (insn_isa <= mips_opts.isa)
 	ok = true;
-      else if (insn->pinfo == INSN_MACRO)
+      else if (insn->pinfo == INSN_MACRO
+	       && ! (mips_cpu == 5900 && (insn->membership & INSN_5900) != 0))
 	ok = false;
       else if ((mips_cpu == 4650 && (insn->membership & INSN_4650) != 0)
 	       || (mips_cpu == 4010 && (insn->membership & INSN_4010) != 0)
@@ -7023,14 +7052,16 @@ mips_ip (str, ip)
 		    || mips_cpu == 4111
 		    )
 		   && (insn->membership & INSN_4100) != 0)
-	       || (mips_cpu == 3900 && (insn->membership & INSN_3900) != 0))
+	       || (mips_cpu == 3900 && (insn->membership & INSN_3900) != 0)
+	       || (mips_cpu == 5900 && (insn->membership & INSN_5900) != 0))
 	ok = true;
       else
 	ok = false;
 
       if (insn->pinfo != INSN_MACRO)
 	{
-	  if (mips_cpu == 4650 && (insn->pinfo & FP_D) != 0)
+	  if ((mips_cpu == 4650 || mips_cpu == 5900)
+	      && (insn->pinfo & FP_D) != 0)
 	    ok = false;
 	}
 
@@ -7065,7 +7096,11 @@ mips_ip (str, ip)
 	    {
 	    case '\0':		/* end of args */
 	      if (*s == '\0')
-		return;
+		{
+		  if (R5900_FP_D_MACRO (insn))
+		    insn_error = _("opcode not supported on this processor");
+		  return;
+		}
 	      break;
 
 	    case ',':
@@ -7099,7 +7134,11 @@ mips_ip (str, ip)
 	      assert (args[1] == 'b' || args[1] == '5'
 		      || args[1] == '-' || args[1] == '4');
 	      if (*s == '\0')
-		return;
+		{
+		  if (R5900_FP_D_MACRO (insn))
+		    insn_error = _("opcode not supported on this processor");
+		  return;
+		}
 
 	    case ')':		/* these must match exactly */
 	      if (*s++ == *args)
