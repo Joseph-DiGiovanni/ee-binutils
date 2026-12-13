@@ -228,6 +228,7 @@ static int mips_eabi64 = 0;
    -- Jim Blandy <jimb@cygnus.com> */
 
 #define hilo_interlocks (mips_cpu == 4010                           \
+			 || mips_cpu == 5900                        \
                          )
 
 /* Whether the processor uses hardware interlocks to protect reads
@@ -240,7 +241,31 @@ static int mips_eabi64 = 0;
    (co-processor) interlocks.  */
 /* Itbl support may require additional care here. */
 #define cop_interlocks (mips_cpu == 4300                            \
+			|| (mips_cpu == 5900 && ! mips_opts.noreorder)  \
 			)
+
+/* mips_emit_delays, which pads the end of a sequence of instructions
+   for whatever may follow it, and its check of the nops before a .set
+   noreorder block take no account of the R5900's coprocessor
+   interlocks.  */
+#define cop_interlocks_at_end (mips_cpu == 4300)
+
+/* The interlocks append_insn relies on between two instructions.  In
+   reorder mode these are the R5900's whatever CPU -mcpu selects, for
+   compatibility with the 2.9-ee-991111 assemblers; in noreorder code
+   they are those of the selected CPU.  The padding mips_emit_delays
+   adds at the end of a sequence follows the selected CPU too.  */
+#define gpr_interlocks_seq (gpr_interlocks || ! mips_opts.noreorder)
+#define hilo_interlocks_seq (hilo_interlocks || ! mips_opts.noreorder)
+#define cop_interlocks_seq (mips_cpu == 4300 || ! mips_opts.noreorder)
+/* Whether the last instruction, which writes HI or LO, followed a read
+   of that register in reorder mode, where the nops the CPU needs
+   between them were left out (the tx39's multiplies need none anyway):
+   the padding at the end of the sequence then has no nop for the
+   read.  */
+#define HILO_WRITE_INTERLOCKED \
+  (! prev_insn_unreordered \
+   && ! (mips_cpu == 3900 && (prev_insn.insn_mo->pinfo & INSN_MULT)))
 
 /* MIPS PIC level.  */
 
@@ -1453,8 +1478,8 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
       if (! mips_opts.mips16
 	  && mips_opts.isa < 4
 	  && (((prev_pinfo & INSN_LOAD_COPROC_DELAY)
-               && ! cop_interlocks)
-	      || (! gpr_interlocks
+               && ! cop_interlocks_seq)
+	      || (! gpr_interlocks_seq
 		  && (prev_pinfo & INSN_LOAD_MEMORY_DELAY))))
 	{
 	  /* A load from a coprocessor or from memory.  All load
@@ -1473,9 +1498,10 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
       else if (! mips_opts.mips16
 	       && mips_opts.isa < 4
 	       && (((prev_pinfo & INSN_COPROC_MOVE_DELAY)
-                    && ! cop_interlocks)
+                    && ! cop_interlocks_seq)
 		   || (mips_opts.isa < 2
-		       && (prev_pinfo & INSN_COPROC_MEMORY_DELAY))))
+		       && (prev_pinfo & INSN_COPROC_MEMORY_DELAY)
+		       && ! cop_interlocks_seq)))
 	{
 	  /* A generic coprocessor delay.  The previous instruction
 	     modified a coprocessor general or control register.  If
@@ -1532,7 +1558,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
       else if (! mips_opts.mips16
 	       && mips_opts.isa < 4
 	       && (prev_pinfo & INSN_WRITE_COND_CODE)
-               && ! cop_interlocks)
+               && ! cop_interlocks_seq)
 	{
 	  /* The previous instruction sets the coprocessor condition
 	     codes, but does not require a general coprocessor delay
@@ -1553,7 +1579,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
              immediatly after a read from HI/LO (without the delay),
              though the tx39's divide insns still do require the 
 	     delay. */
-	  if (! (hilo_interlocks
+	  if (! (hilo_interlocks_seq
 		 || (mips_cpu == 3900 && (pinfo & INSN_MULT)))
 	      && (mips_optimize == 0
 		  || (pinfo & INSN_WRITE_LO)))
@@ -1575,7 +1601,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	     current instruction writes to the HI register, we must
 	     insert a NOP.  Some newer processors have interlocks.
 	     Also the note tx39's multiply above. */
-	  if (! (hilo_interlocks
+	  if (! (hilo_interlocks_seq
 		 || (mips_cpu == 3900 && (pinfo & INSN_MULT)))
 	      && (mips_optimize == 0
 		  || (pinfo & INSN_WRITE_HI)))
@@ -1611,14 +1637,14 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	   && (prev_prev_insn.insn_mo->pinfo & INSN_COPROC_MOVE_DELAY)
 	   && (prev_prev_insn.insn_mo->pinfo & INSN_WRITE_COND_CODE)
 	   && (pinfo & INSN_READ_COND_CODE)
-	   && ! cop_interlocks)
+	   && ! cop_interlocks_seq)
 	  || ((prev_prev_insn.insn_mo->pinfo & INSN_READ_LO)
 	      && (pinfo & INSN_WRITE_LO)
-	      && ! (hilo_interlocks
+	      && ! (hilo_interlocks_seq
 		    || (mips_cpu == 3900 && (pinfo & INSN_MULT))))
 	  || ((prev_prev_insn.insn_mo->pinfo & INSN_READ_HI)
 	      && (pinfo & INSN_WRITE_HI)
-	      && ! (hilo_interlocks
+	      && ! (hilo_interlocks_seq
 		    || (mips_cpu == 3900 && (pinfo & INSN_MULT)))))
 	prev_prev_nop = 1;
       else
@@ -2300,7 +2326,7 @@ mips_emit_delays (insns)
       nops = 0;
       if ((! mips_opts.mips16
 	   && mips_opts.isa < 4
-	   && (! cop_interlocks
+	   && (! cop_interlocks_at_end
                && (prev_insn.insn_mo->pinfo
                    & (INSN_LOAD_COPROC_DELAY
                       | INSN_COPROC_MOVE_DELAY
@@ -2322,7 +2348,7 @@ mips_emit_delays (insns)
 	  ++nops;
 	  if ((! mips_opts.mips16
 	       && mips_opts.isa < 4
-	       && (! cop_interlocks
+	       && (! cop_interlocks_at_end
                    && prev_insn.insn_mo->pinfo & INSN_WRITE_COND_CODE))
 	      || (! hilo_interlocks
 		  && ((prev_insn.insn_mo->pinfo & INSN_READ_HI)
@@ -2334,11 +2360,15 @@ mips_emit_delays (insns)
 	}
       else if ((! mips_opts.mips16
 		&& mips_opts.isa < 4
-		&& (! cop_interlocks
+		&& (! cop_interlocks_at_end
                     && prev_prev_insn.insn_mo->pinfo & INSN_WRITE_COND_CODE))
 	       || (! hilo_interlocks
-		   && ((prev_prev_insn.insn_mo->pinfo & INSN_READ_HI)
-		       || (prev_prev_insn.insn_mo->pinfo & INSN_READ_LO))))
+		   && (((prev_prev_insn.insn_mo->pinfo & INSN_READ_HI)
+			&& ! ((prev_insn.insn_mo->pinfo & INSN_WRITE_HI)
+			      && HILO_WRITE_INTERLOCKED))
+		       || ((prev_prev_insn.insn_mo->pinfo & INSN_READ_LO)
+			   && ! ((prev_insn.insn_mo->pinfo & INSN_WRITE_LO)
+				 && HILO_WRITE_INTERLOCKED)))))
 	{
           /* Itbl support may require additional care here. */
 	  if (! prev_prev_insn_unreordered)

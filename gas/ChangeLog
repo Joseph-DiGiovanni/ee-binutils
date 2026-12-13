@@ -1,5 +1,19 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (hilo_interlocks): True for the R5900.
+	(cop_interlocks): Likewise, in reorder mode only.
+	(cop_interlocks_at_end): New.
+	(gpr_interlocks_seq, hilo_interlocks_seq, cop_interlocks_seq)
+	(HILO_WRITE_INTERLOCKED): Define.
+	(append_insn): Use the _seq interlocks.  Treat the ISA I
+	coprocessor load delay like the coprocessor move delay.
+	(mips_emit_delays): Use cop_interlocks_at_end instead of
+	cop_interlocks.  No padding for a read of HI or LO two
+	instructions back that the last instruction overwrote with its
+	nops left out.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (md_begin): Handle the r5400 target CPU, with
 	ISA IV.
 	(md_longopts): Add -m5400 and -no-m5400.
