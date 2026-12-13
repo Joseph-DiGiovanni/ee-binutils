@@ -8963,8 +8963,6 @@ md_parse_option (c, arg)
 		  mips_cpu = 4000;
 		else if (strcmp (p, "4100") == 0)
                     mips_cpu = 4100;
-		else if (strcmp (p, "4111") == 0)
-                    mips_cpu = 4111;
 		else if (strcmp (p, "4300") == 0)
 		  mips_cpu = 4300;
 		else if (strcmp (p, "4400") == 0)
@@ -9009,7 +9007,6 @@ md_parse_option (c, arg)
 	    if (sv
 		&& (mips_cpu != 4300
 		    && mips_cpu != 4100
-		    && mips_cpu != 4111
 		    && mips_cpu != 5000))
 	      {
 		as_bad (_("ignoring invalid leading 'v' in -mcpu=%s switch"), arg);
@@ -9231,7 +9228,6 @@ MIPS options:\n\
   show (stream, "4000", &column, &first);
   show (stream, "4010", &column, &first);
   show (stream, "4100", &column, &first);
-  show (stream, "4111", &column, &first);
   show (stream, "4300", &column, &first);
   show (stream, "4400", &column, &first);
   show (stream, "4600", &column, &first);
