@@ -183,6 +183,7 @@ case $basic_machine in
 		| 1750a | dsp16xx | pdp11 \
 		| mips64 | mipsel | mips64el | mips64orion | mips64orionel \
 		| mipstx39 | mipstx39el \
+		| mips64r5900 | mips64r5900el \
 		| sparc | sparclet | sparclite | sparc64 | sparc86x | v850 \
 		| c4x)
 		basic_machine=$basic_machine-unknown
@@ -262,6 +263,7 @@ case $basic_machine in
 	      | sparc64-* | sparcv9-* | sparc86x-* | mips64-* | mipsel-* \
 	      | mips64el-* | mips64orion-* | mips64orionel-*  \
 	      | mipstx39-* | mipstx39el-* \
+	      | mips64r5900-* | mips64r5900el-* \
 	      | f301-* | arm*-* \
 	      | fr30-* | mcore-*) # CYGNUS LOCAL
 		;;
@@ -813,6 +815,10 @@ case $basic_machine in
 	symmetry)
 		basic_machine=i386-sequent
 		os=-dynix
+		;;
+	ee)
+		basic_machine=mips64r5900el-scei
+		os=-elf
 		;;
 	tx39)
 		basic_machine=mipstx39-unknown
