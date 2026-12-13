@@ -454,6 +454,9 @@ static int
 yyerror (msg)
      const char *msg;
 {
+  /* This is what bison said until version 1.875.  */
+  if (strcmp (msg, "syntax error") == 0)
+    msg = "parse error";
   printf ("line %d: %s\n", insntbl_line, msg);
   return 0;
 }

@@ -1,5 +1,9 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* itbl-parse.y (yyerror): Print "parse error" for "syntax error".
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* subsegs.c (section_symbol): Revert the change of 1999-04-11:
 	always create a new symbol.
 
