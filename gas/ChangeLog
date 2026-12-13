@@ -1,5 +1,10 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (md_apply_fix): Revert the change of
+	1999-03-29: adjust the value for symbols in .linkonce sections.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (mips_vu0_reg): New function.
 	(mips_ip): Use it for every VU0 register operand.  Take the field
 	of an FSF or FTF operand right after the register, none after
