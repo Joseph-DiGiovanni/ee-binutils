@@ -1,3 +1,7 @@
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* as.h (__PRETTY_FUNCTION__): Do not define for GCC 3 and later.
+
 1999-04-30  Nick Clifton  <nickc@cygnus.com>
 
 	* config/tc-mcore.c (mcore_s_section): Dump literals before

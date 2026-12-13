@@ -71,8 +71,11 @@ proc gas_start { prog as_opts } {
 proc gas_finish { } {
     global spawn_id
 
-    catch "close"
-    catch "wait"
+    if [info exists spawn_id] then {
+	catch "close"
+	catch "wait"
+	unset spawn_id
+    }
 }
 
 proc want_no_output { testname } {

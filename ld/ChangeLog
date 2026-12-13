@@ -1,3 +1,7 @@
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* ldlex.l (yy_input): Use YY_CURRENT_BUFFER.
+
 1999-04-29  Nick Clifton  <nickc@cygnus.com>
 
 	* emulparams/elf32mcore.sh (OTHER_BSS_SYMBOLS): Define.

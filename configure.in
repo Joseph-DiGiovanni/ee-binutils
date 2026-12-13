@@ -317,6 +317,25 @@ if [ -n "${host_makefile_frag}" ] ; then
   host_makefile_frag=mh-frag
 fi
 
+# The sources predate the C compilers of today.  Unless CFLAGS is given,
+# compile them with GCC as the GNU C dialect of 1989 they are written
+# in, with common symbols, and without the warnings they draw.
+case "${CC-gcc}" in
+  *gcc*)
+    if [ -z "${CFLAGS+set}" ]; then
+      CFLAGS="-g -O2 -std=gnu89 -fcommon -w"
+    fi
+    ;;
+esac
+
+# Without msgfmt, NLS uses the included intl library, which clashes with
+# the gettext of today's GNU C library in a static link.  Configure the
+# directories without NLS unless --enable-nls is given.
+if [ -z "${enable_nls}" ]; then
+  enable_nls=no
+  disableoptions="${disableoptions} --disable-nls"
+fi
+
 # per-target:
 
 case "${target}" in

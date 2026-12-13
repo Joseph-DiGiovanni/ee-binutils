@@ -1,5 +1,11 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* configure.in: Unless CFLAGS is given, compile with -g -O2
+	-std=gnu89 -fcommon -w with GCC.  Configure without NLS unless
+	--enable-nls is given.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* gdb, mmalloc, readline, sim: Remove.
 
 1999-04-30  Tom Tromey  <tromey@cygnus.com>
