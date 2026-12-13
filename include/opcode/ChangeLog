@@ -1,5 +1,11 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* mips.h (OP_MASK_DEST, OP_SH_DEST, OP_MASK_FSF, OP_SH_FSF)
+	(OP_MASK_FTF, OP_SH_FTF, OP_MASK_BC, OP_SH_BC, OP_MASK_VCALLMS)
+	(OP_SH_VCALLMS): Define.  Document the "+" operands.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* mips.h (INSN_5900): Define.
 
 1999-04-14  Doug Evans  <devans@casey.cygnus.com>

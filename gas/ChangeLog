@@ -1,5 +1,15 @@
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (mips_vu0_freg, mips_vu0_ireg)
+	(mips_vu0_dest_bit, mips_vu0_operand_dest): New functions.
+	(validate_mips_insn): Handle the "+" operands.
+	(mips_ip): Likewise.  Report a destination mask error once the
+	operands match.  Accept $viN for "G" on the R5900.  Accept a VU0
+	register name as floating point register 0.
+	(md_apply_fix): Handle BFD_RELOC_MIPS15_S3.
+
+2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (BREAK_FMT, R5900_FP_D_MACRO): Define.
 	(macro_build): Accept R5900 instructions; reject double precision
 	ones on the R5900.

@@ -1979,6 +1979,12 @@ ENUMDOC
   MIPS16 GP relative reloc.
 
 ENUM
+  BFD_RELOC_MIPS15_S3
+ENUMDOC
+  R5900 vcallms instruction: a 15 bit microprogram address, in units
+     of 8 bytes, in bits 20..6.
+
+ENUM
   BFD_RELOC_HI16
 ENUMDOC
   High 16 bits of 32-bit value; simple reloc.

@@ -1797,6 +1797,10 @@ simple reloc otherwise. */
 /* MIPS16 GP relative reloc. */
   BFD_RELOC_MIPS16_GPREL,
 
+/* R5900 vcallms instruction: a 15 bit microprogram address, in units
+of 8 bytes, in bits 20..6. */
+  BFD_RELOC_MIPS15_S3,
+
 /* High 16 bits of 32-bit value; simple reloc. */
   BFD_RELOC_HI16,
 
