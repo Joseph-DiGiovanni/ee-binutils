@@ -1,5 +1,20 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* gas/ee/loop-words-G0-EB.o, gas/ee/reorder-debug-moves.out,
+	gas/ee/reorder-delay-slots-mips1-mcpu4000.out,
+	gas/ee/reorder-delay-slots-mips1-mcpu5400.out,
+	gas/ee/reorder-delay-slots-mips1.out,
+	gas/ee/reorder-delay-slots.out, gas/ee/reorder-hazards-mcpu3000.out,
+	gas/ee/reorder-hazards-mcpu3900.out,
+	gas/ee/reorder-hazards-mcpu4000.out,
+	gas/ee/reorder-hazards-mips1-mcpu5400.out,
+	gas/ee/reorder-hazards-mips1.out, gas/ee/reorder-hazards.out,
+	gas/ee/reorder-loop-noreorder-mips1-mcpu5400.out,
+	gas/ee/reorder-loop-noreorder.out, gas/ee/reorder-short-loops.out:
+	Update for the instructions now moved into delay slots.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* gas/ee/loop-align.o, gas/ee/loop-align.s, gas/ee/loop-frags.o,
 	gas/ee/loop-frags.s, gas/ee/loop-section.o,
 	gas/ee/loop-section.s, gas/ee/loop-subsection.o,

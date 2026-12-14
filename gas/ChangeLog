@@ -1,5 +1,10 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (append_insn): Test prev_pinfo & INSN_SYNC, not
+	prev_pinfo && INSN_SYNC.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* gasp.c (program_version): Set to 1.2-ee-991111.
 
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
