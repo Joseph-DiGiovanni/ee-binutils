@@ -1,5 +1,9 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* gas/ee/frags.o: Update for --enable-win32-compat.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* gas/ee/loop-align.o, gas/ee/loop-align.s, gas/ee/loop-frags.o,
 	gas/ee/loop-frags.s, gas/ee/loop-section.o,
 	gas/ee/loop-section.s, gas/ee/loop-subsection.o,

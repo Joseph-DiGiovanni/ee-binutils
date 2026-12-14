@@ -17,6 +17,9 @@ License along with libiberty; see the file COPYING.LIB.  If
 not, write to the Free Software Foundation, Inc., 59 Temple Place - Suite 330,
 Boston, MA 02111-1307, USA.  */
 
+#ifdef HAVE_CONFIG_H
+#include "config.h"
+#endif
 #include "ansidecl.h"
 #include "libiberty.h"
 
@@ -47,7 +50,8 @@ static const char *name = "";
 #define __CYGWIN__ 1
 #endif
 
-#if ! defined (_WIN32) || defined (__CYGWIN__) || defined (__UWIN__)
+#if ! defined (XMALLOC_NO_SBRK) \
+    && (! defined (_WIN32) || defined (__CYGWIN__) || defined (__UWIN__))
 /* The initial sbrk, set when the program name is set. Not used for win32
    ports other than cygwin32.  */
 static char *first_break = NULL;
@@ -58,7 +62,8 @@ xmalloc_set_program_name (s)
      const char *s;
 {
   name = s;
-#if ! defined (_WIN32) || defined (__CYGWIN__) || defined (__UWIN__)
+#if ! defined (XMALLOC_NO_SBRK) \
+    && (! defined (_WIN32) || defined (__CYGWIN__) || defined (__UWIN__))
   /* Win32 ports other than cygwin32 don't have brk() */
   if (first_break == NULL)
     first_break = (char *) sbrk (0);
@@ -76,7 +81,8 @@ xmalloc (size)
   newmem = malloc (size);
   if (!newmem)
     {
-#if ! defined (_WIN32) || defined (__CYGWIN__) || defined (__UWIN__)
+#if ! defined (XMALLOC_NO_SBRK) \
+    && (! defined (_WIN32) || defined (__CYGWIN__) || defined (__UWIN__))
       extern char **environ;
       size_t allocated;
 
@@ -111,7 +117,8 @@ xcalloc (nelem, elsize)
   newmem = calloc (nelem, elsize);
   if (!newmem)
     {
-#if ! defined (_WIN32) || defined (__CYGWIN__)
+#if ! defined (XMALLOC_NO_SBRK) \
+    && (! defined (_WIN32) || defined (__CYGWIN__))
       extern char **environ;
       size_t allocated;
 
@@ -149,7 +156,7 @@ xrealloc (oldmem, size)
     newmem = realloc (oldmem, size);
   if (!newmem)
     {
-#ifndef __MINGW32__
+#if ! defined (XMALLOC_NO_SBRK) && ! defined (__MINGW32__)
       extern char **environ;
       size_t allocated;
 
