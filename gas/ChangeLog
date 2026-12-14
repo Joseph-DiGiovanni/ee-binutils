@@ -1,5 +1,11 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	Backport of c5c834aac by Andrew Haley:
+	* app.c (do_scrub_chars): When in State 10, treat backslash
+	characters in the same way as symbol characters.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (macro2) [M_TRUNCWS]: Use cvt.w.s on the R5900.
 
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
