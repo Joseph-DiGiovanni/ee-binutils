@@ -74,6 +74,12 @@ extern char *strrchr ();
 #include "fopen-same.h"
 #endif
 
+/* A Win32 host has no user and group ids.  */
+#ifdef _WIN32
+#define getuid() 0
+#define getgid() 0
+#endif
+
 #ifdef HAVE_FCNTL_H
 #include <fcntl.h>
 #else

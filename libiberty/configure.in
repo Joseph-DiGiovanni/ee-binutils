@@ -28,6 +28,12 @@ AC_CONFIG_AUX_DIR($libiberty_topdir)
 
 AC_CANONICAL_HOST
 
+dnl A compiler for a Windows host adds .exe to the name of the programs
+dnl it links; the tests that link programs must look for that name.
+case "${host}" in
+  *-*-cygwin* | *-*-mingw32*) ac_exeext=.exe ;;
+esac
+
 dnl When we start using automake:
 dnl AM_INIT_AUTOMAKE(libiberty, 1.0)
 

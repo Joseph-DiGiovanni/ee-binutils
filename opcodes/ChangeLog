@@ -1,5 +1,11 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* configure.in: Look for NAME.exe when linking programs for a
+	Windows host.
+	* configure: Regenerate.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* mips-opc.c (mips_builtin_opcodes): Add an R5900 macro for
 	trunc.w.s with a general register.
 

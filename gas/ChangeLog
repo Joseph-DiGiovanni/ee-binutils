@@ -1,5 +1,12 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* configure.in: Look for NAME.exe when linking programs for a
+	Windows host.
+	* configure: Regenerate.
+	* as.h (FOPEN_WB): Include fopen-bin.h on _WIN32 hosts too.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (R5900_SHORT_LOOP, OP_SPECIAL, OP_REGIMM)
 	(OP_J, OP_BGTZ, OP_COP1, OP_COP2, OP_BEQL, OP_BGTZL, FUNCT_JR)
 	(FUNCT_JALR): Define.

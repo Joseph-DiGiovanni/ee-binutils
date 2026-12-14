@@ -1,5 +1,12 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* configure.in: Look for NAME.exe when linking programs for a
+	Windows host.
+	* configure: Regenerate.
+	* sysdep.h (getuid, getgid) [_WIN32]: Define as 0.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* configure.in: Set the version to 2.9-ee-991111.
 	* configure: Regenerate.
 

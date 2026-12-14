@@ -5,6 +5,13 @@ AC_PREREQ(2.13)
 AC_INIT(z8k-dis.c)
 
 AC_CANONICAL_SYSTEM
+
+dnl A compiler for a Windows host adds .exe to the name of the programs
+dnl it links; the tests that link programs must look for that name.
+case "${host}" in
+  *-*-cygwin* | *-*-mingw32*) ac_exeext=.exe ;;
+esac
+
 AC_ISC_POSIX
 
 # We currently only use the version number for the name of any shared
