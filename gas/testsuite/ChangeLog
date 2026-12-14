@@ -1,5 +1,11 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* gas/ee/macro-nesting.s: Test words that begin with the name of a
+	directive.
+	* gas/ee/macro-nesting.o: Update.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* gas/ee/macro-spacing.out: Update.
 
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>

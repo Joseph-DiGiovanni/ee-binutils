@@ -1,5 +1,10 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* macro.c (buffer_and_nest): Look for a separator or the end of the
+	line after the FROM and TO directives.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	Backport of c5c834aac by Andrew Haley:
 	* app.c (do_scrub_chars): When in State 10, treat backslash
 	characters in the same way as symbol characters.
