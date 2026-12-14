@@ -1,5 +1,15 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* gas/ee/reorder-delay-slots-mips1-mcpu4000.out,
+	gas/ee/reorder-hazards-mcpu3000.out,
+	gas/ee/reorder-hazards-mcpu3900.out,
+	gas/ee/reorder-hazards-mcpu4000.out,
+	gas/ee/reorder-hazards-mips1-mcpu5400.out,
+	gas/ee/reorder-hazards-mips1.out, gas/ee/reorder-hazards.out,
+	gas/ee/reorder-short-loops.out: Update.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* gas/ee/macro-numbers.o, gasp/macro.out, gasp/mdouble.out: Update.
 
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>

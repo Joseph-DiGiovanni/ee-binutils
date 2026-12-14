@@ -1,5 +1,19 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (cop_interlocks): True for the R5900 in reorder
+	mode.
+	(cop_interlocks_at_end): New.
+	(gpr_interlocks_seq, hilo_interlocks_seq, cop_interlocks_seq)
+	(HILO_WRITE_INTERLOCKED): Define.
+	(append_insn): Use the _seq interlocks.  Count the nops of a
+	coprocessor hazard in reorder mode, but leave them out.
+	(mips_emit_delays): Use cop_interlocks_at_end instead of
+	cop_interlocks.  No padding for a read of HI or LO two
+	instructions back that the last instruction overwrote with its
+	nops left out.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	Backport of a29842488 by Catherine Moore:
 	* macro.c (macro_expand_body): Don't prepend macro number with
 	zeroes.
