@@ -1,0 +1,6 @@
+1:;nop;nop;addu $8,$8,1;ctc1 $4,$31;bc1t 1b
+1:;nop;nop;addu $8,$8,1;mtc0 $4,$12;bc0t 1b
+1:;nop;nop;nop;ctc2 $4,$1;bc2t 1b
+1:;nop;nop;ctc1 $4,$31;addu $8,$8,1;bc1t 1b
+1:;nop;nop;ctc1 $4,$31;bc1t 1b
+1:;nop;nop;nop;c.eq.s $f1,$f2;bc1t 1b

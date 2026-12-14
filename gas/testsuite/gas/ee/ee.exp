@@ -355,7 +355,11 @@ if [istarget mips64r5900*-*-*] then {
 	"filling branch delay slots"
     ee_list_test "reorder-hazards" {{} {-mips1} {-mcpu=3000} {-mcpu=3900} {-mcpu=4000} {-mips1 -mcpu=5400}} \
 	"hazards in reorder mode"
-    ee_list_test "reorder-short-loops" {{}} "short loops, which get no padding"
+    ee_list_test "reorder-short-loops" {{}} "short loop padding"
+    ee_list_test "reorder-loop-hazards" {{}} "hazards after short loop padding"
+    ee_list_test "reorder-loop-noreorder" {{} {-mips1 -mcpu=5400}} \
+	"short loops around .set noreorder"
+    ee_list_test "reorder-loop-regimm" {{}} "short loops with REGIMM insns"
     ee_list_test "rotates" {{} {-mcpu=5400}} "rotate macros"
     ee_list_test "shifts" {{}} "shifts in expressions"
     ee_list_test "vu0-all" {{}} "VU0 macro instructions"
@@ -372,6 +376,11 @@ if [istarget mips64r5900*-*-*] then {
     ee_object_test "frags" {{}} "frags of a long function"
     ee_object_test "linkonce" {{}} \
 	"fixups against symbols in .linkonce sections"
+    ee_object_test "loop-align" {{}} "short loop after an alignment"
+    ee_object_test "loop-frags" {{}} "short loops in several frags"
+    ee_object_test "loop-section" {{}} "branches to a section symbol"
+    ee_object_test "loop-subsection" {{}} "loops to another subsection"
+    ee_object_test "loop-words" {{} {-G0 -EB}} "short loops, big-endian too"
     ee_object_test "macro-nesting" {{}} "repeat blocks in repeat blocks"
     ee_object_test "macro-numbers" {{}} "numbers of macro expansions"
     ee_object_test "r5900" {{}} "R5900 instructions, objects"

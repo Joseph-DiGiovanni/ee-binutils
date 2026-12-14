@@ -1423,6 +1423,128 @@ mips16_mark_labels ()
     }
 }
 
+/* The R5900 may run a loop of six instructions or fewer that is closed
+   by a branch only once or twice.  A branch that closes a loop of fewer
+   than R5900_SHORT_LOOP instructions, the branch and its delay slot
+   included, gets nops in front of it to make the loop that long.  */
+#define R5900_SHORT_LOOP 7
+
+/* Major opcodes and SPECIAL functions of the branches and jumps.  */
+#define OP_SPECIAL	0x00
+#define OP_REGIMM	0x01
+#define OP_J		0x02
+#define OP_BGTZ		0x07
+#define OP_COP1		0x11
+#define OP_COP2		0x12
+#define OP_BEQL		0x14
+#define OP_BGTZL	0x17
+#define FUNCT_JR	0x08
+#define FUNCT_JALR	0x09
+
+/* Whether INSN ends a short loop: a jump, a branch or any coprocessor 1
+   or 2 word whose rt field is that of a branch condition.  The rs field
+   of the latter is not looked at, so that a move from or to one of the
+   general registers 0 to 3 counts too.  */
+
+static int
+mips_r5900_branch_word (insn)
+     unsigned long insn;
+{
+  int op = (insn >> OP_SH_OP) & OP_MASK_OP;
+
+  switch (op)
+    {
+    case OP_SPECIAL:
+      return ((insn & OP_MASK_FUNCT) == FUNCT_JR
+	      || (insn & OP_MASK_FUNCT) == FUNCT_JALR);
+    case OP_REGIMM:
+      /* bltz, bgez, bltzl, bgezl and their forms with a link.  */
+      return (((insn >> OP_SH_RT) & OP_MASK_RT) & 0xc) == 0;
+    case OP_COP1:
+    case OP_COP2:
+      return ((insn >> OP_SH_RT) & OP_MASK_RT) < 4;
+    default:
+      return ((op >= OP_J && op <= OP_BGTZ)
+	      || (op >= OP_BEQL && op <= OP_BGTZL));
+    }
+}
+
+/* Return how many nops must precede the R5900 branch to the expression
+   EP so that the loop it closes is R5900_SHORT_LOOP instructions long,
+   or -1 if the branch does not close a short loop.  The loop runs from
+   the symbol of EP (its addend does not count) to the branch; what is
+   counted is the words in the fixed part of the frags between them.  A
+   loop which contains a branch word (mips_r5900_branch_word) is not a
+   short loop, and neither is a branch to a section symbol, to a symbol
+   which is not yet defined or to a symbol set to an expression.  From a
+   label in another section the words are those of the rest of that
+   section.  */
+
+static int
+mips_r5900_loop_nops (ep)
+     expressionS *ep;
+{
+  symbolS *sym;
+  fragS *fragp;
+  valueT off;
+  valueT end;
+  valueT size;
+  int words;
+
+  if (ep->X_op == O_constant || ep->X_op == O_absent)
+    return -1;
+  sym = ep->X_add_symbol;
+  if (sym == NULL
+      || ! S_IS_DEFINED (sym)
+      || sym->sy_value.X_op != O_constant
+      || S_IS_COMMON (sym)
+      || S_GET_SEGMENT (sym) == absolute_section
+      || S_GET_SEGMENT (sym) == expr_section
+      || sym->sy_frag == &zero_address_frag)
+    return -1;
+
+  words = 0;
+  size = 0;
+  fragp = sym->sy_frag;
+  off = S_GET_VALUE (sym);
+  for (;;)
+    {
+      end = fragp == frag_now ? (valueT) frag_now_fix () : fragp->fr_fix;
+      /* The last frag of another section has no size yet.  */
+      if (off > end)
+	words -= (off - end + 3) / 4;
+      for (; off + 4 <= end; off += 4)
+	{
+	  unsigned long insn;
+
+	  /* The words are read as little-endian ones whatever the byte
+	     order of the output is.  */
+	  insn = bfd_getl32 ((bfd_byte *) fragp->fr_literal + off);
+	  if (mips_r5900_branch_word (insn))
+	    return -1;
+	  ++words;
+	}
+      if (fragp == frag_now)
+	break;
+      /* Stop at the frag in which the room for a short loop, taken from
+	 the start of the first frag, is used up.  The words of the frags
+	 after it do not count.  */
+      size += end;
+      if (size >= 4 * (R5900_SHORT_LOOP - 1))
+	break;
+      fragp = fragp->fr_next;
+      if (fragp == NULL)
+	break;
+      off = 0;
+    }
+
+  /* A loop of exactly R5900_SHORT_LOOP instructions needs no nop, but
+     its branch still does not take the previous instruction into its
+     delay slot.  */
+  return (words <= R5900_SHORT_LOOP - 2
+	  ? R5900_SHORT_LOOP - 2 - words : -1);
+}
+
 /* Output an instruction.  PLACE is where to put the instruction; if
    it is NULL, this uses frag_more to get room.  IP is the instruction
    information.  ADDRESS_EXPR is an operand of the instruction to be
@@ -1440,15 +1562,69 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
   char *f;
   fixS *fixp;
   int nops = 0;
+  int loop_nops = 0;
+  int loop_padding = 0;
 
   /* Mark instruction labels in mips16 mode.  */
   if (mips_opts.mips16)
     mips16_mark_labels ();
 
+  /* On the R5900 a backward branch closing a loop of fewer than
+     R5900_SHORT_LOOP instructions, counting the branch and its delay
+     slot, is preceded by enough nops to make the loop that long.  The
+     padding serves for the nops of a hazard too.  */
+  if (place == NULL
+      && mips_cpu == 5900
+      && ! mips_opts.mips16
+      && address_expr != NULL
+      && reloc_type == BFD_RELOC_16_PCREL_S2)
+    {
+      int n;
+
+      n = mips_r5900_loop_nops (address_expr);
+      if (n >= 0)
+	loop_nops = 1;
+      if (n > 0)
+	{
+	  struct insn_label_list *l;
+	  fragS *old_frag = frag_now;
+	  unsigned long old_frag_offset = frag_now_fix ();
+
+	  /* The labels of the branch move to the start of the padding,
+	     past any alignment emitted since they were defined.  */
+	  for (l = insn_labels; l != NULL; l = l->next)
+	    {
+	      assert (S_GET_SEGMENT (l->label) == now_seg);
+	      l->label->sy_frag = frag_now;
+	      S_SET_VALUE (l->label, (valueT) frag_now_fix ());
+	    }
+	  loop_padding = n;
+	  while (n-- > 0)
+	    md_number_to_chars (frag_more (4), 0, 4);
+	  if (listing)
+	    {
+	      /* List the padding with the line before, and leave the room
+		 that every frag_grow in this file asks for.  */
+	      listing_prev_line ();
+	      frag_grow (40);
+	    }
+#ifndef NO_ECOFF_DEBUGGING
+	  /* The padding goes with the line before in the line numbers, as
+	     the other nops do.  */
+	  if (ECOFF_DEBUGGING)
+	    ecoff_fix_loc (old_frag, old_frag_offset);
+#endif
+	}
+    }
+
   prev_pinfo = prev_insn.insn_mo->pinfo;
   pinfo = ip->insn_mo->pinfo;
 
-  if (place == NULL && (! mips_opts.noreorder || prev_nop_frag != NULL))
+  /* The branch of a padded loop leaves the nops emitted before a .set
+     noreorder to the instructions after it.  */
+  if (place == NULL
+      && (! mips_opts.noreorder
+	  || (prev_nop_frag != NULL && loop_padding == 0)))
     {
       int prev_prev_nop;
       int hazard_nops;
@@ -1672,8 +1848,16 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 
       /* In reorder mode the coprocessor interlocks, the only hazards
 	 counted there, make the nops unnecessary, but as with nops the
-	 hazard is over for the instructions after this one.  */
-      hazard_nops = mips_opts.noreorder ? nops : 0;
+	 hazard is over for the instructions after this one.  Only a
+	 branch with short loop padding gets nops here: those by which
+	 the hazard goes beyond the padding, which stands between the
+	 branch and the instruction before.  */
+      if (mips_opts.noreorder)
+	hazard_nops = nops;
+      else if (loop_padding > 0 && nops > loop_padding)
+	hazard_nops = nops - loop_padding;
+      else
+	hazard_nops = 0;
 
       /* Now emit the right number of NOP instructions.  */
       if (hazard_nops > 0 && ! mips_opts.noreorder)
@@ -1949,6 +2133,8 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	      /* If we had to emit any NOP instructions, then we
 		 already know we can not swap.  */
 	      || nops != 0
+	      /* Nor if we padded a short loop.  */
+	      || loop_nops != 0
 	      /* If we don't even know the previous insn, we can not
 		 swap. */
 	      || ! prev_insn_valid

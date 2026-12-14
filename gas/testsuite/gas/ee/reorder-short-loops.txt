@@ -248,3 +248,4 @@ addu $2,$2,1;nop;nop;nop;nop
 1:;addu $2,$2,1;nop;nop;bne $2,$3,1b
 1:;nop;bne $2,$3,1b
 1:;nop;nop;bne $2,$3,1b
+q1:;nop;q1=q2;q2:;nop;beq $4,$5,q1

@@ -1,0 +1,164 @@
+c.lt.s $f0,$f2;1:;.set noreorder;addu $8,$4,$4;bc1t 1b;addu $9,$9,1
+c.lt.s $f0,$f2;addu $7,$7,1;1:;.set noreorder;addu $8,$4,$4;bc1t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+.set noreorder;c.lt.s $f0,$f2;1:;.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;bc1t 1b
+c.lt.s $f0,$f2;.set noreorder;1:;add.s $f1,$f4,$f4;addu $9,$9,1;bc1t 1b;addu $9,$9,1
+1:;c.lt.s $f0,$f2;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;bne $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;c.lt.s $f0,$f2;addu $7,$7,1;.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;bne $4,$3,1b
+1:;.set noreorder;c.lt.s $f0,$f2;.set reorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;bne $4,$3,1b;addu $9,$9,1
+c.lt.s $f0,$f2;1:;.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;bc0t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+c.lt.s $f0,$f2;addu $7,$7,1;1:;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bc0t 1b
+.set noreorder;c.lt.s $f0,$f2;1:;.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bc0t 1b;addu $9,$9,1
+c.lt.s $f0,$f2;.set noreorder;1:;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bc0t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;c.lt.s $f0,$f2;.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;beql $4,$3,1b
+1:;c.lt.s $f0,$f2;addu $7,$7,1;.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;beql $4,$3,1b;addu $9,$9,1
+1:;.set noreorder;c.lt.s $f0,$f2;.set reorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;beql $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;c.lt.s $f0,$f2;.set noreorder;b 1b
+1:;c.lt.s $f0,$f2;addu $7,$7,1;.set noreorder;b 1b;addu $9,$9,1
+1:;.set noreorder;c.lt.s $f0,$f2;.set reorder;b 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+c.lt.s $f0,$f2;1:;.set noreorder;addu $8,$4,$4;jal 1b
+c.lt.s $f0,$f2;addu $7,$7,1;1:;.set noreorder;addu $8,$4,$4;jal 1b;addu $9,$9,1
+.set noreorder;c.lt.s $f0,$f2;1:;.set reorder;addu $8,$4,$4;jal 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+c.lt.s $f0,$f2;.set noreorder;1:;add.s $f1,$f4,$f4;addu $9,$9,1;jal 1b
+1:;mfc1 $4,$f2;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;bc1t 1b;addu $9,$9,1
+1:;mfc1 $4,$f2;addu $7,$7,1;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;bc1t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;.set noreorder;mfc1 $4,$f2;.set reorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;bc1t 1b
+mfc1 $4,$f2;1:;.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;bne $4,$3,1b;addu $9,$9,1
+mfc1 $4,$f2;addu $7,$7,1;1:;.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;bne $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+.set noreorder;mfc1 $4,$f2;1:;.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bne $4,$3,1b
+mfc1 $4,$f2;.set noreorder;1:;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bne $4,$3,1b;addu $9,$9,1
+1:;mfc1 $4,$f2;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bc0t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;mfc1 $4,$f2;addu $7,$7,1;.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;bc0t 1b
+1:;.set noreorder;mfc1 $4,$f2;.set reorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;bc0t 1b;addu $9,$9,1
+mfc1 $4,$f2;1:;.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;beql $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;mfc1 $4,$f2;addu $7,$7,1;.set noreorder;beql $4,$3,1b
+1:;.set noreorder;mfc1 $4,$f2;.set reorder;beql $4,$3,1b;addu $9,$9,1
+mfc1 $4,$f2;1:;.set noreorder;b 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+mfc1 $4,$f2;addu $7,$7,1;1:;.set noreorder;addu $8,$4,$4;b 1b
+.set noreorder;mfc1 $4,$f2;1:;.set reorder;addu $8,$4,$4;b 1b;addu $9,$9,1
+mfc1 $4,$f2;.set noreorder;1:;addu $8,$4,$4;b 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;mfc1 $4,$f2;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;jal 1b
+1:;mfc1 $4,$f2;addu $7,$7,1;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;jal 1b;addu $9,$9,1
+1:;.set noreorder;mfc1 $4,$f2;.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;jal 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+mtc0 $4,$12;1:;.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;bc1t 1b
+mtc0 $4,$12;addu $7,$7,1;1:;.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;bc1t 1b;addu $9,$9,1
+.set noreorder;mtc0 $4,$12;1:;.set reorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;bc1t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+mtc0 $4,$12;.set noreorder;1:;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bc1t 1b
+1:;mtc0 $4,$12;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bne $4,$3,1b;addu $9,$9,1
+1:;mtc0 $4,$12;addu $7,$7,1;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bne $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;.set noreorder;mtc0 $4,$12;.set reorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;bne $4,$3,1b
+mtc0 $4,$12;1:;.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;bc0t 1b;addu $9,$9,1
+mtc0 $4,$12;addu $7,$7,1;1:;.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;bc0t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;.set noreorder;mtc0 $4,$12;.set reorder;bc0t 1b
+mtc0 $4,$12;1:;.set noreorder;beql $4,$3,1b;addu $9,$9,1
+mtc0 $4,$12;addu $7,$7,1;1:;.set noreorder;beql $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+.set noreorder;mtc0 $4,$12;1:;.set reorder;addu $8,$4,$4;beql $4,$3,1b
+mtc0 $4,$12;.set noreorder;1:;addu $8,$4,$4;beql $4,$3,1b;addu $9,$9,1
+1:;mtc0 $4,$12;.set noreorder;addu $8,$4,$4;b 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;mtc0 $4,$12;addu $7,$7,1;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;b 1b
+1:;.set noreorder;mtc0 $4,$12;.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;b 1b;addu $9,$9,1
+mtc0 $4,$12;1:;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;jal 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+mtc0 $4,$12;addu $7,$7,1;1:;.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;jal 1b
+.set noreorder;mtc0 $4,$12;1:;.set reorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;jal 1b;addu $9,$9,1
+mtc0 $4,$12;.set noreorder;1:;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;jal 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;mflo $4;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bc1t 1b
+1:;mflo $4;addu $7,$7,1;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bc1t 1b;addu $9,$9,1
+1:;.set noreorder;mflo $4;.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bc1t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+mflo $4;1:;.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;bne $4,$3,1b
+mflo $4;addu $7,$7,1;1:;.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;bne $4,$3,1b;addu $9,$9,1
+.set noreorder;mflo $4;1:;.set reorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;bne $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+mflo $4;1:;.set noreorder;bc0t 1b
+mflo $4;addu $7,$7,1;1:;.set noreorder;bc0t 1b;addu $9,$9,1
+.set noreorder;mflo $4;1:;.set reorder;bc0t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+mflo $4;.set noreorder;1:;addu $8,$4,$4;bc0t 1b
+1:;mflo $4;.set noreorder;addu $8,$4,$4;beql $4,$3,1b;addu $9,$9,1
+1:;mflo $4;addu $7,$7,1;.set noreorder;addu $8,$4,$4;beql $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;.set noreorder;mflo $4;.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;beql $4,$3,1b
+mflo $4;1:;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;b 1b;addu $9,$9,1
+mflo $4;addu $7,$7,1;1:;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;b 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+.set noreorder;mflo $4;1:;.set reorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;b 1b
+mflo $4;.set noreorder;1:;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;b 1b;addu $9,$9,1
+1:;mflo $4;.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;jal 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;mflo $4;addu $7,$7,1;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;jal 1b
+1:;.set noreorder;mflo $4;.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;jal 1b;addu $9,$9,1
+lw $4,0($5);1:;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bc1t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+lw $4,0($5);addu $7,$7,1;1:;.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;bc1t 1b
+.set noreorder;lw $4,0($5);1:;.set reorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;bc1t 1b;addu $9,$9,1
+lw $4,0($5);.set noreorder;1:;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;bc1t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+lw $4,0($5);addu $7,$7,1;1:;.set noreorder;bne $4,$3,1b
+.set noreorder;lw $4,0($5);1:;.set reorder;bne $4,$3,1b;addu $9,$9,1
+lw $4,0($5);.set noreorder;1:;bne $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;lw $4,0($5);.set noreorder;addu $8,$4,$4;bc0t 1b
+1:;lw $4,0($5);addu $7,$7,1;.set noreorder;addu $8,$4,$4;bc0t 1b;addu $9,$9,1
+1:;.set noreorder;lw $4,0($5);.set reorder;addu $8,$4,$4;bc0t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+lw $4,0($5);1:;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;beql $4,$3,1b
+lw $4,0($5);addu $7,$7,1;1:;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;beql $4,$3,1b;addu $9,$9,1
+.set noreorder;lw $4,0($5);1:;.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;beql $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+lw $4,0($5);.set noreorder;1:;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;beql $4,$3,1b
+1:;lw $4,0($5);.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;b 1b;addu $9,$9,1
+1:;lw $4,0($5);addu $7,$7,1;.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;b 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;.set noreorder;lw $4,0($5);.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;b 1b
+lw $4,0($5);1:;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;jal 1b;addu $9,$9,1
+lw $4,0($5);addu $7,$7,1;1:;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;jal 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+.set noreorder;lw $4,0($5);1:;.set reorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;jal 1b
+lw $4,0($5);.set noreorder;1:;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;jal 1b;addu $9,$9,1
+1:;lwc1 $f4,0($5);.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;bc1t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+.set noreorder;lwc1 $f4,0($5);1:;.set reorder;bc1t 1b
+lwc1 $f4,0($5);.set noreorder;1:;bc1t 1b;addu $9,$9,1
+1:;lwc1 $f4,0($5);.set noreorder;bne $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;lwc1 $f4,0($5);addu $7,$7,1;.set noreorder;addu $8,$4,$4;bne $4,$3,1b
+1:;.set noreorder;lwc1 $f4,0($5);.set reorder;addu $8,$4,$4;bne $4,$3,1b;addu $9,$9,1
+lwc1 $f4,0($5);1:;.set noreorder;addu $8,$4,$4;bc0t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+lwc1 $f4,0($5);addu $7,$7,1;1:;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;bc0t 1b
+.set noreorder;lwc1 $f4,0($5);1:;.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;bc0t 1b;addu $9,$9,1
+lwc1 $f4,0($5);.set noreorder;1:;add.s $f1,$f4,$f4;addu $9,$9,1;bc0t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;lwc1 $f4,0($5);.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;beql $4,$3,1b
+1:;lwc1 $f4,0($5);addu $7,$7,1;.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;beql $4,$3,1b;addu $9,$9,1
+1:;.set noreorder;lwc1 $f4,0($5);.set reorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;beql $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+lwc1 $f4,0($5);1:;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;b 1b
+lwc1 $f4,0($5);addu $7,$7,1;1:;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;b 1b;addu $9,$9,1
+.set noreorder;lwc1 $f4,0($5);1:;.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;b 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+lwc1 $f4,0($5);.set noreorder;1:;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;b 1b
+1:;lwc1 $f4,0($5);.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;jal 1b;addu $9,$9,1
+1:;lwc1 $f4,0($5);addu $7,$7,1;.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;jal 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+lwc1 $f4,0($5);.set noreorder;1:;jal 1b
+1:;addu $4,$4,1;.set noreorder;bc1t 1b;addu $9,$9,1
+1:;addu $4,$4,1;addu $7,$7,1;.set noreorder;bc1t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;.set noreorder;addu $4,$4,1;.set reorder;addu $8,$4,$4;bc1t 1b
+addu $4,$4,1;1:;.set noreorder;addu $8,$4,$4;bne $4,$3,1b;addu $9,$9,1
+addu $4,$4,1;addu $7,$7,1;1:;.set noreorder;addu $8,$4,$4;bne $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+.set noreorder;addu $4,$4,1;1:;.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;bne $4,$3,1b
+addu $4,$4,1;.set noreorder;1:;add.s $f1,$f4,$f4;addu $9,$9,1;bne $4,$3,1b;addu $9,$9,1
+1:;addu $4,$4,1;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;bc0t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;addu $4,$4,1;addu $7,$7,1;.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;bc0t 1b
+1:;.set noreorder;addu $4,$4,1;.set reorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;bc0t 1b;addu $9,$9,1
+addu $4,$4,1;1:;.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;beql $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+addu $4,$4,1;addu $7,$7,1;1:;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;beql $4,$3,1b
+.set noreorder;addu $4,$4,1;1:;.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;beql $4,$3,1b;addu $9,$9,1
+addu $4,$4,1;.set noreorder;1:;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;beql $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;addu $4,$4,1;.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;b 1b
+1:;addu $4,$4,1;addu $7,$7,1;.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;b 1b;addu $9,$9,1
+1:;.set noreorder;addu $4,$4,1;.set reorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;b 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;addu $4,$4,1;.set noreorder;jal 1b
+1:;addu $4,$4,1;addu $7,$7,1;.set noreorder;jal 1b;addu $9,$9,1
+1:;.set noreorder;addu $4,$4,1;.set reorder;jal 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+ctc1 $4,$31;1:;.set noreorder;addu $8,$4,$4;bc1t 1b
+ctc1 $4,$31;addu $7,$7,1;1:;.set noreorder;addu $8,$4,$4;bc1t 1b;addu $9,$9,1
+.set noreorder;ctc1 $4,$31;1:;.set reorder;addu $8,$4,$4;bc1t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+ctc1 $4,$31;.set noreorder;1:;add.s $f1,$f4,$f4;addu $9,$9,1;bc1t 1b
+1:;ctc1 $4,$31;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;bne $4,$3,1b;addu $9,$9,1
+1:;ctc1 $4,$31;addu $7,$7,1;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;bne $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;.set noreorder;ctc1 $4,$31;.set reorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;bne $4,$3,1b
+ctc1 $4,$31;1:;.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;bc0t 1b;addu $9,$9,1
+ctc1 $4,$31;addu $7,$7,1;1:;.set noreorder;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;bc0t 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+.set noreorder;ctc1 $4,$31;1:;.set reorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bc0t 1b
+ctc1 $4,$31;.set noreorder;1:;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;bc0t 1b;addu $9,$9,1
+1:;ctc1 $4,$31;.set noreorder;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;beql $4,$3,1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;ctc1 $4,$31;addu $7,$7,1;.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;beql $4,$3,1b
+1:;.set noreorder;ctc1 $4,$31;.set reorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;beql $4,$3,1b;addu $9,$9,1
+ctc1 $4,$31;1:;.set noreorder;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4;b 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+1:;ctc1 $4,$31;addu $7,$7,1;.set noreorder;b 1b
+1:;.set noreorder;ctc1 $4,$31;.set reorder;b 1b;addu $9,$9,1
+ctc1 $4,$31;1:;.set noreorder;jal 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4
+ctc1 $4,$31;addu $7,$7,1;1:;.set noreorder;addu $8,$4,$4;jal 1b
+.set noreorder;ctc1 $4,$31;1:;.set reorder;addu $8,$4,$4;jal 1b;addu $9,$9,1
+ctc1 $4,$31;.set noreorder;1:;addu $8,$4,$4;jal 1b;addu $9,$9,1;addu $8,$4,$4;add.s $f1,$f4,$f4

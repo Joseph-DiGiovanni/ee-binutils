@@ -1,0 +1,5 @@
+1:;mtsab $2,1;bne $2,$3,1b
+1:;mtsah $2,1;bne $2,$3,1b
+1:;teqi $3,4;bne $2,$3,1b
+1:;tgei $3,4;tlti $4,5;bne $2,$3,1b
+1:;bltzl $3,1b;bne $2,$3,1b
