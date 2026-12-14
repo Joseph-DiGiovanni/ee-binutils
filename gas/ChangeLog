@@ -1,5 +1,9 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* gasp.c (program_version): Set to 1.2-ee-991111.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (R5900_SHORT_LOOP, OP_SPECIAL, OP_REGIMM)
 	(OP_J, OP_BGTZ, OP_COP1, OP_COP2, OP_BEQL, OP_BGTZL, FUNCT_JR)
 	(FUNCT_JALR): Define.
