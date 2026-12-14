@@ -1,0 +1,24 @@
+vadd.xyzw $vf1,$f2,$vf3
+vadd.xyzw $vf1,$vf2,$f33
+vadd.xyzw vf1,vi2,$vi3
+vadd.xyzw $f1,$f2,$f3
+viadd $vi1,$vf2,$vi3
+viadd vi1,vf2,$f3
+viadd $f1,$f31,$f32
+vaddx.xyzw $vf1,$vf2,$vi3x
+vaddx.xyzw $vf1,$vf2,$f3
+vdiv Q,$vf1x,$f2
+vdiv Q,$f1,$vf2y
+vdiv Q,$f1x,$vf2y
+vdiv Q,$vf1 x,$vf2y
+vdiv Q,$vi1x,$vf2y
+vsqrt Q,$f3
+vsqrt Q,$vf3 z
+vrsqrt Q,$vf1w,$f40
+vmove.xyzw $vf1,$f0
+vmtir $vi1,$vf2x
+vmtir $vi1,$f2
+vmfir.xyzw $vf1,$f2
+vilwr.x $vi1,($vf2)
+vilwr.x $f1,($vi2)
+viaddi $vi1,$f2,3

@@ -1,0 +1,10 @@
+.macro w1 a,b;.word \a \b;.endm;w1 1,2
+.macro w2 a,b;.word \a  +  \b;.endm;w2 1,2
+.macro w3 a,b;.word 3 \a,4\b;.endm;w3 1,2
+.macro w4 op,a,b;\op \a , \b;.endm;w4 li,$2,5
+.macro w5 op,a,b;\op \a,\b , 1;.endm;w5 addu $3 $4
+.macro w6 op,a;.word 8 \op \a;.endm;w6 +,2
+.irp k,1,2;.word 3 \k;.endr
+.irp k,$2,$3;move \k , \k;.endr
+.irpc k,12;.byte 0x\k , 4;.endr
+.irpc k,12;.half 1 \k;.endr

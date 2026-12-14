@@ -1,0 +1,250 @@
+1:;.set noreorder;bne $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;bne $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;bne $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bne $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bne $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bne $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bne $2,$3,1b;addu $4,$4,1;.set reorder
+1:;.set noreorder;bne $2,$3,1b;nop;.set reorder
+1:;addu $2,$2,1;.set noreorder;bne $2,$3,1b;nop;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;bne $2,$3,1b;nop;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bne $2,$3,1b;nop;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bne $2,$3,1b;nop;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bne $2,$3,1b;nop;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bne $2,$3,1b;nop;.set reorder
+1:;bne $2,$3,1b
+1:;addu $2,$2,1;bne $2,$3,1b
+1:;addu $2,$2,1;addu $2,$2,1;bne $2,$3,1b
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;bne $2,$3,1b
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;bne $2,$3,1b
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;bne $2,$3,1b
+1:;addu $2,$2,1;.set noreorder;beq $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;b 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;beq $0,$0,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;bgez $0,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;bal 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;bgezal $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;beql $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;bnel $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;bc1t 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;bc1f 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;bc1tl 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;bltzl $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;blez $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;beqz $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;j 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;jal 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;bgezall $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;bc0f 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;.set noreorder;bc2t 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;beq $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;b 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;beq $0,$0,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;bgez $0,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;bal 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;bgezal $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;beql $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;bnel $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;bc1t 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;bc1f 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;bc1tl 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;bltzl $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;blez $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;beqz $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;j 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;jal 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;bgezall $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;bc0f 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;.set noreorder;bc2t 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;beq $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;b 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;beq $0,$0,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bgez $0,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bal 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bgezal $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;beql $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bnel $2,$3,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bc1t 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bc1f 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bc1tl 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bltzl $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;blez $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;beqz $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;j 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;jal 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bgezall $2,1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bc0f 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;addu $2,$2,1;addu $2,$2,1;.set noreorder;bc2t 1b;addu $4,$4,1;.set reorder
+1:;addu $2,$2,1;2:;bne $2,$3,1b;.word 2b-1b
+1:;addu $2,$2,1;2:;.set noreorder;bne $2,$3,1b;nop;.set reorder;.word 2b-1b
+1:;addu $2,$2,1;.set noreorder;2:;bne $2,$3,1b;nop;.set reorder;.word 2b-1b
+1:;addu $2,$2,1;bne $2,$3,2f;addu $2,$2,1;2:;bne $2,$3,1b
+1:;addu $2,$2,1;beq $2,$3,1b;addu $2,$2,1;bne $2,$3,1b
+1:;addu $2,$2,1;j 3f;addu $2,$2,1;bne $2,$3,1b;3:
+1:;addu $2,$2,1;jal foo;addu $2,$2,1;bne $2,$3,1b
+1:;addu $2,$2,1;jr $31;bne $2,$3,1b
+.p2align 3;1:;addu $2,$2,1;bne $2,$3,1b
+1:;.p2align 3;addu $2,$2,1;bne $2,$3,1b
+1:;addu $2,$2,1;.p2align 3;bne $2,$3,1b
+1:;li $2,0x12345678;bne $2,$3,1b
+1:;la $2,foo;bne $2,$3,1b
+1:;lw $2,foo;bne $2,$3,1b
+1:;addu $2,$2,1;.word 0;bne $2,$3,1b
+1:;addu $2,$2,1;bne $2,$3,.-4
+addu $2,$2,1;bne $2,$3,.-4
+addu $2,$2,1;bne $2,$3,.
+.globl gl;gl:;addu $2,$2,1;bne $2,$3,gl
+1:;addu $2,$2,1;bne $2,$3,1b+4
+1:;addu $2,$2,1;nop;nop;nop;nop;bne $2,$3,1b
+1:;addu $2,$2,1;div $0,$2,$3;bne $2,$3,1b
+1:;div $2,$2,$3;bne $2,$3,1b
+1:;addu $2,$2,1;bne $2,$3,1b;bne $2,$3,1b
+1:;bltzal $2,1b
+1:;beq $2,$0,1b
+1:;bne $2,1,1b
+1:;bge $2,$3,1b
+1:;blt $2,$3,1b
+1:;beq $2,0x12345,1b
+1:;lw $2,0($3);.set noreorder;bne $2,$3,1b;nop;.set reorder
+1:;addu $2,$2,1;syscall;bne $2,$3,1b
+1:;addu $2,$2,1;break;bne $2,$3,1b
+1:;addu $2,$2,1;jalr $4;bne $2,$3,1b
+1:;addu $2,$2,1;bc1t 2f;2:;bne $2,$3,1b
+1:;addu $2,$2,1;beql $4,$5,2f;2:;bne $2,$3,1b
+1:;addu $2,$2,1;eret;bne $2,$3,1b
+1:;addu $2,$2,1;sync;bne $2,$3,1b
+beq $4,$5,3f;1:;addu $2,$2,1;bne $2,$3,1b;3:
+.set noreorder;beq $4,$5,3f;1:;addu $2,$2,1;.set reorder;bne $2,$3,1b;3:
+.set noreorder;beq $4,$5,3f;nop;1:;addu $2,$2,1;.set reorder;bne $2,$3,1b;3:
+1:;addu $2,$2,1;.data;.word 0;.text;bne $2,$3,1b
+1:;addu $2,$2,1;.set noreorder;.set reorder;bne $2,$3,1b
+1:;addu $2,$2,1;.align 2;bne $2,$3,1b
+1:;addu $2,$2,1;bgezal $4,2f;2:;bne $2,$3,1b
+1:;addu $2,$2,1;b 2f;2:;bne $2,$3,1b
+1:;addu $2,$2,1;jal 2f;2:;bne $2,$3,1b
+1:;addu $2,$2,1;.set noreorder;b 2f;nop;2:;.set reorder;bne $2,$3,1b
+1:;addu $2,$2,1;nop;nop;nop;bne $2,$3,1b
+1:;addu $2,$2,1;nop;nop;nop;nop;nop;bne $2,$3,1b
+1:;bne $2,$3,1b;bne $2,$3,1b
+1:;addu $2,$2,1;2:;addu $2,$2,1;bne $2,$3,1b;bne $2,$3,2b
+1:;addu $2,$2,1;bne $2,$3,1b;addu $2,$2,1;bne $2,$3,1b
+1:;mtc0 $2,$12;bne $2,$3,1b
+1:;c.lt.s $f0,$f1;bc1t 1b
+1:;lw $2,foo;bne $2,$3,1b
+1:;b 1b
+1:;nop;b 1b
+1:;jr $31
+1:;j 1b
+1:;c.lt.s $f0,$f1;addu $2,$2,1;bc1t 1b
+1:;addu $2,$2,1;c.lt.s $f0,$f1;bc1t 1b
+1:;c.lt.s $f0,$f1;bne $2,$3,1b
+1:;add.s $f0,$f1,$f2;bc1t 1b
+1:;ctc1 $2,$31;bc1t 1b
+1:;mtc1 $2,$f0;bc1t 1b
+1:;mtc0 $2,$12;bc0t 1b
+1:;addu $2,$2,1;bc1t 1b
+1:;c.lt.s $f0,$f1;.set noreorder;bc1t 1b;nop;.set reorder
+1:;addu $2,$2,1;c.lt.s $f0,$f1;.set noreorder;bc1t 1b;nop;.set reorder
+1:;c.eq.s $f0,$f1;bc1f 1b
+1:;c.lt.s $f0,$f1;bc1tl 1b
+1:;c.lt.s $f0,$f1;nop;bc1t 1b
+1:;c.lt.s $f0,$f1;b 1b
+1:;c.lt.s $f0,$f1;beq $2,$3,1b
+1:;ctc1 $2,$31;bne $2,$3,1b
+1:;ctc1 $2,$31;nop;bc1t 1b
+1:;ctc2 $2,$vi1;bc2t 1b
+1:;lwc1 $f0,0($4);bne $2,$3,1b
+1:;swc1 $f0,0($4);bne $2,$3,1b
+1:;lqc2 vf1,0($4);bne $2,$3,1b
+1:;sqc2 vf1,0($4);bne $2,$3,1b
+1:;qmtc2 $2,vf1;bne $2,$3,1b
+1:;qmfc2 $2,vf1;bne $2,$3,1b
+1:;vadd.xyzw vf1,vf2,vf3;bne $2,$3,1b
+1:;vnop;bne $2,$3,1b
+1:;cfc2 $2,$vi1;bne $2,$3,1b
+1:;mfc0 $2,$12;bne $2,$3,1b
+1:;mtc0 $2,$12;bne $2,$3,1b
+1:;tlbwi;bne $2,$3,1b
+1:;cache 0x10,0($4);bne $2,$3,1b
+1:;mfc1 $2,$f0;bne $2,$3,1b
+1:;cfc1 $2,$31;bne $2,$3,1b
+1:;mult $2,$3;bne $2,$3,1b
+1:;mfhi $2;bne $2,$3,1b
+1:;lq $2,0($4);bne $2,$3,1b
+1:;pcpyld $2,$3,$4;bne $2,$3,1b
+1:;madd.s $f0,$f1,$f2;bne $2,$3,1b
+1:;adda.s $f0,$f1;bne $2,$3,1b
+1:;cop2 0x123;bne $2,$3,1b
+1:;c1 0x123;bne $2,$3,1b
+1:;c0 0x123;bne $2,$3,1b
+1:;lwc2 $2,0($4);bne $2,$3,1b
+1:;ldc2 $2,0($4);bne $2,$3,1b
+1:;dmfc1 $2,$f0;bne $2,$3,1b
+1:;mov.s $f0,$f1;bne $2,$3,1b
+1:;ei;bne $2,$3,1b
+1:;di;bne $2,$3,1b
+1:;sync.p;bne $2,$3,1b
+1:;pref 0,0($4);bne $2,$3,1b
+1:;lwc3 $2,0($4);bne $2,$3,1b
+1:;c3 0x1;bne $2,$3,1b
+1:;cfc0 $2,$3;bne $2,$3,1b
+1:;dmtc0 $2,$3;bne $2,$3,1b
+1:;ctc0 $2,$3;bne $2,$3,1b
+1:;bc0f 2f;2:;bne $2,$3,1b
+1:;li.s $f0,1.0;bne $2,$3,1b
+1:;l.s $f0,0($4);bne $2,$3,1b
+1:;.word 0x46000000;bne $2,$3,1b
+1:;.word 0x48000000;bne $2,$3,1b
+1:;.word 0x10000000;bne $2,$3,1b
+1:;.word 0x03e00008;bne $2,$3,1b
+1:;.word 0x08000000;bne $2,$3,1b
+1:;.word 0x0c000000;bne $2,$3,1b
+1:;.word 0x44000000;bne $2,$3,1b
+1:;.word 0x0000000d;bne $2,$3,1b
+1:;.word 0x41000000;bne $2,$3,1b
+1:;.word 0x4c000000;bne $2,$3,1b
+1:;.word 0x04000000;bne $2,$3,1b
+1:;.word 0x04100000;bne $2,$3,1b
+1:;.word 0x50000000;bne $2,$3,1b
+1:;.word 0x00000009;bne $2,$3,1b
+1:;.word 0x0000000a;bne $2,$3,1b
+1:;.word 0x00000008;bne $2,$3,1b
+1:;.word 0x00000048;bne $2,$3,1b
+1:;.word 0x74000000;bne $2,$3,1b
+1:;.word 0x58000000;bne $2,$3,1b
+1:;.word 0x5c000000;bne $2,$3,1b
+1:;.word 0x14000000;bne $2,$3,1b
+1:;.word 0x18000000;bne $2,$3,1b
+1:;.word 0x1c000000;bne $2,$3,1b
+1:;.word 0x40000000;bne $2,$3,1b
+1:;.word 0x42000000;bne $2,$3,1b
+1:;.word 0x45000000;bne $2,$3,1b
+1:;.word 0x49000000;bne $2,$3,1b
+1:;.word 0x4a000000;bne $2,$3,1b
+1:;.word 0x4b000000;bne $2,$3,1b
+1:;.word 0x70000000;bne $2,$3,1b
+1:;.word 0x78000000;bne $2,$3,1b
+1:;.word 0xc4000000;bne $2,$3,1b
+1:;.word 0xd8000000;bne $2,$3,1b
+1:;.word 0x47000000;bne $2,$3,1b
+1:;.word 0x4e000000;bne $2,$3,1b
+1:;div.s $f0,$f0,$f4;bne $2,$3,1b
+1:;div.s $f0,$f0,$f4;addu $2,$2,1;bne $2,$3,1b
+1:;addu $2,$2,1;div.s $f0,$f0,$f4;bne $2,$3,1b
+1:;add.s $f0,$f0,$f4;addu $2,$2,1;bne $2,$3,1b
+1:;mov.s $f0,$f1;addu $2,$2,1;bne $2,$3,1b
+1:;addu $2,$2,1;mov.s $f0,$f1;bne $2,$3,1b
+1:;l.s $f0,0($4);addu $6,$6,-1;div.s $f0,$f0,$f4;s.s $f0,0($4);.set noreorder;bgez $6,1b;addu $4,$4,16;.set reorder
+1:;l.s $f0,0($4);addu $6,$6,-1;add.s $f0,$f0,$f4;s.s $f0,0($4);.set noreorder;bgez $6,1b;addu $4,$4,16;.set reorder
+1:;addu $6,$6,-1;add.s $f0,$f0,$f4;s.s $f0,0($4);bgez $6,1b
+1:;.word 0x46040003;bne $2,$3,1b
+1:;.word 0x46040003;addu $2,$2,1;bne $2,$3,1b
+1:;.word 0x46000000;addu $2,$2,1;bne $2,$3,1b
+1:;addu $2,$2,1;.word 0x46000000;bne $2,$3,1b
+1:;.word 0x10000000;addu $2,$2,1;bne $2,$3,1b
+1:;addu $2,$2,1;.word 0x10000000;addu $2,$2,1;bne $2,$3,1b
+addu $2,$2,1;nop;nop;nop;nop
+1:;addu $2,$2,1;nop;nop;nop;nop;bne $2,$3,1b
+1:;addu $2,$2,1;nop;nop;bne $2,$3,1b
+1:;nop;bne $2,$3,1b
+1:;nop;nop;bne $2,$3,1b

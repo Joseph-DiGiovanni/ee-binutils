@@ -1,0 +1,6 @@
+neg.s $vf28
+neg.s $vf3,$vf4
+abs.s $vf28
+add.s $f7,$vf8
+sub.s $vi7,$f8
+mul.s $vf5,$f2

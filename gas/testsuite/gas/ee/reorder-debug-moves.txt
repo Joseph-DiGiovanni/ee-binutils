@@ -1,0 +1,10 @@
+mfpc $2,0;b 1f;1:
+mtpc $2,1;b 1f;1:
+mfps $2,0;b 1f;1:
+mtps $2,0;b 1f;1:
+mfbpc $2;b 1f;1:
+mtbpc $2;b 1f;1:
+mfdab $2;beq $2,$3,1f;1:
+mfdvbm $2;beq $4,$3,1f;1:
+mtiabm $2;b 1f;1:
+mfc0 $2,$12;b 1f;1:

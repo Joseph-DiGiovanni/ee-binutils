@@ -1,0 +1,94 @@
+lqc2 vf1,0($4)
+lqc2 $vf1,-16($4)
+lqc2 vf1,($4)
+lqc2 vf1,foo
+lqc2 vf1,foo($4)
+lqc2 vf1,0x8000($4)
+lqc2 vf1,%lo(foo)($4)
+lqc2 vf31,0($sp)
+lqc2 vf1xyzw,0($4)
+sqc2 vf1,0($4)
+sqc2 vf1,foo
+qmfc2 $2,vf1
+qmfc2 $2,$vf1
+qmfc2.i $2,vf1
+qmfc2.ni $2,vf1
+qmfc2 $2,$1
+qmfc2 vf1,$2
+qmtc2 $2,vf1
+qmtc2.i $2,vf1
+qmtc2.ni $2,vf1
+qmfc2.x $2,vf1
+cfc2 $2,$vi17
+cfc2.i $2,$vi0
+cfc2.ni $2,$vi2
+cfc2 $2,$17
+cfc2 $2,$vi31
+cfc2 $2,vi17
+ctc2 $4,$vi28
+ctc2.i $3,$vi3
+ctc2.ni $19,$vi2
+ctc2 $4,$28
+mfc2 $2,$3
+mtc2 $2,$3
+dmfc2 $2,$3
+dmtc2 $2,$3
+lwc2 $2,0($4)
+swc2 $2,0($4)
+ldc2 $2,0($4)
+sdc2 $2,0($4)
+cop2 0x123
+c2 0x123
+bc2f 1f;nop;1:
+bc2t 1f;nop;1:
+bc2fl 1f;nop;1:
+bc2tl 1f;nop;1:
+bc0f 1f;nop;1:
+bc0t 1f;nop;1:
+bc1f 1f;nop;1:
+bc1t 1f;nop;1:
+bc1fl 1f;nop;1:
+bc1tl 1f;nop;1:
+bc1f $fcc1,1f;nop;1:
+mfc1 $2,$f3
+mtc1 $2,$f3
+cfc1 $2,$31
+ctc1 $2,$31
+dmfc1 $2,$f3
+mfc0 $2,$12
+mtc0 $2,$12
+dmfc0 $2,$12
+dmtc0 $2,$12
+cfc0 $2,$12
+mfpc $2,1
+mfps $2,1
+mtpc $2,1
+mtps $2,1
+mfbpc $2
+mtbpc $2
+mfdab $2
+mfiab $2
+mfsa $2
+mtsa $2
+mtsab $2,5
+mtsah $2,5
+eret
+tlbr
+tlbwi
+tlbwr
+tlbp
+sync
+sync.l
+sync.p
+syscall
+syscall 5
+break
+break 7
+break 7,5
+break 0x3ff
+sdbbp
+wait
+standby
+cache 0x10,0($6)
+cache 0x10,1($6)
+pref 3,4($5)
