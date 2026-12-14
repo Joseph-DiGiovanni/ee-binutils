@@ -6375,6 +6375,15 @@ macro2 (ip)
       break;
 
     case M_TRUNCWS:
+      /* The R5900's cvt.w.s always rounds toward zero.  */
+      if (mips_cpu == 5900)
+	{
+	  macro_build ((char *) NULL, &icnt, NULL, "cvt.w.s", "D,S",
+		       (ip->insn_opcode >> 6) & 0x1f,
+		       (ip->insn_opcode >> 11) & 0x1f);
+	  break;
+	}
+      /* Fall through.  */
     case M_TRUNCWD:
       assert (mips_opts.isa < 2);
       sreg = (ip->insn_opcode >> 11) & 0x1f;	/* floating reg */

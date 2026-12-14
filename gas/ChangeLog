@@ -1,5 +1,9 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (macro2) [M_TRUNCWS]: Use cvt.w.s on the R5900.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* configure.in: Set the version to 2.9-ee-991111.
 	* configure: Regenerate.
 
