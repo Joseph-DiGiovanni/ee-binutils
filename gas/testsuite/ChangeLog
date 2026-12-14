@@ -1,3 +1,11 @@
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* gas/ee/fp-break.out, gas/ee/macros.out, gas/ee/r5900-all.out,
+	gas/ee/reorder-hazards-mips1.out, gas/ee/reorder-hazards.out,
+	gas/ee/reorder-short-loops.out, gas/ee/vu0-all.out,
+	gas/ee/vu0-names-mips1.out, gas/ee/vu0-names.out,
+	gas/ee/vu0-operands.out, gas/ee/vu0.o: Update.
+
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* gas/ee/ee.exp: New file.

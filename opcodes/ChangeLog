@@ -1,3 +1,8 @@
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* mips-opc.c (mips_builtin_opcodes): Add R5900 entries for c.lt.s
+	and c.le.s.  Clear bit 21 of vsqrt.
+
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* mips-opc.c (N5): Define.
