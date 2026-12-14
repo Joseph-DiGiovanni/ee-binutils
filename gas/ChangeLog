@@ -1,5 +1,11 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	Backport of a29842488 by Catherine Moore:
+	* macro.c (macro_expand_body): Don't prepend macro number with
+	zeroes.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* macro.c (buffer_and_nest): Look for a separator or the end of the
 	line after the FROM and TO directives.
 
