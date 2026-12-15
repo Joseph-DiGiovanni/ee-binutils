@@ -1,5 +1,10 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (gpr_interlocks_swap): Define.
+	(append_insn): Use it for the load delays of a swap.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (append_insn): Test prev_pinfo & INSN_SYNC, not
 	prev_pinfo && INSN_SYNC.
 

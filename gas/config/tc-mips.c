@@ -250,19 +250,31 @@ static int mips_eabi64 = 0;
    interlocks.  */
 #define cop_interlocks_at_end (mips_cpu == 4300)
 
-/* The interlocks append_insn relies on between two instructions.  In
-   reorder mode these are the R5900's whatever CPU -mcpu selects, for
-   compatibility with the 2.9-ee-991111 assemblers; in noreorder code
-   they are those of the selected CPU.  The padding mips_emit_delays
-   adds at the end of a sequence follows the selected CPU too.  */
+/* The nops append_insn puts between two instructions: the EE assembler
+   assumes the R5900's interlocks there whatever -mcpu says (with
+   -mcpu=3000 `lw $2,0($4);addu $3,$2,$2', `mfhi $2;mult $3,$4' and
+   `mtc1 $2,$f0;add.s $f1,$f0,$f0' get no nop), while the padding at the
+   end of a sequence (mips_emit_delays) follows the CPU, but a read of HI
+   or LO two instructions back needs none once the last instruction wrote
+   that register (`mflo $2;div $0,$3,$4' ends without a nop,
+   `mflo $2;mthi $3' with one).  In noreorder code the hazards are the
+   CPU's (`lw $2,0($4);.set noreorder;addu $3,$2,$2' keeps its nop with
+   -mcpu=3000, `mflo $2;.set noreorder;addu $5,$6,$7;div $0,$3,$4' one
+   with -mcpu=4000).  */
 #define gpr_interlocks_seq (gpr_interlocks || ! mips_opts.noreorder)
+/* Whether a load may go into a branch delay slot, and a branch read
+   the register a load two instructions back sets: also on the R5900
+   and the VR5400 with -mips1.  */
+#define gpr_interlocks_swap \
+  (gpr_interlocks || mips_cpu == 5900 || mips_cpu == 5400)
 #define hilo_interlocks_seq (hilo_interlocks || ! mips_opts.noreorder)
 #define cop_interlocks_seq (mips_cpu == 4300 || ! mips_opts.noreorder)
-/* Whether the last instruction, which writes HI or LO, followed a read
-   of that register in reorder mode, where the nops the CPU needs
-   between them were left out (the tx39's multiplies need none anyway):
-   the padding at the end of the sequence then has no nop for the
-   read.  */
+/* Whether the last instruction, which writes HI or LO, went in after a
+   read of it with the nops the CPU needs left out (reorder mode; the
+   tx39's multiplies need none anyway): no padding is due for the read
+   then (with -mcpu=4000 `mfhi $2;mult $3,$4' ends without a nop,
+   `mfhi $2;.set noreorder;mult $3,$4' with one, as does
+   `mfhi $2;mult $3,$4' with -mcpu=3900).  */
 #define HILO_WRITE_INTERLOCKED \
   (! prev_insn_unreordered \
    && ! (mips_cpu == 3900 && (prev_insn.insn_mo->pinfo & INSN_MULT)))
@@ -2147,7 +2159,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 		      & (INSN_READ_LO
 			 | INSN_READ_HI)))
 	      || (! mips_opts.mips16
-		  && ! gpr_interlocks
+		  && ! gpr_interlocks_swap
 		  && (prev_pinfo & INSN_LOAD_MEMORY_DELAY))
 	      || (! mips_opts.mips16
 		  && mips_opts.isa < 2
@@ -2258,7 +2270,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 		  && mips_opts.isa < 4
               /* Itbl support may require additional care here. */
 		  && ((prev_prev_insn.insn_mo->pinfo & INSN_LOAD_COPROC_DELAY)
-		      || (! gpr_interlocks
+		      || (! gpr_interlocks_swap
 			  && (prev_prev_insn.insn_mo->pinfo
 			      & INSN_LOAD_MEMORY_DELAY)))
 		  && insn_uses_reg (ip,

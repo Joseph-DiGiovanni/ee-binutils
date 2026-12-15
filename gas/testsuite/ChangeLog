@@ -1,5 +1,10 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* gas/ee/reorder-delay-slots-mips1.out: Update for loads moved into
+	delay slots with -mips1.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* gas/ee/reorder-delay-slots.out, gas/ee/reorder-delay-slots-mips1.out,
 	gas/ee/reorder-delay-slots-mips1-mcpu4000.out,
 	gas/ee/reorder-hazards.out, gas/ee/reorder-hazards-mcpu3000.out,
