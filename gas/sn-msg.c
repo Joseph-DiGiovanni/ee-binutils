@@ -48,6 +48,8 @@ static const char *sn_line_src;
 static size_t sn_stmt_from, sn_stmt_to;
 static int sn_joins_counted;
 
+static void sn_print_call PARAMS ((char *, unsigned int));
+
 /* Set once an expression of the statement has an error after which its
    other operands are not checked (see expr.c): their reporters test
    it.  */
@@ -420,8 +422,23 @@ sn_source_line (name, line, len)
   return p;
 }
 
-/* The current line as written, and its length in *LEN; NULL if the
-   source cannot be read.  */
+/* The text of line LINE of the source file NAME (see sn_source_line),
+   its length in *LEN; NULL if it cannot be read.  */
+
+const char *
+sn_source_text (name, line, len)
+     const char *name;
+     unsigned int line;
+     size_t *len;
+{
+  return name != NULL ? sn_source_line (name, line, len) : NULL;
+}
+
+/* The current line as written: the lines of the source it was joined
+   from (see sn_join_lines in read.c), without their ends of line, and
+   its length in *LEN; for a line with its "\NAME" replaced, the line
+   as written with them replaced; NULL if the source cannot be read or
+   that line is not known.  */
 
 static const char *
 sn_written_line (len)
@@ -432,8 +449,16 @@ sn_written_line (len)
   unsigned int line;
   const char *raw;
   size_t n, total = 0;
-  int i;
+  int i, wlen;
 
+  raw = sn_sb_written (&wlen);
+  if (raw != NULL)
+    {
+      *len = wlen;
+      return raw;
+    }
+  if (sn_reading_substituted ())
+    return NULL;
   as_where (&file, &line);
   if (file == NULL)
     return NULL;
@@ -465,7 +490,9 @@ sn_written_line (len)
    blanks one space, goes to OUT if it is not NULL; the rest of the
    line as written is left in *RAW, its end in *END; a blank of the
    copy after the end of the line as written is left out.  A string
-   ("..." with escapes, '...' up to the next quote) is as written.
+   ("..." with escapes, '...' up to the next quote) is as written, and
+   so are the blanks of a line with "\NAME" replaced in it (see
+   sn_sb_written: the blanks of the source were made one before).
    Returns 0 if the source line does not match the copy.  */
 
 static int
@@ -479,13 +506,13 @@ sn_match_line (scrubbed, n, from, out, rawp, endp)
 {
   const char *raw, *end, *stop = scrubbed + n, *start = scrubbed + from;
   size_t len;
-  int verbatim;
+  int verbatim, wlen;
   char quote = 0;
 
   if ((raw = sn_written_line (&len)) == NULL)
     return 0;
   end = raw + len;
-  verbatim = 0;
+  verbatim = sn_sb_written (&wlen) != NULL;
   while (scrubbed < stop)
     {
       if (quote != 0 && raw < end && (*raw == ' ' || *raw == '\t'))
@@ -561,7 +588,8 @@ sn_match_line (scrubbed, n, from, out, rawp, endp)
 
 /* The current statement as a message quotes it, from the source line
    as far as the scrubbed copy SCRUBBED goes, without blanks at its end
-   ("j " is quoted "j"); the copy itself if the source line does not
+   ("j " is quoted "j"), but for a line with "\NAME" replaced in it
+   (see sn_sb_written); the copy itself if the source line does not
    match it.  */
 
 static char *
@@ -572,6 +600,7 @@ sn_quoted_line (scrubbed)
   char *out;
   const char *raw, *end;
   size_t n, from = sn_stmt_from, to = sn_stmt_to;
+  int sblen;
 
   if (sn_written_line (&wlen) == NULL)
     wlen = 0;
@@ -587,8 +616,50 @@ sn_quoted_line (scrubbed)
       return out;
     }
   n = strlen (out);
-  while (n > 0 && out[n - 1] == ' ')
-    out[--n] = '\0';
+  if (sn_sb_written (&sblen) == NULL)
+    while (n > 0 && out[n - 1] == ' ')
+      out[--n] = '\0';
+  else if (to == len)
+    {
+      /* The blanks the line ends in.  */
+      memcpy (out + n, raw, end - raw);
+      out[n + (end - raw)] = '\0';
+    }
+  return out;
+}
+
+/* The text of the current line from FROM to TO, pointers into the
+   input buffer, as written (the scrubber drops blanks around operands
+   and in runs), from its first character but blanks, with the blanks
+   it ends in; malloced.  NULL if the source line does not match the
+   line read.  */
+
+char *
+sn_written_text (from, to)
+     const char *from;
+     const char *to;
+{
+  const char *raw, *rawto, *end;
+  size_t len;
+  char *out;
+
+  from = sn_in_buffer (from);
+  to = sn_in_buffer (to);
+  len = sn_line_start != NULL ? strlen (sn_line_start) : 0;
+  if (len == 0 || from < sn_line_src
+      || to < from || (size_t) (to - sn_line_src) > len
+      || ! sn_match_line (sn_line_start, (size_t) (to - sn_line_src),
+			  (size_t) 0, (char *) NULL, &rawto, &end)
+      || ! sn_match_line (sn_line_start, (size_t) (from - sn_line_src),
+			  (size_t) 0, (char *) NULL, &raw, &end))
+    return NULL;
+  while (raw < rawto && (*raw == ' ' || *raw == '\t'))
+    raw++;
+  while (rawto < end && (*rawto == ' ' || *rawto == '\t'))
+    rawto++;
+  out = xmalloc (rawto - raw + 1);
+  memcpy (out, raw, rawto - raw);
+  out[rawto - raw] = 0;
   return out;
 }
 
@@ -712,8 +783,35 @@ sn_message (file, line, kind, text)
 	  free (quoted);
 	}
       fputc ('\n', f);
+      /* In the first pass, where each macro being expanded was
+	 called.  */
+      if (! sn_second_pass)
+	sn_macro_calls (sn_print_call);
     }
   fflush (f);
+}
+
+/* Print where a macro was called, FILE:LINE, after a message about a
+   line of it: the input file by the name it was given, others with
+   their full paths.  */
+
+static void
+sn_print_call (file, line)
+     char *file;
+     unsigned int line;
+{
+  FILE *f = sn_message_stream ();
+
+  fprintf (f, "  in macro called from...\n");
+  if (sn_input_file != NULL && strcmp (file, sn_input_file) == 0)
+    fprintf (f, "%s(%u):\n", file, line);
+  else
+    {
+      char *path = sn_full_path (file);
+
+      fprintf (f, "%s(%u):\n", path, line);
+      free (path);
+    }
 }
 
 /* Stop assembling (.abort): no object is left.  */

@@ -727,6 +727,15 @@ struct sn_patch
   unsigned int line;
 };
 
+/* Whether S is the name of a macro.  */
+
+static int
+sn_macro_symbol (s)
+     symbolS *s;
+{
+  return s != NULL && sn_is_macro (S_GET_NAME (s));
+}
+
 /* In the second pass, before the values are patched in, the patches of
    each section in the order the sections are written, by address: a
    patch with a symbol set to an expression with itself in it is an
@@ -786,7 +795,12 @@ sn_check_symbols ()
 	      }
 	    p[n].zero_op = 0;
 	    p[n].op_error = NULL;
-	    if (! p[n].self_ref)
+	    /* A symbol used before it was named as a macro (".word x;
+	       .macro x") has no value.  */
+	    if (sn_macro_symbol (f->fx_addsy)
+		|| sn_macro_symbol (f->fx_subsy))
+	      p[n].op_error = _("Illegal use of macro in expression");
+	    else if (! p[n].self_ref)
 	      {
 		p[n].zero_op = sn_div_zero (f->fx_addsy, 0);
 		if (p[n].zero_op == 0)

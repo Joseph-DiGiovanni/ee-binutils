@@ -1525,6 +1525,28 @@ value"));
 	    }	      
 #endif
 
+	  /* ps2eeas: the name of a parameter of the macro being expanded,
+	     or of a symbol .irp named, is an error, reported once, after
+	     which the rest of the line is skipped.  */
+	  symbolP = symbol_find (name);
+	  if (sn_macro_param_p (name) || sn_is_macro (name)
+	      || (symbolP != NULL && symbolP->sn_string))
+	    {
+	      if (! sn_expr_error)
+		as_bad (symbolP != NULL && symbolP->sn_string
+			? _("Illegal use of string in expression")
+			: sn_is_macro (name)
+			? _("Illegal use of macro in expression")
+			: _("Illegal use of macro parameter in expression"));
+	      sn_expr_error = 1;
+	      *input_line_pointer = c;
+	      while (! is_end_of_line[(unsigned char) *input_line_pointer])
+		input_line_pointer++;
+	      expressionP->X_op = O_constant;
+	      expressionP->X_add_number = 0;
+	      break;
+	    }
+
 	  symbolP = symbol_find_or_make (name);
 
 	  /* ps2eeas: the name of a register put in for a symbol set to

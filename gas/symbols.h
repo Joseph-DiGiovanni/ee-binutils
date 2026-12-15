@@ -20,9 +20,6 @@
 
 extern struct obstack notes;	/* eg FixS live here. */
 
-extern struct obstack cond_obstack;	/* this is where we track .ifdef/.endif
-				       (if we do that at all).  */
-
 extern symbolS *symbol_rootP;	/* all the symbol nodes */
 extern symbolS *symbol_lastP;	/* last struct symbol we made, or NULL */
 

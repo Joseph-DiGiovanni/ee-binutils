@@ -1,5 +1,71 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* sn-read.c: New file.
+	* ps2eeas.h: Declare its functions.
+	* read.c (get_line_sb, s_irp, s_macro, s_mexit, s_purgem)
+	(s_rept): Remove.
+	(buffer_limit): Make global for sn-read.c.
+	(potable): Add .endm and .endr.
+	(read_begin): Call sn_read_begin.
+	(HANDLE_CONDITIONAL_ASSEMBLY): Remove.
+	(read_a_source_file): Expand macros and repeats as they are
+	read; join no lines in their bodies; skip a statement of a false
+	conditional with sn_skip_statement.
+	(pseudo_set): A symbol set with "=" no longer stands for a
+	string.
+	* input-scrub.c (sn_include_sb, sn_include_replay)
+	(sn_include_substituted, sn_end_sb, sn_level_id, sn_level_ids)
+	(sn_pop_level, sn_reading_body, sn_reading_substituted)
+	(sn_replay_macro_lines, sn_replay_skip, sn_sb_macro)
+	(sn_sb_written, sn_expanding_macro, sn_macro_calls, ctx_calls):
+	New functions.
+	(sb_lines, sb_nlines, sb_line, sb_macro, sb_call_file)
+	(sb_call_line, level_id, last_level_id, sb_replay)
+	(sb_substituted): New variables.
+	(struct input_save): Save them.
+	(input_scrub_push, input_scrub_pop, input_scrub_include_sb)
+	(input_scrub_next_buffer, bump_line_counters, as_where): Replay
+	with the source positions.
+	* cond.c (cond_obstack, initialize_cframe, get_mri_string)
+	(cond_exit_macro, ignore_input): Remove.
+	(struct conditional_frame): Keep whether the lines are assembled
+	and a branch was taken, and whether the frame is a repeat done
+	no times.
+	(skip_blocks, skip_nblocks, skip_max): New variables.
+	(push_cframe, push_skip_block, skip_mismatch, defined_p)
+	(sn_skip_statement, sn_skip_repeat, sn_cond_skipping)
+	(sn_cond_state, sn_cond_restore): New functions.
+	(s_if, s_ifdef, s_ifc, s_ifeqs, s_else, s_endif)
+	(cond_finish_check): Skip statement by statement; report the
+	errors of ps2eeas.
+	* as.h (cond_exit_macro, ignore_input): Remove.
+	* as.h: Declare the functions of cond.c and input-scrub.c.
+	* sb.h: Declare the replay of input-scrub.c.
+	* symbols.h (cond_obstack): Remove.
+	* struc-symbol.h (struct symbol): Add sn_string.
+	* symbols.c (colon): Report a label for the name of a macro or
+	of .irp.
+	* expr.c (operand): Report the name of a macro or of .irp.
+	* sn-msg.c (sn_print_call, sn_source_text, sn_written_text): New
+	functions.
+	(sn_message): Print where the macros being expanded were called.
+	(sn_quoted_line, sn_written_line, sn_match_line): Quote a
+	statement with "\NAME" replaced as it is written.
+	* sn-elf.c (sn_symbol_wanted): Leave out the names of macros and
+	of .irp.
+	* sn-late.c (sn_macro_symbol): New function.
+	(sn_check_symbols): Report a symbol named as a macro.
+	* config/obj-elf.c (obj_elf_section): Report the name of a
+	macro.
+	* config/tc-mips.c (mips_sn_is_mnemonic): New function.
+	* config/tc-mips.h (mips_sn_is_mnemonic): Declare.
+	* Makefile.am (GAS_CFILES, GENERIC_OBJS): Add sn-read.
+	* Makefile.am: Update dependencies.
+	* Makefile.in: Regenerate.
+	* po/POTFILES.in: Regenerate.
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* sn-late.c: New file.
 	* ps2eeas.h: Declare its functions.
 	* write.h (struct fix): Add the fx_sn_ members.

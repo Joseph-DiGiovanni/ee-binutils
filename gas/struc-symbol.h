@@ -121,6 +121,10 @@ struct symbol
   /* ps2eeas: a .globl named the symbol.  */
   unsigned int sn_globl_seen : 1;
 
+  /* ps2eeas: .irp or .irpc named the symbol, which stands for a string:
+     it cannot be used in an expression, nor be a label.  */
+  unsigned int sn_string : 1;
+
   /* ps2eeas: the symbol was set to a floating point value.  */
   unsigned int sn_float : 1;
 

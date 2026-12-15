@@ -77,6 +77,25 @@ static sb from_sb;
 /* The number of nested sb structures we have included.  */
 int macro_nest;
 
+/* For ps2eeas, where each line of the sb being read comes from (none
+   if not known), and which one is being read; for the expansion of a
+   macro, the macro (see read.c) and where it was called.  */
+static struct sn_src *sb_lines;
+static int sb_nlines;
+static int sb_line;
+static PTR sb_macro;
+static char *sb_call_file;
+static unsigned int sb_call_line;
+
+/* For ps2eeas: a number for each source of lines being read (a file
+   or an sb), for the repeats (see read.c); whether the sb holds the
+   lines a repeat goes over again (each line knows the macros it was
+   read in), or a statement whose "\NAME" have been replaced.  */
+static int level_id;
+static int last_level_id;
+static int sb_replay;
+static int sb_substituted;
+
 /* We can have more than one source file open at once, though the info for all
    but the latest one are saved off in a struct input_save.  These files remain
    open, so we are limited by the number of open files allowed by the
@@ -111,6 +130,15 @@ struct input_save
     int logical_input_line;
     int sb_index;
     sb from_sb;
+    struct sn_src *sb_lines;
+    int sb_nlines;
+    int sb_line;
+    PTR sb_macro;
+    char *sb_call_file;
+    unsigned int sb_call_line;
+    int level_id;
+    int sb_replay;
+    int sb_substituted;
     struct input_save *next_saved_file;	/* Chain of input_saves */
     char *input_file_save;	/* Saved state of input routines */
     char *saved_position;	/* Caller's saved position in buf */
@@ -147,6 +175,15 @@ input_scrub_push (saved_position)
   saved->logical_input_line = logical_input_line;
   saved->sb_index = sb_index;
   saved->from_sb = from_sb;
+  saved->sb_lines = sb_lines;
+  saved->sb_nlines = sb_nlines;
+  saved->sb_line = sb_line;
+  saved->sb_macro = sb_macro;
+  saved->sb_call_file = sb_call_file;
+  saved->sb_call_line = sb_call_line;
+  saved->level_id = level_id;
+  saved->sb_replay = sb_replay;
+  saved->sb_substituted = sb_substituted;
   memcpy (saved->save_source, save_source, sizeof (save_source));
   saved->next_saved_file = next_saved_file;
   saved->input_file_save = input_file_push ();
@@ -156,6 +193,13 @@ input_scrub_push (saved_position)
   logical_input_file = (char *) NULL;
   buffer_length = input_file_buffer_size ();
   sb_index = -1;
+  sb_lines = NULL;
+  sb_nlines = 0;
+  sb_line = -1;
+  sb_macro = NULL;
+  level_id = ++last_level_id;
+  sb_replay = 0;
+  sb_substituted = 0;
 
   buffer_start = xmalloc ((BEFORE_SIZE + buffer_length + buffer_length + AFTER_SIZE));
   memcpy (buffer_start, BEFORE_STRING, (int) BEFORE_SIZE);
@@ -181,6 +225,24 @@ input_scrub_pop (saved)
   logical_input_line = saved->logical_input_line;
   sb_index = saved->sb_index;
   from_sb = saved->from_sb;
+  if (sb_lines != NULL)
+    {
+      int i;
+
+      for (i = 0; i < sb_nlines; i++)
+	if (sb_lines[i].text != NULL)
+	  free (sb_lines[i].text);
+      free (sb_lines);
+    }
+  sb_lines = saved->sb_lines;
+  sb_nlines = saved->sb_nlines;
+  sb_line = saved->sb_line;
+  sb_macro = saved->sb_macro;
+  sb_call_file = saved->sb_call_file;
+  sb_call_line = saved->sb_call_line;
+  level_id = saved->level_id;
+  sb_replay = saved->sb_replay;
+  sb_substituted = saved->sb_substituted;
   partial_where = saved->partial_where;
   partial_size = saved->partial_size;
   next_saved_file = saved->next_saved_file;
@@ -259,14 +321,40 @@ input_scrub_include_sb (from, position)
      sb *from;
      char *position;
 {
+  sn_include_sb (from, position, (struct sn_src *) NULL, 0, (PTR) NULL);
+}
+
+/* For ps2eeas: start getting input from the sb FROM, whose NLINES
+   lines come from where LINES (malloced, taken over) says; if MACRO is
+   not null, it is the expansion of that macro (see read.c), called
+   from the current line.  */
+
+void
+sn_include_sb (from, position, lines, nlines, macro)
+     sb *from;
+     char *position;
+     struct sn_src *lines;
+     int nlines;
+     PTR macro;
+{
+  char *call_file;
+  unsigned int call_line;
+
   if (macro_nest > max_macro_nest)
     as_fatal (_("macros nested too deeply"));
   ++macro_nest;
 
+  as_where (&call_file, &call_line);
   next_saved_file = input_scrub_push (position);
+  sb_lines = lines;
+  sb_nlines = nlines;
+  sb_line = -1;
+  sb_macro = macro;
+  sb_call_file = call_file;
+  sb_call_line = call_line;
 
   sb_new (&from_sb);
-  if (from->len >= 1 && from->ptr[0] != '\n')
+  if (lines != NULL || (from->len >= 1 && from->ptr[0] != '\n'))
     {
       /* Add the sentinel required by read.c.  */
       sb_add_char (&from_sb, '\n');
@@ -278,6 +366,60 @@ input_scrub_include_sb (from, position)
      since we are, after all, still at the same point in the file.  */
   logical_input_line = next_saved_file->logical_input_line;
   logical_input_file = next_saved_file->logical_input_file;
+}
+
+/* For ps2eeas: start getting input from the sb FROM, the lines a repeat
+   goes over again, whose NLINES lines come from where LINES says (the
+   first is where the repeat starts: it is the current line until the
+   first of FROM is read).  */
+
+void
+sn_include_replay (from, position, lines, nlines)
+     sb *from;
+     char *position;
+     struct sn_src *lines;
+     int nlines;
+{
+  sn_include_sb (from, position, lines, nlines, (PTR) NULL);
+  sb_replay = 1;
+  sb_line = 0;
+}
+
+/* For ps2eeas: start getting input from the sb FROM, the current
+   statement with its "\NAME" replaced, at the current line; TEXT
+   (malloced, taken over) is the statement as written with them
+   replaced, or NULL.  */
+
+void
+sn_include_substituted (from, position, text)
+     sb *from;
+     char *position;
+     char *text;
+{
+  struct sn_src *line = (struct sn_src *) xmalloc (sizeof *line);
+
+  as_where (&line->file, &line->line);
+  line->ctx = NULL;
+  line->text = text;
+  sn_include_sb (from, position, line, 1, (PTR) NULL);
+  sb_substituted = 1;
+}
+
+/* For ps2eeas: the line of the sb being read as written, with its
+   "\NAME" replaced, and its length in *LEN, if known; NULL if not,
+   or if the input is not such a line.  */
+
+const char *
+sn_sb_written (len)
+     int *len;
+{
+  const char *text;
+
+  if (sb_index < 0 || sb_lines == NULL || sb_line < 0
+      || sb_line >= sb_nlines || (text = sb_lines[sb_line].text) == NULL)
+    return NULL;
+  *len = strlen (text);
+  return text;
 }
 
 void
@@ -296,12 +438,16 @@ input_scrub_next_buffer (bufp)
     {
       if (sb_index >= from_sb.len)
 	{
+	  PTR macro = sb_macro;
+
 	  sb_kill (&from_sb);
-	  cond_finish_check (macro_nest);
+	  /* ps2eeas leaves a conditional open at the end of a macro.  */
 	  --macro_nest;
 	  partial_where = NULL;
 	  if (next_saved_file != NULL)
 	    *bufp = input_scrub_pop (next_saved_file);
+	  if (macro != NULL)
+	    sn_macro_ended (macro);
 	  return partial_where;
 	}
 
@@ -405,6 +551,187 @@ bump_line_counters ()
       if (logical_input_line >= 0)
 	++logical_input_line;
     }
+  else if (sb_line + 1 < sb_nlines)
+    ++sb_line;
+}
+
+/* For ps2eeas: the number of the source of lines being read, and of
+   the sources it was read from, into *IDS (malloced); how many.  */
+
+int
+sn_level_ids (ids)
+     int **ids;
+{
+  struct input_save *s;
+  int n = 1;
+
+  for (s = next_saved_file; s != NULL; s = s->next_saved_file)
+    n++;
+  *ids = (int *) xmalloc (n * sizeof (int));
+  (*ids)[0] = level_id;
+  n = 1;
+  for (s = next_saved_file; s != NULL; s = s->next_saved_file)
+    (*ids)[n++] = s->level_id;
+  return n;
+}
+
+int
+sn_level_id ()
+{
+  return level_id;
+}
+
+/* Whether the current statement comes from sn_include_substituted.  */
+
+int
+sn_reading_substituted ()
+{
+  return sb_index >= 0 && sb_substituted;
+}
+
+/* Stop reading the current source of lines (the file or the sb) now:
+   the input goes back to the one it was read from, at *BUFP; returns
+   the end of the buffer there.  */
+
+char *
+sn_pop_level (bufp)
+     char **bufp;
+{
+  if (sb_index >= 0)
+    {
+      sb_kill (&from_sb);
+      --macro_nest;
+    }
+  else
+    input_file_close ();
+  partial_where = NULL;
+  *bufp = input_scrub_pop (next_saved_file);
+  return partial_where;
+}
+
+/* In the lines of a repeat being gone over again (sn_include_replay),
+   how many of those after the current one were read in the same
+   expansion of a macro (see s_mexit); -1 if the current line was not
+   read in a macro.  */
+
+int
+sn_replay_macro_lines ()
+{
+  int i;
+  struct sn_ctx *ctx;
+
+  if (sb_index < 0 || ! sb_replay || sb_line < 1)
+    return -1;
+  ctx = sb_lines[sb_line].ctx;
+  if (ctx == NULL || ctx->macro == NULL)
+    return -1;
+  for (i = sb_line + 1; i < sb_nlines && sb_lines[i].ctx == ctx; i++)
+    ;
+  return i - 1 - sb_line;
+}
+
+/* N lines of a repeat being gone over again are skipped.  */
+
+void
+sn_replay_skip (n)
+     int n;
+{
+  sb_line += n;
+}
+
+/* For ps2eeas: stop reading the current sb (see s_mexit); 0 if not
+   reading one.  */
+
+int
+sn_end_sb ()
+{
+  if (sb_index < 0)
+    return 0;
+  sb_index = from_sb.len;
+  return 1;
+}
+
+/* Whether the current sb holds the lines of a repeat or a macro.  */
+
+int
+sn_reading_body ()
+{
+  return sb_index >= 0 && sb_lines != NULL;
+}
+
+/* The macro whose expansion is the current sb, or null.  */
+
+PTR
+sn_sb_macro ()
+{
+  return sb_index >= 0 ? sb_macro : NULL;
+}
+
+/* The innermost macro being expanded, or null.  */
+
+PTR
+sn_expanding_macro ()
+{
+  struct input_save *s;
+
+  if (sb_index >= 0 && sb_replay)
+    return sb_lines[sb_line].ctx != NULL ? sb_lines[sb_line].ctx->macro : NULL;
+  if (sb_index >= 0 && sb_macro != NULL)
+    return sb_macro;
+  for (s = next_saved_file; s != NULL; s = s->next_saved_file)
+    {
+      if (s->sb_index >= 0 && s->sb_replay)
+	{
+	  struct sn_ctx *ctx = s->sb_lines[s->sb_line].ctx;
+
+	  return ctx != NULL ? ctx->macro : NULL;
+	}
+      if (s->sb_index >= 0 && s->sb_macro != NULL)
+	return s->sb_macro;
+    }
+  return NULL;
+}
+
+/* Call FN with where each of the macros of CTX was called.  */
+
+static void
+ctx_calls (ctx, fn)
+     struct sn_ctx *ctx;
+     void (*fn) PARAMS ((char *, unsigned int));
+{
+  int i;
+
+  if (ctx != NULL)
+    for (i = 0; i < ctx->ncalls; i++)
+      (*fn) (ctx->call_files[i], ctx->call_lines[i]);
+}
+
+/* Call FN with where each macro being expanded was called, innermost
+   first.  */
+
+void
+sn_macro_calls (fn)
+     void (*fn) PARAMS ((char *, unsigned int));
+{
+  struct input_save *s;
+
+  if (sb_index >= 0 && sb_replay)
+    {
+      ctx_calls (sb_lines[sb_line].ctx, fn);
+      return;
+    }
+  if (sb_index >= 0 && sb_macro != NULL)
+    (*fn) (sb_call_file, sb_call_line);
+  for (s = next_saved_file; s != NULL; s = s->next_saved_file)
+    {
+      if (s->sb_index >= 0 && s->sb_replay)
+	{
+	  ctx_calls (s->sb_lines[s->sb_line].ctx, fn);
+	  return;
+	}
+      if (s->sb_index >= 0 && s->sb_macro != NULL)
+	(*fn) (s->sb_call_file, s->sb_call_line);
+    }
 }
 
 /*
@@ -451,6 +778,13 @@ as_where (namep, linep)
      char **namep;
      unsigned int *linep;
 {
+  if (sb_index >= 0 && sb_lines != NULL && sb_line >= 0)
+    {
+      *namep = sb_lines[sb_line].file;
+      if (linep != NULL)
+	*linep = sb_lines[sb_line].line;
+      return;
+    }
   if (logical_input_file != NULL
       && (linep == NULL || logical_input_line >= 0))
     {

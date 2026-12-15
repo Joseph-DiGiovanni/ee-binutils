@@ -539,6 +539,14 @@ obj_elf_section (xxx)
       input_line_pointer = p;
     }
 
+  /* ps2eeas: not a macro's name.  */
+  if (sn_is_macro (string))
+    {
+      as_bad (_("Illegal section name specified"));
+      discard_rest_of_line ();
+      return;
+    }
+
   /* Switch to the section, creating it if necessary.  */
   previous_section = now_seg;
   previous_subsection = now_subseg;

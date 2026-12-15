@@ -155,6 +155,7 @@ GAS_CFILES = \
 	sn-late.c \
 	sn-mdebug.c \
 	sn-msg.c \
+	sn-read.c \
 	stabs.c \
 	subsegs.c \
 	symbols.c \
@@ -356,6 +357,7 @@ GENERIC_OBJS = \
 	sn-late.o \
 	sn-mdebug.o \
 	sn-msg.o \
+	sn-read.o \
 	subsegs.o \
 	symbols.o \
 	write.o \
@@ -901,6 +903,7 @@ sn-late.o: sn-late.c subsegs.h $(INCDIR)/obstack.h ps2eeas.h
 sn-mdebug.o: sn-mdebug.c $(INCDIR)/coff/symconst.h \
   $(INCDIR)/aout/stab_gnu.h ps2eeas.h
 sn-msg.o: sn-msg.c output-file.h ps2eeas.h
+sn-read.o: sn-read.c sb.h ps2eeas.h
 stabs.o: stabs.c $(INCDIR)/obstack.h subsegs.h ecoff.h \
   $(INCDIR)/aout/stab_gnu.h $(INCDIR)/aout/stab.def
 subsegs.o: subsegs.c subsegs.h $(INCDIR)/obstack.h

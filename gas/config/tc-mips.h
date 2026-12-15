@@ -159,6 +159,10 @@ extern void mips_sn_validate_fix PARAMS ((struct fix *));
 /* The flags of the ELF header (sn-elf.c).  */
 extern unsigned long mips_sn_elf_flags PARAMS ((void));
 
+/* Whether a statement begins with the mnemonic of an instruction, which
+   a macro of the same name does not replace (read.c).  */
+extern int mips_sn_is_mnemonic PARAMS ((const char *));
+
 /* The largest size of the data addressed from $gp (sn-elf.c).  */
 extern int mips_sn_gp_size PARAMS ((void));
 

@@ -43,6 +43,9 @@ extern void sn_cut_line PARAMS ((const char *));
 extern void sn_abort PARAMS ((void));
 extern int sn_after_comma PARAMS ((const char *));
 extern int sn_blank_after PARAMS ((const char *));
+extern char *sn_written_text PARAMS ((const char *, const char *));
+extern const char *sn_source_text PARAMS ((const char *, unsigned int,
+					   size_t *));
 extern void sn_line_copy PARAMS ((const char *, const char *,
 				  const size_t *));
 extern int sn_put_in PARAMS ((const char *, size_t));
@@ -194,12 +197,28 @@ extern long sn_label_offset PARAMS ((symbolS *));
 
 extern void sn_set_errors PARAMS ((int));
 
+/* In input-scrub.c.  */
+
+extern const char *sn_sb_written PARAMS ((int *));
+
 /* In read.c.  */
 
+extern char *buffer_limit;
 extern int sn_joined_lines;
 extern size_t *sn_join_at;
 extern char *sn_join_backslash;
 extern int sn_cons_reloc;
+
+/* In sn-read.c: macros, repeats and text substitution.  */
+
+extern void sn_read_begin PARAMS ((void));
+extern void sn_record_statement PARAMS ((void));
+extern int sn_substitute_statement PARAMS ((void));
+extern int sn_try_macro PARAMS ((char *, char *, int));
+extern int sn_macro_param_p PARAMS ((const char *));
+extern int sn_is_macro PARAMS ((const char *));
+extern void s_sn_endr PARAMS ((int));
+extern void s_sn_endm PARAMS ((int));
 
 /* In expr.c.  */
 

@@ -233,16 +233,23 @@ colon (sym_name)		/* just seen "x:" - rattle symbols & frags */
     }
 #endif /* WORKING_DOT_WORD */
 
+  /* ps2eeas: a label named as a macro.  */
+  if (sn_is_macro (sym_name))
+    {
+      as_bad (_("Label %s multiply defined"), sym_name);
+      return symbol_find_or_make (sym_name);
+    }
+
   if ((symbolP = symbol_find (sym_name)) != 0)
     {
 #ifdef RESOLVE_SYMBOL_REDEFINITION
       if (RESOLVE_SYMBOL_REDEFINITION (symbolP))
 	return symbolP;
 #endif
-      /* ps2eeas: a label for a symbol defined, set with "=" or made
-	 common before.  */
+      /* ps2eeas: a label for a symbol defined, set with "=", made
+	 common or named by .irp before.  */
       if (S_IS_DEFINED (symbolP) || S_IS_COMMON (symbolP)
-	  || symbolP->sn_equated)
+	  || symbolP->sn_equated || symbolP->sn_string)
 	{
 	  as_bad (_("Label %s multiply defined"), sym_name);
 	  return symbolP;

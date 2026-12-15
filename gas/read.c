@@ -158,7 +158,7 @@ char is_end_of_line[256] =
 /* Functions private to this file. */
 
 static char *buffer;	/* 1st char of each buffer of lines is here. */
-static char *buffer_limit;	/*->1 + last char in buffer. */
+char *buffer_limit;	/*->1 + last char in buffer. */
 
 /* TARGET_BYTES_BIG_ENDIAN is required to be defined to either 0 or 1 in the
    tc-<CPU>.h file.  See the "Porting GAS" section of the internals manual. */
@@ -223,7 +223,6 @@ char *demand_copy_string PARAMS ((int *lenP));
 static segT get_segmented_expression PARAMS ((expressionS *expP));
 static segT get_known_segmented_expression PARAMS ((expressionS * expP));
 static void pobegin PARAMS ((void));
-static int get_line_sb PARAMS ((sb *));
 static void generate_file_debug PARAMS ((void));
 
 
@@ -238,7 +237,7 @@ read_begin ()
   /* Something close -- but not too close -- to a multiple of 1024.
      The debugging malloc I'm using has 24 bytes of overhead.  */
   obstack_begin (&notes, chunksize);
-  obstack_begin (&cond_obstack, chunksize);
+  sn_read_begin ();
 
   /* Use machine dependent syntax */
   for (p = line_separator_chars; *p; p++)
@@ -306,6 +305,8 @@ static const pseudo_typeS potable[] =
   {"endc", s_endif, 0},
   {"endfunc", s_ignore, 0},
   {"endif", s_endif, 0},
+  {"endm", s_sn_endm, 0},
+  {"endr", s_sn_endr, 0},
 /* endef */
   {"equ", s_set, 0},
   {"equiv", s_set, 1},
@@ -462,16 +463,6 @@ pobegin ()
   pop_table_name = "standard";
   pop_insert (potable);
 }
-
-#define HANDLE_CONDITIONAL_ASSEMBLY()					\
-  if (ignore_input ())							\
-    {									\
-      while (! is_end_of_line[(unsigned char) *input_line_pointer++])	\
-	if (input_line_pointer == buffer_limit)				\
-	  break;							\
-      continue;								\
-    }
-
 
 
 /* This function is used when scrubbing the characters between #APP
@@ -658,12 +649,31 @@ read_a_source_file (name)
 		{
 		  sn_end_line ();
 		  bump_line_counters ();
-		  sn_join_lines ();
+		  /* (Not in the lines of a repeat or a macro.)  */
+		  if (! sn_reading_body ())
+		    sn_join_lines ();
+		  else
+		    sn_joined_lines = 0;
 		  sn_note_line (input_line_pointer);
 		}
 	      sn_note_statement (input_line_pointer);
 
 	      line_label = NULL;
+
+	      /* ps2eeas: the statements of the repeats being assembled
+		 the first time are kept (see s_rept), as written; a
+		 "\NAME" of a symbol that stands for a string is
+		 replaced, even in a statement being skipped.  */
+	      sn_record_statement ();
+	      if (sn_substitute_statement ())
+		continue;
+
+	      /* ps2eeas: a statement being skipped (see cond.c).  */
+	      if (sn_cond_skipping ())
+		{
+		  sn_skip_statement ();
+		  continue;
+		}
 
 	      if (flag_m68k_mri
 #ifdef LABELS_WITHOUT_COLONS
@@ -680,7 +690,6 @@ read_a_source_file (name)
 		      int mri_line_macro;
 
 		      LISTING_NEWLINE ();
-		      HANDLE_CONDITIONAL_ASSEMBLY ();
 
 		      c = get_symbol_end ();
 
@@ -791,8 +800,6 @@ read_a_source_file (name)
 	  if (is_name_beginner (c))
 	    {
 	      /* want user-defined label or pseudo/opcode */
-	      HANDLE_CONDITIONAL_ASSEMBLY ();
-
 	      s = --input_line_pointer;
 	      c = get_symbol_end ();	/* name's delimiter */
 	      /*
@@ -949,7 +956,20 @@ read_a_source_file (name)
 		      /* Print the error msg now, while we still can */
 		      if (pop == NULL)
 			{
-			  as_bad (_("Unknown pseudo-op:  `%s'"), s);
+			  char *end, endc;
+
+			  /* ps2eeas: or a macro named with a '.'.  */
+			  *input_line_pointer = c;
+			  for (end = input_line_pointer;
+			       ! is_end_of_line[(unsigned char) *end]; end++)
+			    ;
+			  endc = *end;
+			  *end = 0;
+			  if (sn_try_macro (s, end, endc))
+			    continue;
+			  *end = endc;
+			  *input_line_pointer = 0;
+			  as_bad (_("Unrecognised opcode \"%s\""), s);
 			  *input_line_pointer = c;
 			  s_ignore (0);
 			  continue;
@@ -1011,24 +1031,11 @@ read_a_source_file (name)
 
 		      generate_lineno_debug ();
 
-		      if (macro_defined)
-			{
-			  sb out;
-			  const char *err;
-
-			  if (check_macro (s, &out, '\0', &err))
-			    {
-			      if (err != NULL)
-				as_bad (err);
-			      *input_line_pointer++ = c;
-			      input_scrub_include_sb (&out,
-						      input_line_pointer);
-			      sb_kill (&out);
-			      buffer_limit =
-				input_scrub_next_buffer (&input_line_pointer);
-			      continue;
-			    }
-			}
+		      /* ps2eeas: a macro, unless an instruction has the
+			 name.  */
+		      if (! mips_sn_is_mnemonic (s)
+			  && sn_try_macro (s, input_line_pointer, c))
+			continue;
 
 		      if (mri_pending_align)
 			{
@@ -1062,8 +1069,6 @@ read_a_source_file (name)
 	    {
 	      /* local label  ("4:") */
 	      char *backup = input_line_pointer;
-
-	      HANDLE_CONDITIONAL_ASSEMBLY ();
 
 	      temp = c - '0';
 
@@ -1189,8 +1194,6 @@ read_a_source_file (name)
 	      buffer_limit = new_tmp;
 	      continue;
 	    }
-
-	  HANDLE_CONDITIONAL_ASSEMBLY ();
 
 #ifdef tc_unrecognized_line
 	  if (tc_unrecognized_line (c))
@@ -2070,37 +2073,6 @@ s_globl (ignore)
     mri_comment_end (stop, stopc);
 }
 
-/* Handle the MRI IRP and IRPC pseudo-ops.  */
-
-void
-s_irp (irpc)
-     int irpc;
-{
-  char *file;
-  unsigned int line;
-  sb s;
-  const char *err;
-  sb out;
-
-  as_where (&file, &line);
-
-  sb_new (&s);
-  while (! is_end_of_line[(unsigned char) *input_line_pointer])
-    sb_add_char (&s, *input_line_pointer++);
-
-  sb_new (&out);
-
-  err = expand_irp (irpc, 0, &s, &out, get_line_sb, '\0');
-  if (err != NULL)
-    as_bad_where (file, line, "%s", err);
-
-  sb_kill (&s);
-
-  input_scrub_include_sb (&out, input_line_pointer);
-  sb_kill (&out);
-  buffer_limit = input_scrub_next_buffer (&input_line_pointer);
-}
-
 /* Handle the .linkonce pseudo-op.  This tells the assembler to mark
    the section to only be linked once.  However, this is not supported
    by most object file formats.  This takes an optional argument,
@@ -2505,126 +2477,6 @@ s_lsym (ignore)
   demand_empty_rest_of_line ();
 }				/* s_lsym() */
 
-/* Read a line into an sb.  */
-
-static int
-get_line_sb (line)
-     sb *line;
-{
-  char quote1, quote2, inquote;
-
-  if (input_line_pointer[-1] == '\n')
-    bump_line_counters ();
-
-  if (input_line_pointer >= buffer_limit)
-    {
-      buffer_limit = input_scrub_next_buffer (&input_line_pointer);
-      if (buffer_limit == 0)
-	return 0;
-    }
-
-  /* If app.c sets any other characters to LEX_IS_STRINGQUOTE, this
-     code needs to be changed.  */
-  if (! flag_m68k_mri)
-    quote1 = '"';
-  else
-    quote1 = '\0';
-
-  quote2 = '\0';
-  if (flag_m68k_mri)
-    quote2 = '\'';
-#ifdef LEX_IS_STRINGQUOTE
-  quote2 = '\'';
-#endif
-
-  inquote = '\0';
-  while (! is_end_of_line[(unsigned char) *input_line_pointer]
-	 || (inquote != '\0' && *input_line_pointer != '\n'))
-    {
-      if (inquote == *input_line_pointer)
-	inquote = '\0';
-      else if (inquote == '\0')
-	{
-	  if (*input_line_pointer == quote1)
-	    inquote = quote1;
-	  else if (*input_line_pointer == quote2)
-	    inquote = quote2;
-	}
-      sb_add_char (line, *input_line_pointer++);
-    }
-  while (input_line_pointer < buffer_limit
-	 && is_end_of_line[(unsigned char) *input_line_pointer])
-    {
-      if (input_line_pointer[-1] == '\n')
-	bump_line_counters ();
-      ++input_line_pointer;
-    }
-  return 1;
-}
-
-/* Define a macro.  This is an interface to macro.c, which is shared
-   between gas and gasp.  */
-
-void
-s_macro (ignore)
-     int ignore;
-{
-  char *file;
-  unsigned int line;
-  sb s;
-  sb label;
-  const char *err;
-  const char *name;
-
-  as_where (&file, &line);
-
-  sb_new (&s);
-  while (! is_end_of_line[(unsigned char) *input_line_pointer])
-    sb_add_char (&s, *input_line_pointer++);
-
-  sb_new (&label);
-  if (line_label != NULL)
-    sb_add_string (&label, S_GET_NAME (line_label));
-
-  err = define_macro (0, &s, &label, get_line_sb, &name);
-  if (err != NULL)
-    as_bad_where (file, line, "%s", err);
-  else
-    {
-      if (line_label != NULL)
-	{
-	  S_SET_SEGMENT (line_label, undefined_section);
-	  S_SET_VALUE (line_label, 0);
-	  line_label->sy_frag = &zero_address_frag;
-	}
-
-      if (((flag_m68k_mri
-#ifdef NO_PSEUDO_DOT
-	    || 1
-#endif
-	    )
-	   && hash_find (po_hash, name) != NULL)
-	  || (! flag_m68k_mri
-	      && *name == '.'
-	      && hash_find (po_hash, name + 1) != NULL))
-	as_warn (_("attempt to redefine pseudo-op `%s' ignored"),
-		 name);
-    }
-
-  sb_kill (&s);
-}
-
-/* Handle the .mexit pseudo-op, which immediately exits a macro
-   expansion.  */
-
-void
-s_mexit (ignore)
-     int ignore;
-{
-  cond_exit_macro (macro_nest);
-  buffer_limit = input_scrub_next_buffer (&input_line_pointer);
-}
-
 /* Switch in and out of MRI mode.  */
 
 void
@@ -2944,66 +2796,6 @@ s_print (ignore)
   sn_cut_line (end);
   input_line_pointer = end + 1;
   demand_empty_rest_of_line ();
-}
-
-/* Handle the .purgem pseudo-op.  */
-
-void
-s_purgem (ignore)
-     int ignore;
-{
-  if (is_it_end_of_statement ())
-    {
-      demand_empty_rest_of_line ();
-      return;
-    }
-
-  do
-    {
-      char *name;
-      char c;
-
-      SKIP_WHITESPACE ();
-      name = input_line_pointer;
-      c = get_symbol_end ();
-      delete_macro (name);
-      *input_line_pointer = c;
-      SKIP_WHITESPACE ();
-    }
-  while (*input_line_pointer++ == ',');
-
-  --input_line_pointer;
-  demand_empty_rest_of_line ();
-}
-
-/* Handle the .rept pseudo-op.  */
-
-void
-s_rept (ignore)
-     int ignore;
-{
-  int count;
-  sb one;
-  sb many;
-
-  count = get_absolute_expression ();
-
-  sb_new (&one);
-  if (! buffer_and_nest ("REPT", "ENDR", &one, get_line_sb))
-    {
-      as_bad (_("rept without endr"));
-      return;
-    }
-
-  sb_new (&many);
-  while (count-- > 0)
-    sb_add_sb (&many, &one);
-
-  sb_kill (&one);
-
-  input_scrub_include_sb (&many, input_line_pointer);
-  sb_kill (&many);
-  buffer_limit = input_scrub_next_buffer (&input_line_pointer);
 }
 
 /* Handle the .equ, .equiv and .set directives.  If EQUIV is 1, then
@@ -3573,6 +3365,7 @@ pseudo_set (symbolP)
   if (symbolP->sy_used)
     symbolP->sn_used_first = 1;
   symbolP->sn_equated = 1;
+  symbolP->sn_string = 0;
   symbolP->sn_alias = NULL;
   symbolP->sn_alias_add = 0;
   symbolP->sn_reloc_op = 0;
@@ -3596,6 +3389,7 @@ pseudo_set (symbolP)
     {
       symbolP->sn_used_first = before.sn_used_first;
       symbolP->sn_equated = before.sn_equated;
+      symbolP->sn_string = before.sn_string;
       symbolP->sn_alias = before.sn_alias;
       symbolP->sn_alias_add = before.sn_alias_add;
       symbolP->sn_reloc_op = before.sn_reloc_op;

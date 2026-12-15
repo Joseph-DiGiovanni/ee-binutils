@@ -401,6 +401,35 @@ sn_has_mnemonic (insn)
   return 0;
 }
 
+/* Whether the statement at S begins with the mnemonic of an instruction
+   ps2eeas has (in full, or up to a '.'): a macro of that name does not
+   replace it.  */
+
+int
+mips_sn_is_mnemonic (s)
+     const char *s;
+{
+  char buf[32];
+  size_t n = strcspn (s, " \t");
+  const struct mips_opcode *insn;
+
+  if (n >= sizeof buf)
+    return 0;
+  memcpy (buf, s, n);
+  buf[n] = 0;
+  if (strcmp (buf, "cvt.s.s") == 0 || strcmp (buf, "cvt.s.d") == 0)
+    return 1;
+  insn = (struct mips_opcode *) hash_find (op_hash, buf);
+  if (insn != NULL && sn_has_mnemonic (insn))
+    return 1;
+  n = strcspn (buf, ".");
+  if (buf[n] != '.')
+    return 0;
+  buf[n] = 0;
+  insn = (struct mips_opcode *) hash_find (op_hash, buf);
+  return insn != NULL && sn_has_mnemonic (insn);
+}
+
 /* Whether the mnemonic at STR (LEN characters) is in LIST, in either
    case.  */
 

@@ -184,6 +184,7 @@ sn-expr.c
 sn-late.c
 sn-mdebug.c
 sn-msg.c
+sn-read.c
 stabs.c
 struc-symbol.h
 subsegs.c

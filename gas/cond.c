@@ -19,13 +19,19 @@
    Software Foundation, 59 Temple Place - Suite 330, Boston, MA
    02111-1307, USA.  */
 
+/* The conditionals of ps2eeas.  A conditional with an error in its
+   operand opens nothing.  Once a branch has been assembled, the rest
+   of the conditional is skipped, however many .else it has.  A
+   conditional open at the end of a macro or of the input is left
+   so, without a message.  While lines are skipped, only the directives
+   that open and close blocks (conditionals, repeats and macro
+   definitions) are looked at, to find where the skipping ends; a
+   repeat done no times is skipped so too.  A repeat going over its
+   lines again goes back to the conditionals open where it started, as
+   they are then (a conditional ended is not freed).  */
+
 #include "as.h"
-#include "macro.h"
-
-#include "obstack.h"
-
-/* This is allocated to grow and shrink as .ifdef/.endif pairs are scanned. */
-struct obstack cond_obstack;
+#include "ps2eeas.h"
 
 struct file_line
 {
@@ -40,243 +46,281 @@ struct conditional_frame
 {
   /* The source file & line number of the "if".  */
   struct file_line if_file_line;
-  /* The source file & line of the "else".  */
-  struct file_line else_file_line;
   /* The previous conditional.  */
   struct conditional_frame *previous_cframe;
-  /* Have we seen an else yet?  */
-  int else_seen;
-  /* Whether we are currently ignoring input.  */
-  int ignoring;
-  /* Whether a conditional at a higher level is ignoring input.  */
-  int dead_tree;
-  /* Macro nesting level at which this conditional was created.  */
-  int macro_nest;
+  /* Whether the lines are being assembled.  */
+  int active;
+  /* Whether a branch has been assembled.  */
+  int taken;
+  /* 'I' for a conditional, 'R' for a repeat done no times.  */
+  int kind;
 };
-
-static void initialize_cframe PARAMS ((struct conditional_frame *cframe));
-static char *get_mri_string PARAMS ((int, int *));
 
 static struct conditional_frame *current_cframe = NULL;
 
-void 
+/* The blocks opened in lines being skipped: 'I' a conditional, 'R' a
+   repeat, 'M' a macro definition.  */
+
+struct skip_block
+{
+  int kind;
+  struct file_line where;
+};
+
+static struct skip_block *skip_blocks;
+static int skip_nblocks, skip_max;
+
+static void push_cframe PARAMS ((int));
+static void push_skip_block PARAMS ((int));
+static void skip_mismatch PARAMS ((const char *, struct file_line *,
+				   const char *));
+static int defined_p PARAMS ((symbolS *));
+
+/* Open a conditional whose first branch is assembled if T.  */
+
+static void
+push_cframe (t)
+     int t;
+{
+  struct conditional_frame *cframe;
+
+  cframe = (struct conditional_frame *) xmalloc (sizeof *cframe);
+  as_where (&cframe->if_file_line.file, &cframe->if_file_line.line);
+  cframe->previous_cframe = current_cframe;
+  cframe->active = t;
+  cframe->taken = t;
+  cframe->kind = 'I';
+  current_cframe = cframe;
+}
+
+/* Skip the lines of a repeat done no times, up to its .endr.  */
+
+void
+sn_skip_repeat ()
+{
+  push_cframe (0);
+  current_cframe->kind = 'R';
+}
+
+/* The conditionals open, for a repeat (see sn_cond_restore).  */
+
+PTR
+sn_cond_state ()
+{
+  return (PTR) current_cframe;
+}
+
+void
+sn_cond_restore (state)
+     PTR state;
+{
+  current_cframe = (struct conditional_frame *) state;
+}
+
+/* Whether ps2eeas takes the symbol S as defined.  */
+
+static int
+defined_p (s)
+     symbolS *s;
+{
+  return s != NULL && (S_IS_DEFINED (s) || s->sn_equated
+		       || s->sn_extern_seen || S_IS_COMMON (s));
+}
+
+void
 s_ifdef (arg)
      int arg;
 {
-  register char *name;		/* points to name of symbol */
-  register struct symbol *symbolP;	/* Points to symbol */
-  struct conditional_frame cframe;
+  char *name;
+  symbolS *symbolP;
+  char c;
 
-  SKIP_WHITESPACE ();		/* Leading whitespace is part of operand. */
   name = input_line_pointer;
-
-  if (!is_name_beginner (*name))
+  if (! is_name_beginner ((unsigned char) *name))
     {
-      as_bad (_("invalid identifier for \".ifdef\""));
-      obstack_1grow (&cond_obstack, 0);
-      ignore_rest_of_line ();
+      as_bad (_("Illegal name specified"));
+      discard_rest_of_line ();
+      return;
     }
-  else
-    {
-      char c;
+  c = get_symbol_end ();
+  symbolP = symbol_find (name);
+  /* A macro's name is defined too.  */
+  push_cframe ((defined_p (symbolP) || sn_is_macro (name)) ^ arg);
+  *input_line_pointer = c;
+  demand_empty_rest_of_line ();
+}
 
-      c = get_symbol_end ();
-      symbolP = symbol_find (name);
-      *input_line_pointer = c;
-
-      initialize_cframe (&cframe);
-      cframe.ignoring = cframe.dead_tree || !((symbolP != 0) ^ arg);
-      current_cframe = ((struct conditional_frame *)
-			obstack_copy (&cond_obstack, &cframe,
-				      sizeof (cframe)));
-
-      if (LISTING_SKIP_COND ()
-	  && cframe.ignoring
-	  && (cframe.previous_cframe == NULL
-	      || ! cframe.previous_cframe->ignoring))
-	listing_list (2);
-
-      demand_empty_rest_of_line ();
-    }				/* if a valid identifyer name */
-}				/* s_ifdef() */
-
-void 
+void
 s_if (arg)
      int arg;
 {
   expressionS operand;
-  struct conditional_frame cframe;
+  int errors = had_errors ();
+  long v;
   int t;
-  char *stop = NULL;
-  char stopc;
 
-  if (flag_mri)
-    stop = mri_comment_field (&stopc);
-
-  SKIP_WHITESPACE ();		/* Leading whitespace is part of operand. */
-
-  if (current_cframe != NULL && current_cframe->ignoring)
+  expression (&operand);
+  sn_expr_missing (&operand);
+  if (had_errors () != errors)
     {
-      operand.X_add_number = 0;
-      while (! is_end_of_line[(unsigned char) *input_line_pointer])
-	++input_line_pointer;
+      discard_rest_of_line ();
+      return;
     }
-  else
+  if (operand.X_op != O_constant || sn_float_seen)
     {
-      expression (&operand);
-      if (operand.X_op != O_constant)
-	as_bad (_("non-constant expression in \".if\" statement"));
+      as_bad (_("Constant integer expression required"));
+      discard_rest_of_line ();
+      return;
     }
 
+  /* ps2eeas compares a 32-bit value.  */
+  v = (long) (int) operand.X_add_number;
   switch ((operatorT) arg)
     {
-    case O_eq: t = operand.X_add_number == 0; break;
-    case O_ne: t = operand.X_add_number != 0; break;
-    case O_lt: t = operand.X_add_number < 0; break;
-    case O_le: t = operand.X_add_number <= 0; break;
-    case O_ge: t = operand.X_add_number >= 0; break;
-    case O_gt: t = operand.X_add_number > 0; break;
+    case O_eq: t = v == 0; break;
+    case O_ne: t = v != 0; break;
+    case O_lt: t = v < 0; break;
+    case O_le: t = v <= 0; break;
+    case O_ge: t = v >= 0; break;
+    case O_gt: t = v > 0; break;
     default:
       abort ();
       return;
     }
-
-  /* If the above error is signaled, this will dispatch
-     using an undefined result.  No big deal.  */
-  initialize_cframe (&cframe);
-  cframe.ignoring = cframe.dead_tree || ! t;
-  current_cframe = ((struct conditional_frame *)
-		    obstack_copy (&cond_obstack, &cframe, sizeof (cframe)));
-
-  if (LISTING_SKIP_COND ()
-      && cframe.ignoring
-      && (cframe.previous_cframe == NULL
-	  || ! cframe.previous_cframe->ignoring))
-    listing_list (2);
-
-  if (flag_mri)
-    mri_comment_end (stop, stopc);
-
+  push_cframe (t);
   demand_empty_rest_of_line ();
-}				/* s_if() */
-
-/* Get a string for the MRI IFC or IFNC pseudo-ops.  */
-
-static char *
-get_mri_string (terminator, len)
-     int terminator;
-     int *len;
-{
-  char *ret;
-  char *s;
-
-  SKIP_WHITESPACE ();
-  s = ret = input_line_pointer;
-  if (*input_line_pointer == '\'')
-    {
-      ++s;
-      ++input_line_pointer;
-      while (! is_end_of_line[(unsigned char) *input_line_pointer])
-	{
-	  *s++ = *input_line_pointer++;
-	  if (s[-1] == '\'')
-	    {
-	      if (*input_line_pointer != '\'')
-		break;
-	      ++input_line_pointer;
-	    }
-	}
-      SKIP_WHITESPACE ();
-    }
-  else
-    {
-      while (*input_line_pointer != terminator
-	     && ! is_end_of_line[(unsigned char) *input_line_pointer])
-	++input_line_pointer;
-      s = input_line_pointer;
-      while (s > ret && (s[-1] == ' ' || s[-1] == '\t'))
-	--s;
-    }
-
-  *len = s - ret;
-  return ret;
 }
 
-/* The MRI IFC and IFNC pseudo-ops.  */
+/* .ifc, .ifnc, .ifeqs and .ifnes: ps2eeas compares two strings, the
+   text up to the first comma and the text after it (blanks after the
+   comma skipped), double quotes and all, or a string in single quotes,
+   as written: a blank before the comma or around an operator counts,
+   each run of blanks out of quotes is one.  */
 
 void
 s_ifc (arg)
      int arg;
 {
-  char *stop = NULL;
-  char stopc;
-  char *s1, *s2;
-  int len1, len2;
-  int res;
-  struct conditional_frame cframe;
+  char *s1, *s2, *p, *q, *end, *text;
+  int len1, len2, junk = 0;
+  char quote = 0;
 
-  if (flag_mri)
-    stop = mri_comment_field (&stopc);
+  for (end = input_line_pointer; ! is_end_of_line[(unsigned char) *end];
+       end++)
+    ;
+  text = sn_written_text (input_line_pointer, end);
+  if (text == NULL)
+    {
+      text = xmalloc (end - input_line_pointer + 1);
+      memcpy (text, input_line_pointer, end - input_line_pointer);
+      text[end - input_line_pointer] = 0;
+    }
+  /* Runs of blanks out of quotes are one, none at the end.  */
+  for (p = q = text; *p != 0; p++)
+    {
+      if (quote == 0 && (*p == ' ' || *p == '\t'))
+	{
+	  if (q > text && q[-1] == ' ')
+	    continue;
+	  *q++ = ' ';
+	  continue;
+	}
+      if (*p == quote)
+	quote = 0;
+      else if (quote == 0 && (*p == '\'' || *p == '"'))
+	quote = *p;
+      *q++ = *p;
+    }
+  while (q > text && q[-1] == ' ')
+    q--;
+  *q = 0;
 
-  s1 = get_mri_string (',', &len1);
-
-  if (*input_line_pointer != ',')
-    as_bad (_("bad format for ifc or ifnc"));
+  s1 = text;
+  if (*s1 == '\'')
+    {
+      s1++;
+      for (s2 = s1; *s2 != 0 && *s2 != '\''; s2++)
+	;
+      if (*s2 == 0)
+	{
+	  free (text);
+	  as_bad (_("First string not terminated"));
+	  discard_rest_of_line ();
+	  return;
+	}
+      len1 = s2 - s1;
+      for (s2++; *s2 == ' '; s2++)
+	;
+      if (*s2 != ',')
+	{
+	  free (text);
+	  as_bad (_("Missing / misplaced comma"));
+	  discard_rest_of_line ();
+	  return;
+	}
+    }
   else
-    ++input_line_pointer;
-
-  s2 = get_mri_string (';', &len2);
-
-  res = len1 == len2 && strncmp (s1, s2, len1) == 0;
-
-  initialize_cframe (&cframe);
-  cframe.ignoring = cframe.dead_tree || ! (res ^ arg);
-  current_cframe = ((struct conditional_frame *)
-		    obstack_copy (&cond_obstack, &cframe, sizeof (cframe)));
-
-  if (LISTING_SKIP_COND ()
-      && cframe.ignoring
-      && (cframe.previous_cframe == NULL
-	  || ! cframe.previous_cframe->ignoring))
-    listing_list (2);
-
-  if (flag_mri)
-    mri_comment_end (stop, stopc);
-
+    {
+      for (s2 = s1; *s2 != ',' && *s2 != 0; s2++)
+	;
+      if (*s2 != ',')
+	{
+	  free (text);
+	  as_bad (_("Second string missing"));
+	  discard_rest_of_line ();
+	  return;
+	}
+      len1 = s2 - s1;
+    }
+  for (s2++; *s2 == ' '; s2++)
+    ;
+  if (*s2 == '\'')
+    {
+      s2++;
+      for (p = s2; *p != 0 && *p != '\''; p++)
+	;
+      if (*p == 0)
+	{
+	  free (text);
+	  as_bad (_("Second string not terminated"));
+	  discard_rest_of_line ();
+	  return;
+	}
+      len2 = p - s2;
+      for (p++; *p == ' '; p++)
+	;
+      junk = *p != 0;
+    }
+  else
+    len2 = strlen (s2);
+  push_cframe ((len1 == len2 && strncmp (s1, s2, len1) == 0) ^ arg);
+  free (text);
+  input_line_pointer = end;
+  if (junk)
+    as_bad (_("Unexpected text at end of line"));
   demand_empty_rest_of_line ();
+}
+
+void 
+s_ifeqs (arg)
+     int arg;
+{
+  s_ifc (arg);
 }
 
 void 
 s_endif (arg)
      int arg;
 {
-  struct conditional_frame *hold;
-
   if (current_cframe == NULL)
     {
-      as_bad (_("\".endif\" without \".if\""));
+      as_bad (_("Unexpected .endif"));
+      discard_rest_of_line ();
+      return;
     }
-  else
-    {
-      if (LISTING_SKIP_COND ()
-	  && current_cframe->ignoring
-	  && (current_cframe->previous_cframe == NULL
-	      || ! current_cframe->previous_cframe->ignoring))
-	listing_list (1);
-
-      hold = current_cframe;
-      current_cframe = current_cframe->previous_cframe;
-      obstack_free (&cond_obstack, hold);
-    }				/* if one pop too many */
-
-  if (flag_mri)
-    {
-      while (! is_end_of_line[(unsigned char) *input_line_pointer])
-	++input_line_pointer;
-    }
-
+  current_cframe = current_cframe->previous_cframe;
   demand_empty_rest_of_line ();
-}				/* s_endif() */
+}
 
 void 
 s_else (arg)
@@ -284,178 +328,200 @@ s_else (arg)
 {
   if (current_cframe == NULL)
     {
-      as_bad (_(".else without matching .if - ignored"));
-
-    }
-  else if (current_cframe->else_seen)
-    {
-      as_bad (_("duplicate \"else\" - ignored"));
-      as_bad_where (current_cframe->else_file_line.file,
-		    current_cframe->else_file_line.line,
-		    _("here is the previous \"else\""));
-      as_bad_where (current_cframe->if_file_line.file,
-		    current_cframe->if_file_line.line,
-		    _("here is the previous \"if\""));
-    }
-  else
-    {
-      as_where (&current_cframe->else_file_line.file,
-		&current_cframe->else_file_line.line);
-
-      if (!current_cframe->dead_tree)
-	{
-	  current_cframe->ignoring = !current_cframe->ignoring;
-	  if (LISTING_SKIP_COND ())
-	    {
-	      if (! current_cframe->ignoring)
-		listing_list (1);
-	      else
-		listing_list (2);
-	    }
-	}			/* if not a dead tree */
-
-      current_cframe->else_seen = 1;
-    }				/* if error else do it */
-
-  if (flag_mri)
-    {
-      while (! is_end_of_line[(unsigned char) *input_line_pointer])
-	++input_line_pointer;
-    }
-
-  demand_empty_rest_of_line ();
-}				/* s_else() */
-
-void 
-s_ifeqs (arg)
-     int arg;
-{
-  char *s1, *s2;
-  int len1, len2;
-  int res;
-  struct conditional_frame cframe;
-
-  s1 = demand_copy_C_string (&len1);
-
-  SKIP_WHITESPACE ();
-  if (*input_line_pointer != ',')
-    {
-      as_bad (_(".ifeqs syntax error"));
-      ignore_rest_of_line ();
+      as_bad (_("Unexpected .else"));
+      discard_rest_of_line ();
       return;
     }
-
-  ++input_line_pointer;
-
-  s2 = demand_copy_C_string (&len2);
-
-  res = len1 == len2 && strncmp (s1, s2, len1) == 0;
-
-  initialize_cframe (&cframe);
-  cframe.ignoring = cframe.dead_tree || ! (res ^ arg);
-  current_cframe = ((struct conditional_frame *)
-		    obstack_copy (&cond_obstack, &cframe, sizeof (cframe)));
-
-  if (LISTING_SKIP_COND ()
-      && cframe.ignoring
-      && (cframe.previous_cframe == NULL
-	  || ! cframe.previous_cframe->ignoring))
-    listing_list (2);
-
+  /* A branch was assembled: the rest is skipped.  */
+  current_cframe->active = 0;
   demand_empty_rest_of_line ();
-}				/* s_ifeqs() */
-
-int 
-ignore_input ()
-{
-  char *s;
-
-  s = input_line_pointer;
-
-  if (flag_m68k_mri
-#ifdef NO_PSEUDO_DOT
-      || 1
-#endif
-      )
-    {
-      if (s[-1] != '.')
-	--s;
-    }
-  else
-    {
-      if (s[-1] != '.')
-	return (current_cframe != NULL) && (current_cframe->ignoring);
-    }
-
-  /* We cannot ignore certain pseudo ops.  */
-  if (((s[0] == 'i'
-	|| s[0] == 'I')
-       && (!strncasecmp (s, "if", 2)
-	   || !strncasecmp (s, "ifdef", 5)
-	   || !strncasecmp (s, "ifndef", 6)))
-      || ((s[0] == 'e'
-	   || s[0] == 'E')
-	  && (!strncasecmp (s, "else", 4)
-	      || !strncasecmp (s, "endif", 5)
-	      || !strncasecmp (s, "endc", 4))))
-    return 0;
-
-  return (current_cframe != NULL) && (current_cframe->ignoring);
-}				/* ignore_input() */
-
-static void 
-initialize_cframe (cframe)
-     struct conditional_frame *cframe;
-{
-  memset (cframe, 0, sizeof (*cframe));
-  as_where (&cframe->if_file_line.file,
-	    &cframe->if_file_line.line);
-  cframe->previous_cframe = current_cframe;
-  cframe->dead_tree = current_cframe != NULL && current_cframe->ignoring;
-  cframe->macro_nest = macro_nest;
 }
 
-/* Give an error if a conditional is unterminated inside a macro or
-   the assembly as a whole.  If NEST is non negative, we are being
-   called because of the end of a macro expansion.  If NEST is
-   negative, we are being called at the of the input files.  */
+/* Whether the lines are being skipped.  */
+
+int
+sn_cond_skipping ()
+{
+  return current_cframe != NULL && ! current_cframe->active;
+}
+
+static void
+push_skip_block (kind)
+     int kind;
+{
+  if (skip_nblocks == skip_max)
+    {
+      skip_max = skip_max * 2 + 8;
+      skip_blocks = (struct skip_block *)
+	xrealloc (skip_blocks, skip_max * sizeof *skip_blocks);
+    }
+  skip_blocks[skip_nblocks].kind = kind;
+  as_where (&skip_blocks[skip_nblocks].where.file,
+	    &skip_blocks[skip_nblocks].where.line);
+  skip_nblocks++;
+}
+
+/* A directive FOUND that does not close the block opened at WHERE,
+   which wants WANTED.  */
+
+static void
+skip_mismatch (wanted, where, found)
+     const char *wanted;
+     struct file_line *where;
+     const char *found;
+{
+  char *file = where->file;
+
+  if (sn_input_file == NULL || strcmp (file, sn_input_file) != 0)
+    file = sn_full_path (file);
+  as_bad (_("Expecting %s to match directive at %s(%u) but found .%s"),
+	  wanted, file, where->line, found);
+  if (file != where->file)
+    free (file);
+}
+
+/* Skip the statement at input_line_pointer, a line being skipped,
+   looking only at the directives that open or close blocks.  */
+
+void
+sn_skip_statement ()
+{
+  char *p = input_line_pointer, *q;
+  char word[16];
+  size_t n;
+  struct skip_block *top;
+  int in_macro;
+
+  while (*p == ' ' || *p == '\t')
+    p++;
+  /* A label.  */
+  if (is_name_beginner ((unsigned char) *p) && *p != '.')
+    {
+      for (q = p; is_part_of_name (*q); q++)
+	;
+      if (*q == ':')
+	for (p = q + 1; *p == ' ' || *p == '\t'; p++)
+	  ;
+    }
+  top = skip_nblocks > 0 ? &skip_blocks[skip_nblocks - 1] : NULL;
+  in_macro = top != NULL && top->kind == 'M';
+
+  if (*p == '"' && ! in_macro)
+    {
+      as_bad (_("Syntax Error"));
+      discard_rest_of_line ();
+      return;
+    }
+  if (*p != '.')
+    {
+      discard_rest_of_line ();
+      return;
+    }
+  for (q = p + 1, n = 0;
+       is_part_of_name (*q) && *q != '.' && n < sizeof word - 1; q++)
+    word[n++] = tolower ((unsigned char) *q);
+  word[n] = 0;
+  if (is_part_of_name (*q) && *q != '.')
+    word[0] = 0;
+  input_line_pointer = q;
+
+  if (strcmp (word, "macro") == 0)
+    push_skip_block ('M');
+  else if (strcmp (word, "endm") == 0 && in_macro)
+    skip_nblocks--;
+  else if (in_macro)
+    ;
+  else if (strcmp (word, "if") == 0 || strcmp (word, "ifeq") == 0
+	   || strcmp (word, "ifne") == 0 || strcmp (word, "iflt") == 0
+	   || strcmp (word, "ifle") == 0 || strcmp (word, "ifgt") == 0
+	   || strcmp (word, "ifge") == 0 || strcmp (word, "ifdef") == 0
+	   || strcmp (word, "ifndef") == 0 || strcmp (word, "ifnotdef") == 0
+	   || strcmp (word, "ifc") == 0 || strcmp (word, "ifnc") == 0
+	   || strcmp (word, "ifeqs") == 0 || strcmp (word, "ifnes") == 0)
+    push_skip_block ('I');
+  else if (strcmp (word, "rept") == 0 || strcmp (word, "rep") == 0
+	   || strcmp (word, "irp") == 0 || strcmp (word, "irep") == 0
+	   || strcmp (word, "irpc") == 0 || strcmp (word, "irepc") == 0)
+    push_skip_block ('R');
+  else if (strcmp (word, "else") == 0 || strcmp (word, "elsec") == 0
+	   || strcmp (word, "endif") == 0 || strcmp (word, "endc") == 0)
+    {
+      int is_else = word[1] == 'l';
+
+      if (top != NULL && top->kind == 'R')
+	skip_mismatch (".endr", &top->where, word);
+      else if (top != NULL)
+	{
+	  if (! is_else)
+	    skip_nblocks--;
+	}
+      else if (current_cframe->kind == 'R')
+	skip_mismatch (".endr", &current_cframe->if_file_line, word);
+      else if (is_else)
+	{
+	  if (! current_cframe->taken)
+	    current_cframe->active = current_cframe->taken = 1;
+	  demand_empty_rest_of_line ();
+	  return;
+	}
+      else
+	{
+	  current_cframe = current_cframe->previous_cframe;
+	  demand_empty_rest_of_line ();
+	  return;
+	}
+    }
+  else if (strcmp (word, "endr") == 0)
+    {
+      if (top == NULL && current_cframe->kind == 'R')
+	{
+	  current_cframe = current_cframe->previous_cframe;
+	  SKIP_WHITESPACE ();
+	  demand_empty_rest_of_line ();
+	  return;
+	}
+      else if (top == NULL)
+	skip_mismatch (".else or .endif", &current_cframe->if_file_line,
+		       word);
+      else if (top->kind == 'I')
+	skip_mismatch (".else or .endif", &top->where, word);
+      else
+	skip_nblocks--;
+    }
+  else if ((strcmp (word, "endm") == 0 || strcmp (word, "exitm") == 0
+	    || strcmp (word, "mexit") == 0)
+	   && sn_expanding_macro () == NULL)
+    as_bad (_("Not legal outside macro expansion"));
+  else if (strcmp (word, "exitm") == 0 || strcmp (word, "mexit") == 0)
+    {
+      /* Even in lines being skipped, the expansion of the macro ends
+	 there (the lines after it are still skipped).  */
+      s_mexit (0);
+      return;
+    }
+  discard_rest_of_line ();
+}
+
+/* The end of the input (NEST negative): a macro definition being
+   skipped is not ended.  */
 
 void
 cond_finish_check (nest)
      int nest;
 {
-  if (current_cframe != NULL && current_cframe->macro_nest >= nest)
-    {
-      if (nest >= 0)
-	as_bad (_("end of macro inside conditional"));
-      else
-	as_bad (_("end of file inside conditional"));
-      as_bad_where (current_cframe->if_file_line.file,
-		    current_cframe->if_file_line.line,
-		    _("here is the start of the unterminated conditional"));
-      if (current_cframe->else_seen)
-	as_bad_where (current_cframe->else_file_line.file,
-		      current_cframe->else_file_line.line,
-		      _("here is the \"else\" of the unterminated conditional"));
-    }
-}
+  int i;
 
-/* This function is called when we exit out of a macro.  We assume
-   that any conditionals which began within the macro are correctly
-   nested, and just pop them off the stack.  */
-
-void
-cond_exit_macro (nest)
-     int nest;
-{
-  while (current_cframe != NULL && current_cframe->macro_nest >= nest)
-    {
-      struct conditional_frame *hold;
-
-      hold = current_cframe;
-      current_cframe = current_cframe->previous_cframe;
-      obstack_free (&cond_obstack, hold);
-    }
+  if (nest >= 0)
+    return;
+  for (i = 0; i < skip_nblocks; i++)
+    if (skip_blocks[i].kind == 'M')
+      {
+	as_bad_where (skip_blocks[i].where.file, skip_blocks[i].where.line,
+		      _("Unexpected end of file search for end of macro \
+definition"));
+	break;
+      }
+  skip_nblocks = 0;
 }
 
 /* end of cond.c */

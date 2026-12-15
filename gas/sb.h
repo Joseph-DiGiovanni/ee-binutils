@@ -96,4 +96,30 @@ extern int sb_skip_comma PARAMS ((int, sb *));
 /* Actually in input-scrub.c.  */
 extern void input_scrub_include_sb PARAMS ((sb *, char *));
 
+/* For ps2eeas: where a line comes from, in the lines a repeat goes
+   over again: the macros being expanded (innermost first, where each
+   was called) when it was read.  */
+struct sn_ctx
+{
+  PTR macro;
+  int ncalls;
+  char **call_files;
+  unsigned int *call_lines;
+};
+
+/* For ps2eeas: where a line of an sb comes from (CTX, for the lines of
+   a repeat, see sn_include_replay); for a line with its "\NAME"
+   replaced, TEXT is the line as written with them replaced (malloced,
+   owned by the sb's lines), or NULL.  */
+struct sn_src
+{
+  char *file;
+  unsigned int line;
+  struct sn_ctx *ctx;
+  char *text;
+};
+extern void sn_include_sb PARAMS ((sb *, char *, struct sn_src *, int, PTR));
+extern void sn_include_replay PARAMS ((sb *, char *, struct sn_src *, int));
+extern void sn_include_substituted PARAMS ((sb *, char *, char *));
+
 #endif /* SB_H */

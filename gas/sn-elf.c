@@ -356,6 +356,9 @@ sn_symbol_wanted (symp)
 
   if (bsym->flags & (BSF_SECTION_SYM | BSF_FILE))
     return 0;
+  /* Nor do the names of macros and of the variables of .irp.  */
+  if (symp->sn_string || sn_is_macro (S_GET_NAME (symp)))
+    return 0;
   if (S_GET_SEGMENT (symp) == expr_section
       || S_GET_SEGMENT (symp) == reg_section)
     return 0;
