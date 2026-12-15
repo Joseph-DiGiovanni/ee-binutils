@@ -88,6 +88,11 @@ struct frag
   char *fr_file;
   unsigned int fr_line;
 
+  /* For ps2eeas, the number of copies of the first byte of the fill
+     pattern after its repeats in an rs_fill frag: it pads an alignment
+     with whole patterns and then with that byte.  */
+  offsetT fr_sn_tail;
+
   /* Data begins here.  */
   char fr_literal[1];
 };

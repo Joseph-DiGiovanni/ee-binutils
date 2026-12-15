@@ -1954,7 +1954,7 @@ s_lcomm_internal (needs_align, bytes_p)
       /* For MIPS and Alpha ECOFF or ELF, small objects are put in .sbss.  */
       if (temp <= bfd_get_gp_size (stdoutput))
 	{
-	  bss_seg = subseg_new (".sbss", 1);
+	  bss_seg = subseg_new (".sbss", 0);
 	  seg_info (bss_seg)->bss = 1;
 #ifdef BFD_ASSEMBLER
 	  if (! bfd_set_section_flags (stdoutput, bss_seg, SEC_ALLOC))
@@ -2055,7 +2055,9 @@ s_lcomm_internal (needs_align, bytes_p)
     {
       char *pfrag;
 
-      subseg_set (bss_seg, 1);
+      /* ps2eeas allocates in the order of the input; padding to the
+	 alignment is space reserved too.  */
+      subseg_set (bss_seg, 0);
 
       if (align)
 	frag_align (align, 0, 0);

@@ -24,6 +24,7 @@
 #include <ctype.h>
 
 #include "as.h"
+#include "ps2eeas.h"
 
 #include "obstack.h"		/* For "symbols.h" */
 #include "subsegs.h"
@@ -1439,15 +1440,16 @@ S_IS_LOCAL (s)
     return 1;
 
   name = S_GET_NAME (s);
+  /* ps2eeas keeps every name but those starting with '$', and keeps
+     constants only with --keep-constants.  */
+  if (! sn_keep_constants
+      && (flags & BSF_GLOBAL) == 0
+      && bfd_get_section (s->bsym) == absolute_section)
+    return 1;
   return (name != NULL
-	  && ! S_IS_DEBUG (s)
 	  && (strchr (name, '\001')
 	      || strchr (name, '\002')
-	      || (! flag_keep_locals
-		  && (bfd_is_local_label (stdoutput, s->bsym)
-		      || (flag_mri
-			  && name[0] == '?'
-			  && name[1] == '?')))));
+	      || (! flag_keep_locals && name[0] == '$')));
 }
 
 int

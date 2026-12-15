@@ -178,6 +178,7 @@ read.c
 read.h
 sb.c
 sb.h
+sn-elf.c
 sn-msg.c
 stabs.c
 struc-symbol.h

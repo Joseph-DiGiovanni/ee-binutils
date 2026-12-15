@@ -150,4 +150,9 @@ extern void mips_flush_pending_output PARAMS ((void));
 extern void mips_enable_auto_align PARAMS ((void));
 #define md_elf_section_change_hook()	mips_enable_auto_align()
 
+/* The interface of the target to the ps2eeas modules (see ps2eeas.h).  */
+
+/* The flags of the ELF header (sn-elf.c).  */
+extern unsigned long mips_sn_elf_flags PARAMS ((void));
+
 #endif /* TC_MIPS */

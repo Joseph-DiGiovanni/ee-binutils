@@ -20,6 +20,7 @@
 
 #define OBJ_HEADER "obj-elf.h"
 #include "as.h"
+#include "ps2eeas.h"
 #include "subsegs.h"
 #include "obstack.h"
 
@@ -546,6 +547,7 @@ obj_elf_section (xxx)
   int i;
   flagword flags;
   symbolS *secsym;
+  int sn_flags_given = 0;
 
 #ifdef md_flush_pending_output
   md_flush_pending_output ();
@@ -605,6 +607,19 @@ obj_elf_section (xxx)
   new_sec = bfd_get_section_by_name (stdoutput, string) == NULL;
   sec = subseg_new (string, 0);
 
+  /* A section named with a flags string, or one of the usual sections,
+     is written even if it stays empty.  */
+  {
+    char *p = input_line_pointer;
+
+    SKIP_WHITESPACE ();
+    if ((*input_line_pointer == ','
+	 && input_line_pointer[1 + (input_line_pointer[1] == ' ')] == '"')
+	|| sn_kept_section_name (string))
+      sn_keep_section (sec);
+    input_line_pointer = p;
+  }
+
   /* If this section already existed, we don't bother to change the
      flag values.  */
   if (! new_sec)
@@ -635,6 +650,7 @@ obj_elf_section (xxx)
       if (*input_line_pointer == '"')
 	{
 	  /* Pick up a string with a combination of a, w, x.  */
+	  sn_flags_given = 1;
 	  ++input_line_pointer;
 	  while (*input_line_pointer != '"')
 	    {
@@ -786,21 +802,40 @@ obj_elf_section (xxx)
 	}
     }
 
+  /* ps2eeas makes .lit4 and .lit8 small data, whatever the flags,
+     aligned to 4 and 8 bytes.  */
+  if (strcmp (string, ".lit4") == 0 || strcmp (string, ".lit8") == 0)
+    {
+      type = SHT_PROGBITS;
+      attr = SHF_ALLOC | SHF_WRITE;
+      record_alignment (sec, string[4] == '4' ? 2 : 3);
+    }
+  /* It makes a section named without a flags string allocated and
+     writable data, but for the read-only .rodata and .rdata and the
+     sections it keeps apart (.sdata, .sbss, .bss).  */
+  else if (! sn_flags_given)
+    {
+      if (strcmp (string, ".rodata") == 0 || strcmp (string, ".rdata") == 0)
+	attr = SHF_ALLOC;
+      else if (strcmp (string, ".sdata") != 0
+	       && strcmp (string, ".sbss") != 0
+	       && strcmp (string, ".bss") != 0)
+	{
+	  type = SHT_PROGBITS;
+	  attr = SHF_ALLOC | SHF_WRITE;
+	}
+    }
+
   flags = (SEC_RELOC
 	   | ((attr & SHF_WRITE) ? 0 : SEC_READONLY)
 	   | ((attr & SHF_ALLOC) ? SEC_ALLOC : 0)
 	   | (((attr & SHF_ALLOC) && type != SHT_NOBITS) ? SEC_LOAD : 0)
 	   | ((attr & SHF_EXECINSTR) ? SEC_CODE : 0));
+  /* ps2eeas takes the flags of a section as they are given, so that a
+     section with the type @progbits or @nobits need not be allocated
+     (".section .foo,\"\",@nobits" has the flags 0).  */
   if (special_sections[i].name == NULL)
     {
-      if (type == SHT_PROGBITS)
-	flags |= SEC_ALLOC | SEC_LOAD;
-      else if (type == SHT_NOBITS)
-	{
-	  flags |= SEC_ALLOC;
-	  flags &=~ SEC_LOAD;
-	}
-
 #ifdef md_elf_section_flags
       flags = md_elf_section_flags (flags, attr, type);
 #endif

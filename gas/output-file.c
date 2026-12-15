@@ -65,8 +65,9 @@ output_file_close (filename)
      char *filename;
 {
 #ifdef BFD_ASSEMBLER
-  /* Close the bfd.  */
-  if (bfd_close (stdoutput) == 0)
+  /* Close the bfd.  ps2eeas's objects are written by sn_write_object,
+     so BFD must not write anything.  */
+  if (bfd_close_all_done (stdoutput) == 0)
     {
       bfd_perror (filename);
       as_perror (_("FATAL: Can't close %s\n"), filename);

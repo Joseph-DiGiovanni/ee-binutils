@@ -291,6 +291,19 @@ static int mips_trap;
 
 static int mips_any_noreorder;
 
+/* Whether a .set noreorder was seen: ps2eeas then sets
+   EF_MIPS_NOREORDER.  */
+static int sn_noreorder_seen;
+
+/* The ELF header flags of ps2eeas's objects.  */
+
+unsigned long
+mips_sn_elf_flags ()
+{
+  return (E_MIPS_ARCH_3 | E_MIPS_MACH_5900 | E_MIPS_ABI_EABI64
+	  | (sn_noreorder_seen ? EF_MIPS_NOREORDER : 0));
+}
+
 /* The size of the small data section.  */
 static int g_switch_value = 8;
 /* Whether the -G option was used.  */
@@ -1147,19 +1160,9 @@ md_begin ()
 	if (strcmp (TARGET_OS, "elf") != 0)
 	  flags |= SEC_ALLOC | SEC_LOAD;
 
-	if (! mips_64)
-	  {
-	    sec = subseg_new (".reginfo", (subsegT) 0);
-
-
-	    (void) bfd_set_section_flags (stdoutput, sec, flags);
-	    (void) bfd_set_section_alignment (stdoutput, sec, 2);
-	
-#ifdef OBJ_ELF
-	    mips_regmask_frag = frag_more (sizeof (Elf32_External_RegInfo));
-#endif
-	  }
-	else
+	/* The object gets a .reginfo of its own (see sn-elf.c); one in
+	   the input is a section like any other.  */
+	if (mips_64)
 	  {
 	    /* The 64-bit ABI uses a .MIPS.options section rather than
                .reginfo section.  */
@@ -10060,7 +10063,6 @@ s_mips_globl (x)
   char *name;
   int c;
   symbolS *symbolP;
-  flagword flag;
 
   name = input_line_pointer;
   c = get_symbol_end ();
@@ -10068,10 +10070,7 @@ s_mips_globl (x)
   *input_line_pointer = c;
   SKIP_WHITESPACE ();
 
-  /* On Irix 5, every global symbol that is not explicitly labelled as
-     being a function is apparently labelled as being an object.  */
-  flag = BSF_OBJECT;
-
+  /* The symbol is not marked as an object or a function.  */
   if (! is_end_of_line[(unsigned char) *input_line_pointer])
     {
       char *secname;
@@ -10083,12 +10082,7 @@ s_mips_globl (x)
       if (sec == NULL)
 	as_bad (_("%s: no such section"), secname);
       *input_line_pointer = c;
-
-      if (sec != NULL && (sec->flags & SEC_CODE) != 0)
-	flag = BSF_FUNCTION;
     }
-
-  symbolP->bsym->flags |= flag;
 
   S_SET_EXTERNAL (symbolP);
   demand_empty_rest_of_line ();
@@ -10176,6 +10170,7 @@ s_mipsset (x)
       mips_emit_delays (true);
       mips_opts.noreorder = 1;
       mips_any_noreorder = 1;
+      sn_noreorder_seen = 1;
     }
   else if (strcmp (name, "at") == 0)
     {
@@ -11394,7 +11389,9 @@ void
 mips_elf_final_processing ()
 {
   /* Write out the register information.  */
-  if (! mips_64)
+  if (mips_regmask_frag == NULL)
+    ;
+  else if (! mips_64)
     {
       Elf32_RegInfo s;
 

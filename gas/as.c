@@ -363,8 +363,15 @@ static long start_time;
 
 static void sn_command_line_error PARAMS ((const char *));
 
+/* The input file's name as given on the command line.  */
+char *sn_input_file;
+
 /* Nonzero if messages go to the standard output (--stdout).  */
 int sn_stdout;
+
+/* Nonzero if local constants go into the symbol table
+   (--keep-constants).  */
+int sn_keep_constants;
 
 static void
 sn_command_line_error (text)
@@ -573,6 +580,8 @@ parse_args (pargc, pargv)
 	sn_stdout = 1;
       else if (strcmp (a, "-L") == 0 || strcmp (a, "--keep-locals") == 0)
 	flag_keep_locals = 1;
+      else if (strcmp (a, "--keep-constants") == 0)
+	sn_keep_constants = 1;
       else if (strcmp (a, "-W") == 0)
 	flag_no_warnings = 1;
       else if (strcmp (a, "--defsym") == 0 && i + 1 < nargs
@@ -612,7 +621,6 @@ parse_args (pargc, pargv)
 	       || strcmp (a, "-mabi=n32") == 0
 	       || strcmp (a, "-mabi=64") == 0
 	       || strcmp (a, "-sn") == 0 || strcmp (a, "-nocpp") == 0
-	       || strcmp (a, "--keep-constants") == 0
 	       || strcmp (a, "-Wdivbug-on") == 0
 	       || strcmp (a, "-no-align") == 0
 	       || strcmp (a, "-no-align-warn") == 0
@@ -658,6 +666,7 @@ parse_args (pargc, pargv)
       }
     fclose (f);
   }
+  sn_input_file = input;
 
   if (output == NULL)
     {

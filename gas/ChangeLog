@@ -1,5 +1,43 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* sn-elf.c: New file.
+	* ps2eeas.h: Declare its functions and the structures of the
+	object layout, sn_input_file and sn_keep_constants.
+	* as.c (sn_input_file, sn_keep_constants): New variables.
+	(parse_args): Take --keep-constants; set sn_input_file.
+	* write.c (write_contents): Remove, and its prototype.
+	(write_object_file): Write the object with sn_write_object.
+	(relax_segment, cvt_frag_to_fill): Pad an alignment with whole
+	fill patterns, then with the first byte of the pattern.
+	(adjust_reloc_syms): Relocate against the symbol a local label
+	stands for.
+	* frags.h (struct frag): Add fr_sn_tail.
+	* symbols.c (S_IS_LOCAL): Keep the local labels the object has,
+	and the local constants with --keep-constants.
+	* read.c (s_lcomm_internal): Allocate .lcomm in subsection 0, in
+	the order of the input.
+	* output-file.c (output_file_close): Close the bfd without
+	writing it.
+	* config/obj-elf.c: Include ps2eeas.h.
+	(obj_elf_section): Keep a section named with a flags string or
+	one of the usual sections; make .lit4 and .lit8 small data; take
+	the flags of a section as they are given.
+	* config/obj-elf.h (ECOFF_DEBUGGING): Do not define.
+	* config/tc-mips.c (sn_noreorder_seen): New variable.
+	(mips_sn_elf_flags): New function.
+	(md_begin): Make no .reginfo.
+	(mips_elf_final_processing): Allow for it.
+	(s_mips_globl): Mark the symbol neither an object nor a
+	function.
+	(s_mipsset): Note .set noreorder.
+	* config/tc-mips.h (mips_sn_elf_flags): Declare.
+	* Makefile.am (GAS_CFILES, GENERIC_OBJS): Add sn-elf.
+	* Makefile.am: Update dependencies.
+	* Makefile.in: Regenerate.
+	* po/POTFILES.in: Regenerate.
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* sn-msg.c: New file.
 	* ps2eeas.h: New file.
 	* as.c: Include ps2eeas.h.

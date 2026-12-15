@@ -141,13 +141,10 @@ extern void obj_elf_init_stab_section PARAMS ((segT));
 extern int alpha_flag_mdebug;
 #endif
 
-/* For now, always set ECOFF_DEBUGGING for a MIPS target.  */
+/* The object file is written by sn-elf.c, without the ECOFF
+   debugging of gas.  */
 #ifdef TC_MIPS
-#ifdef MIPS_STABS_ELF
 #define ECOFF_DEBUGGING 0
-#else
-#define ECOFF_DEBUGGING 1
-#endif /* MIPS_STABS_ELF */
 #endif /* TC_MIPS */
 
 #ifdef ECOFF_DEBUGGING

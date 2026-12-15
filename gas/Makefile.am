@@ -151,6 +151,7 @@ GAS_CFILES = \
 	output-file.c \
 	read.c \
 	sb.c \
+	sn-elf.c \
 	sn-msg.c \
 	stabs.c \
 	subsegs.c \
@@ -346,6 +347,7 @@ GENERIC_OBJS = \
 	messages.o \
 	output-file.o \
 	read.o \
+	sn-elf.o \
 	sn-msg.o \
 	subsegs.o \
 	symbols.o \
@@ -866,7 +868,7 @@ cond.o: cond.c macro.h sb.h $(INCDIR)/obstack.h
 depend.o: depend.c
 ecoff.o: ecoff.c
 ehopt.o: ehopt.c subsegs.h $(INCDIR)/obstack.h $(INCDIR)/elf/dwarf2.h
-expr.o: expr.c $(INCDIR)/obstack.h
+expr.o: expr.c $(INCDIR)/obstack.h ps2eeas.h
 flonum-copy.o: flonum-copy.c
 flonum-konst.o: flonum-konst.c
 flonum-mult.o: flonum-mult.c
@@ -882,11 +884,13 @@ output-file.o: output-file.c output-file.h
 read.o: read.c subsegs.h $(INCDIR)/obstack.h sb.h macro.h \
   ecoff.h ps2eeas.h
 sb.o: sb.c sb.h
+sn-elf.o: sn-elf.c subsegs.h $(INCDIR)/obstack.h output-file.h \
+  $(INCDIR)/elf/mips.h ps2eeas.h
 sn-msg.o: sn-msg.c ps2eeas.h
 stabs.o: stabs.c $(INCDIR)/obstack.h subsegs.h ecoff.h \
   $(INCDIR)/aout/stab_gnu.h $(INCDIR)/aout/stab.def
 subsegs.o: subsegs.c subsegs.h $(INCDIR)/obstack.h
-symbols.o: symbols.c $(INCDIR)/obstack.h subsegs.h
+symbols.o: symbols.c $(INCDIR)/obstack.h subsegs.h ps2eeas.h
 write.o: write.c subsegs.h $(INCDIR)/obstack.h output-file.h ps2eeas.h
 e-i386coff.o: $(srcdir)/config/e-i386coff.c emul.h \
   emul-target.h
@@ -1349,7 +1353,8 @@ OBJDEP_mips_elf = $(srcdir)/config/obj-elf.h $(BFDDIR)/elf-bfd.h \
   $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h $(INCDIR)/elf/external.h \
   $(INCDIR)/bfdlink.h $(srcdir)/config/tc-mips.h subsegs.h \
   $(INCDIR)/obstack.h ecoff.h $(INCDIR)/coff/sym.h $(INCDIR)/coff/ecoff.h \
-  $(INCDIR)/elf/mips.h $(INCDIR)/elf/reloc-macros.h $(INCDIR)/aout/aout64.h
+  $(INCDIR)/elf/mips.h $(INCDIR)/elf/reloc-macros.h $(INCDIR)/aout/aout64.h \
+  ps2eeas.h
 OBJDEP_mn10200_coff = $(srcdir)/config/obj-coff.h $(srcdir)/config/tc-mn10200.h \
   $(INCDIR)/coff/internal.h $(BFDDIR)/libcoff.h $(INCDIR)/bfdlink.h \
   $(INCDIR)/obstack.h subsegs.h

@@ -122,7 +122,6 @@ static void cvt_frag_to_fill PARAMS ((segT, fragS *));
 static void relax_and_size_seg PARAMS ((bfd *, asection *, PTR));
 static void adjust_reloc_syms PARAMS ((bfd *, asection *, PTR));
 static void write_relocs PARAMS ((bfd *, asection *, PTR));
-static void write_contents PARAMS ((bfd *, asection *, PTR));
 static void set_symtab PARAMS ((void));
 #endif
 #if defined (BFD_ASSEMBLER) || (! defined (BFD) && ! defined (OBJ_AOUT))
@@ -497,6 +496,9 @@ cvt_frag_to_fill (headersP, sec, fragP)
       fragP->fr_offset = (fragP->fr_next->fr_address
 			  - fragP->fr_address
 			  - fragP->fr_fix) / fragP->fr_var;
+      fragP->fr_sn_tail = (fragP->fr_next->fr_address
+			   - fragP->fr_address
+			   - fragP->fr_fix) % fragP->fr_var;
       if (fragP->fr_offset < 0)
 	{
 	  as_bad (_("attempt to .org/.space backwards? (%ld)"),
@@ -781,39 +783,8 @@ adjust_reloc_syms (abfd, sec, xxx)
 	    goto done;
 	  }
 
-	/* Don't try to reduce relocs which refer to .linkonce
-           sections.  It can lead to confusion when a debugging
-           section refers to a .linkonce section.  I hope this will
-           always be correct.  */
-	if (symsec != sec)
-	  {
-	    boolean linkonce;
-
-	    linkonce = false;
-#ifdef BFD_ASSEMBLER
-	    if ((bfd_get_section_flags (stdoutput, symsec) & SEC_LINK_ONCE)
-		!= 0)
-	      linkonce = true;
-#endif
-#ifdef OBJ_ELF
-	    /* The GNU toolchain uses an extension for ELF: a section
-               beginning with the magic string .gnu.linkonce is a
-               linkonce section.  */
-	    if (strncmp (segment_name (symsec), ".gnu.linkonce",
-			 sizeof ".gnu.linkonce" - 1) == 0)
-	      linkonce = true;
-#endif
-
-	    if (linkonce)
-	      {
-		fixp->fx_addsy->sy_used_in_reloc = 1;
-#ifdef UNDEFINED_DIFFERENCE_OK
-		if (fixp->fx_subsy != NULL)
-		  fixp->fx_subsy->sy_used_in_reloc = 1;
-#endif
-		goto done;
-	      }
-	  }
+	/* ps2eeas relocates against the section for a symbol it does not
+	   put in the symbol table, a .linkonce one too.  */
 
 	/* Since we're reducing to section symbols, don't attempt to reduce
 	   anything that's already using one.  */
@@ -1087,101 +1058,6 @@ write_relocs (abfd, sec, xxx)
 #endif
 }
 
-static void
-write_contents (abfd, sec, xxx)
-     bfd *abfd;
-     asection *sec;
-     PTR xxx;
-{
-  segment_info_type *seginfo = seg_info (sec);
-  unsigned long offset = 0;
-  fragS *f;
-
-  /* Write out the frags.  */
-  if (seginfo == NULL
-      || ! (bfd_get_section_flags (abfd, sec) & SEC_HAS_CONTENTS))
-    return;
-
-  for (f = seginfo->frchainP->frch_root;
-       f;
-       f = f->fr_next)
-    {
-      int x;
-      unsigned long fill_size;
-      char *fill_literal;
-      long count;
-
-      assert (f->fr_type == rs_fill);
-      if (f->fr_fix)
-	{
-	  x = bfd_set_section_contents (stdoutput, sec,
-					f->fr_literal, (file_ptr) offset,
-					(bfd_size_type) f->fr_fix);
-	  if (x == false)
-	    {
-	      bfd_perror (stdoutput->filename);
-	      as_perror (_("FATAL: Can't write %s"), stdoutput->filename);
-	      exit (EXIT_FAILURE);
-	    }
-	  offset += f->fr_fix;
-	}
-      fill_literal = f->fr_literal + f->fr_fix;
-      fill_size = f->fr_var;
-      count = f->fr_offset;
-      assert (count >= 0);
-      if (fill_size && count)
-	{
-	  char buf[256];
-	  if (fill_size > sizeof(buf))
-	    {
-	      /* Do it the old way. Can this ever happen? */
-	      while (count--)
-		{
-		  x = bfd_set_section_contents (stdoutput, sec,
-						fill_literal,
-						(file_ptr) offset,
-						(bfd_size_type) fill_size);
-		  if (x == false)
-		    {
-		      bfd_perror (stdoutput->filename);
-		      as_perror (_("FATAL: Can't write %s"), stdoutput->filename);
-		      exit (EXIT_FAILURE);
-		    }
-		  offset += fill_size;
-		}
-	    }
-	  else
-	    {
-	      /* Build a buffer full of fill objects and output it as
-		 often as necessary. This saves on the overhead of
-		 potentially lots of bfd_set_section_contents calls.  */
-	      int n_per_buf, i;
-	      if (fill_size == 1)
-		{
-		  n_per_buf = sizeof (buf);
-		  memset (buf, *fill_literal, n_per_buf);
-		}
-	      else
-		{
-		  char *bufp;
-		  n_per_buf = sizeof(buf)/fill_size;
-		  for (i = n_per_buf, bufp = buf; i; i--, bufp += fill_size)
-		    memcpy(bufp, fill_literal, fill_size);
-		}
-	      for (; count > 0; count -= n_per_buf)
-		{
-		  n_per_buf = n_per_buf > count ? count : n_per_buf;
-		  x = bfd_set_section_contents (stdoutput, sec,
-						buf, (file_ptr) offset,
-						(bfd_size_type) n_per_buf * fill_size);
-		  if (x != true)
-		    as_fatal (_("Cannot write to output file."));
-		  offset += n_per_buf * fill_size;
-		}
-	    }
-	}
-    }
-}
 #endif
 
 #if defined(BFD_ASSEMBLER) || (!defined (BFD) && !defined(OBJ_AOUT))
@@ -1936,7 +1812,9 @@ write_object_file ()
   obj_frob_file_after_relocs ();
 #endif
 
-  bfd_map_over_sections (stdoutput, write_contents, (char *) 0);
+  /* Errors of the second pass do not stop ps2eeas from writing the
+     object; main removes it then.  */
+  sn_write_object ();
 #endif /* BFD_ASSEMBLER */
 }
 #endif /* ! BFD */
@@ -2132,13 +2010,8 @@ relax_segment (segment_frag_root, segment)
 	    if (fragP->fr_subtype != 0 && offset > fragP->fr_subtype)
 	      offset = 0;
 
-	    if (offset % fragP->fr_var != 0)
-	      {
-		as_bad (_("alignment padding (%lu bytes) not a multiple of %ld"),
-			(unsigned long) offset, (long) fragP->fr_var);
-		offset -= (offset % fragP->fr_var);
-	      }
-
+	    /* ps2eeas pads with a fill pattern even where it does not
+	       fit a whole number of times (see cvt_frag_to_fill).  */
 	    address += offset;
 	  }
 	  break;
