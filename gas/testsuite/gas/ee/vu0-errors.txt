@@ -1,0 +1,32 @@
+vadd.xyzw vf1x,vf2
+vadd.xyzw vf1x,vf2,$3
+vadd.xyzw vf1xx,vf2
+vadd.xyzw vf1xx,vf2,vf3
+vadd.xx vf1x,vf2,vf3
+vadd.xx vf1,vf2
+vadd.xyzw vf1,vf2x,vf3x
+vadd.x vf1y,vf2z,vf3
+vadd.xyzw vf1xyzw,vf2xyzw,vf3x
+vadd.xyzw vf32,vf2
+vadd.xyzw vf32,vf33,vf34
+vdiv Q,vf0,vf1,vf2
+vdiv Q,vf0,vf1
+vsqrt Q,vf0
+vsqrt Q,vf0,vf1
+vaddx.xyzw vf1,vf2,vf3x,
+viaddi $vi1,$vi2,16,
+viaddi $vi1,$vi32,1
+vcallms foo+8
+vadda.xyzw ACCx,vf1,vf2
+vadda.xyzw ACCx,vf1
+vadda.x ACCX,vf1,vf2
+vadda.x ACC x,vf1,vf2
+vadd.x vf1 x,vf2,vf3
+vadd.x $vf1x,vf2,vf3
+vadd.x $ vf1,vf2,vf3
+vadd.x vf 1,vf2,vf3
+vadd.x vf1 ,vf2,vf3
+vadd.x vf-1,vf2,vf3
+vadd.x vf+1,vf2,vf3
+vadd.x vf0x1,vf2,vf3
+vadd.x vf1,vf2,vf3 x

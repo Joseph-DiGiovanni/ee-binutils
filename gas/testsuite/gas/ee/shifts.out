@@ -1,0 +1,12 @@
+.word 1<<64                              => 00000000
+.word 1<<257                             => 00000002
+.word 1<<63                              => 00000000  {Warning: Value 0x0 truncated to 0x0.}
+.word 0x80000000>>64                     => 00000000
+.word 16>>258                            => 00000004
+.word -8>>70                             => 00000000
+.word 3<<-1                              => 00000000
+.word sa>>70;sa=-8                       => ffffffff
+.word sb>>66;sb=0x40000000               => 00000000
+.word sc<<257;sc=1                       => 00000002
+.word sd>>2;sd=-8                        => fffffffe
+.word se<<64;se=1                        => 00000000
