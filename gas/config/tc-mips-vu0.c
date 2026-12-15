@@ -367,6 +367,8 @@ sn_vu0_match (insn, ops, nops, dkind, dest, rest, ip)
 	return 0;
     }
 
+  /* "vadd.xyz $vf1,$vf2" leaves $vf2 as its third operand.  */
+  sn_two_operands = nops < nspec && opt >= 0;
   ip->insn_mo = insn;
   ip->insn_opcode = insn->match;
   /* Without a suffix, the fields of the first operand that has any

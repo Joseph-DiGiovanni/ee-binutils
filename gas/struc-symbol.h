@@ -84,6 +84,13 @@ struct symbol
      routines.  */
   unsigned int sy_mri_common : 1;
 
+  /* ps2eeas: an .extern named the symbol (its size, SN_EXTERN_SIZE, is
+     the first .extern's, if SN_EXTERN_SIZED; .size does not change
+     it).  */
+  unsigned int sn_extern_seen : 1;
+  unsigned int sn_extern_sized : 1;
+  valueT sn_extern_size;
+
 #ifdef OBJ_SYMFIELD_TYPE
   OBJ_SYMFIELD_TYPE sy_obj;
 #endif

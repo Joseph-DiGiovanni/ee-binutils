@@ -1,5 +1,34 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (sn_two_operands, sn_nomacro_dropped)
+	(sn_nomacro_since_insn): New variables.
+	(sn_load_register64, sn_dshift, sn_unaligned_address)
+	(sn_reloc_in_place, sn_in_place_howto, sn_discard_line)
+	(mips_sn_gp_size, mips_sn_extern_small, s_sn_extern): New
+	functions.
+	(load_register, macro, macro2, macro_build, macro_build_lui):
+	Expand with the sequences of ps2eeas.
+	(mips_ip): Take the macro forms of the immediate instructions;
+	note a first register operand written twice.
+	(append_insn, sn_note_insn, sn_hazard_nops)
+	(mips_r5900_loop_nops): Under .set nomacro, report the nops
+	instead of inserting them.
+	(mips_frob_file): Pair each %lo with the first %hi.
+	(nopic_need_relax, mips_fix_adjustable, tc_gen_reloc): Address
+	small data by the size .extern or .comm gave.
+	(s_change_sec, s_mipsset, mips_pseudo_table): Add .extern,
+	.lit4, .lit8, .rodata and .sbss.
+	* config/tc-mips.h (mips_sn_gp_size): Declare.
+	* config/tc-mips-vu0.c (sn_vu0_match): Set sn_two_operands for
+	an instruction written without its optional operand.
+	* config/tc-mips-vu0.h (sn_two_operands): Declare.
+	* struc-symbol.h (struct symbol): Add sn_extern_seen,
+	sn_extern_size and sn_extern_sized.
+	* sn-elf.c (sn_write_object): Write the .lit4 and .lit8
+	sections.
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips-vu0.c: New file.
 	* config/tc-mips-vu0.h: New file.
 	* configure.in (extra_objects): Add tc-mips-vu0.o for mips.

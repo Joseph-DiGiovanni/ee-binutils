@@ -1,5 +1,9 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* mips.h (M_LQ_AB, M_SQ_AB, M_LQC2_AB, M_SQC2_AB): New.
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* mips.h: Document "+Y", "+F", "+8", "+9", "+u" and "+j", and
 	the xyzw letters of the VU0 macro instructions.
 

@@ -602,6 +602,10 @@ enum {
     M_COP1,
     M_COP2,
     M_COP3,
+    M_LQ_AB,
+    M_SQ_AB,
+    M_LQC2_AB,
+    M_SQC2_AB,
     M_NUM_MACROS
 };
 

@@ -512,6 +512,10 @@ sn_write_object ()
 	{
 	  size = value;
 	  value = esym->internal_elf_sym.st_value;
+	  /* Small commons (-G) are SHN_MIPS_SCOMMON: ps2eeas compares
+	     the size as a signed number (".comm x,-1" is one).  */
+	  if ((long) (int) size <= (long) mips_sn_gp_size ())
+	    shndx = SHN_MIPS_SCOMMON;
 	}
       if (S_IS_WEAK (symp) && S_IS_DEFINED (symp))
 	bind = STB_WEAK;
@@ -536,7 +540,7 @@ sn_write_object ()
       if (shndx == SHN_UNDEF && ! S_IS_DEFINED (symp))
 	{
 	  value = 0;
-	  size = 0;
+	  size = symp->sn_extern_seen ? symp->sn_extern_size : 0;
 	  type = STT_NOTYPE;
 	}
       sn_sym (&symtab, sn_string (&strtab, S_GET_NAME (symp)), value, size,

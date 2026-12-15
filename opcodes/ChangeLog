@@ -1,5 +1,13 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* mips-opc.c (mips_builtin_opcodes): Add the macro forms "t,r,I"
+	of addi, addiu, andi, daddi, daddiu, ori and xori, and "d,v,I"
+	of slti and sltiu; the lq and sq macros "t,A(b)"; the lqc2 and
+	sqc2 forms "+V,A(b)", "t,o(b)" and "t,A(b)"; the trap macros
+	"s,I" and "s,I,q".
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* mips-opc.c (mips_builtin_opcodes): vadda and vmsuba take their
 	operands in order; the base VU0 instructions take I and Q as
 	their last operand; viadd and visub take an immediate.  The VU0
