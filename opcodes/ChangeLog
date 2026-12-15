@@ -1,3 +1,8 @@
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* mips-opc.c (mips_builtin_opcodes): Add pmthi, pmtlo and
+	pmthl.lw without an operand.
+
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* configure.in: Look for NAME.exe when linking programs for a

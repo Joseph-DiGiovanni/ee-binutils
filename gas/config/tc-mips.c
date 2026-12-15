@@ -7121,6 +7121,7 @@ validate_mips_insn (opc)
       case 'x': break;
       case 'z': break;
       case 'P': USE_BITS (OP_MASK_PERFREG,	OP_SH_PERFREG);	break;
+      case 'm': break;
       case '+':
 	switch (c = *p++)
 	  {
@@ -8326,6 +8327,9 @@ mips_ip (str, ip)
 	      else
 		ip->insn_opcode |= regno << OP_SH_CCC;
               continue;
+
+	    case 'm':		/* no operand at all */
+	      continue;
 
 	    case '+':		/* R5900 VU0 operands */
 	      switch (*++args)

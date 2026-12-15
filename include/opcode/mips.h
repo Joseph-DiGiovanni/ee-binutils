@@ -256,6 +256,9 @@ struct mips_opcode
    "+i" 5 bit signed immediate (OP_*_FD)
    "+r" the register vi27 (OP_*_FS)
 
+   R5900 instructions:
+   "m" no operand at all (pmthi, pmtlo and pmthl.lw without one)
+
    Other:
    "()" parens surrounding optional value
    ","  separates operands
@@ -263,7 +266,7 @@ struct mips_opcode
    Characters used so far, for quick reference when adding more:
    "<>(),+%[]"
    "ABCDEFGILMNSTRVW"
-   "abcdefhijklopqrstuvwxz"
+   "abcdefhijklmopqrstuvwxz"
 */
 
 /* These are the bits which may be set in the pinfo field of an
