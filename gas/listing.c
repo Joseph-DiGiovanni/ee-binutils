@@ -495,7 +495,7 @@ buffer_line (file, line, size)
 	}
 
       last_open_file_info = file;
-      last_open_file = fopen (file->filename, "r");
+      last_open_file = text_fopen (file->filename, "r");
       if (last_open_file == NULL)
 	{
 	  file->at_end = 1;
@@ -1132,7 +1132,7 @@ listing_print (name)
     }
   else
     {
-      list_file = fopen (name, "w");
+      list_file = text_fopen (name, "w");
       if (list_file != NULL)
 	using_stdout = 0;
       else

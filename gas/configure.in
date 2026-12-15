@@ -49,6 +49,19 @@ using_cgen=no
 # Generate a header file
 AM_CONFIG_HEADER(config.h:config.in)
 
+AC_ARG_ENABLE(win32-compat,
+[  --enable-win32-compat   behave as the assembler built for Win32],
+[case "${enableval}" in
+  yes|no) ;;
+  *)   AC_MSG_ERROR(bad value ${enableval} given for win32-compat option) ;;
+esac])dnl
+if test "${enable_win32_compat}" = yes; then
+  AC_CHECK_FUNCS(fopencookie, ,
+    AC_MSG_ERROR(--enable-win32-compat needs fopencookie))
+  AC_DEFINE(EE_WIN32_TEXT_IO, 1,
+	    [Define to read and write text in Win32 text mode.])
+fi
+
 te_file=generic
 
 # Makefile target for installing gas in $(tooldir)/bin.

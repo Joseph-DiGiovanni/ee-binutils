@@ -154,6 +154,7 @@ GAS_CFILES = \
 	stabs.c \
 	subsegs.c \
 	symbols.c \
+	textio.c \
 	write.c
 
 CFILES = $(GAS_CFILES) gasp.c itbl-ops.c
@@ -346,6 +347,7 @@ GENERIC_OBJS = \
 	read.o \
 	subsegs.o \
 	symbols.o \
+	textio.o \
 	write.o \
 	listing.o \
 	ecoff.o \
@@ -901,6 +903,7 @@ stabs.o: stabs.c $(INCDIR)/obstack.h subsegs.h ecoff.h \
   $(INCDIR)/aout/stab_gnu.h $(INCDIR)/aout/stab.def
 subsegs.o: subsegs.c subsegs.h $(INCDIR)/obstack.h
 symbols.o: symbols.c $(INCDIR)/obstack.h subsegs.h
+textio.o: textio.c
 write.o: write.c subsegs.h $(INCDIR)/obstack.h output-file.h
 gasp.o: gasp.c sb.h macro.h
 e-i386coff.o: $(srcdir)/config/e-i386coff.c emul.h \

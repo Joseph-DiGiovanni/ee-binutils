@@ -319,6 +319,17 @@ proc ee_object_test { name runs what } {
     }
 }
 
+# Assemble NAME.s with the listing options OPTS and compare the listing
+# with NAME.out.
+
+proc ee_listing_test { name opts what } {
+    global srcdir subdir
+
+    file copy -force $srcdir/$subdir/$name.s $name.s
+    set got [lindex [ee_assemble $opts $name.s $name.o] 1]
+    ee_compare "$what ($name.s $opts)" $got $name.out
+}
+
 # Assemble itbl.s with the instruction table NAME.itbl and compare the
 # messages and the exit status with NAME.out.
 
@@ -373,6 +384,7 @@ if [istarget mips64r5900*-*-*] then {
     ee_object_test "32bitmode" {{-mips1} {-mips1 -mcpu=4000} {-mips2 -mcpu=5900} {-mips3 -mcpu=4000}} \
 	"header flags for an ISA below the CPU's"
     ee_object_test "break5900" {{}} "R5900 break"
+    ee_object_test "crlf" {{}} "CR LF line ends and ^Z"
     ee_object_test "frags" {{}} "frags of a long function"
     ee_object_test "linkonce" {{}} \
 	"fixups against symbols in .linkonce sections"
@@ -389,6 +401,9 @@ if [istarget mips64r5900*-*-*] then {
     ee_object_test "stabs" {{}} "stabs in .mdebug"
     ee_object_test "vu0" {{}} "VU0 instructions, objects"
 
+    ee_listing_test "listing-lf" {-ahls} "listing of a file with LF line ends"
+
     ee_itbl_test "itbl-comment" "instruction table that ends in a comment"
+    ee_itbl_test "itbl-crlf" "instruction table with lines ending in CR LF"
     ee_itbl_test "itbl-error" "mistake in an instruction table"
 }

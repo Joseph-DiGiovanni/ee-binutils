@@ -1,0 +1,25 @@
+GAS LISTING listing-lf.s 			page 1
+
+
+   1              	# Lines that end in LF alone, and a listing that goes to other files
+   2              	# and back.
+   3              	.stabs "a.c",100,0,0,f
+   4              		.text
+   5              	f:
+   0:a.c           **** 
+   6              	ext
+   7 0000 21108500 	f:
+   8              		.loc	1 7
+   0:b.c           **** 
+   9              	c	1 7
+  10 0004 0800E003 		addu	$2,$4,$5
+  10      00000000 
+  11              	.stabs "b.c",100,0,0,f
+  12 000c 00000000 		.loc	1 8
+GAS LISTING listing-lf.s 			page 2
+
+
+DEFINED SYMBOLS
+        listing-lf.s:5      .text:0000000000000000 f
+
+NO UNDEFINED SYMBOLS

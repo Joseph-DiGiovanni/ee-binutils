@@ -848,14 +848,14 @@ main (argc, argv)
 static void
 dump_statistics ()
 {
-#ifdef HAVE_SBRK
+#if defined (HAVE_SBRK) && ! defined (EE_WIN32_TEXT_IO)
   char *lim = (char *) sbrk (0);
 #endif
   long run_time = get_run_time () - start_time;
 
   fprintf (stderr, _("%s: total time in assembly: %ld.%06ld\n"),
 	   myname, run_time / 1000000, run_time % 1000000);
-#ifdef HAVE_SBRK
+#if defined (HAVE_SBRK) && ! defined (EE_WIN32_TEXT_IO)
   fprintf (stderr, _("%s: data size %ld\n"),
 	   myname, (long) (lim - (char *) &environ));
 #endif

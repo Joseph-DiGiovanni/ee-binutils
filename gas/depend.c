@@ -189,7 +189,7 @@ print_dependencies ()
   if (dep_file == NULL)
     return;
 
-  f = fopen (dep_file, "w");
+  f = text_fopen (dep_file, "w");
   if (f == NULL)
     {
       as_warn (_("Can't open `%s' for writing"), dep_file);

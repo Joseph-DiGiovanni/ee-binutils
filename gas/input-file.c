@@ -139,7 +139,7 @@ input_file_open (filename, pre)
   assert (filename != 0);	/* Filename may not be NULL. */
   if (filename[0])
     {				/* We have a file name. Suck it and see. */
-      f_in = fopen (filename, "r");
+      f_in = text_fopen (filename, "r");
       file_name = filename;
     }
   else

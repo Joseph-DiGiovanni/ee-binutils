@@ -1,0 +1,3 @@
+# A coprocessor instruction; the file ends in the second comment.
+p3 insn foo 0x01e00001 dreg:17-13, creg:12-8
+; no newline follows

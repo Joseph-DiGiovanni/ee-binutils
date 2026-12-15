@@ -152,6 +152,13 @@ as_perror (gripe, filename)
 {
   const char *errtxt;
 
+#ifdef EE_WIN32_TEXT_IO
+  /* The errors of Win32 for a directory, and for a path through a file.  */
+  if (errno == EISDIR)
+    errno = EACCES;
+  else if (errno == ENOTDIR)
+    errno = ENOENT;
+#endif
   as_show_where ();
   fprintf (stderr, gripe, filename);
 #ifdef BFD_ASSEMBLER

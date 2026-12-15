@@ -1,5 +1,15 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* gas/all/gas.exp (do_comment): Accept a line ending in CR LF,
+	which a pty passes on as CR CR LF.
+	* gas/ee/crlf.s, gas/ee/crlf.o, gas/ee/itbl-crlf.itbl,
+	gas/ee/itbl-crlf.out, gas/ee/listing-lf.s,
+	gas/ee/listing-lf.out: New files.
+	* gas/ee/ee.exp (ee_listing_test): New.
+	Run crlf.s, itbl-crlf.itbl and listing-lf.s.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* gas/ee/frags.o: Update for --enable-win32-compat.
 
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>

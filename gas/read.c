@@ -3037,7 +3037,7 @@ ignore_rest_of_line ()		/* For suspect lines: gives warning. */
 {
   if (!is_end_of_line[(unsigned char) *input_line_pointer])
     {
-      if (isprint ((unsigned char) *input_line_pointer))
+      if (is_printable ((unsigned char) *input_line_pointer))
 	as_bad (_("Rest of line ignored. First ignored character is `%c'."),
 		*input_line_pointer);
       else
@@ -4854,7 +4854,7 @@ s_include (arg)
       strcpy (path, include_dirs[i]);
       strcat (path, "/");
       strcat (path, filename);
-      if (0 != (try = fopen (path, "r")))
+      if (0 != (try = text_fopen (path, "r")))
 	{
 	  fclose (try);
 	  goto gotit;

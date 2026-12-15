@@ -1,5 +1,27 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* configure.in: Add --enable-win32-compat.  With it, check for
+	fopencookie and define EE_WIN32_TEXT_IO.
+	* configure, config.in: Regenerate.
+	* textio.c: New file.  Read and write text in Win32 text mode.
+	* Makefile.am (GAS_CFILES, GENERIC_OBJS): Add it.
+	(textio.o): New dependency.
+	* Makefile.in: Regenerate.
+	* as.c (dump_statistics) [EE_WIN32_TEXT_IO]: Do not print the data
+	size, which needs sbrk.
+	* as.h (text_fopen): Declare, or define as fopen.
+	(is_printable): Define.
+	* read.c (ignore_rest_of_line): Use is_printable.
+	(s_include): Use text_fopen.
+	* itbl-ops.c (itbl_parse): Likewise.
+	* messages.c (as_perror) [EE_WIN32_TEXT_IO]: Print the errors of
+	Win32 for a directory and for a path through a file.
+	* input-file.c (input_file_open): Use text_fopen.
+	* listing.c (buffer_line, listing_listing): Likewise.
+	* depend.c (print_dependencies): Likewise.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* configure.in: Look for NAME.exe when linking programs for a
 	Windows host.
 	* configure: Regenerate.

@@ -205,6 +205,21 @@ extern char **environ;
 #endif
 #endif
 
+/* Open a file read or written as text (textio.c).  */
+#ifdef EE_WIN32_TEXT_IO
+extern FILE *text_fopen PARAMS ((const char *, const char *));
+#else
+#define text_fopen(name, mode) fopen (name, mode)
+#endif
+
+/* Whether a message shows the character C itself.  To the C library of
+   Win32 a tab is printable.  */
+#ifdef EE_WIN32_TEXT_IO
+#define is_printable(c) (isprint (c) || (c) == '\t')
+#else
+#define is_printable(c) isprint (c)
+#endif
+
 #ifndef EXIT_SUCCESS
 #define EXIT_SUCCESS 0
 #define EXIT_FAILURE 1

@@ -191,7 +191,7 @@ itbl_parse (char *insntbl)
 {
   extern FILE *yyin;
   extern int yyparse (void);
-  yyin = fopen (insntbl, "r");
+  yyin = text_fopen (insntbl, "r");
   if (yyin == 0)
     {
       printf ("Can't open processor instruction specification file \"%s\"\n",
