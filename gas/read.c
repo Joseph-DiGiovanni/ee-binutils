@@ -1880,99 +1880,155 @@ s_fail (ignore)
   discard_rest_of_line ();
 }
 
+/* ps2eeas: the integer known now that .fill takes for its repeat count
+   or size, in E, as an int: whether it is one (if not, reported, and
+   the rest of the line skipped).  */
+
+static int
+sn_fill_operand (e, v)
+     expressionS *e;
+     offsetT *v;
+{
+  expression (e);
+  sn_expr_missing (e);
+  if (! sn_expr_error && (e->X_op != O_constant || sn_float_seen))
+    as_bad (_("Constant integer expression required"));
+  if (sn_expr_error || e->X_op != O_constant || sn_float_seen)
+    {
+      discard_rest_of_line ();
+      return 0;
+    }
+  *v = (int) e->X_add_number;
+  return 1;
+}
+
+/* ps2eeas: .fill REPEAT[,SIZE[,VALUE]] is REPEAT copies of VALUE (0 if
+   not given) in SIZE bytes (1 if not given or empty): 1, 2, 4, 8 or 16
+   (a constant only).  REPEAT and SIZE are integers known now, taken
+   as ints, and the length REPEAT * SIZE is taken modulo 2**32.  VALUE
+   is checked as the value of .byte and the like (see sn_fits_bytes), of
+   a floating point value its integer part.  A value not known now is
+   patched in the second pass (see sn_fill_later).  */
+
 void 
 s_fill (ignore)
      int ignore;
 {
-  expressionS rep_exp;
-  long size = 1;
-  register long fill = 0;
+  expressionS rep_exp, size_exp, val;
+  offsetT repeat, size = 1;
+  unsigned int bytes, count;
   char *p;
 
 #ifdef md_flush_pending_output
   md_flush_pending_output ();
 #endif
 
-  get_known_segmented_expression (&rep_exp);
+  if (! sn_fill_operand (&rep_exp, &repeat))
+    return;
+  memset (&val, 0, sizeof val);
+  val.X_op = O_constant;
+  SKIP_WHITESPACE ();
   if (*input_line_pointer == ',')
     {
       input_line_pointer++;
-      size = get_absolute_expression ();
+      SKIP_WHITESPACE ();
+      if (*input_line_pointer != ','
+	  && ! sn_fill_operand (&size_exp, &size))
+	return;
+      SKIP_WHITESPACE ();
       if (*input_line_pointer == ',')
 	{
 	  input_line_pointer++;
-	  fill = get_absolute_expression ();
+	  expression (&val);
+	  sn_expr_missing (&val);
+	  if (sn_expr_error)
+	    {
+	      discard_rest_of_line ();
+	      return;
+	    }
 	}
     }
-
-  /* This is to be compatible with BSD 4.2 AS, not for any rational reason.  */
-#define BSD_FILL_SIZE_CROCK_8 (8)
-  if (size > BSD_FILL_SIZE_CROCK_8)
+  if (size != 1 && size != 2 && size != 4 && size != 8 && size != 16)
     {
-      as_warn (_(".fill size clamped to %d."), BSD_FILL_SIZE_CROCK_8);
-      size = BSD_FILL_SIZE_CROCK_8;
+      as_bad (_("Fill size %d not supported"), (int) size);
+      discard_rest_of_line ();
+      return;
     }
-  if (size < 0)
+  if (val.X_op == O_sn_float)
+    sn_to_integer (&val);
+  /* ps2eeas makes REPEAT * SIZE bytes, of 32 bits, so REPEAT / SIZE
+     copies ("0x10000001,16" is one); a count of SN_SPACE_LIMIT or more
+     is "Out of memory" (ps2eeas does not finish), so many bytes as for
+     .space (see s_space).  */
+  bytes = (unsigned int) repeat * (unsigned int) size;
+  count = bytes / (unsigned int) size;
+  if (val.X_op != O_constant)
     {
-      as_warn (_("Size negative: .fill ignored."));
-      size = 0;
-    }
-  else if (rep_exp.X_op == O_constant && rep_exp.X_add_number <= 0)
-    {
-      if (rep_exp.X_add_number < 0)
-	as_warn (_("Repeat < 0, .fill ignored"));
-      size = 0;
-    }
-
-  if (size && !need_pass_2)
-    {
-      if (rep_exp.X_op == O_constant)
+      /* A value not known now: one copy in a fill, patched in the
+	 second pass, whatever the count; of 16 bytes only in a fill of
+	 more than SN_BIG_FILL bytes (which the second pass checks).  */
+      if (size == 16 && (unsigned int) repeat <= SN_BIG_FILL / 16)
+	as_bad (_("Constant integer expression required"));
+      else if (count > 0)
 	{
+	  fragS *f = frag_now;
+
 	  p = frag_var (rs_fill, (int) size, (int) size,
 			(relax_substateT) 0, (symbolS *) 0,
-			(offsetT) rep_exp.X_add_number,
-			(char *) 0);
+			(offsetT) count, (char *) 0);
+	  memset (p, 0, (size_t) size);
+	  sn_fill_later (f, p - f->fr_literal, 1L, (int) size, &val,
+			 bytes >= SN_SPACE_LIMIT && ! seg_info (now_seg)->bss);
 	}
-      else
+      else if (repeat > 0)
 	{
-	  /* We don't have a constant repeat count, so we can't use
-	     rs_fill.  We can get the same results out of rs_space,
-	     but its argument is in bytes, so we must multiply the
-	     repeat count by size.  */
-
-	  symbolS *rep_sym;
-	  rep_sym = make_expr_symbol (&rep_exp);
-	  if (size != 1)
-	    {
-	      expressionS size_exp;
-	      size_exp.X_op = O_constant;
-	      size_exp.X_add_number = size;
-
-	      rep_exp.X_op = O_multiply;
-	      rep_exp.X_add_symbol = rep_sym;
-	      rep_exp.X_op_symbol = make_expr_symbol (&size_exp);
-	      rep_exp.X_add_number = 0;
-	      rep_sym = make_expr_symbol (&rep_exp);
-	    }
-
-	  p = frag_var (rs_space, (int) size, (int) size,
-			(relax_substateT) 0, rep_sym, (offsetT) 0, (char *) 0);
+	  /* 2**32 bytes: none, but the value is still looked at.  */
+	  sn_keep_section (now_seg);
+	  sn_fill_later (frag_now, (long) frag_now_fix (), 0L, (int) size,
+			 &val, 0);
 	}
-      memset (p, 0, (unsigned int) size);
-      /* The magic number BSD_FILL_SIZE_CROCK_4 is from BSD 4.2 VAX
-       * flavoured AS.  The following bizzare behaviour is to be
-       * compatible with above.  I guess they tried to take up to 8
-       * bytes from a 4-byte expression and they forgot to sign
-       * extend. Un*x Sux. */
-#define BSD_FILL_SIZE_CROCK_4 (4)
-      md_number_to_chars (p, (valueT) fill,
-			  (size > BSD_FILL_SIZE_CROCK_4
-			   ? BSD_FILL_SIZE_CROCK_4
-			   : (int) size));
-      /* Note: .fill (),0 emits no frag (since we are asked to .fill 0 bytes)
-       * but emits no error message because it seems a legal thing to do.
-       * It is a degenerate case of .fill but could be emitted by a compiler.
-       */
+    }
+  else if ((unsigned int) repeat >= SN_SPACE_LIMIT)
+    as_bad (_("Out of memory"));
+  else if (bytes >= SN_SPACE_LIMIT && ! seg_info (now_seg)->bss)
+    {
+      char *file;
+      unsigned int line;
+
+      as_where (&file, &line);
+      sn_note_big_space (file, line, now_seg, frag_now,
+			 (long) frag_now_fix ());
+    }
+  else if (val.X_op == O_constant)
+    {
+      if (size != 16 && ! sn_fits_bytes (&val, (int) size))
+	as_bad (_("Value out of range"));
+      else if (count > 0)
+	{
+	  /* A fill of COUNT copies of the value; of 16 bytes, the
+	     value's 128 bits (extended with its sign).  */
+	  valueT high = (val.X_sn_type == SN_BIG ? (valueT) val.X_sn_high
+			 : val.X_add_number < 0 ? ~ (valueT) 0 : 0);
+
+	  if ((valueT) repeat * (valueT) size > SN_BIG_FILL
+	      && seg_info (now_seg)->bss)
+	    sn_note_fill (val.X_add_number != 0
+			  || (size == 16 && high != 0));
+	  p = frag_var (rs_fill, (int) size, (int) size,
+			(relax_substateT) 0, (symbolS *) 0,
+			(offsetT) count, (char *) 0);
+	  if (size == 16)
+	    {
+	      md_number_to_chars (p, (valueT) val.X_add_number, 8);
+	      md_number_to_chars (p + 8, high, 8);
+	    }
+	  else
+	    md_number_to_chars (p, (valueT) val.X_add_number, (int) size);
+	}
+      /* A count that makes 2**32 bytes keeps the section, empty
+	 (".fill 0x10000000,16,0").  */
+      else if (repeat > 0)
+	sn_keep_section (now_seg);
     }
   demand_empty_rest_of_line ();
 }
@@ -2325,11 +2381,12 @@ s_lcomm_internal (needs_align, bytes_p)
       subseg_set (bss_seg, 0);
 
       if (align)
-	frag_align (align, 0, 0);
-					/* detach from old frag	*/
-      if (S_GET_SEGMENT (symbolP) == bss_seg)
-	symbolP->sy_frag->fr_symbol = NULL;
-
+	{
+	  sn_note_space (1);
+	  frag_align (align, 0, 0);
+	}
+      sn_note_space (0);
+      S_SET_VALUE (symbolP, frag_now_fix ());
       symbolP->sy_frag = frag_now;
       /* Space after the symbol's place, even if it is set later; a
 	 negative size is a 32-bit one (the addresses after it wrap
@@ -3002,8 +3059,12 @@ s_set (equiv)
       return;
     }
 
-  if ((symbolP = symbol_find (name)) == NULL
-      && (symbolP = md_undefined_symbol (name)) == NULL)
+  /* ps2eeas: a symbol named before it is set is reported as itself
+     if its value cannot be evaluated (".globl y; x = -z; .equ y,x"),
+     as one used before (see sn_bad_value).  */
+  if ((symbolP = symbol_find (name)) != NULL)
+    symbolP->sn_used_first = 1;
+  else if ((symbolP = md_undefined_symbol (name)) == NULL)
     {
 #ifndef NO_LISTING
       /* When doing symbol listings, play games with dummy fragments living
@@ -3090,6 +3151,7 @@ s_space (mult)
   char *stop = NULL;
   char stopc;
   int bytes;
+  int fill_given = 0;
 
 #ifdef md_flush_pending_output
   md_flush_pending_output ();
@@ -3157,11 +3219,13 @@ s_space (mult)
     {
       ++input_line_pointer;
       expression (&val);
+      fill_given = 1;
     }
   else
     {
       val.X_op = O_constant;
       val.X_add_number = 0;
+      sn_note_space (0);
     }
 
   if (val.X_op != O_constant
@@ -3171,6 +3235,23 @@ s_space (mult)
     {
       if (exp.X_op != O_constant)
 	as_bad (_("Unsupported variable size or fill value"));
+      else if (val.X_op != O_constant && mult <= 1
+	       && exp.X_add_number >= 0)
+	{
+	  /* ps2eeas patches a fill not known yet in its second pass
+	     (see sn_fill_later).  */
+	  if (exp.X_add_number > 0)
+	    {
+	      fragS *f = frag_now;
+	      char *fill = frag_var (rs_fill, 1, 1, (relax_substateT) 0,
+				     (symbolS *) 0,
+				     (offsetT) exp.X_add_number, (char *) 0);
+
+	      *fill = 0;
+	      sn_fill_later (f, fill - f->fr_literal, 1L, 1, &val, 0);
+	    }
+	  bytes = exp.X_add_number;
+	}
       else
 	{
 	  offsetT i;
@@ -3199,6 +3280,37 @@ s_space (mult)
 	  if (mult)
 	    repeat *= mult;
 	  bytes = repeat;
+	  /* ps2eeas takes a count of SN_SPACE_LIMIT or more as unsigned,
+	     and a bss section gets that much space.  It cannot allocate
+	     a fill or a section with contents that large: it reports the
+	     fill as "Out of memory" at once, and the section as "Error
+	     writing output file. Disk full?" in its second pass (see
+	     sn_note_big_space); this does the same.  */
+	  if ((unsigned long) repeat >= SN_SPACE_LIMIT)
+	    {
+	      if (fill_given)
+		{
+		  as_bad (_("Out of memory"));
+		  goto getout;
+		}
+	      if (! seg_info (now_seg)->bss)
+		{
+		  char *file;
+		  unsigned int line;
+
+		  as_where (&file, &line);
+		  sn_note_big_space (file, line, now_seg, frag_now,
+				     (long) frag_now_fix ());
+		  goto getout;
+		}
+	      if (!need_pass_2)
+		p = frag_var (rs_fill, 1, 1, (relax_substateT) 0,
+			      (symbolS *) 0,
+			      (offsetT) (unsigned long) repeat, (char *) 0);
+	      if (p)
+		*p = 0;
+	      goto getout;
+	    }
 	  if (repeat <= 0)
 	    {
 	      /* ps2eeas says nothing of .space 0.  */
@@ -3226,6 +3338,8 @@ s_space (mult)
 	      goto getout;
 	    }
 
+	  if (fill_given && repeat > SN_BIG_FILL && seg_info (now_seg)->bss)
+	    sn_note_fill (val.X_add_number != 0);
 	  if (!need_pass_2)
 	    p = frag_var (rs_fill, 1, 1, (relax_substateT) 0, (symbolS *) 0,
 			  (offsetT) repeat, (char *) 0);
@@ -3456,6 +3570,8 @@ pseudo_set (symbolP)
      error ("x = 1 +; x:" is no error).  */
   before = *symbolP;
   flags_before = symbolP->bsym->flags;
+  if (symbolP->sy_used)
+    symbolP->sn_used_first = 1;
   symbolP->sn_equated = 1;
   symbolP->sn_alias = NULL;
   symbolP->sn_alias_add = 0;
@@ -3469,6 +3585,7 @@ pseudo_set (symbolP)
 	S_CLEAR_EXTERNAL (symbolP);
     }
   /* A symbol may be set to a floating point value.  */
+  symbolP->sn_float = 0;
   sn_float_wanted = 1;
   sn_equating = 1;
   (void) expression (&exp);
@@ -3477,11 +3594,13 @@ pseudo_set (symbolP)
   sn_expr_missing (&exp);
   if (had_errors () != errors)
     {
+      symbolP->sn_used_first = before.sn_used_first;
       symbolP->sn_equated = before.sn_equated;
       symbolP->sn_alias = before.sn_alias;
       symbolP->sn_alias_add = before.sn_alias_add;
       symbolP->sn_reloc_op = before.sn_reloc_op;
       symbolP->sn_def = before.sn_def;
+      symbolP->sn_float = before.sn_float;
       symbolP->bsym->flags = flags_before;
       return;
     }
@@ -3544,6 +3663,7 @@ pseudo_set (symbolP)
       S_SET_SEGMENT (symbolP, absolute_section);
       symbolP->sy_value = exp;
       symbolP->sy_frag = &zero_address_frag;
+      symbolP->sn_float = 1;
       break;
 
     case O_register:
@@ -3565,7 +3685,8 @@ pseudo_set (symbolP)
 	 operand (see sn_wrap_reloc).  */
       if (exp.X_sn_reloc != SN_RELOC_BAD)
 	symbolP->sn_reloc_op = exp.X_sn_reloc;
-      /* "x = x" sets x to itself even after "x:".  */
+      /* "x = x" is an error even after "x:" (see
+	 sn_check_symbols).  */
       if (S_GET_SEGMENT (exp.X_add_symbol) == undefined_section
 	  || exp.X_add_number != 0 || exp.X_add_symbol == symbolP
 	  || exp.X_sn_reloc != 0
@@ -3661,6 +3782,14 @@ parse_repeat_cons PARAMS ((expressionS *exp, unsigned int nbytes));
 #endif
 #endif
 
+/* Set while the expression of a data directive given to emit_expr has
+   %lo or %hi in it (see cons_fix_new_mips).  */
+int sn_cons_reloc;
+
+/* Set by emit_expr for a value out of range: ps2eeas reads no more of
+   the statement (".byte 256,1+*2").  */
+static int sn_cons_range;
+
 /* worker to do .byte etc statements */
 /* clobbers input_line_pointer, checks */
 /* end-of-line. */
@@ -3712,9 +3841,19 @@ cons_worker (nbytes, rva)
 	  else
 	    as_fatal (_("rva without symbol"));
 	}
+      /* The relocation of %lo or %hi cannot be represented; the value
+	 is put in place in the second pass (but see sn_fixup_values).  */
+      sn_cons_reloc = exp.X_sn_reloc != 0;
       sn_wrap_reloc (&exp);
+      sn_cons_range = 0;
       emit_expr (&exp, (unsigned int) nbytes);
+      sn_cons_reloc = 0;
       ++c;
+      if (sn_cons_range)
+	{
+	  discard_rest_of_line ();
+	  return;
+	}
     }
   while (*input_line_pointer++ == ',');
 
@@ -3973,25 +4112,15 @@ emit_expr (exp, nbytes)
       register valueT get;
       register valueT use;
       register valueT mask;
-      valueT hibit;
       register valueT unmask;
 
       /* JF << of >= number of bits in the object is undefined.  In
 	 particular SPARC (Sun 4) has problems */
       if (nbytes >= sizeof (valueT))
-	{
-	  mask = 0;
-	  if (nbytes > sizeof (valueT))
-	    hibit = 0;
-	  else
-	    hibit = (valueT) 1 << (nbytes * BITS_PER_CHAR - 1);
-	}
+	mask = 0;
       else
-	{
-	  /* Don't store these bits. */
-	  mask = ~(valueT) 0 << (BITS_PER_CHAR * nbytes);
-	  hibit = (valueT) 1 << (nbytes * BITS_PER_CHAR - 1);
-	}
+	/* Don't store these bits. */
+	mask = ~(valueT) 0 << (BITS_PER_CHAR * nbytes);
 
       unmask = ~mask;		/* Do store these bits. */
 
@@ -4002,12 +4131,14 @@ emit_expr (exp, nbytes)
 
       get = exp->X_add_number;
       use = get & unmask;
-      if ((get & mask) != 0
-	  && ((get & mask) != mask
-	      || (get & hibit) == 0))
-	{		/* Leading bits contain both 0s & 1s. */
-	  as_warn (_("Value 0x%lx truncated to 0x%lx."),
-		   (unsigned long) get, (unsigned long) use);
+      /* ps2eeas: see sn_fits_bytes; nothing is reported after an error
+	 in the expression.  */
+      /* (Reported once for the statement.)  */
+      if (! sn_expr_error && ! sn_fits_bytes (exp, (int) nbytes))
+	{
+	  as_bad (_("Value out of range"));
+	  sn_expr_error = 1;
+	  sn_cons_range = 1;
 	}
       /* put bytes in right order. */
       md_number_to_chars (p, use, (int) nbytes);
@@ -4477,11 +4608,13 @@ float_cons (float_type)
 {
   register char *p;
   int length;			/* Number of chars in an object. */
-  register char *err;		/* Error from scanning floating literal. */
-  char temp[MAXIMUM_NUMBER_OF_CHARS_FOR_FLOAT];
+  expressionS exp;
 
-  if (is_it_end_of_statement ())
+  /* ps2eeas wants at least one expression (the blank after the
+     directive has been skipped: another starts a bad one).  */
+  if (is_end_of_line[(unsigned char) *input_line_pointer])
     {
+      as_bad (_("Unexpected end of line in expression"));
       demand_empty_rest_of_line ();
       return;
     }
@@ -4492,71 +4625,34 @@ float_cons (float_type)
 
   do
     {
-      /* input_line_pointer->1st char of a flonum (we hope!). */
-      SKIP_WHITESPACE ();
-
-      /* Skip any 0{letter} that may be present. Don't even check if the
-       * letter is legal. Someone may invent a "z" format and this routine
-       * has no use for such information. Lusers beware: you get
-       * diagnostics if your input is ill-conditioned.
-       */
-      if (input_line_pointer[0] == '0'
-	  && isalpha ((unsigned char) input_line_pointer[1]))
-	input_line_pointer += 2;
-
-      /* Accept :xxxx, where the x's are hex digits, for a floating
-         point with the exact digits specified.  */
-      if (input_line_pointer[0] == ':')
+      /* ps2eeas takes an expression, with floating point values (see
+	 expr.c); one whose symbols are not known yet is worked out in
+	 the second pass (sn_note_late_value).  */
+      sn_float_wanted = 2;
+      expression (&exp);
+      sn_float_wanted = 0;
+      sn_expr_missing (&exp);
+      if (exp.X_op == O_absent)
 	{
-	  ++input_line_pointer;
-	  length = hex_float (float_type, temp);
-	  if (length < 0)
+	  if (! sn_expr_error)
 	    {
-	      ignore_rest_of_line ();
-	      return;
+	      as_bad (_("Syntax error in expression"));
+	      sn_end_statement ();
 	    }
+	  sn_expr_error = 1;
+	  discard_rest_of_line ();
+	  return;
 	}
+      length = (float_type == 'd' || float_type == 'D'
+		|| float_type == 'r' || float_type == 'R') ? 8 : 4;
+      p = frag_more (length);
+      if (exp.X_op == O_constant || exp.X_op == O_sn_float)
+	sn_put_float (p, length, sn_float_value (&exp));
       else
 	{
-	  err = md_atof (float_type, temp, &length);
-	  know (length <= MAXIMUM_NUMBER_OF_CHARS_FOR_FLOAT);
-	  know (length > 0);
-	  if (err)
-	    {
-	      as_bad (_("Bad floating literal: %s"), err);
-	      ignore_rest_of_line ();
-	      return;
-	    }
-	}
-
-      if (!need_pass_2)
-	{
-	  int count;
-
-	  count = 1;
-
-#ifdef REPEAT_CONS_EXPRESSIONS
-	  if (*input_line_pointer == ':')
-	    {
-	      expressionS count_exp;
-
-	      ++input_line_pointer;
-	      expression (&count_exp);
-	      if (count_exp.X_op != O_constant
-		  || count_exp.X_add_number <= 0)
-		{
-		  as_warn (_("unresolvable or nonpositive repeat count; using 1"));
-		}
-	      else
-		count = count_exp.X_add_number;
-	    }
-#endif
-
-	  while (--count >= 0)
-	    {
-	      p = frag_more (length);
-	      memcpy (p, temp, (unsigned int) length);
-	    }
+	  memset (p, 0, length);
+	  sn_note_late_value (frag_now, p - frag_now->fr_literal, length,
+			      &exp);
 	}
       SKIP_WHITESPACE ();
     }
@@ -5298,7 +5394,12 @@ equals (sym_name, reassign)
     }
   else
     {
-      symbolP = symbol_find_or_make (sym_name);
+      /* (A symbol named before it is set: see s_set.)  */
+      symbolP = symbol_find (sym_name);
+      if (symbolP != NULL)
+	symbolP->sn_used_first = 1;
+      else
+	symbolP = symbol_find_or_make (sym_name);
       /* Permit register names to be redefined.  */
       if (! reassign
 	  && S_IS_DEFINED (symbolP)

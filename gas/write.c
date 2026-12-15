@@ -122,6 +122,7 @@ static void cvt_frag_to_fill PARAMS ((segT, fragS *));
 static void relax_and_size_seg PARAMS ((bfd *, asection *, PTR));
 static void adjust_reloc_syms PARAMS ((bfd *, asection *, PTR));
 static void write_relocs PARAMS ((bfd *, asection *, PTR));
+static void sn_patch_section PARAMS ((bfd *, asection *, PTR));
 static void set_symtab PARAMS ((void));
 #endif
 #if defined (BFD_ASSEMBLER) || (! defined (BFD) && ! defined (OBJ_AOUT))
@@ -184,6 +185,20 @@ fix_new_internal (frag, where, size, add_symbol, sub_symbol, offset, pcrel,
   fixP->fx_tcbit = 0;
   fixP->fx_done = 0;
   fixP->fx_no_overflow = 0;
+  fixP->fx_sn_typed = 0;
+  fixP->fx_sn_unsigned = 0;
+  fixP->fx_sn_failed = 0;
+  fixP->fx_sn_bad = 0;
+  fixP->fx_sn_fadd = 0;
+  fixP->fx_sn_float = 0;
+  fixP->fx_sn_big = 0;
+  fixP->fx_sn_wide = 0;
+  fixP->fx_sn_minus = 0;
+  fixP->fx_sn_sub_bad = 0;
+  fixP->fx_sn_dot = 0;
+  fixP->fx_sn_orig = NULL;
+  fixP->fx_sn_bare = 0;
+  fixP->fx_sn_op_error = NULL;
   fixP->fx_signed = 0;
 
 #ifdef USING_CGEN
@@ -275,6 +290,9 @@ fix_new_exp (frag, where, size, exp, pcrel, r_type)
   symbolS *add = NULL;
   symbolS *sub = NULL;
   offsetT off = 0;
+  /* ps2eeas: OFF has a floating point value (see sn_addend).  */
+  int fadd = 0;
+  fixS *fixP;
 
   /* ps2eeas: a difference worked out as written (see sn_add_bad in
      expr.c).  */
@@ -295,6 +313,7 @@ fix_new_exp (frag, where, size, exp, pcrel, r_type)
 	exp->X_op_symbol = 0;
 	exp->X_add_symbol = stmp;
 	exp->X_add_number = 0;
+	exp->X_sn_fadd = 0;
 	return fix_new_exp (frag, where, size, exp, pcrel, r_type);
       }
 
@@ -316,6 +335,7 @@ fix_new_exp (frag, where, size, exp, pcrel, r_type)
     case O_uminus:
       sub = exp->X_add_symbol;
       off = exp->X_add_number;
+      fadd = exp->X_sn_fadd;
       break;
 
     case O_subtract:
@@ -326,6 +346,7 @@ fix_new_exp (frag, where, size, exp, pcrel, r_type)
       /* Fall through.   */
     case O_constant:
       off = exp->X_add_number;
+      fadd = exp->X_sn_fadd;
       break;
 
     default:
@@ -333,8 +354,21 @@ fix_new_exp (frag, where, size, exp, pcrel, r_type)
       break;
     }
 
-  return fix_new_internal (frag, where, size, add, sub, off,
-			   pcrel, r_type);
+  fixP = fix_new_internal (frag, where, size, add, sub, off, pcrel, r_type);
+  if (exp->X_op == O_symbol && add == exp->X_add_symbol
+      && exp->X_sn_add == SN_ADD_MINUS)
+    fixP->fx_sn_minus = 1;
+  if (exp->X_op == O_subtract && sub != NULL)
+    fixP->fx_sn_sub_bad = sn_symbol_add_bad (add, 1);
+  if (add != NULL && strcmp (S_GET_NAME (add), FAKE_LABEL_NAME) == 0
+      && add->sy_frag != &zero_address_frag)
+    fixP->fx_sn_dot = 1;
+  if (fadd)
+    {
+      fixP->fx_sn_fadd = 1;
+      fixP->fx_sn_high = exp->X_sn_high;
+    }
+  return fixP;
 }
 
 /* Append a string onto another string, bumping the pointer along.  */
@@ -738,11 +772,63 @@ adjust_reloc_syms (abfd, sec, xxx)
 	   point.  It is possible to see unresolved expression
 	   symbols, though, since they are not in the regular symbol
 	   table.  */
+	sn_resolving_fix = fixp;
 	if (sym != NULL && ! sym->sy_resolved)
 	  resolve_symbol_value (sym, 1);
 	
 	if (fixp->fx_subsy != NULL && ! fixp->fx_subsy->sy_resolved)
 	  resolve_symbol_value (fixp->fx_subsy, 1);
+	sn_resolving_fix = NULL;
+
+	/* ps2eeas: what stood for the value of a symbol where it was used
+	   ("x = y + 4; .word x; x = 3") relocates against the symbol it
+	   was set to, plus the offset.  */
+	if (sym->sn_node && sym->sn_alias != NULL && S_IS_DEFINED (sym)
+	    && S_GET_SEGMENT (sym) != absolute_section
+	    && S_IS_DEFINED (sym->sn_alias))
+	  {
+	    fixp->fx_offset += (S_GET_VALUE (sym)
+				- S_GET_VALUE (sym->sn_alias));
+	    sym = sym->sn_alias;
+	    fixp->fx_addsy = sym;
+	  }
+
+	/* So does an expression worked out as a label plus an offset
+	   (".word L + x; x = 1").  */
+	if (sym->sn_late_sym != NULL && S_GET_SEGMENT (sym) != absolute_section
+	    && S_IS_DEFINED (sym->sn_late_sym))
+	  {
+	    fixp->fx_offset += (S_GET_VALUE (sym)
+				- S_GET_VALUE (sym->sn_late_sym));
+	    sym = sym->sn_late_sym;
+	    fixp->fx_addsy = sym;
+	    if (strcmp (S_GET_NAME (sym), FAKE_LABEL_NAME) == 0)
+	      fixp->fx_sn_dot = 1;
+	  }
+
+	/* ps2eeas relocates against the symbol a symbol was set to (one
+	   set to a symbol plus an offset is a constant here, see
+	   sn_check_symbols), unless a use made it a constant (see
+	   sn_freeze in expr.c); one set to a register stays one when the
+	   register's name is set to something else ("x = $3; $3 = 4").  */
+	while (sym->sn_alias != NULL && ! sym->sn_alias_add
+	       && S_GET_SEGMENT (sym) != absolute_section
+	       && S_GET_SEGMENT (sym) != reg_section)
+	  {
+	    sym = sym->sn_alias;
+	    fixp->fx_addsy = sym;
+	  }
+
+	/* ps2eeas: an address of a macro worked out as a symbol plus a
+	   constant is relocated against it after all (off $gp under .set
+	   nomacro, as NAME+N, see tc_gen_reloc).  */
+	if (fixp->fx_sn_orig != NULL && ! fixp->fx_sn_orig->sn_late_bad
+	    && fixp->tc_fix_data == 4
+	    && S_GET_SEGMENT (sym) != absolute_section
+	    && S_GET_SEGMENT (sym) != expr_section)
+	  fixp->tc_fix_data = (fixp->fx_r_type == BFD_RELOC_MIPS_GPREL
+			       ? (fixp->fx_sn_bare ? 2 : 1)
+			       : fixp->fx_r_type == BFD_RELOC_16 ? 3 : 0);
 
 	/* If this symbol is equated to an undefined symbol, convert
            the fixup to being against that symbol.  */
@@ -883,6 +969,18 @@ adjust_reloc_syms (abfd, sec, xxx)
 #endif
 
   dump_section_relocs (abfd, sec, stderr);
+}
+
+/* ps2eeas: patch the values of SEC, for the errors that finds.  */
+
+static void
+sn_patch_section (abfd, sec, xxx)
+     bfd *abfd;
+     asection *sec;
+     PTR xxx;
+{
+  if (seg_info (sec) != NULL)
+    fixup_segment (seg_info (sec)->fix_root, sec);
 }
 
 static void
@@ -1384,6 +1482,12 @@ write_object_file ()
   relax_and_size_all_segments ();
 #endif /* BFD_ASSEMBLER */
 
+  /* ps2eeas's second pass, once the addresses of labels are known.  Its
+     messages are printed in its order (see sn_print_messages).  */
+  sn_defer_messages ();
+  sn_finish_late_values ();
+  sn_fixup_values ();
+
 #ifndef BFD_ASSEMBLER
   /*
    *
@@ -1692,7 +1796,21 @@ write_object_file ()
   obj_frob_file_before_adjust ();
 #endif
 
+  /* ps2eeas: an error patching a value or evaluating a symbol ends the
+     assembly, once the other values are patched.  */
+  if (sn_check_symbols ())
+    {
+      bfd_map_over_sections (stdoutput, sn_patch_section, (char *) 0);
+      sn_print_messages ();
+      return;
+    }
+  sn_late_value_errors ();
+
   bfd_map_over_sections (stdoutput, adjust_reloc_syms, (char *)0);
+  /* Written after the sections.  */
+  sn_at (SN_WRITE, (asection *) NULL, (valueT) 0);
+  sn_mdebug_check ();
+  sn_at_none ();
 
   /* Set up symbol table, and write it out.  */
   if (symbol_rootP)
@@ -1702,7 +1820,6 @@ write_object_file ()
       for (symp = symbol_rootP; symp; symp = symbol_next (symp))
 	{
 	  int punt = 0;
-	  const char *name;
 
 	  if (symp->sy_mri_common)
 	    {
@@ -1711,16 +1828,6 @@ write_object_file ()
 			S_GET_NAME (symp));
 	      symbol_remove (symp, &symbol_rootP, &symbol_lastP);
 	      continue;
-	    }
-
-	  name = S_GET_NAME (symp);
-	  if (name)
-	    {
-	      const char *name2 = decode_local_label_name ((char *)S_GET_NAME (symp));
-	      /* They only differ if `name' is a fb or dollar local
-		 label name.  */
-	      if (name2 != name && ! S_IS_DEFINED (symp))
-		as_bad (_("local label %s is not defined"), name2);
 	    }
 
 	  /* Do it again, because adjust_reloc_syms might introduce
@@ -2359,6 +2466,10 @@ fixup_segment (fixP, this_segment_type)
   int pcrel, plt;
   fragS *fragP;
   segT add_symbol_segment = absolute_section;
+  /* ps2eeas: set for a value which is not a constant, a relocation it
+     cannot represent, whose value it does not check; 2 for a relocation
+     whose addend is out of range.  */
+  int sn_unknown;
 
   /* If the linker is doing the relaxing, we must not do any fixups.
 
@@ -2383,6 +2494,16 @@ fixup_segment (fixP, this_segment_type)
       print_fixup (fixP);
 #endif
 
+      /* ps2eeas: one with an error before (see sn_check_symbols) is
+	 not patched.  */
+      if (fixP->fx_sn_failed)
+	{
+	  fixP->fx_done = 1;
+	  continue;
+	}
+      sn_at_fix (SN_PATCH, fixP, this_segment_type);
+      sn_unknown = 0;
+      sn_resolving_fix = fixP;
 
       fragP = fixP->fx_frag;
       know (fragP);
@@ -2410,6 +2531,17 @@ fixup_segment (fixP, this_segment_type)
       if (add_symbolP)
 	add_symbol_segment = S_GET_SEGMENT (add_symbolP);
 
+      /* ps2eeas: a register's value (".word $1+4") is a relocation it
+	 cannot represent.  */
+      if (add_symbolP != NULL && add_symbol_segment == reg_section
+	  && ! fixP->fx_done)
+	{
+	  sn_bad_fixup (fixP);
+	  fixP->fx_addsy = NULL;
+	  fixP->fx_done = 1;
+	  continue;
+	}
+
       if (sub_symbolP)
 	{
 	  resolve_symbol_value (sub_symbolP, 1);
@@ -2426,6 +2558,10 @@ fixup_segment (fixP, this_segment_type)
 	      if (S_GET_SEGMENT (sub_symbolP) == absolute_section)
 		{
 		  add_number -= S_GET_VALUE (sub_symbolP);
+		  /* ps2eeas: a floating point value, worked out as one
+		     (".word 1.5 - x; x = 2"), or a big constant.  */
+		  if (fixP->fx_sn_float || fixP->fx_sn_big)
+		    add_number = (valueT) fixP->fx_sn_value;
 		  fixP->fx_subsy = NULL;
 		}
 	      else if (pcrel
@@ -2435,10 +2571,12 @@ fixup_segment (fixP, this_segment_type)
 		  goto bad_sub_reloc;
 		}
 	      else
-	      bad_sub_reloc:
-		as_bad_where (fixP->fx_file, fixP->fx_line,
-			      _("Negative of non-absolute symbol %s"),
-			      S_GET_NAME (sub_symbolP));
+		{
+		bad_sub_reloc:
+		  /* ps2eeas: a relocation it cannot represent.  */
+		  sn_bad_fixup (fixP);
+		  sn_unknown = 1;
+		}
 	    }
 	  else if (S_GET_SEGMENT (sub_symbolP) == add_symbol_segment
 		   && SEG_NORMAL (add_symbol_segment)
@@ -2477,7 +2615,15 @@ fixup_segment (fixP, this_segment_type)
 	      know (!(S_IS_EXTERNAL (sub_symbolP)
 		      && (S_GET_SEGMENT (sub_symbolP) == absolute_section)));
 
-	      if ((S_GET_SEGMENT (sub_symbolP) == absolute_section))
+	      /* (ps2eeas: from a symbol plus a constant or a sum, no
+		 symbol plus a constant, "(y + 1) - x; x = 1".)  */
+	      if ((S_GET_SEGMENT (sub_symbolP) == absolute_section)
+		  && fixP->fx_sn_sub_bad)
+		{
+		  sn_bad_fixup (fixP);
+		  sn_unknown = 1;
+		}
+	      else if ((S_GET_SEGMENT (sub_symbolP) == absolute_section))
 		add_number -= S_GET_VALUE (sub_symbolP);
 
 #ifdef DIFF_EXPR_OK
@@ -2516,15 +2662,8 @@ fixup_segment (fixP, this_segment_type)
 #endif
 	      else
 		{
-		  char buf[50];
-		  sprint_value (buf, fragP->fr_address + where);
-		  as_bad_where (fixP->fx_file, fixP->fx_line,
-				_("Subtraction of two symbols in different sections \"%s\" {%s section} - \"%s\" {%s section} at file address %s."),
-				S_GET_NAME (add_symbolP),
-				segment_name (S_GET_SEGMENT (add_symbolP)),
-				S_GET_NAME (sub_symbolP),
-				segment_name (S_GET_SEGMENT (sub_symbolP)),
-				buf);
+		  sn_bad_fixup (fixP);
+		  sn_unknown = 1;
 		}
 	    }
 	}
@@ -2570,7 +2709,15 @@ fixup_segment (fixP, this_segment_type)
 		  /* See comment about reloc_callj() above.  */
 		  reloc_callj (fixP);
 #endif /* TC_I960 */
-		  add_number += S_GET_VALUE (add_symbolP);
+		  /* ps2eeas: with the types of its constants; an
+		     expression of symbols not known then (".half 0x10000 |
+		     x") is not one.  */
+		  if (fixP->fx_sn_typed == 1)
+		    add_number = (valueT) fixP->fx_sn_value;
+		  else
+		    add_number += S_GET_VALUE (add_symbolP);
+		  if (fixP->fx_sn_typed == 2)
+		    sn_unknown = 1;
 
 		  /* Let the target machine make the final determination
 		     as to whether or not a relocation will be needed to
@@ -2643,9 +2790,31 @@ fixup_segment (fixP, this_segment_type)
 	    }
 	}
 
-      if (!fixP->fx_bit_fixP && !fixP->fx_no_overflow && size > 0)
+      if (!fixP->fx_bit_fixP && !fixP->fx_no_overflow && size > 0
+	  /* ps2eeas: tc-mips.c checks the low half of an address, and
+	     the value of li; a jump to a constant is an error anyway.  */
+	  && ! ((fixP->fx_r_type == BFD_RELOC_LO16
+		 || fixP->tc_fix_data == 6
+		 || fixP->fx_r_type == BFD_RELOC_MIPS_JMP)
+		&& add_symbolP == NULL && ! pcrel)
+	  /* Nor the value of a relocation it cannot represent (".half
+	     0x10000 | x").  */
+	  && ! sn_unknown && ! fixP->fx_sn_bad
+	  && ! (add_symbolP != NULL
+		&& (S_GET_SEGMENT (add_symbolP) == expr_section
+		    || fixP->tc_fix_data == 4)))
 	{
-	  if ((size_t) size < sizeof (valueT))
+	  /* ps2eeas: a value of 2**64 or more is out of range but in 16
+	     bytes (".dword x; x = 0x10000000000000000"); the addend of a
+	     relocation of 8 bytes has the range of one of 4 (".dword x +
+	     0x100000000").  */
+	  int csize = size == 8 && add_symbolP != NULL ? 4 : size;
+
+	  if (fixP->fx_sn_dot && (fixP->fx_r_type == BFD_RELOC_32
+				  || fixP->fx_r_type == BFD_RELOC_64))
+	    ;
+	  else if ((size_t) csize < sizeof (valueT)
+		   || (fixP->fx_sn_wide && size < 16))
 	    {
 	      valueT mask, hibit;
 
@@ -2657,14 +2826,17 @@ fixup_segment (fixP, this_segment_type)
 		 half-way operations should both be defined.  And the
 		 compiler should be able to combine them if it's valid on
 		 the host architecture.  */
-	      mask <<= size * 4;
-	      mask <<= size * 4;
-	      hibit = (valueT) 1 << (size * 8 - 1);
-	      if (((add_number & mask) != 0
-		   || (fixP->fx_signed
-		       && (add_number & hibit) != 0))
-		  && ((add_number & mask) != mask
-		      || (add_number & hibit) == 0))
+	      mask <<= csize * 4;
+	      mask <<= csize * 4;
+	      hibit = (valueT) 1 << (csize * 8 - 1);
+	      if (fixP->fx_sn_wide
+		  || (fixP->fx_sn_unsigned
+		      ? (add_number & mask) != 0
+		      : (((add_number & mask) != 0
+			  || (fixP->fx_signed
+			      && (add_number & hibit) != 0))
+			 && ((add_number & mask) != mask
+			     || (add_number & hibit) == 0))))
 		{
 		  char buf[50], buf2[50];
 		  sprint_value (buf, fragP->fr_address + where);
@@ -2672,9 +2844,16 @@ fixup_segment (fixP, this_segment_type)
 		    sprint_value (buf2, add_number);
 		  else
 		    sprintf (buf2, "%ld", (long) add_number);
+		  /* ps2eeas's words; for the addend of a relocation,
+		     found when it is written (".half x + 0x10000").  */
+		  if (add_symbolP != NULL)
+		    {
+		      sn_at_fix (SN_WRITE, fixP, this_segment_type);
+		      sn_unknown = 2;
+		    }
 		  as_bad_where (fixP->fx_file, fixP->fx_line,
-				_("Value of %s too large for field of %d bytes at %s"),
-				buf2, size, buf);
+				_("Value out of range"));
+		  sn_at_fix (SN_PATCH, fixP, this_segment_type);
 		} /* generic error checking */
 	    }
 #ifdef WARN_SIGNED_OVERFLOW_WORD
@@ -2710,15 +2889,17 @@ fixup_segment (fixP, this_segment_type)
 	  if (fixP->fx_addsy == 0 && fixP->fx_pcrel == 0)
 	    fixP->fx_done = 1;
 #endif
+	  /* (ps2eeas: and a relocation out of range is not written.)  */
+	  if (sn_unknown == 2)
+	    fixP->fx_done = 1;
 	}
-#ifdef TC_VALIDATE_FIX
-    skip: ;
-#endif
 #ifdef DEBUG5
       fprintf (stderr, "result:\n");
       print_fixup (fixP);
 #endif
     }				/* For each fixS in this segment. */
+  sn_at_none ();
+  sn_resolving_fix = NULL;
 
   TC_ADJUST_RELOC_COUNT (fixP, seg_reloc_count);
   return seg_reloc_count;

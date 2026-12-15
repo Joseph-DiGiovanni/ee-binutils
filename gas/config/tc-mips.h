@@ -146,8 +146,12 @@ extern void mips_enable_auto_align PARAMS ((void));
    relocation ps2eeas cannot represent (a branch to a symbol with an
    addend, "la $2,r*2"), 6 for one of the lui and ori of li ("li
    $2,r"), 5 for the negated immediate of sub and the like ("sub
-   $2,$3,%lo(r)"); 0 for any other fixup.  */
+   $2,$3,%lo(r)"), whose values are put in place if they are constants
+   in its second pass; 7 for 16 bytes of data (".octa x"), which have
+   no relocation but are put in place so; 0 for any other fixup.  */
 #define TC_FIX_TYPE int
+#define TC_VALIDATE_FIX(fixP, seg, skip) mips_sn_validate_fix (fixP)
+extern void mips_sn_validate_fix PARAMS ((struct fix *));
 #define TC_INIT_FIX_DATA(fixP) ((fixP)->tc_fix_data = 0)
 
 /* The interface of the target to the ps2eeas modules (see ps2eeas.h).  */

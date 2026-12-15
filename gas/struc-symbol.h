@@ -121,6 +121,9 @@ struct symbol
   /* ps2eeas: a .globl named the symbol.  */
   unsigned int sn_globl_seen : 1;
 
+  /* ps2eeas: the symbol was set to a floating point value.  */
+  unsigned int sn_float : 1;
+
   /* ps2eeas: in reg_section, the symbol is a floating point register
      ("$f3", or a symbol set to it), not a general one.  */
   unsigned int sn_fpr : 1;
@@ -130,6 +133,19 @@ struct symbol
      sn_note_table_values).  */
   unsigned int sn_table_set : 1;
   valueT sn_table_value;
+
+  /* ps2eeas: the symbol was set to an expression which cannot be
+     evaluated ("y = x * 2"; see sn_check_symbols).  */
+  unsigned int sn_no_value : 1;
+
+  /* ps2eeas: the symbol was used in an expression, or named, before it
+     was set (".word y; y = x", ".globl y; y = x"; see sn_bad_value).  */
+  unsigned int sn_used_first : 1;
+
+  /* ps2eeas: once the symbol is resolved, the symbol to report as
+     "Failed to evaluate" for its value (itself, or the first symbol in
+     its value whose value cannot be evaluated), or NULL.  */
+  struct symbol *sn_bad;
 
   /* ps2eeas: once the symbol is resolved, O_divide or O_modulus if its
      value has a division or remainder by zero in it, or 0 (see
@@ -150,6 +166,21 @@ struct symbol
      its value (bit 0) or subtracting one (bit 1) makes no symbol plus
      a constant (see sn_symbol_add_bad), as its value was made.  */
   unsigned int sn_add_bad : 2;
+
+  /* ps2eeas: for an expression symbol of a product or a quotient, its
+     operands that are 1 (bit 0 the left, bit 1 the right) or 0 (bits 2
+     and 3) once their symbols are known, before they are resolved (see
+     sn_note_units).  */
+  unsigned int sn_unit : 4;
+
+  /* ps2eeas: for an expression symbol resolved to a label plus an
+     offset, the label, which a relocation is against (".word L + x;
+     x = 1"; see adjust_reloc_syms).  */
+  struct symbol *sn_late_sym;
+
+  /* ps2eeas: resolving the value found a relocation ps2eeas cannot
+     represent, in it or in the symbols of its value.  */
+  unsigned int sn_late_bad : 1;
 
 #ifdef OBJ_SYMFIELD_TYPE
   OBJ_SYMFIELD_TYPE sy_obj;

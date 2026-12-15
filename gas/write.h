@@ -89,6 +89,54 @@ struct fix
   /* The value is signed when checking for overflow.  */
   unsigned fx_signed : 1;
 
+  /* ps2eeas: 1 if the value of the symbol plus the offset is the
+     constant FX_SN_VALUE, as worked out in its second pass, 2 if it is
+     not a constant (see sn_fixup_values).  */
+  unsigned fx_sn_typed : 2;
+  /* ps2eeas: the value is unsigned when checking for overflow.  */
+  unsigned fx_sn_unsigned : 1;
+  /* ps2eeas: an error was found for it before the values are patched
+     (see sn_check_symbols).  */
+  unsigned fx_sn_failed : 1;
+  /* ps2eeas: it was reported as a relocation it cannot represent (see
+     sn_bad_fixup).  */
+  unsigned fx_sn_bad : 1;
+  /* ps2eeas: the offset has a floating point value, whose rest is in
+     FX_SN_HIGH, as in the expression's X_sn_high (see sn_addend).  */
+  unsigned fx_sn_fadd : 1;
+  /* ps2eeas: the value worked out in its second pass is a floating
+     point value (see sn_fixup_values).  */
+  unsigned fx_sn_float : 1;
+  /* ps2eeas: that value is a big constant, whose high 64 bits are
+     FX_SN_VALUE_HIGH; of 2**64 or more (see sn_type).  */
+  unsigned fx_sn_big : 1;
+  unsigned fx_sn_wide : 1;
+  /* ps2eeas: the offset was subtracted from the symbol (see
+     SN_ADD_MINUS).  */
+  unsigned fx_sn_minus : 1;
+  /* ps2eeas: the subtrahend, a constant only in the second pass, leaves
+     no symbol plus a constant (see sn_symbol_add_bad).  */
+  unsigned fx_sn_sub_bad : 1;
+  /* ps2eeas: the symbol is ".", whose addend in a word or more is not
+     checked (".word . + 0x100000000").  */
+  unsigned fx_sn_dot : 1;
+  /* ps2eeas: for a relocation of an instruction it cannot represent but
+     for a value that is a symbol plus a constant in its second pass
+     (".word" aside, "lw $2,bar+x; x = 1"), the expression symbol of its
+     value (see sn_fixup_values).  */
+  symbolS *fx_sn_orig;
+  /* ps2eeas: that value is a symbol alone (see sn_late_bare).  */
+  unsigned fx_sn_bare : 1;
+  /* ps2eeas: the error of an operation in its value, found before the
+     symbols are resolved (see sn_fixup_values).  */
+  const char *fx_sn_op_error;
+  offsetT fx_sn_value;
+  offsetT fx_sn_high;
+  offsetT fx_sn_value_high;
+  /* ps2eeas: with FX_SN_FLOAT, the floating point value, which 16
+     bytes take as sn_float_words makes it (".octa x; x = 1e19").  */
+  double fx_sn_fval;
+
   /* Which frag does this fix apply to?  */
   fragS *fx_frag;
 

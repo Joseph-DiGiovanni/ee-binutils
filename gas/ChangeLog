@@ -1,5 +1,67 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* sn-late.c: New file.
+	* ps2eeas.h: Declare its functions.
+	* write.h (struct fix): Add the fx_sn_ members.
+	* write.c (sn_patch_section): New function.
+	(fix_new_internal, fix_new_exp): Keep the offset's kind and
+	value.
+	(adjust_reloc_syms, fixup_segment): Take the values of the
+	second pass; report through sn-late.c.
+	(write_object_file): Call sn_finish_late_values,
+	sn_late_value_errors and sn_finish_second_pass; do not report an
+	undefined local label.
+	(fixup_segment): Remove the label skip, which TC_VALIDATE_FIX
+	does not use.
+	* expr.h (expressionS): Add X_sn_lonly.
+	* expr.c (operand, sn_expr): Set it.
+	* symbols.c (sn_named_depth): New variable.
+	(sn_bad_value, sn_unit_target): New functions.
+	(resolve_symbol_value): Leave late values to the second pass;
+	note the symbol to report.
+	* struc-symbol.h (struct symbol): Add sn_float, sn_unit,
+	sn_no_value, sn_used_first, sn_bad, sn_late_bad and sn_late_sym.
+	* read.c (sn_cons_reloc, sn_cons_range): New variables.
+	(sn_fill_operand): New function.
+	(cons_worker): Note %lo and %hi for cons_fix_new_mips; read no
+	more of the statement after a value out of range.
+	(s_fill, s_space, s_lcomm_internal, float_cons, emit_expr):
+	Leave values not known now to the second pass.
+	(s_set, equals, pseudo_set): Note a symbol named before it is
+	set.
+	(pseudo_set): Note a symbol set to a floating point value.
+	* sn-expr.c (sn_eval_msg): New variable.
+	(sn_symbol_is, sn_note_units, sn_reloc_nodes)
+	(sn_late_big_addend, sn_late_bare, sn_fixup_value)
+	(sn_eval_error): New functions.
+	(sn_eval_bad): Keep the first message.
+	(sn_freeze): Note a symbol made a floating point value.
+	(sn_eval_quiet): Update comment.
+	* sn-elf.c (sn_partial_object): New variable.
+	(sn_write_object): Write a partial object after an error of the
+	second pass.
+	* sn-mdebug.c (sn_mdebug_check): New function.
+	* sn-msg.c (sn_message): Defer the messages of the second pass.
+	* as.c (main): Keep a partial object after an error of the
+	second pass.
+	* config/tc-mips.c (sn_absolute_fix, mips_sn_validate_fix): New
+	functions.
+	(sn_bad_pair): Update comment.
+	(append_insn, sn_lit8_address, cons_fix_new_mips): Note what the
+	second pass needs of a fixup.
+	(md_apply_fix, mips_frob_file, tc_gen_reloc): Leave late values
+	to the second pass.
+	* config/tc-mips.h (TC_FIX_TYPE): Document the values of the
+	second pass.
+	(TC_VALIDATE_FIX): Define.
+	(mips_sn_validate_fix): Declare.
+	* Makefile.am (GAS_CFILES, GENERIC_OBJS): Add sn-late.
+	* Makefile.am: Update dependencies.
+	* Makefile.in: Regenerate.
+	* po/POTFILES.in: Regenerate.
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (op_hash): Make global for tc-mips-vu0.c.
 	(insn_error): Make const.
 	(SN_NOMACRO_ERROR): Set sn_nomacro_reported.

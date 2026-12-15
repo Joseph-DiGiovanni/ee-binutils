@@ -157,6 +157,10 @@ typedef struct expressionS
   /* ps2eeas: an O_constant made of the floating point value
      X_sn_fval (see sn_to_integer), which 16 bytes take as it is.  */
   unsigned int X_sn_f128 : 1;
+  /* ps2eeas: for the sum of two symbols made by expr, a constant was
+     added to the left one alone ("(z + 1) + bar", not "(z + 1) + (bar
+     + 1)" nor "z + bar + 1"); see resolve_symbol_value.  */
+  unsigned int X_sn_lonly : 1;
   double X_sn_fval;
   /* ps2eeas: the high 64 bits of an SN_BIG constant, whose low 64 are
      in X_add_number.  */

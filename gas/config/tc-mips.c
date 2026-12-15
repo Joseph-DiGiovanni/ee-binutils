@@ -550,6 +550,8 @@ static void sn_bad_pair PARAMS ((int *, int));
 static int sn_imm_macro PARAMS ((int *, const char *, const char *,
 				 const char *, int, int, int));
 static void sn_bad_expr PARAMS ((expressionS *));
+static int sn_absolute_fix PARAMS ((fixS *, offsetT));
+
 /* Whether an operand of the instruction being read where a value goes
    is a register's name alone ("lui $2,$1"): the operands do not match
    (see my_getExpression).  */
@@ -3300,13 +3302,39 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 				   : reloc_type == BFD_RELOC_16_PCREL_S2
 				   ? (sn_branch_addend ? 4 : 0)
 				   : sn_nomacro_gprel);
+	      /* ps2eeas: but for an address worked out in its second pass
+		 as a symbol plus a constant ("lw $2,bar+x; x = 1"; see
+		 adjust_reloc_syms).  */
+	      if (sn_bad_reloc == 1
+		  && (reloc_type == BFD_RELOC_HI16_S
+		      || reloc_type == BFD_RELOC_LO16
+		      || reloc_type == BFD_RELOC_MIPS_GPREL
+		      || reloc_type == BFD_RELOC_16)
+		  && address_expr->X_op == O_symbol
+		  && strcmp (S_GET_NAME (address_expr->X_add_symbol),
+			     FAKE_LABEL_NAME) == 0
+		  && address_expr->X_add_symbol->sy_frag == &zero_address_frag)
+		fixp->fx_sn_orig = address_expr->X_add_symbol;
+	      /* ps2eeas: an immediate of 16 bits put in place in its
+		 second pass, or the addend of its R_MIPS_16, is from
+		 0 to 0xffff for an unsigned field ("ori $2,$3,x-1" is out
+		 of range), else from -0x8000 to 0x7fff ("lui $2,x;
+		 x=0x8000" is).  */
+	      if (reloc_type == BFD_RELOC_16)
+		{
+		  if (strchr (ip->insn_mo->args, 'i') != NULL)
+		    fixp->fx_sn_unsigned = 1;
+		  else
+		    fixp->fx_signed = 1;
+		}
+
 	      /* ps2eeas: a branch to a constant is only a relocation it
 		 cannot represent, whatever the constant.  */
 	      if (reloc_type == BFD_RELOC_16_PCREL_S2
 		  && address_expr->X_op == O_constant)
 		fixp->fx_no_overflow = 1;
 	      /* ps2eeas: a branch to a label of the section before it,
-		 out of its reach.  */
+		 out of its reach (one after it, see sn_check_symbols).  */
 	      if (reloc_type == BFD_RELOC_16_PCREL_S2
 		  && fixp->tc_fix_data == 0
 		  && address_expr->X_op == O_symbol
@@ -4631,7 +4659,8 @@ sn_bad_expr (ep)
 }
 
 /* lui and ori loading the expression imm_expr into REG, with
-   relocations ps2eeas cannot represent.  */
+   relocations ps2eeas cannot represent (but for a symbol known only in
+   the second pass to be absolute, see sn_absolute_fix).  */
 
 static void
 sn_bad_pair (counter, reg)
@@ -4663,6 +4692,7 @@ sn_lit8_address (counter, reg, ep)
   segT seg = now_seg;
   subsegT subseg = now_subseg;
   expressionS lit, addr;
+  fixS *fixp;
   int bad;
   char *p;
 
@@ -4682,8 +4712,14 @@ sn_lit8_address (counter, reg, ep)
   lit.X_add_number = 0;
   p = frag_more (8);
   memset (p, 0, 8);
-  fix_new_exp (frag_now, p - frag_now->fr_literal, 8, &addr, 0,
-	       BFD_RELOC_64);
+  fixp = fix_new_exp (frag_now, p - frag_now->fr_literal, 8, &addr, 0,
+		      BFD_RELOC_64);
+  if (bad)
+    {
+      fixp->tc_fix_data = 4;
+      /* (But for a symbol plus a constant in the second pass.)  */
+      fixp->fx_sn_orig = addr.X_add_symbol;
+    }
   sn_bad_reloc = 0;
   subseg_set (seg, subseg);
   if (g_switch_value >= 8 || mips_opts.warn_about_macros)
@@ -10250,6 +10286,8 @@ cons_fix_new_mips (frag, where, nbytes, exp)
      unsigned int nbytes;
      expressionS *exp;
 {
+  fixS *f;
+
 #ifndef OBJ_ELF
   /* If we are assembling in 32 bit mode, turn an 8 byte reloc into a
      4 byte reloc.  */
@@ -10261,25 +10299,35 @@ cons_fix_new_mips (frag, where, nbytes, exp)
     }
 #endif
 
-  /* A byte (".byte ext").  */
+  /* ps2eeas cannot represent the relocation of a byte (".byte ext").  */
   if (nbytes == 1)
     {
-      fix_new_exp (frag_now, where, 1, exp, 0, BFD_RELOC_8);
+      f = fix_new_exp (frag_now, where, 1, exp, 0, BFD_RELOC_8);
+      f->tc_fix_data = 4;
       return;
     }
-  /* 16 bytes (".octa x").  */
+  /* Nor of 16 bytes; a value known in the second pass is put in place,
+     sign extended (".octa x; x = -1").  */
   if (nbytes == 16)
     {
-      fix_new_exp (frag_now, where, 16, exp, 0, BFD_RELOC_64);
+      f = fix_new_exp (frag_now, where, 16, exp, 0, BFD_RELOC_64);
+      f->tc_fix_data = 7;
       return;
     }
   if (nbytes != 2 && nbytes != 4 && nbytes != 8)
     as_bad (_("Unsupported reloc size %d"), nbytes);
 
-  fix_new_exp (frag_now, where, (int) nbytes, exp, 0,
-	       (nbytes == 2
-		? BFD_RELOC_16
-		: (nbytes == 4 ? BFD_RELOC_32 : BFD_RELOC_64)));
+  f = fix_new_exp (frag_now, where, (int) nbytes, exp, 0,
+		   (nbytes == 2
+		    ? BFD_RELOC_16
+		    : (nbytes == 4 ? BFD_RELOC_32 : BFD_RELOC_64)));
+  /* An addend out of range (".word x + 0xffffffffffffffff"; see
+     sn_add_const).  */
+  if ((exp->X_op == O_symbol || exp->X_op == O_subtract) && exp->X_sn_wide)
+    f->fx_sn_wide = 1;
+  /* Nor that of %lo or %hi (".word %lo(r)").  */
+  if (sn_cons_reloc)
+    f->tc_fix_data = 4;
 }
 
 /* Sort any unmatched HI16_S relocs so that they immediately precede
@@ -10356,17 +10404,23 @@ mips_frob_file ()
 		late[j] = i;
 	      }
 	    /* Not one of a symbol known only later to be a constant
-	       ("lui $2,%hi(x); x=3"), nor one of a register, which
+	       ("lui $2,%hi(x); x=3"), nor one put in place in the second
+	       pass ("lui $2,%hi(x * 2)"), nor one of a register, which
 	       cannot be represented ("lui $2,%hi($3)").  */
 	    else if (! unpaired
+		     && fixes[j]->tc_fix_data != 4
 		     && ! (fixes[j]->fx_addsy != NULL
 			   && (S_GET_SEGMENT (fixes[j]->fx_addsy)
 			       == absolute_section
 			       || S_GET_SEGMENT (fixes[j]->fx_addsy)
 				  == reg_section)))
 	      {
+		/* Reported once for the section, at the line of its
+		   last fixup, once its relocations are written.  */
+		sn_at (SN_WRITE, sec, ~ (valueT) 0);
 		as_bad_where (fixes[n - 1]->fx_file, fixes[n - 1]->fx_line,
 			      _("Could not pair all HI relocs with LOs"));
+		sn_at_none ();
 		unpaired = 1;
 	      }
 	  }
@@ -10424,6 +10478,46 @@ md_apply_fix (fixP, valueP)
   unsigned char *buf;
   long insn, value;
 
+  /* ps2eeas puts the value of a fixup it cannot represent in place in
+     its second pass; if that is not a constant, it is an error (but
+     for a floating point value, see sn_absolute_fix); so is an
+     expression of symbols not known then ("lui $2,%hi(-x)").  */
+  if ((((fixP->tc_fix_data >= 4 && fixP->tc_fix_data <= 6)
+	|| (fixP->fx_addsy == NULL && ! fixP->fx_pcrel))
+       && fixP->fx_sn_typed == 2 && ! fixP->fx_tcbit)
+      || fixP->fx_sn_bad)
+    {
+      sn_bad_fixup (fixP);
+      fixP->fx_done = 1;
+      return 1;
+    }
+
+  if (fixP->fx_addsy == NULL && ! fixP->fx_pcrel
+      && sn_absolute_fix (fixP, (offsetT) *valueP))
+    return 1;
+
+  if (fixP->tc_fix_data == 7 && (fixP->fx_addsy != NULL || fixP->fx_pcrel))
+    {
+      sn_bad_fixup (fixP);
+      fixP->fx_done = 1;
+      return 1;
+    }
+
+  /* A fixup ps2eeas cannot represent is an error, but for data, whose
+     value known in the second pass is put in place as it is.  */
+  if ((fixP->tc_fix_data == 4
+       && ! (fixP->fx_addsy == NULL && ! fixP->fx_pcrel
+	     && (fixP->fx_r_type == BFD_RELOC_16
+		 || fixP->fx_r_type == BFD_RELOC_32
+		 || fixP->fx_r_type == BFD_RELOC_64
+		 || fixP->fx_r_type == BFD_RELOC_MIPS15_S3)))
+      || fixP->tc_fix_data == 5 || fixP->tc_fix_data == 6)
+    {
+      sn_bad_fixup (fixP);
+      fixP->fx_done = 1;
+      return 1;
+    }
+
   assert (fixP->fx_size == 4
 	  || fixP->fx_r_type == BFD_RELOC_16
 	  || fixP->fx_r_type == BFD_RELOC_64
@@ -10466,6 +10560,18 @@ md_apply_fix (fixP, valueP)
   switch (fixP->fx_r_type)
     {
     case BFD_RELOC_MIPS_JMP:
+      /* ps2eeas wants a target that is a symbol plus a multiple of four
+	 (not less than 0), and a symbol known only later to be absolute
+	 is a relocation it cannot represent.  */
+      if (fixP->tc_fix_data != 4)
+	{
+	  if (fixP->fx_addsy == NULL)
+	    sn_bad_fixup (fixP);
+	  else if ((offsetT) fixP->fx_offset < 0 || (fixP->fx_offset & 3) != 0)
+	    as_bad_where (fixP->fx_file, fixP->fx_line,
+			  _("Value out of range"));
+	}
+      /* Fall through.  */
     case BFD_RELOC_HI16:
     case BFD_RELOC_HI16_S:
     case BFD_RELOC_MIPS_GPREL:
@@ -10506,8 +10612,8 @@ md_apply_fix (fixP, valueP)
 				? 0 : - (long) S_GET_VALUE (fixP->fx_addsy));
 	}
       /* An address known in the second pass, as one in the first (see
-	 mips_ip).  */
-      else if (! fixP->fx_pcrel)
+	 mips_ip); not another expression ("~$1"), an error.  */
+      else if (! fixP->fx_pcrel && fixP->fx_sn_typed != 2)
 	{
 	  offsetT v = (offsetT) *valueP;
 
@@ -10559,7 +10665,38 @@ md_apply_fix (fixP, valueP)
          extended value if we are only 32 bits.  */
       if (fixP->fx_done)
 	{
-	  if (8 <= sizeof (valueT))
+	  /* ps2eeas: all 64 bits of the value (VALUE has 32), sign
+	     extended in 16 bytes, but for the high 64 bits of a big
+	     constant.  */
+	  if (fixP->fx_size == 16 && fixP->fx_sn_float)
+	    {
+	      unsigned int w[4];
+	      int i;
+
+	      /* A floating point value known in the second pass: the
+		 words of its integer part, as in the first pass.  */
+	      if (! sn_float_words (fixP->fx_sn_fval, w))
+		{
+		  as_bad_where (fixP->fx_file, fixP->fx_line,
+				_("Value out of range"));
+		  memset (w, 0, sizeof w);
+		}
+	      for (i = 0; i < 4; i++)
+		md_number_to_chars (fixP->fx_frag->fr_literal + fixP->fx_where
+				    + 4 * (target_big_endian ? 3 - i : i),
+				    (valueT) w[i], 4);
+	    }
+	  else if (fixP->fx_size == 16)
+	    {
+	      md_number_to_chars (fixP->fx_frag->fr_literal + fixP->fx_where,
+				  *valueP, 8);
+	      md_number_to_chars (fixP->fx_frag->fr_literal + fixP->fx_where
+				  + 8,
+				  (fixP->fx_sn_big
+				   ? (valueT) fixP->fx_sn_value_high
+				   : (offsetT) *valueP < 0 ? -1 : 0), 8);
+	    }
+	  else if (8 <= sizeof (valueT))
 	    md_number_to_chars (fixP->fx_frag->fr_literal + fixP->fx_where,
 				*valueP, 8);
 	  else
@@ -10694,6 +10831,124 @@ md_apply_fix (fixP, valueP)
       internalError ();
     }
 
+  return 1;
+}
+
+/* ps2eeas: a fixup against a symbol set later to a floating point
+   value, or whose value is one (".word x - 1.5; x = 2"), is noted in
+   fx_tcbit (see sn_absolute_fix).  */
+
+void
+mips_sn_validate_fix (fixP)
+     fixS *fixP;
+{
+  if ((fixP->fx_addsy != NULL && fixP->fx_addsy->sn_float)
+      || fixP->fx_sn_float)
+    fixP->fx_tcbit = 1;
+}
+
+/* The fixup FIXP of li (lui and ori), la and the like (lui with %hi
+   adjusted and the low part) or .byte, whose symbol was known only in
+   the second pass to be absolute, with the value VALUE: put the value
+   in place, with the messages of ps2eeas; 0 for another fixup.  */
+
+static int
+sn_absolute_fix (fixP, value)
+     fixS *fixP;
+     offsetT value;
+{
+  int li = fixP->tc_fix_data == 6;
+  int fl = fixP->fx_tcbit;
+  int in32;
+  char *buf = fixP->fx_frag->fr_literal + fixP->fx_where;
+  valueT field;
+
+  switch (fixP->fx_r_type)
+    {
+    case BFD_RELOC_HI16:
+    case BFD_RELOC_HI16_S:
+      if (! li)
+	{
+	  if (fixP->fx_r_type == BFD_RELOC_HI16)
+	    return 0;
+	  /* la: %hi adjusted for the sign of the low part; the warning
+	     is for the upper half before that ("la $2,x; x=50000").  */
+	  field = ((value + 0x8000) >> 16) & 0xffff;
+	  in32 = (value >= -(offsetT) 0x80000000
+		  && value <= (offsetT) 0xffffffff);
+	  if (in32 && (((int) value >> 16) == 0 || ((int) value >> 16) == -1))
+	    as_warn_where (fixP->fx_file, fixP->fx_line,
+			   _("Patching high word with zero, would a 16 bit \
+instruction be better here ?"));
+	  /* (write.c has checked the range of 32 bits; from 0xffff8000
+	     the field wraps to 0, the %lo half is out of range.)  */
+	  if (fl)
+	    as_bad_where (fixP->fx_file, fixP->fx_line,
+			  _("Cannot perform operation on a floating point \
+value"));
+	  break;
+	}
+      /* li: the upper half as it is.  */
+      if (fl)
+	as_bad_where (fixP->fx_file, fixP->fx_line,
+		      _("Can only shift integer values"));
+      else if (value < 0 || value > (offsetT) 0xffffffff)
+	as_bad_where (fixP->fx_file, fixP->fx_line, _("Value out of range"));
+      field = (value >> 16) & 0xffff;
+      break;
+
+    case BFD_RELOC_LO16:
+      /* The immediate of sub and the like with %lo or %hi, negated
+	 (see sn_imm_macro).  */
+      if (fixP->tc_fix_data == 5)
+	{
+	  if (value < -0x8000 || value > 0x7fff)
+	    as_bad_where (fixP->fx_file, fixP->fx_line,
+			  _("Value out of range"));
+	  field = value & 0xffff;
+	  break;
+	}
+      if (fl)
+	as_bad_where (fixP->fx_file, fixP->fx_line,
+		      (li
+		       ? _("Cannot perform bitwise operation on a floating \
+point value")
+		       : _("Cannot perform operation on a floating point \
+value")));
+      /* The low half of an address (write.c leaves its range): taken
+	 as negative, of a value of 32 bits as signed ("la $2,x;
+	 x=0x80008000" is out of range, "x=0x100000000" is not).  */
+      else if (! li && (value & 0x8000) != 0
+	       && (value < -(offsetT) 0x80000000
+		   || value > (offsetT) 0x7fffffff))
+	as_bad_where (fixP->fx_file, fixP->fx_line, _("Value out of range"));
+      field = value & 0xffff;
+      break;
+
+    case BFD_RELOC_MIPS_GPREL:
+      /* $gp relative, to a symbol known only later to be a constant
+	 (".lcomm x,4; la $2,x; x=3").  */
+      sn_bad_fixup (fixP);
+      fixP->fx_done = 1;
+      return 1;
+
+    case BFD_RELOC_8:
+      /* (write.c has checked the range.)  */
+      if (fixP->tc_fix_data != 4)
+	return 0;
+      *buf = (char) value;
+      fixP->fx_done = 1;
+      fixP->fx_no_overflow = 1;
+      return 1;
+
+    default:
+      return 0;
+    }
+  if (target_big_endian)
+    buf += 2;
+  md_number_to_chars (buf, field, 2);
+  fixP->fx_done = 1;
+  fixP->fx_no_overflow = 1;
   return 1;
 }
 
@@ -12075,9 +12330,7 @@ tc_gen_reloc (section, fixp)
 
   if (reloc->howto == NULL)
     {
-      as_bad_where (fixp->fx_file, fixp->fx_line,
-		    _("Can not represent %s relocation in this object file format"),
-		    bfd_get_reloc_code_name (code));
+      sn_bad_fixup (fixp);
       retval[0] = NULL;
     }
   else if (code == BFD_RELOC_MIPS_GPREL)

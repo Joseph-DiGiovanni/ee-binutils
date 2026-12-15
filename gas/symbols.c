@@ -26,6 +26,9 @@
 #include "as.h"
 #include "ps2eeas.h"
 
+static void sn_drop_self_ref PARAMS ((symbolS *));
+static void sn_unit_target PARAMS ((symbolS *, symbolS *));
+
 #include "obstack.h"		/* For "symbols.h" */
 #include "subsegs.h"
 
@@ -670,6 +673,65 @@ sn_drop_self_ref (symp)
     sn_drop_self_ref (b);
 }
 
+/* ps2eeas: how many symbols which are not expression symbols are being
+   resolved (finalized); in their values, an expression which cannot be
+   evaluated is the symbol's error (see sn_check_symbols), not one of a
+   relocation.  */
+static int sn_named_depth;
+
+/* ps2eeas: the symbol to report for the value of SYMP, just resolved,
+   which was the operation OP of A and B (see sn_bad).  An expression
+   symbol which cannot be evaluated is reported as the symbol whose
+   value it is in; a symbol used before it was set, as itself (".word y;
+   y = x; x = -z" reports y, "y = x; x = -z; .word y" x).  */
+
+static symbolS *
+sn_bad_value (symp, op, a, b)
+     symbolS *symp;
+     operatorT op;
+     symbolS *a, *b;
+{
+  symbolS *r = NULL;
+
+  if (op != O_constant && op != O_register && op != O_sn_float
+      && op != O_illegal && op != O_absent && op != O_big)
+    {
+      if (a != NULL && a != symp && a->sn_bad != NULL)
+	r = a->sn_bad;
+      else if (b != NULL && b != symp && b->sn_bad != NULL)
+	r = b->sn_bad;
+    }
+  if (r != NULL)
+    return ((strcmp (S_GET_NAME (r), FAKE_LABEL_NAME) == 0
+	     || symp->sn_used_first)
+	    && strcmp (S_GET_NAME (symp), FAKE_LABEL_NAME) != 0
+	    ? symp : r);
+  if (symp->sn_no_value
+      || (symp->sn_alias != NULL && symp->sn_alias_add
+	  && S_GET_SEGMENT (symp) != absolute_section))
+    return symp;
+  return NULL;
+}
+
+/* SYMP, a named symbol set to a product or quotient worked out in the
+   second pass as the symbol S alone (see sn_note_units), is set to S
+   (".word t; t = a * z; z = 1; a:" relocates against a); to "." it
+   keeps its value and relocates against the section (".word t; t = .
+   * z; z = 1").  */
+
+static void
+sn_unit_target (symp, s)
+     symbolS *symp;
+     symbolS *s;
+{
+  if (S_GET_SEGMENT (symp) == expr_section)
+    return;
+  if (strchr (S_GET_NAME (s), '\001') == NULL)
+    symp->sn_alias = s;
+  else
+    symp->sn_late_sym = s;
+}
+
 valueT
 resolve_symbol_value (symp, finalize)
      symbolS *symp;
@@ -678,6 +740,10 @@ resolve_symbol_value (symp, finalize)
   int resolved;
   valueT final_val;
   segT final_seg;
+  int sn_saved_depth = sn_named_depth;
+  operatorT sn_op = symp->sy_value.X_op;
+  symbolS *sn_a = symp->sy_value.X_add_symbol;
+  symbolS *sn_b = symp->sy_value.X_op_symbol;
 
   if (symp->sy_resolved)
     {
@@ -688,7 +754,8 @@ resolve_symbol_value (symp, finalize)
     }
 
   /* ps2eeas: a symbol whose value has the symbol in it ("x = x + 1")
-     is 0.  */
+     is 0, an error in the second pass (see sn_check_symbols) if no
+     expression used it.  */
   if (finalize && sn_self_referencing (symp, 0))
     {
       sn_drop_self_ref (symp);
@@ -697,6 +764,8 @@ resolve_symbol_value (symp, finalize)
 
   resolved = 0;
   final_seg = S_GET_SEGMENT (symp);
+  if (finalize && final_seg != expr_section)
+    sn_named_depth++;
 
   if (symp->sy_resolving)
     {
@@ -790,6 +859,11 @@ resolve_symbol_value (symp, finalize)
 	      final_val += symp->sy_frag->fr_address + left;
 	      if (final_seg == expr_section || final_seg == undefined_section)
 		final_seg = S_GET_SEGMENT (add_symbol);
+	      if (finalize && S_GET_SEGMENT (add_symbol) != absolute_section
+		  && strcmp (S_GET_NAME (symp), FAKE_LABEL_NAME) == 0
+		  && symp->sy_frag == &zero_address_frag)
+		symp->sn_late_sym = (add_symbol->sn_late_sym != NULL
+				     ? add_symbol->sn_late_sym : add_symbol);
 	    }
 
 	  resolved = add_symbol->sy_resolved;
@@ -799,6 +873,20 @@ resolve_symbol_value (symp, finalize)
 	case O_bit_not:
 	case O_logical_not:
 	  left = resolve_symbol_value (add_symbol, finalize);
+	  /* ps2eeas: of anything but a constant, a relocation it cannot
+	     represent.  */
+	  if (finalize && S_GET_SEGMENT (add_symbol) != absolute_section)
+	    {
+	      char *file;
+	      unsigned int line;
+
+	      symp->sn_late_bad = 1;
+	      if (sn_named_depth == 0
+		  && expr_symbol_where (symp, &file, &line))
+		sn_bad_expression (file, line);
+	      else
+		symp->sn_no_value = 1;
+	    }
 
 	  if (op == O_uminus)
 	    left = -left;
@@ -833,6 +921,15 @@ resolve_symbol_value (symp, finalize)
 	case O_gt:
 	case O_logical_and:
 	case O_logical_or:
+	  /* ps2eeas: X * 0 and 0 * X are 0, with a value known only in the
+	     second pass too, X not worked out (see sn_note_units).  */
+	  if (op == O_multiply && (symp->sn_unit & 12) != 0)
+	    {
+	      final_val += symp->sy_frag->fr_address;
+	      final_seg = absolute_section;
+	      resolved = 1;
+	      break;
+	    }
 	  left = resolve_symbol_value (add_symbol, finalize);
 	  right = resolve_symbol_value (op_symbol, finalize);
 	  seg_left = S_GET_SEGMENT (add_symbol);
@@ -851,6 +948,24 @@ resolve_symbol_value (symp, finalize)
 		    && seg_right != absolute_section
 		    && sn_symbol_add_bad (op_symbol, 0)))
 	    {
+	      /* ps2eeas: a named symbol set to the sum or difference of
+		 two symbols, with nothing added to the sum or to its left
+		 operand, which is a symbol plus a constant that is not one
+		 cannot be evaluated (".word t; t = bar + z; z = 1", "t =
+		 bar + (z + 1)"; but "t = bar + z + 0", "t = (bar + 1) +
+		 z").  */
+	      if (finalize && S_GET_SEGMENT (symp) != expr_section
+		  && (seg_right == absolute_section
+		      ? seg_left != absolute_section
+		      : seg_left == absolute_section && op == O_add)
+		  && (symp->sy_value.X_sn_add == 0
+		      || (op == O_add && seg_left == absolute_section
+			  && symp->sy_value.X_sn_lonly))
+		  /* (Not ".", "t = . + z".)  */
+		  && strchr (S_GET_NAME (seg_right == absolute_section
+					 ? add_symbol : op_symbol),
+			     '\001') == NULL)
+		symp->sn_no_value = 1;
 	      if (seg_right == absolute_section)
 		{
 		  if (op == O_add)
@@ -872,6 +987,44 @@ resolve_symbol_value (symp, finalize)
 		}
 	    }
 
+	  /* ps2eeas: X * 1, 1 * X and X / 1 are X, X * 0 and 0 * X are
+	     0, with a value known only in the second pass too (see
+	     sn_note_units).  */
+	  if ((op == O_multiply || op == O_divide)
+	      && (seg_left != absolute_section
+		  || seg_right != absolute_section))
+	    {
+	      /* (A named symbol so set with a constant added cannot be
+		 evaluated, "t = bar * z + 0; z = 1".)  */
+	      if (finalize && S_GET_SEGMENT (symp) != expr_section
+		  && ((seg_left != absolute_section && (symp->sn_unit & 2))
+		      || (op == O_multiply && seg_right != absolute_section
+			  && (symp->sn_unit & 1)))
+		  && (symp->sy_value.X_add_number != 0
+		      || symp->sy_value.X_sn_add != 0
+		      || symp->sy_value.X_sn_fadd))
+		symp->sn_no_value = 1;
+	      if (seg_left != absolute_section && (symp->sn_unit & 2))
+		{
+		  op = O_symbol;
+		  op_symbol = NULL;
+		  if (finalize)
+		    sn_unit_target (symp, add_symbol);
+		  goto do_symbol;
+		}
+	      if (op == O_multiply && seg_right != absolute_section
+		  && (symp->sn_unit & 1))
+		{
+		  op = O_symbol;
+		  add_symbol = op_symbol;
+		  left = right;
+		  op_symbol = NULL;
+		  if (finalize)
+		    sn_unit_target (symp, add_symbol);
+		  goto do_symbol;
+		}
+	    }
+
 	  /* Subtraction is permitted if both operands are in the same
 	     section.  Otherwise, both operands must be absolute.  We
 	     already handled the case of addition or subtraction of a
@@ -889,38 +1042,24 @@ resolve_symbol_value (symp, finalize)
 	      char *file;
 	      unsigned int line;
 
-	      if (expr_symbol_where (symp, &file, &line))
-		{
-		  if (seg_left == undefined_section)
-		    as_bad_where (file, line,
-				  _("undefined symbol %s in operation"),
-				  S_GET_NAME (symp->sy_value.X_add_symbol));
-		  if (seg_right == undefined_section)
-		    as_bad_where (file, line,
-				  _("undefined symbol %s in operation"),
-				  S_GET_NAME (symp->sy_value.X_op_symbol));
-		  if (seg_left != undefined_section
-		      && seg_right != undefined_section)
-		    as_bad_where (file, line, _("invalid section for operation"));
-		}
+	      /* ps2eeas: a relocation it cannot represent, or a symbol
+		 set to the expression that cannot be evaluated (see
+		 sn_check_symbols).  */
+	      symp->sn_late_bad = 1;
+	      if (sn_named_depth == 0
+		  && expr_symbol_where (symp, &file, &line))
+		sn_bad_expression (file, line);
+	      else
+		symp->sn_no_value = 1;
 	    }
 
 	  /* Check for division by zero.  */
 	  if ((op == O_divide || op == O_modulus) && right == 0)
 	    {
-	      /* If seg_right is not absolute_section, then we've
-                 already issued a warning about using a bad symbol.  */
+	      /* ps2eeas: an error of each value patched with it, or of
+		 the symbol (see sn_check_symbols).  */
 	      if (seg_right == absolute_section && finalize)
-		{
-		  char *file;
-		  unsigned int line;
-
-		  if (expr_symbol_where (symp, &file, &line))
-		    as_bad_where (file, line, _("division by zero"));
-		  else
-		    as_bad (_("division by zero when setting %s"),
-			    S_GET_NAME (symp));
-		}
+		symp->sn_div_zero = op;
 
 	      right = 1;
 	    }
@@ -987,6 +1126,39 @@ resolve_symbol_value (symp, finalize)
     }
 
 exit_dont_set_value:
+  sn_named_depth = sn_saved_depth;
+  /* ps2eeas: %lo or %hi of an expression which is not a constant
+     cannot be evaluated ("x = %hi(y) + 1").  */
+  if (finalize && symp->sn_reloc_op != 0
+      && S_GET_SEGMENT (symp) != absolute_section)
+    symp->sn_no_value = 1;
+  /* ps2eeas: whether working out the value found a relocation it
+     cannot represent, in it or in its operands (see adjust_reloc_syms);
+     not in the other operand of a product with 0.  */
+  if (finalize
+      && (symp->sn_no_value
+	  || (! (sn_op == O_multiply && (symp->sn_unit & 12) != 0)
+	      && (((sn_op == O_symbol || sn_op == O_uminus
+		    || sn_op == O_bit_not || sn_op == O_logical_not
+		    || (sn_op >= O_multiply && sn_op <= O_logical_or))
+		   && sn_a != NULL && sn_a->sn_late_bad)
+		  || (sn_op >= O_multiply && sn_op <= O_logical_or
+		      && sn_b != NULL && sn_b->sn_late_bad)))))
+    symp->sn_late_bad = 1;
+  if (finalize)
+    symp->sn_bad = sn_bad_value (symp, sn_op, sn_a, sn_b);
+  /* ps2eeas: a value with one that has a division by zero in it has
+     one too.  */
+  if (finalize && symp->sn_div_zero == 0)
+    {
+      if (sn_op == O_symbol || sn_op == O_symbol_rva || sn_op == O_uminus
+	  || sn_op == O_bit_not || sn_op == O_logical_not
+	  || (sn_op >= O_multiply && sn_op <= O_logical_or))
+	symp->sn_div_zero = sn_a != NULL ? sn_a->sn_div_zero : 0;
+      if (symp->sn_div_zero == 0 && sn_op >= O_multiply
+	  && sn_op <= O_logical_or && sn_b != NULL)
+	symp->sn_div_zero = sn_b->sn_div_zero;
+    }
   /* Don't worry if we can't resolve an expr_section symbol.  */
   if (finalize)
     {

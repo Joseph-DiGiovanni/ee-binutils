@@ -670,6 +670,11 @@ sn_message (file, line, kind, text)
 {
   FILE *f = sn_message_stream ();
 
+  if (sn_deferring)
+    {
+      sn_defer (file, line, kind, text);
+      return;
+    }
   if (sn_holding)
     {
       if (sn_held_count == sn_held_size)

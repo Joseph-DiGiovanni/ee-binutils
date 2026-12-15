@@ -54,6 +54,48 @@ extern char *sn_full_path PARAMS ((const char *));
 extern void sn_message PARAMS ((const char *, unsigned int, const char *,
 				const char *));
 
+/* In sn-late.c: the second pass.  */
+
+/* A section of this many bytes or more is not allocated: writing it
+   is a write error.  */
+#define SN_SPACE_LIMIT 0x80000000UL
+/* The bytes of a fill in a bss section above which the second pass
+   goes through it (see sn_note_fill).  */
+#define SN_BIG_FILL 256
+/* The parts of ps2eeas's second pass a message belongs to (see
+   sn_defer_messages).  */
+#define SN_PATCH 0
+#define SN_EVAL 1
+#define SN_WRITE 2
+struct sn_section;
+extern void sn_note_big_space PARAMS ((char *, unsigned int, segT, fragS *,
+				       long));
+extern void sn_put_float PARAMS ((char *, int, double));
+extern int sn_fits_bytes PARAMS ((const expressionS *, int));
+extern void sn_note_late_value PARAMS ((fragS *, long, int, expressionS *));
+extern void sn_fill_later PARAMS ((fragS *, long, long, int, expressionS *,
+				   int));
+extern void sn_note_space PARAMS ((int));
+extern void sn_note_fill PARAMS ((int));
+extern void sn_finish_late_values PARAMS ((void));
+extern void sn_late_value_errors PARAMS ((void));
+extern void sn_fixup_values PARAMS ((void));
+extern int sn_check_symbols PARAMS ((void));
+extern void sn_last_fixup_line PARAMS ((char **, unsigned int *));
+extern int *sn_finish_second_pass PARAMS ((struct sn_section *, int));
+extern int sn_write_failed PARAMS ((asection *));
+extern fixS *sn_resolving_fix;
+extern void sn_bad_expression PARAMS ((char *, unsigned int));
+extern void sn_bad_fixup PARAMS ((fixS *));
+extern int sn_deferring;
+extern void sn_defer PARAMS ((const char *, unsigned int, const char *,
+			      const char *));
+extern void sn_defer_messages PARAMS ((void));
+extern void sn_at PARAMS ((int, asection *, valueT));
+extern void sn_at_fix PARAMS ((int, fixS *, asection *));
+extern void sn_at_none PARAMS ((void));
+extern int sn_print_messages PARAMS ((void));
+
 /* In sn-elf.c: the object file.  */
 
 /* A section as the object has it.  */
@@ -106,6 +148,7 @@ extern int sn_kept_section_name PARAMS ((const char *));
 extern void sn_keep_section PARAMS ((segT));
 extern int sn_kept_constant PARAMS ((symbolS *));
 extern void sn_note_table_values PARAMS ((void));
+extern int sn_partial_object;
 extern void sn_write_object PARAMS ((void));
 
 /* In sn-mdebug.c: .mdebug and the stabs.  */
@@ -130,6 +173,7 @@ extern void sn_mdebug_frame PARAMS ((int, long, int));
 extern void sn_mdebug_mask PARAMS ((int, long, long));
 extern void sn_mdebug_finish PARAMS ((void));
 extern void s_sn_stab PARAMS ((int));
+extern void sn_mdebug_check PARAMS ((void));
 extern int sn_mdebug_wanted PARAMS ((void));
 extern void sn_mdebug_locals PARAMS ((struct sn_mdebug *));
 extern void sn_mdebug_ext PARAMS ((struct sn_mdebug *, symbolS *,
@@ -155,6 +199,7 @@ extern void sn_set_errors PARAMS ((int));
 extern int sn_joined_lines;
 extern size_t *sn_join_at;
 extern char *sn_join_backslash;
+extern int sn_cons_reloc;
 
 /* In expr.c.  */
 
@@ -194,7 +239,14 @@ extern valueT sn_reloc_apply PARAMS ((int, valueT));
 extern void sn_wrap_reloc PARAMS ((expressionS *));
 extern int sn_add_kind PARAMS ((const expressionS *));
 extern int sn_symbol_add_bad PARAMS ((symbolS *, int));
+extern void sn_note_units PARAMS ((symbolS *, int));
+extern int sn_late_big_addend PARAMS ((symbolS *, int));
+extern int sn_reloc_nodes PARAMS ((symbolS *, int));
+extern int sn_late_bare PARAMS ((symbolS *));
 extern double sn_addend PARAMS ((const expressionS *));
+extern const char *sn_eval_error PARAMS ((const expressionS *));
+extern int sn_fixup_value PARAMS ((const expressionS *, expressionS *,
+				   int *));
 extern int sn_div_zero_expr PARAMS ((const expressionS *, int));
 extern int sn_div_zero PARAMS ((symbolS *, int));
 extern int sn_self_referencing PARAMS ((symbolS *, int));

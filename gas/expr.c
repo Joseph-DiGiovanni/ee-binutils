@@ -924,6 +924,7 @@ operand (expressionP)
   expressionP->X_sn_wide = 0;
   expressionP->X_sn_fadd = 0;
   expressionP->X_sn_f128 = 0;
+  expressionP->X_sn_lonly = 0;
 
   /* digits, assume it is a bignum. */
 
@@ -2163,6 +2164,7 @@ sn_expr (rank, resultP)
 	       && (right.X_op == O_constant || right.X_op == O_sn_float))
 	{
 	  /* X + constant.  */
+	  resultP->X_sn_lonly = 0;
 	  if (sn_add_bad (resultP, 0, sn_had_float))
 	    sn_add_node (resultP, O_add, &right);
 	  else
@@ -2232,6 +2234,7 @@ sn_expr (rank, resultP)
 	       && (right.X_op == O_constant || right.X_op == O_sn_float))
 	{
 	  /* X - constant.  */
+	  resultP->X_sn_lonly = 0;
 	  if (sn_add_bad (resultP, 1, sn_had_float))
 	    sn_add_node (resultP, O_subtract, &right);
 	  else
@@ -2258,6 +2261,7 @@ sn_expr (rank, resultP)
 	  resultP->X_op_symbol = right.X_op_symbol;
 	  resultP->X_sn_add = (right.X_sn_add == SN_ADD_BAD ? SN_ADD_BAD
 			       : SN_ADD_PLUS);
+	  resultP->X_sn_lonly = 0;
 	  retval = rightseg;
 	}
       /* ps2eeas: a symbol less a constant plus another symbol ("y - 1 +
@@ -2274,6 +2278,10 @@ sn_expr (rank, resultP)
 		       && ! resultP->X_sn_fadd && ! right.X_sn_fadd)))
 	{
 	  /* Symbol OP symbol.  */
+	  resultP->X_sn_lonly = (resultP->X_sn_add != 0
+				 && right.X_add_number == 0
+				 && right.X_sn_add == 0
+				 && ! right.X_sn_fadd);
 	  resultP->X_op = op_left;
 	  resultP->X_op_symbol = right.X_add_symbol;
 	  if (op_left == O_add || op_left == O_subtract)
@@ -2287,6 +2295,7 @@ sn_expr (rank, resultP)
 	  resultP->X_op = op_left;
 	  resultP->X_add_number = 0;
 	  resultP->X_sn_fadd = 0;
+	  resultP->X_sn_lonly = 0;
 	  resultP->X_unsigned = 1;
 	}
 

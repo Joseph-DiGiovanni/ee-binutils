@@ -845,7 +845,10 @@ main (argc, argv)
     output_file_close (out_file_name);
 #endif
 
-  if (had_errors () > 0 && ! flag_always_generate_output)
+  /* ps2eeas leaves the object it was writing when a bss section
+     stopped it (see sn_write_object).  */
+  if (had_errors () > 0 && ! flag_always_generate_output
+      && ! sn_partial_object)
     keep_it = 0;
 
   if (!keep_it)

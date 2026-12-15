@@ -449,6 +449,9 @@ sn_keep_section (sec)
   sn_kept[sn_nkept++] = sec;
 }
 
+/* Set once sn_write_object has left a partial object.  */
+int sn_partial_object;
+
 void
 sn_write_object ()
 {
@@ -462,6 +465,8 @@ sn_write_object ()
   unsigned long name_symtab, name_strtab, name_shstrtab, name_reginfo;
   unsigned long name_mdebug = 0, mdebug_off = 0, mdebug_size = 0;
   int nrelsecs;
+  int failed;
+  int *ok;
   int i, j;
   struct sn_mdebug md;
   int mdebug = sn_mdebug_wanted ();
@@ -623,6 +628,14 @@ sn_write_object ()
 	sn_mdebug_ext (&md, symp, S_GET_NAME (symp));
     }
 
+  /* After an error in writing a section (the object is not kept), the
+     contents of that section and the sections after it are not
+     written; an error of a bss section leaves the file as written up
+     to it (see below).  */
+  ok = sn_finish_second_pass (secs, nsecs);
+  if (ok == NULL)
+    return;
+
   /* The file: header, symbols, strings, then the sections.  */
   memset (&out, 0, sizeof out);
   sn_put (&out, NULL, 52);
@@ -636,15 +649,30 @@ sn_write_object ()
       struct sn_section *s = &secs[i];
       unsigned long k;
 
+      failed = sn_write_failed (s->sec);
       if (s->type == SHT_NOBITS)
-	s->offset = sn_pos (&out);
+	{
+	  /* The file as written up to the section, without section
+	     headers, is left.  */
+	  if (! ok[i])
+	    {
+	      sn_header (&out, 0, 0, 0);
+	      sn_output (&out);
+	      sn_partial_object = 1;
+	      free (ok);
+	      return;
+	    }
+	  s->offset = sn_pos (&out);
+	}
       else
 	{
 	  sn_align (&out, s->align);
+	  if (failed)
+	    continue;
 	  s->offset = sn_pos (&out);
 	  sn_put_section (&out, s->sec, s->size);
 	}
-      if (s->nrelocs == 0)
+      if (failed || s->nrelocs == 0)
 	continue;
       sn_align (&out, 4);
       s->rel_offset = sn_pos (&out);
@@ -709,4 +737,5 @@ sn_write_object ()
 
   sn_header (&out, sh_off, nsecs + 5 + (mdebug != 0) + nrelsecs, nsecs + 3);
   sn_output (&out);
+  free (ok);
 }

@@ -792,6 +792,89 @@ sn_dclass (seg, st, sc)
     *sc = scNil;
 }
 
+/* In the second pass: the values of the stabs with an address.  Only
+   the last that cannot be evaluated is reported.  With .mdebug, a
+   symbol set to another ("f = _f") is an error: ps2eeas cannot write
+   it there.  */
+
+void
+sn_mdebug_check ()
+{
+  int i, j;
+  struct sn_dsym *bad = NULL;
+  symbolS *symp;
+
+  if (! sn_mdebug_wanted ())
+    return;
+  for (symp = symbol_rootP; symp != NULL; symp = symbol_next (symp))
+    if (symp->sn_alias != NULL
+	&& S_GET_SEGMENT (symp) != absolute_section
+	&& S_GET_SEGMENT (symp) != reg_section)
+      {
+	char *file;
+	unsigned int line;
+
+	sn_last_fixup_line (&file, &line);
+	as_bad_where (file, line,
+		      _("Symbol %s, set to another symbol, cannot be \
+written to .mdebug"),
+		      S_GET_NAME (symp));
+	return;
+      }
+
+  for (i = 0; i < sn_ndfiles; i++)
+    for (j = 0; j < sn_dfiles[i].nsyms; j++)
+      {
+	struct sn_dsym *s = &sn_dfiles[i].syms[j];
+	symbolS *a, *b;
+
+	if (s->kind != SD_STAB)
+	  continue;
+	if (s->vclass == SV_CONST)
+	  {
+	    s->st = stNil;
+	    s->sc = scNil;
+	  }
+	else if (s->vclass == SV_ABS)
+	  {
+	    s->st = stStatic;
+	    s->sc = scAbs;
+	  }
+	else
+	  {
+	    a = s->exp.X_add_symbol;
+	    b = s->exp.X_op == O_subtract ? s->exp.X_op_symbol : NULL;
+	    if (s->vclass == SV_BAD
+		|| ! S_IS_DEFINED (a) || S_IS_COMMON (a)
+		|| (b != NULL
+		    && (! S_IS_DEFINED (b) || S_IS_COMMON (b)
+			|| S_GET_SEGMENT (a) != S_GET_SEGMENT (b))))
+	      {
+		bad = s;
+		continue;
+	      }
+	    if (b != NULL)
+	      {
+		s->value = S_GET_VALUE (a) - S_GET_VALUE (b);
+		s->st = stStatic;
+		s->sc = scAbs;
+	      }
+	    else
+	      {
+		s->value = S_GET_VALUE (a);
+		sn_dclass (S_GET_SEGMENT (a), &s->st, &s->sc);
+	      }
+	  }
+	/* The end of a function or of a source file.  */
+	if (s->name[0] == 0
+	    && (s->type == N_FUN || s->type == N_SO || s->type == N_SOL))
+	  s->st = s->sc = 0;
+      }
+  if (bad != NULL)
+    as_bad_where (bad->file, bad->line,
+		  _("Could not calculate value for stab record"));
+}
+
 /* The line numbers of procedure P, encoded as GNU's ecoff.c does (one
    byte delta << 4 | count - 1 for a delta of -7 to 7, else 0x80 |
    count - 1 and a 16-bit big-endian delta; a count above 16 first

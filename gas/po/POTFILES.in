@@ -181,6 +181,7 @@ sb.c
 sb.h
 sn-elf.c
 sn-expr.c
+sn-late.c
 sn-mdebug.c
 sn-msg.c
 stabs.c

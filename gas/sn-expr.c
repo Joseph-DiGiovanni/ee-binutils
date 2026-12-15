@@ -38,8 +38,9 @@ static void sn_eval_reloc PARAMS ((int, expressionS *));
 static void sn_eval_bad PARAMS ((const char *, int));
 static int sn_big_in_word PARAMS ((const expressionS *));
 
-/* Set while sn_div_zero_expr evaluates a divisor quietly, reporting
-   nothing; and once it found an error then.  */
+/* Set while sn_eval works out the value of a fixup in the second pass,
+   where it reports nothing (see sn_fixup_value); and once it found an
+   error then.  */
 static int sn_eval_quiet;
 static int sn_eval_failed;
 /* Set while expr folds an operation in a statement with an error in an
@@ -49,6 +50,9 @@ int sn_fold_silent;
 /* Set when sn_eval_symbol went through too many symbols (a symbol set
    to an expression with itself in it).  */
 static int sn_eval_too_deep;
+/* The first error of an operation it found then (not a division by
+   zero).  */
+static const char *sn_eval_msg;
 
 /* Set while sn_eval works in the first pass, where the difference of
    two labels is known only within a frag.  */
@@ -329,6 +333,8 @@ sn_eval_bad (msg, ends)
 {
   if (sn_eval_quiet)
     {
+      if (! sn_eval_failed)
+	sn_eval_msg = msg;
       sn_eval_failed = 1;
     }
   else if (! sn_fold_silent)
@@ -776,6 +782,7 @@ sn_freeze (s, v)
   if (v->X_op == O_sn_float)
     {
       s->sy_value = *v;
+      s->sn_float = 1;
       return;
     }
   S_SET_VALUE (s, (valueT) v->X_add_number);
@@ -1112,6 +1119,185 @@ sn_symbol_add_bad (s, minus)
   return (s->sn_add_bad >> (minus ? 1 : 0)) & 1;
 }
 
+/* Whether the symbol S is the constant V (0 or 1, an integer or a
+   floating point value) now, for sn_note_units.  */
+
+static int
+sn_symbol_is (s, v)
+     symbolS *s;
+     int v;
+{
+  expressionS e;
+  int ok;
+
+  sn_eval_quiet = 1;
+  sn_eval_failed = 0;
+  ok = sn_eval_symbol (s, &e);
+  sn_eval_quiet = 0;
+  return ok && ! sn_eval_failed && sn_const_is (&e, v);
+}
+
+/* In the second pass, before the symbols are resolved: mark in S and
+   the symbols of its value (a fixup's), expression symbols and symbols
+   set to an expression, the operands of a product or quotient that are
+   1 or 0 then, for resolve_symbol_value (".word bar * x; x = 1" is bar,
+   "x = 0" gives 0; so is ".word t; t = bar * x; x = 1").  */
+
+void
+sn_note_units (s, depth)
+     symbolS *s;
+     int depth;
+{
+  expressionS *e;
+
+  /* (A named symbol only first: each is noted in turn, see
+     sn_fixup_values, and one may have itself in its value.)  */
+  if (s == NULL || depth > 64 || s->sy_frag != &zero_address_frag
+      || (strcmp (S_GET_NAME (s), FAKE_LABEL_NAME) != 0
+	  && (depth > 0 || S_GET_SEGMENT (s) != undefined_section)))
+    return;
+  e = &s->sy_value;
+  if (e->X_op == O_multiply || e->X_op == O_divide)
+    s->sn_unit = ((sn_symbol_is (e->X_add_symbol, 1) ? 1 : 0)
+		  | (sn_symbol_is (e->X_op_symbol, 1) ? 2 : 0)
+		  | (sn_symbol_is (e->X_add_symbol, 0) ? 4 : 0)
+		  | (sn_symbol_is (e->X_op_symbol, 0) ? 8 : 0));
+  if (e->X_op == O_symbol || e->X_op == O_uminus || e->X_op == O_bit_not
+      || e->X_op == O_logical_not
+      || (e->X_op >= O_multiply && e->X_op <= O_logical_or))
+    sn_note_units (e->X_add_symbol, depth + 1);
+  if (e->X_op >= O_multiply && e->X_op <= O_logical_or)
+    sn_note_units (e->X_op_symbol, depth + 1);
+}
+
+/* Whether S, a fixup's expression symbol, was worked out in the second
+   pass as a symbol alone: through products and quotients by 1 only
+   ("c * x; x = 1", not "c + x; x = 0").  */
+
+int
+sn_late_bare (s)
+     symbolS *s;
+{
+  int depth;
+
+  for (depth = 0; depth < 64; depth++)
+    {
+      expressionS *e;
+
+      if (strcmp (S_GET_NAME (s), FAKE_LABEL_NAME) != 0
+	  || s->sy_frag != &zero_address_frag)
+	return 1;
+      e = &s->sy_value;
+      if (e->X_add_number != 0 || e->X_sn_fadd)
+	return 0;
+      if (e->X_op == O_symbol)
+	s = e->X_add_symbol;
+      else if ((e->X_op == O_multiply || e->X_op == O_divide)
+	       && (s->sn_unit & 2))
+	s = e->X_add_symbol;
+      else if (e->X_op == O_multiply && (s->sn_unit & 1))
+	s = e->X_op_symbol;
+      else
+	return 0;
+    }
+  return 0;
+}
+
+/* For S, a fixup's expression symbol: the number of the symbols for
+   %lo or %hi of an expression in its value (see sn_wrap_reloc), all
+   constants in the second pass, or -1 if one is not (but in a product
+   with 0).  */
+
+int
+sn_reloc_nodes (s, depth)
+     symbolS *s;
+     int depth;
+{
+  expressionS *e, v;
+  int n = 0, k;
+
+  if (s == NULL || depth > 64
+      || strcmp (S_GET_NAME (s), FAKE_LABEL_NAME) != 0
+      || s->sy_frag != &zero_address_frag)
+    return 0;
+  if (s->sn_reloc_op == SN_RELOC_LO || s->sn_reloc_op == SN_RELOC_HI)
+    {
+      int ok;
+
+      sn_eval_quiet = 1;
+      sn_eval_failed = 0;
+      ok = sn_eval_symbol (s, &v);
+      sn_eval_quiet = 0;
+      return ok ? 1 : -1;
+    }
+  e = &s->sy_value;
+  if (e->X_op == O_multiply
+      && (sn_symbol_is (e->X_add_symbol, 0)
+	  || sn_symbol_is (e->X_op_symbol, 0)))
+    return 0;
+  if (e->X_op == O_symbol || e->X_op == O_uminus || e->X_op == O_bit_not
+      || e->X_op == O_logical_not
+      || (e->X_op >= O_multiply && e->X_op <= O_logical_or))
+    {
+      k = sn_reloc_nodes (e->X_add_symbol, depth + 1);
+      if (k < 0)
+	return -1;
+      n += k;
+    }
+  if (e->X_op >= O_multiply && e->X_op <= O_logical_or)
+    {
+      k = sn_reloc_nodes (e->X_op_symbol, depth + 1);
+      if (k < 0)
+	return -1;
+      n += k;
+    }
+  return n;
+}
+
+/* Whether S, a fixup's expression symbol, adds a symbol known only in
+   the second pass to be a big constant out of the range of a word to a
+   symbol (".word bar + x; x = 0xffffffffffffffff"): an addend out of
+   range.  */
+
+int
+sn_late_big_addend (s, depth)
+     symbolS *s;
+     int depth;
+{
+  expressionS *e, v;
+  int i;
+
+  if (s == NULL || depth > 64
+      || strcmp (S_GET_NAME (s), FAKE_LABEL_NAME) != 0
+      || s->sy_frag != &zero_address_frag)
+    return 0;
+  e = &s->sy_value;
+  if (e->X_op != O_add && e->X_op != O_subtract)
+    return 0;
+  for (i = 0; i < 2; i++)
+    {
+      symbolS *k = i ? e->X_op_symbol : e->X_add_symbol;
+      symbolS *o = i ? e->X_add_symbol : e->X_op_symbol;
+      int ok;
+
+      sn_eval_quiet = 1;
+      sn_eval_failed = 0;
+      ok = sn_eval_symbol (k, &v);
+      sn_eval_quiet = 0;
+      if (ok && ! sn_eval_failed && v.X_op == O_constant
+	  && sn_type (&v) == SN_BIG && ! sn_big_in_word (&v))
+	{
+	  sn_eval_quiet = 1;
+	  ok = sn_eval_symbol (o, &v);
+	  sn_eval_quiet = 0;
+	  if (! ok)
+	    return 1;
+	}
+    }
+  return (sn_late_big_addend (e->X_add_symbol, depth + 1)
+	  || sn_late_big_addend (e->X_op_symbol, depth + 1));
+}
+
 /* E OP C (O_add or O_subtract of the constant C), where sn_add_bad: an
    expression ps2eeas puts in place if it is a constant in its second
    pass, else a relocation it cannot represent.  */
@@ -1265,6 +1451,57 @@ sn_div_zero (s, depth)
   if (s->sy_resolved || s->sn_self_ref_seen)
     return s->sn_div_zero;
   return sn_div_zero_expr (&s->sy_value, depth);
+}
+
+/* The value of E, a fixup's (see sn_fixup_values), worked out as
+   ps2eeas does in its second pass, before the symbols are resolved: 1
+   with it in *VP, an integer constant (a big one keeps its 128 bits),
+   *FL set if it was a floating point value; 0 if it is not a constant;
+   -1 if its operations find an error (which resolving reports).  */
+
+int
+sn_fixup_value (e, vp, fl)
+     const expressionS *e;
+     expressionS *vp;
+     int *fl;
+{
+  expressionS v;
+  int ok;
+
+  sn_eval_quiet = 1;
+  sn_eval_failed = 0;
+  ok = sn_eval (e, &v);
+  sn_eval_quiet = 0;
+  if (sn_eval_failed)
+    return -1;
+  if (! ok)
+    return 0;
+  /* A floating point value is put in place as an integer (".word x * 2;
+     x = 1.5" gives 3).  */
+  *fl = v.X_op == O_sn_float;
+  if (v.X_op == O_sn_float)
+    sn_to_integer (&v);
+  if (v.X_op != O_constant)
+    return -1;
+  *vp = v;
+  return 1;
+}
+
+/* The error an operation finds in working out the value of E in the
+   second pass (".word 2 << x; x = 1.5"), or NULL.  */
+
+const char *
+sn_eval_error (e)
+     const expressionS *e;
+{
+  expressionS v;
+
+  sn_eval_quiet = 1;
+  sn_eval_failed = 0;
+  sn_eval_msg = NULL;
+  (void) sn_eval (e, &v);
+  sn_eval_quiet = 0;
+  return sn_eval_failed ? sn_eval_msg : NULL;
 }
 
 /* The value of E, an expression of the first pass, now that its
