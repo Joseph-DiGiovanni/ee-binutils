@@ -1,5 +1,10 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	Backport of b77ad1d4c by Alan Modra:
+	* write.c (fixup_segment): Fix generic error check overflow test.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* expr.h (SHIFT_COUNT): Take the low byte.
 	(SHIFT_LIMIT): Define.
 	* expr.c (expr): Use it for shifts.
