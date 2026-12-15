@@ -230,13 +230,20 @@ struct mips_opcode
    "f" 32 bit floating point constant
    "l" 32 bit floating point constant in .lit4
 
-   R5900 VU0 macro instructions ("+" followed by one character):
+   R5900 VU0 macro instructions ("+" followed by one character; the
+   xyzw letters of a suffix or an operand may be in either case, in any
+   order and repeated):
    "+D" destination mask written as a suffix of the mnemonic
-	(.xyzw, any order); no suffix means xyzw
-   "+X" as "+D", but the only valid mask is xyz (the default)
+	(.xyzw, any order); no suffix means xyzw (OP_*_DEST)
+   "+X" as "+D", but the only valid mask is xyz (the default), and the
+	operands' masks must be xyz too
+   "+Y" as "+X", the suffix checked before the operands are read
+   "+F" one field written as a suffix of the mnemonic (OP_*_DEST)
    "+5" VU0 floating register, optional mask suffix (OP_*_FD)
    "+6" VU0 floating register, optional mask suffix (OP_*_FS)
    "+7" VU0 floating register, optional mask suffix (OP_*_FT)
+   "+8" as "+6", but may be left out for the operand before it
+   "+9" as "+7", but may be left out for the operand before it
    "+V" VU0 floating register, no suffix (OP_*_FT)
    "+W" VU0 floating register, no suffix (OP_*_FS)
    "+N" VU0 floating register, optional broadcast field suffix,
@@ -248,13 +255,15 @@ struct mips_opcode
    "+d" VU0 integer register (OP_*_FD)
    "+s" VU0 integer register (OP_*_FS)
    "+t" VU0 integer register (OP_*_FT)
+   "+u" as "+s", but may be left out for the operand before it
    "+p" "(vi++)" with the integer register in OP_*_FS
    "+q" "(vi++)" with the integer register in OP_*_FT
    "+m" "(--vi)" with the integer register in OP_*_FS
    "+n" "(--vi)" with the integer register in OP_*_FT
    "+c" microprogram address of vcallms, in bytes (OP_*_VCALLMS)
    "+i" 5 bit signed immediate (OP_*_FD)
-   "+r" the register vi27 (OP_*_FS)
+   "+j" 5 bit signed immediate, negated (OP_*_FD)
+   "+r" the register vi27, which may be left out (OP_*_FS)
 
    R5900 instructions:
    "m" no operand at all (pmthi, pmtlo and pmthl.lw without one)

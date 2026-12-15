@@ -797,7 +797,11 @@ do_scrub_chars (get, tostart, tolen)
 	      PUT (' ');
 	      break;
 	    case 3:
-	      if (scrub_m68k_mri)
+	      if (scrub_m68k_mri
+		  /* ps2eeas: "(vi+ +)" and "(- -vi)" are not "(vi++)" and
+		     "(--vi)".  */
+		  || ((ch == '+' || ch == '-') && to > tostart
+		      && to[-1] == ch))
 		{
 		  /* In MRI mode, we keep these spaces.  */
 		  UNGET (ch);

@@ -37,6 +37,7 @@
 #endif
 
 #include "opcode/mips.h"
+#include "tc-mips-vu0.h"
 #include "itbl-ops.h"
 
 #ifdef DEBUG
@@ -362,7 +363,7 @@ const char FLT_CHARS[] = "rRsSfFdDxXpP";
    but nothing is ideal around here.
  */
 
-static char *insn_error;
+char *insn_error;
 
 static int auto_align = 1;
 
@@ -670,7 +671,6 @@ static void mips16_immed PARAMS ((char *, unsigned int, int, offsetT, boolean,
 				  boolean, boolean, unsigned long *,
 				  boolean *, unsigned short *));
 static int my_getSmallExpression PARAMS ((expressionS * ep, char *str));
-static void my_getExpression PARAMS ((expressionS * ep, char *str));
 static symbolS *get_symbol PARAMS ((void));
 static void mips_align PARAMS ((int to, int fill, symbolS *label));
 static void s_align PARAMS ((int));
@@ -816,17 +816,17 @@ mips_clear_insn_labels ()
   insn_labels = NULL;
 }
 
-static char *expr_end;
+char *expr_end;
 
 /* Expressions which appear in instructions.  These are set by
    mips_ip.  */
 
-static expressionS imm_expr;
+expressionS imm_expr;
 static expressionS offset_expr;
 
 /* Relocs associated with imm_expr and offset_expr.  */
 
-static bfd_reloc_code_real_type imm_reloc;
+bfd_reloc_code_real_type imm_reloc;
 static bfd_reloc_code_real_type offset_reloc;
 
 /* This is set by mips_ip if imm_reloc is an unmatched HI16_S reloc.  */
@@ -1268,6 +1268,20 @@ md_assemble (str)
     }
 }
 
+/* ps2eeas's register numbers: the N digits at P are one if there are
+   at most two of them ("$01" but not "$001"), or for a floating point
+   register ("$f3", FP nonzero), if there is no leading zero ("$f0" but
+   not "$f01").  */
+
+int
+sn_regnum_ok (p, n, fp)
+     const char *p;
+     int n;
+     int fp;
+{
+  return fp ? n == 1 || *p != '0' : n <= 2;
+}
+
 /* See whether instruction IP reads register REG.  CLASS is the type
    of register.  */
 
@@ -1402,6 +1416,42 @@ mips16_mark_labels ()
 	    ++l->label->sy_value.X_add_number;
 	}
     }
+}
+
+/* ps2eeas's names of the general registers (after the '$').  */
+
+static const char *const sn_gpr_names[32] =
+{
+  "zero", "at", "v0", "v1", "a0", "a1", "a2", "a3",
+  "t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7",
+  "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7",
+  "t8", "t9", "k0", "k1", "gp", "sp", "fp", "ra"
+};
+
+/* If *SP points at "$NAME" for a general register, skip it and return
+   the register's number; otherwise return -1.  */
+
+int
+sn_gpr_name (sp)
+     char **sp;
+{
+  char *s = *sp + 1;
+  size_t n = 0;
+  int i;
+
+  while (isalnum ((unsigned char) s[n]) || s[n] == '_')
+    n++;
+  if (n == 2 && s[0] == 's' && s[1] == '8')
+    i = 30;
+  else
+    for (i = 0; i < 32; i++)
+      if (strlen (sn_gpr_names[i]) == n
+	  && strncmp (sn_gpr_names[i], s, n) == 0)
+	break;
+  if (i == 32)
+    return -1;
+  *sp = s + n;
+  return i;
 }
 
 /* The R5900 may run a loop of six instructions or fewer that is closed
@@ -6853,17 +6903,23 @@ validate_mips_insn (opc)
 	switch (c = *p++)
 	  {
 	  case 'D':
-	  case 'X': USE_BITS (OP_MASK_DEST,	OP_SH_DEST);	break;
+	  case 'X':
+	  case 'Y':
+	  case 'F': USE_BITS (OP_MASK_DEST,	OP_SH_DEST);	break;
 	  case '5':
 	  case 'd':
-	  case 'i': USE_BITS (OP_MASK_FD,	OP_SH_FD);	break;
+	  case 'i':
+	  case 'j': USE_BITS (OP_MASK_FD,	OP_SH_FD);	break;
 	  case '6':
+	  case '8':
 	  case 'W':
 	  case 's':
+	  case 'u':
 	  case 'p':
 	  case 'm':
 	  case 'r': USE_BITS (OP_MASK_FS,	OP_SH_FS);	break;
 	  case '7':
+	  case '9':
 	  case 'V':
 	  case 'N':
 	  case 't':
@@ -6958,90 +7014,6 @@ mips_vu0_ireg (ps, regno)
   return 1;
 }
 
-/* Parse the register of an operand of a VU0 instruction at *PS: a
-   VU0 register of either kind, $vfN, vfN, $viN or viN, which gives N,
-   or a floating point register $fN, which gives 0 (and sets *FPR).
-   Return 1 and advance *PS past it if there is one.  */
-
-static int
-mips_vu0_reg (ps, regno, fpr)
-     char **ps;
-     unsigned int *regno;
-     int *fpr;
-{
-  char *s = *ps;
-  unsigned int r;
-
-  *fpr = 0;
-  if (mips_vu0_freg (ps, regno) || mips_vu0_ireg (ps, regno))
-    return 1;
-  if (s[0] != '$' || s[1] != 'f' || ! isdigit ((unsigned char) s[2]))
-    return 0;
-  s += 2;
-  r = 0;
-  do
-    {
-      r = r * 10 + *s - '0';
-      ++s;
-    }
-  while (isdigit ((unsigned char) *s));
-  if (r > 31)
-    as_bad (_("Invalid float register number (%d)"), r);
-  *regno = 0;
-  *fpr = 1;
-  *ps = s;
-  return 1;
-}
-
-/* Return the xyzw mask bit for C, or 0 if C is not one of the
-   letters x, y, z and w.  Upper case letters are accepted only if
-   UPPER is nonzero.  */
-
-static int
-mips_vu0_dest_bit (c, upper)
-     int c;
-     int upper;
-{
-  if (upper && isupper (c))
-    c = tolower (c);
-  switch (c)
-    {
-    case 'x': return 8;
-    case 'y': return 4;
-    case 'z': return 2;
-    case 'w': return 1;
-    default:  return 0;
-    }
-}
-
-/* Parse the xyzw mask a VU0 operand may carry after its register name
-   at *PS (lower case letters only, optionally after one space).
-   Return the mask, 0 if there is none; set *DUP if a letter appears
-   twice.  */
-
-static int
-mips_vu0_operand_dest (ps, dup)
-     char **ps;
-     int *dup;
-{
-  char *s = *ps;
-  int mask = 0;
-  int bit;
-
-  if (*s == ' ' && mips_vu0_dest_bit (s[1], 0) != 0)
-    ++s;
-  while ((bit = mips_vu0_dest_bit (*s, 0)) != 0)
-    {
-      if (mask & bit)
-	*dup = 1;
-      mask |= bit;
-      ++s;
-    }
-  if (mask != 0)
-    *ps = s;
-  return mask;
-}
-
 /* This routine assembles an instruction into its binary format.  As a
    side effect, it sets one of the global variables imm_reloc or
    offset_reloc to the type of relocation to do if one of the operands
@@ -7060,14 +7032,9 @@ mips_ip (str, ip)
   unsigned int regno;
   unsigned int lastregno = 0;
   int vu0_name;
-  int vu0_fpr;
   char *s_reset;
   char save_c = 0;
   int full_opcode_match = 1;
-  /* The xyzw mask of a VU0 instruction, and an error found while
-     matching it which is reported only if the operands match.  */
-  int vu0_dest = 0;
-  const char *vu0_error = NULL;
 
   insn_error = NULL;
 
@@ -7184,10 +7151,16 @@ mips_ip (str, ip)
 	  return;
 	}
 
+      /* The VU0 macro instructions (not their loads and stores, nor
+	 the moves to and from them).  */
+      if (insn->args[0] == '+' && (insn->match >> 25) == 0x25)
+	{
+	  sn_vu0_ip (insn, argsStart, full_opcode_match, ip);
+	  return;
+	}
+
       ip->insn_mo = insn;
       ip->insn_opcode = insn->match;
-      vu0_dest = 0;
-      vu0_error = NULL;
       for (args = insn->args;; ++args)
 	{
 	  if (*s == ' ')
@@ -7197,9 +7170,7 @@ mips_ip (str, ip)
 	    case '\0':		/* end of args */
 	      if (*s == '\0')
 		{
-		  if (vu0_error != NULL)
-		    insn_error = vu0_error;
-		  else if (R5900_FP_D_MACRO (insn))
+		  if (R5900_FP_D_MACRO (insn))
 		    insn_error = _("opcode not supported on this processor");
 		  return;
 		}
@@ -7414,7 +7385,8 @@ mips_ip (str, ip)
 
 		  if (isdigit (s[1]))
 		    {
-		      ++s;
+		      char *d = ++s;
+
 		      regno = 0;
 		      do
 			{
@@ -7423,24 +7395,12 @@ mips_ip (str, ip)
 			  ++s;
 			}
 		      while (isdigit (*s));
-		      if (regno > 31)
-			as_bad (_("Invalid register number (%d)"), regno);
-		    }
-		  else if (*args == 'G'
-			   && mips_cpu == 5900
-			   && s[1] == 'v'
-			   && s[2] == 'i'
-			   && isdigit ((unsigned char) s[3]))
-		    {
-		      /* A VU0 integer or control register, as used by
-			 cfc2 and ctc2.  */
-		      s += 3;
-		      regno = 0;
-		      do
+		      /* For ps2eeas "$40" and "$001" are not registers
+			 but symbols' names.  */
+		      if (regno > 31 || ! sn_regnum_ok (d, s - d, 0))
 			{
-			  regno *= 10;
-			  regno += *s - '0';
-			  ++s;
+			  s = s_reset;
+			  goto notreg;
 			}
 		      while (isdigit (*s));
 		      if (regno > 31)
@@ -7470,16 +7430,7 @@ mips_ip (str, ip)
 			  s += 3;
 			  regno = AT;
 			}
-		      else if (s[1] == 'k' && s[2] == 't' && s[3] == '0')
-			{
-			  s += 4;
-			  regno = KT0;
-			}
-		      else if (s[1] == 'k' && s[2] == 't' && s[3] == '1')
-			{
-			  s += 4;
-			  regno = KT1;
-			}
+		      /* Not $kt0 and $kt1 for ps2eeas.  */
 		      else if (itbl_have_entries)
 			{
 			  char *p, *n;
@@ -8045,225 +7996,38 @@ mips_ip (str, ip)
 	    case 'm':		/* no operand at all */
 	      continue;
 
-	    case '+':		/* R5900 VU0 operands */
+	    case '+':		/* R5900 VU0 operands (see sn_vu0_ip) */
 	      switch (*++args)
 		{
-		case 'D':	/* xyzw mask from the mnemonic */
-		case 'X':	/* likewise, but only xyz is valid */
-		  if (full_opcode_match)
-		    vu0_dest = *args == 'X' ? 0xe : 0xf;
-		  else
-		    {
-		      int bit;
-		      int bad = 0;
-
-		      vu0_dest = 0;
-		      while ((bit = mips_vu0_dest_bit ((unsigned char) *s, 1))
-			     != 0)
-			{
-			  if (vu0_dest & bit)
-			    bad = 1;
-			  vu0_dest |= bit;
-			  ++s;
-			}
-		      if (vu0_dest == 0
-			  || (*s != ' ' && *s != '\0')
-			  || (*args == 'X' && vu0_dest != 0xe))
-			bad = 1;
-		      if (bad && vu0_error == NULL)
-			vu0_error = _("Invalid dest specification");
-		    }
-		  ip->insn_opcode |= vu0_dest << OP_SH_DEST;
-		  continue;
-
-		case '5':	/* VU0 register with optional mask */
-		case '6':
-		case '7':
-		case 'A':	/* the accumulator, optional mask */
-		  {
-		    int dup = 0;
-		    int mask;
-
-		    if (*args == 'A')
-		      {
-			if (strncmp (s, "ACC", 3) != 0)
-			  break;
-			s += 3;
-		      }
-		    else if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
-		      break;
-		    mask = mips_vu0_operand_dest (&s, &dup);
-		    if (vu0_error == NULL)
-		      {
-			if (dup)
-			  vu0_error = _("Invalid dest specification");
-			else if (mask != 0 && mask != vu0_dest)
-			  vu0_error = _("DEST field in operand does not match DEST field in instruction");
-		      }
-		    if (*args == '5')
-		      ip->insn_opcode |= regno << OP_SH_FD;
-		    else if (*args == '6')
-		      ip->insn_opcode |= regno << OP_SH_FS;
-		    else if (*args == '7')
-		      ip->insn_opcode |= regno << OP_SH_FT;
-		    continue;
-		  }
-
 		case 'V':	/* VU0 register, no mask */
 		case 'W':
-		  if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
-		    break;
+		  {
+		    char *end;
+
+		    /* For ps2eeas the register of qmfc2 and qmtc2 is $vfN
+		       or $viN, else a register's number "$N".  */
+		    if (sn_vu0_name (s, *args == 'V' ? "f" : "fi", &regno,
+				     &end))
+		      s = end;
+		    else if (*args == 'W' && s[0] == '$'
+			     && isdigit ((unsigned char) s[1]))
+		      {
+			char *d = s + 1;
+
+			regno = 0;
+			for (s++; isdigit ((unsigned char) *s); s++)
+			  regno = regno * 10 + *s - '0';
+			if (regno > 31 || (*s != '\0' && *s != ' ')
+			    || ! sn_regnum_ok (d, s - d, 0))
+			  break;
+		      }
+		    else
+		      break;
+		  }
 		  if (*args == 'V')
 		    ip->insn_opcode |= regno << OP_SH_FT;
 		  else
 		    ip->insn_opcode |= regno << OP_SH_FS;
-		  continue;
-
-		case 'N':	/* VU0 register, broadcast field */
-		  {
-		    int bit;
-
-		    if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
-		      break;
-		    if (*s == ' ' && mips_vu0_dest_bit (s[1], 0) != 0)
-		      ++s;
-		    bit = mips_vu0_dest_bit (*s, 0);
-		    if (bit != 0)
-		      {
-			if (bit != (8 >> ((ip->insn_opcode >> OP_SH_BC)
-					  & OP_MASK_BC)))
-			  break;
-			++s;
-		      }
-		    ip->insn_opcode |= regno << OP_SH_FT;
-		    continue;
-		  }
-
-		case 'L':	/* VU0 register and field */
-		case 'M':
-		  {
-		    int bit;
-		    int field;
-
-		    if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
-		      break;
-		    /* The field follows the register directly; $fN has
-		       none.  */
-		    if (vu0_fpr)
-		      field = 0;
-		    else if ((bit = mips_vu0_dest_bit (*s, 0)) == 0)
-		      {
-			as_bad (_("Invalid FSF/FTF specification"));
-			field = 0;
-		      }
-		    else
-		      {
-			field = bit == 8 ? 0 : bit == 4 ? 1 : bit == 2 ? 2 : 3;
-			++s;
-		      }
-		    if (*args == 'L')
-		      ip->insn_opcode |= ((regno << OP_SH_FS)
-					  | (field << OP_SH_FSF));
-		    else
-		      ip->insn_opcode |= ((regno << OP_SH_FT)
-					  | (field << OP_SH_FTF));
-		    continue;
-		  }
-
-		case 'Q':	/* special registers */
-		case 'I':
-		case 'R':
-		  if (*s != *args)
-		    break;
-		  ++s;
-		  continue;
-
-		case 'd':	/* VU0 integer register */
-		case 's':
-		case 't':
-		  if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
-		    break;
-		  if (*args == 'd')
-		    ip->insn_opcode |= regno << OP_SH_FD;
-		  else if (*args == 's')
-		    ip->insn_opcode |= regno << OP_SH_FS;
-		  else
-		    ip->insn_opcode |= regno << OP_SH_FT;
-		  continue;
-
-		case 'p':	/* (vi++) */
-		case 'q':
-		case 'm':	/* (--vi) */
-		case 'n':
-		  if (*s != '(')
-		    break;
-		  ++s;
-		  if (*s == ' ')
-		    ++s;
-		  if (*args == 'm' || *args == 'n')
-		    {
-		      if (s[0] != '-' || s[1] != '-')
-			break;
-		      s += 2;
-		      if (*s == ' ')
-			++s;
-		    }
-		  if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
-		    break;
-		  if (*s == ' ')
-		    ++s;
-		  if (*args == 'p' || *args == 'q')
-		    {
-		      if (s[0] != '+' || s[1] != '+')
-			break;
-		      s += 2;
-		      if (*s == ' ')
-			++s;
-		    }
-		  if (*s != ')')
-		    break;
-		  ++s;
-		  if (*args == 'p' || *args == 'm')
-		    ip->insn_opcode |= regno << OP_SH_FS;
-		  else
-		    ip->insn_opcode |= regno << OP_SH_FT;
-		  continue;
-
-		case 'c':	/* vcallms address */
-		  my_getExpression (&imm_expr, s);
-		  s = expr_end;
-		  if (imm_expr.X_op == O_constant)
-		    {
-		      /* A constant address keeps only 12 bits (the
-			 relocation keeps the whole field).  */
-		      ip->insn_opcode |= (((imm_expr.X_add_number >> 3)
-					   & 0xfff)
-					  << OP_SH_VCALLMS);
-		      imm_expr.X_op = O_absent;
-		    }
-		  else
-		    imm_reloc = BFD_RELOC_MIPS15_S3;
-		  continue;
-
-		case 'i':	/* 5 bit signed immediate */
-		  my_getExpression (&imm_expr, s);
-		  check_absolute_expr (ip, &imm_expr);
-		  if (imm_expr.X_add_number < -16
-		      || imm_expr.X_add_number > 15)
-		    as_bad (_("5 bit expression not in range -16..15"));
-		  ip->insn_opcode |= (imm_expr.X_add_number & 0x1f) << OP_SH_FD;
-		  imm_expr.X_op = O_absent;
-		  s = expr_end;
-		  continue;
-
-		case 'r':	/* vi27 */
-		  if (strncmp (s, "$vi27", 5) == 0)
-		    s += 5;
-		  else if (strncmp (s, "vi27", 4) == 0)
-		    s += 4;
-		  else
-		    as_bad (_("expected vi27"));
-		  ip->insn_opcode |= 27 << OP_SH_FS;
 		  continue;
 
 		default:
@@ -9093,7 +8857,7 @@ my_getSmallExpression (ep, str)
   return c;			/* => %hi or %lo encountered */
 }
 
-static void
+void
 my_getExpression (ep, str)
      expressionS *ep;
      char *str;
@@ -9443,11 +9207,49 @@ md_apply_fix (fixP, valueP)
     case BFD_RELOC_MIPS_CALL_HI16:
     case BFD_RELOC_MIPS_CALL_LO16:
     case BFD_RELOC_MIPS16_GPREL:
-    case BFD_RELOC_MIPS15_S3:
       if (fixP->fx_pcrel)
 	as_bad_where (fixP->fx_file, fixP->fx_line,
 		      _("Invalid PC relative reloc"));
       /* Nothing needed to do. The value comes from the reloc entry */
+      break;
+
+    case BFD_RELOC_MIPS15_S3:
+      /* ps2eeas puts the addend of a vcallms address in place as it is,
+	 not divided by 8 as BFD would, and it must fit the 15 bits.  */
+      if (fixP->fx_addsy != NULL)
+	{
+	  offsetT off = fixP->fx_offset;
+
+	  if (off < 0 || off > OP_MASK_VCALLMS)
+	    as_bad_where (fixP->fx_file, fixP->fx_line,
+			  _("Value out of range"));
+	  buf = (unsigned char *) (fixP->fx_where
+				   + fixP->fx_frag->fr_literal);
+	  insn = bfd_getl32 (buf);
+	  insn &= ~(OP_MASK_VCALLMS << OP_SH_VCALLMS);
+	  insn |= (off & OP_MASK_VCALLMS) << OP_SH_VCALLMS;
+	  bfd_putl32 ((bfd_vma) insn, buf);
+	  /* Leave BFD nothing to add.  */
+	  fixP->fx_addnumber = ((fixP->fx_addsy->bsym->flags & BSF_SECTION_SYM)
+				|| ! S_IS_DEFINED (fixP->fx_addsy)
+				? 0 : - (long) S_GET_VALUE (fixP->fx_addsy));
+	}
+      /* An address known in the second pass, as one in the first (see
+	 mips_ip).  */
+      else if (! fixP->fx_pcrel)
+	{
+	  offsetT v = (offsetT) *valueP;
+
+	  if (v < 0 || v > 0x3ffff)
+	    as_bad_where (fixP->fx_file, fixP->fx_line,
+			  _("Value out of range"));
+	  buf = (unsigned char *) (fixP->fx_where
+				   + fixP->fx_frag->fr_literal);
+	  insn = bfd_getl32 (buf);
+	  insn &= ~(OP_MASK_VCALLMS << OP_SH_VCALLMS);
+	  insn |= ((v >> 3) & OP_MASK_VCALLMS) << OP_SH_VCALLMS;
+	  bfd_putl32 ((bfd_vma) insn, buf);
+	}
       break;
 
     case BFD_RELOC_MIPS16_JMP:

@@ -1,5 +1,14 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* mips-opc.c (mips_builtin_opcodes): vadda and vmsuba take their
+	operands in order; the base VU0 instructions take I and Q as
+	their last operand; viadd and visub take an immediate.  The VU0
+	instructions that may be written with fewer operands use "+8",
+	"+9" and "+u"; vclipw uses "+Y"; one vilwr and one viswr with
+	"+F".
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* mips-opc.c (mips_builtin_opcodes): sqrt.s of the R5900 reads
 	the ft register.
 

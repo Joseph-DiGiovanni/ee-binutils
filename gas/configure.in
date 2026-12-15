@@ -453,6 +453,11 @@ changequote([,])dnl
 	if test $? -ne 0 ; then
 	  extra_objects="$extra_objects itbl-ops.o"
 	fi
+
+	case ${extra_objects} in
+	*tc-mips-vu0.o*) ;;
+	*) extra_objects="$extra_objects tc-mips-vu0.o" ;;
+	esac
 	;;
 
       sparc)

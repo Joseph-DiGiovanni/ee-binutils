@@ -1,5 +1,29 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips-vu0.c: New file.
+	* config/tc-mips-vu0.h: New file.
+	* configure.in (extra_objects): Add tc-mips-vu0.o for mips.
+	* configure: Regenerate.
+	* config/tc-mips.c: Include tc-mips-vu0.h.
+	(sn_gpr_names): New variable.
+	(sn_gpr_name, sn_regnum_ok): New functions.
+	(imm_expr, imm_reloc, expr_end, insn_error, my_getExpression):
+	Make global for tc-mips-vu0.c.
+	(mips_vu0_reg, mips_vu0_dest_bit, mips_vu0_operand_dest):
+	Remove.
+	(validate_mips_insn, mips_ip): Read the VU0 macro instructions
+	with sn_vu0_ip.
+	(md_apply_fix): Put the addend of a vcallms address in place,
+	and check its range.
+	* app.c (do_scrub_chars): Keep "+ +" and "- -" apart.
+	* Makefile.am (TARGET_CPU_CFILES, TARGET_CPU_HFILES): Add
+	tc-mips-vu0.
+	(tc-mips-vu0.o): New rule.
+	* Makefile.in: Regenerate.
+	* po/POTFILES.in: Regenerate.
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* configure.in: Add --with-short-loop; define SHORT_LOOP_LENGTH.
 	* configure: Regenerate.
 	* config.in: Regenerate.

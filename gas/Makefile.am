@@ -208,6 +208,7 @@ TARGET_CPU_CFILES = \
 	config/tc-m88k.c \
 	config/tc-mcore.c \
 	config/tc-mips.c \
+	config/tc-mips-vu0.c \
 	config/tc-mn10200.c \
 	config/tc-mn10300.c \
 	config/tc-ns32k.c \
@@ -240,6 +241,7 @@ TARGET_CPU_HFILES = \
 	config/tc-m88k.h \
 	config/tc-mcore.h \
 	config/tc-mips.h \
+	config/tc-mips-vu0.h \
 	config/tc-mn10200.h \
 	config/tc-mn10300.h \
 	config/tc-ns32k.h \
@@ -542,6 +544,10 @@ itbl-lex.c: $(srcdir)/itbl-lex.l
 itbl-lex.o: itbl-lex.c itbl-parse.h
 
 itbl-parse.o: itbl-parse.c itbl-parse.h $(srcdir)/itbl-ops.h
+
+tc-mips-vu0.o: $(srcdir)/config/tc-mips-vu0.c $(srcdir)/config/tc-mips-vu0.h \
+  $(INCDIR)/opcode/mips.h ps2eeas.h
+	$(COMPILE) -c $(srcdir)/config/tc-mips-vu0.c
 
 itbl-ops.o: $(srcdir)/itbl-ops.c $(srcdir)/itbl-ops.h itbl-parse.h
 
