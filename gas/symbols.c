@@ -883,8 +883,8 @@ resolve_symbol_value (symp, finalize)
 	    case O_multiply:		left *= right; break;
 	    case O_divide:		left /= right; break;
 	    case O_modulus:		left %= right; break;
-	    case O_left_shift:		left <<= right; break;
-	    case O_right_shift:		left >>= right; break;
+	    case O_left_shift:		left <<= SHIFT_COUNT (right); break;
+	    case O_right_shift:		left >>= SHIFT_COUNT (right); break;
 	    case O_bit_inclusive_or:	left |= right; break;
 	    case O_bit_or_not:		left |= ~right; break;
 	    case O_bit_exclusive_or:	left ^= right; break;
