@@ -1,5 +1,9 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* gas/ee/shifts.out: Update.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* gas/ee/mnemonics.txt: Add pmthi, pmtlo and pmthl.lw.
 	* gas/ee/pmthi-other-cpus.txt, gas/ee/pmthi-other-cpus-mcpu4000.out,
 	gas/ee/pmthi-other-cpus-mcpu5400.out: Remove.

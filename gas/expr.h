@@ -142,9 +142,11 @@ extern LITTLENUM_TYPE generic_bignum[];
 /* Number of littlenums in above. */
 #define SIZE_OF_LARGE_NUMBER (20)
 
-/* Shifts in expressions take their count modulo 64, so that the result
-   does not depend on the compiler of the host.  */
-#define SHIFT_COUNT(count) ((int) ((count) & 63))
+/* Shifts in expressions take the low byte of their count, and a count
+   of SHIFT_LIMIT or more shifts every bit out, whatever a shift by that
+   many bits does on the host.  */
+#define SHIFT_COUNT(count) ((int) ((count) & 0xff))
+#define SHIFT_LIMIT 64
 
 typedef char operator_rankT;
 
