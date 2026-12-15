@@ -1,5 +1,10 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (append_insn): Test prev_pinfo & INSN_SYNC, not
+	prev_pinfo && INSN_SYNC.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* expr.h (SHIFT_COUNT): Define.
 	* expr.c (expr): Use it for shifts.
 	* symbols.c (resolve_symbol_value): Likewise.

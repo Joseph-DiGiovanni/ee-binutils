@@ -1,5 +1,14 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* gas/ee/reorder-delay-slots.out, gas/ee/reorder-delay-slots-mips1.out,
+	gas/ee/reorder-delay-slots-mips1-mcpu4000.out,
+	gas/ee/reorder-hazards.out, gas/ee/reorder-hazards-mcpu3000.out,
+	gas/ee/reorder-hazards-mcpu3900.out,
+	gas/ee/reorder-hazards-mcpu4000.out, gas/ee/reorder-short-loops.out:
+	Update for the instructions now moved into delay slots.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* gas/ee/ee.exp: New file.
 	* gas/ee/*.txt, gas/ee/*.out: New files: statement lists and their
 	results.
