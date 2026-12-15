@@ -1,5 +1,9 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (validate_mips_insn, mips_ip): Handle "m".
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* configure.in: Add --enable-win32-compat.  With it, check for
 	fopencookie and define EE_WIN32_TEXT_IO.
 	* configure, config.in: Regenerate.

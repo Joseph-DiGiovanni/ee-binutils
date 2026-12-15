@@ -1,8 +1,10 @@
 pmthi $2                                 => 70400229
+pmthi                                    => 70000229
 pmtlo $2                                 => 70400269
 pmthl.lw $2                              => 70400031
 pmfhi $2                                 => 70001209
 pmfhl.lw $2                              => 70001030
+pmthi $2,$3                              =>   {Error: illegal operands `pmthi'}
 mthi $2                                  => 00400011
 mthi                                     =>   {Error: illegal operands `mthi'}
 mtlo                                     =>   {Error: illegal operands `mtlo'}

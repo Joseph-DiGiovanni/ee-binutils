@@ -1,3 +1,0 @@
-pmthi                                    =>   {Error: opcode not supported on this processor `pmthi'}
-pmthl.lw                                 =>   {Error: opcode not supported on this processor `pmthl.lw'}
-pmtlo                                    =>   {Error: opcode not supported on this processor `pmtlo'}

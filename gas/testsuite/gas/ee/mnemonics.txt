@@ -1517,6 +1517,9 @@ pminw
 pmovmskb
 pmsubh
 pmsubw
+pmthi
+pmthl.lw
+pmtlo
 pmulhh
 pmulhuh
 pmullh

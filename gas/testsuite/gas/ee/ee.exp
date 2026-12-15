@@ -354,8 +354,6 @@ if [istarget mips64r5900*-*-*] then {
     ee_list_test "macros-double" {{-mcpu=4000}} "double precision macros"
     ee_list_test "mnemonics" {{} {-mcpu=4000} {-mcpu=5400}} \
 	"mnemonics of the MIPS opcode tables"
-    ee_list_test "pmthi-other-cpus" {{-mcpu=4000} {-mcpu=5400}} \
-	"HI and LO moves of the R5900 on other CPUs"
     ee_list_test "pmthi" {{}} "HI and LO moves without operands"
     ee_list_test "r5900-all" {{}} "R5900 instructions"
     ee_list_test "r5900-forms" {{}} "older MMI names and two-operand div1"

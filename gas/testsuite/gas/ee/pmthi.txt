@@ -1,8 +1,10 @@
 pmthi $2
+pmthi
 pmtlo $2
 pmthl.lw $2
 pmfhi $2
 pmfhl.lw $2
+pmthi $2,$3
 mthi $2
 mthi
 mtlo
