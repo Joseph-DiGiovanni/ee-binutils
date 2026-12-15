@@ -1,5 +1,10 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* configure.in: Set the version to 2.9-ee-991111b.
+	* configure: Regenerate.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (validate_mips_insn, mips_ip): Handle "m".
 
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
