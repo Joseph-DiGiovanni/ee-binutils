@@ -260,20 +260,289 @@ static int mips_any_noreorder;
    EF_MIPS_NOREORDER.  */
 static int sn_noreorder_seen;
 
+/* Mnemonics of the opcode table that ps2eeas rejects whatever the
+   operands, by message.  */
+
+static const char *const sn_not_available[] =
+{
+  "cfc0", "cfc3", "cop3", "ctc0", "ctc3", "ddiv", "ddivu", "dmfc0",
+  "dmfc1", "dmfc2", "dmtc0", "dmtc1", "dmtc2", "dmul", "dmulo",
+  "dmulou", "dmult", "dmultu", "drem", "dremu", "ldc1", "ldc2", "ldc3",
+  "ldxc1", "ll", "lld", "lwc2", "lwc3", "lwxc1", "mad", "madu", "mfc2",
+  "mfc3", "movf", "movt", "mtc2", "mtc3", "prefx",
+  "rfe", "sc", "scd", "sdc1", "sdc2", "sdc3", "sdxc1", "swc2", "swc3",
+  "swxc1", NULL
+};
+
+static const char *const sn_not_recognised[] =
+{
+  "c", "max", "min", "msub", NULL
+};
+
+/* The FPU mnemonics of ps2eeas, BASE.FORMAT: those with the single
+   format "s" (in either case), those not available whatever the
+   format, and the conditions of c.COND.s.  A message about one quotes
+   the line up to the mnemonic, as for li, l, s, sync, pmfhl, pmthl
+   and the COP2 moves with a suffix.  */
+
+static const char *const sn_fpu_single[] =
+{
+  "abs", "add", "adda", "div", "madd", "madda", "max", "min", "mov",
+  "msub", "msuba", "mul", "mula", "neg", "rsqrt", "sqrt", "sub",
+  "suba", NULL
+};
+
+static const char *const sn_fpu_unavailable[] =
+{
+  "ceil", "floor", "movf", "movn", "movt", "movz", "nmadd", "nmsub",
+  "recip", "round", "trunc", NULL
+};
+
+static const char *const sn_fpu_conditions[] =
+{
+  "f", "eq", "olt", "ole", "lt", "le", NULL
+};
+
+static const char *const sn_hl_formats[] =
+{
+  "pmfhl.lw", "pmfhl.uw", "pmfhl.slw", "pmfhl.lh", "pmfhl.sh",
+  "pmthl.lw", NULL
+};
+
+static const char *const sn_dotted_bases[] =
+{
+  "c", "cvt", "li", "l", "s", "sync", "pmfhl", "pmthl", "cfc2", "ctc2",
+  "qmfc2", "qmtc2", NULL
+};
+
+/* Older names of MMI instructions in the opcode table, and other
+   mnemonics of it, which ps2eeas does not know.  */
+
+static const char *const sn_unknown[] =
+{
+  "pexoh", "pexow", "phmaddh", "phmsubh", "pintoh", "dror", "flush",
+  "invalidate", "lcache", "scache", "bc3f", "bc3fl", "bc3t", "bc3tl",
+  "c0", "c1", "c2", "c3", "dctr", "dctw", "jalx", "lwc0", "swc0", "wait",
+  NULL
+};
+
+static int sn_mnemonic_in PARAMS ((const char *, size_t,
+				   const char *const *));
+
+/* Whether the instruction INSN, of the ISA INSN_ISA, can be assembled
+   for the processor.  */
+
+static boolean
+sn_insn_ok (insn, insn_isa)
+     const struct mips_opcode *insn;
+     int insn_isa;
+{
+  boolean ok;
+
+  if (insn_isa <= mips_opts.isa)
+    ok = true;
+  else if (insn->pinfo == INSN_MACRO
+	   && ! (mips_cpu == 5900 && (insn->membership & INSN_5900) != 0))
+    ok = false;
+  else if ((mips_cpu == 4650 && (insn->membership & INSN_4650) != 0)
+	   || (mips_cpu == 4010 && (insn->membership & INSN_4010) != 0)
+	   || ((mips_cpu == 4100
+		|| mips_cpu == 4111
+		)
+	       && (insn->membership & INSN_4100) != 0)
+	   || (mips_cpu == 3900 && (insn->membership & INSN_3900) != 0)
+	   || (mips_cpu == 5900 && (insn->membership & INSN_5900) != 0)
+	   || (mips_cpu == 5400 && (insn->membership & INSN_5400) != 0))
+    ok = true;
+  else
+    ok = false;
+
+  if (insn->pinfo != INSN_MACRO)
+    {
+      if ((mips_cpu == 4650 || mips_cpu == 5900)
+	  && (insn->pinfo & FP_D) != 0)
+	ok = false;
+    }
+  return ok;
+}
+
+/* Whether ps2eeas has the mnemonic of INSN, the first entry of it in
+   the opcode table: one of its entries can be assembled, and it is not
+   one ps2eeas does not know (see sn_unknown).  The others it takes for
+   unknown ("alni.ob", "xor.ob" as xor of the format ob).  */
+
+static int
+sn_has_mnemonic (insn)
+     const struct mips_opcode *insn;
+{
+  const struct mips_opcode *o;
+
+  if (sn_mnemonic_in (insn->name, strlen (insn->name), sn_unknown))
+    return 0;
+  for (o = insn;
+       o < &mips_opcodes[NUMOPCODES] && strcmp (o->name, insn->name) == 0;
+       o++)
+    {
+      int isa;
+
+      if ((o->membership & INSN_ISA) == INSN_ISA1)
+	isa = 1;
+      else if ((o->membership & INSN_ISA) == INSN_ISA2)
+	isa = 2;
+      else if ((o->membership & INSN_ISA) == INSN_ISA3)
+	isa = 3;
+      else if ((o->membership & INSN_ISA) == INSN_ISA4)
+	isa = 4;
+      else
+	isa = 15;
+      if (sn_insn_ok (o, isa))
+	return 1;
+    }
+  return 0;
+}
+
+/* Whether the mnemonic at STR (LEN characters) is in LIST, in either
+   case.  */
+
+static int
+sn_mnemonic_in (str, len, list)
+     const char *str;
+     size_t len;
+     const char *const *list;
+{
+  for (; *list != NULL; list++)
+    if (strlen (*list) == len && strncasecmp (str, *list, len) == 0)
+      return 1;
+  return 0;
+}
+
+/* The error ps2eeas gives for the mnemonic of STR whatever its
+   operands, or NULL.  */
+
+static const char *
+sn_mnemonic_error (str)
+     const char *str;
+{
+  size_t n = strcspn (str, " \t");
+  const char *dot = memchr (str, '.', n);
+
+  if (sn_mnemonic_in (str, n, sn_not_available))
+    return _("Opcode not available for this processor");
+  if (sn_mnemonic_in (str, n, sn_not_recognised))
+    return _("Opcode not recognised");
+  if (dot != NULL)
+    {
+      size_t base = dot - str;
+      const char *fmt = dot + 1;
+      size_t len = n - base - 1;
+      const char *dot2 = memchr (fmt, '.', len);
+
+      /* "ddiv.g", "ddiv.x".  */
+      if (sn_mnemonic_in (str, base, sn_not_available)
+	  || sn_mnemonic_in (str, base, sn_fpu_unavailable))
+	return _("Opcode not available for this processor");
+      if (sn_mnemonic_in (str, base, sn_fpu_single))
+	return (len == 1 && tolower ((unsigned char) *fmt) == 's'
+		? NULL : _("Illegal format specified"));
+      if (base == 1 && tolower ((unsigned char) str[0]) == 'c')
+	{
+	  if (dot2 == NULL
+	      || ! sn_mnemonic_in (fmt, dot2 - fmt, sn_fpu_conditions))
+	    return _("Illegal condition code");
+	  len -= dot2 + 1 - fmt;
+	  fmt = dot2 + 1;
+	  return (len == 1 && tolower ((unsigned char) *fmt) == 's'
+		  ? NULL : _("Illegal format specified"));
+	}
+      if (base == 3 && strncasecmp (str, "cvt", 3) == 0)
+	{
+	  /* cvt.s of s, d or w (all cvt.s.w), cvt.w of s.  */
+	  int to = dot2 == fmt + 1 ? tolower ((unsigned char) *fmt) : 0;
+	  int from = (dot2 != NULL && dot2 + 2 == str + n
+		      ? tolower ((unsigned char) dot2[1]) : 0);
+
+	  if (to == 'd' || to == 'l')
+	    return _("Opcode not available for this processor");
+	  if (to == 's')
+	    return (from == 's' || from == 'd' || from == 'w'
+		    ? NULL : _("Illegal format specified"));
+	  if (to == 'w')
+	    return from == 's' ? NULL : _("Illegal format specified");
+	  return _("Opcode not recognised");
+	}
+      if (base == 2 && strncasecmp (str, "li", 2) == 0
+	  && ! (len == 1 && (tolower ((unsigned char) *fmt) == 's'
+			     || tolower ((unsigned char) *fmt) == 'd')))
+	return _("Unrecognised opcode");
+      if (base == 1 && (tolower ((unsigned char) str[0]) == 'l'
+			|| tolower ((unsigned char) str[0]) == 's')
+	  && ! (len == 1 && (tolower ((unsigned char) *fmt) == 's'
+			     || tolower ((unsigned char) *fmt) == 'd')))
+	return _("Opcode not recognised");
+      if (base == 5 && (strncasecmp (str, "pmfhl", 5) == 0
+			|| strncasecmp (str, "pmthl", 5) == 0)
+	  && ! sn_mnemonic_in (str, n, sn_hl_formats))
+	return _("Unrecognised format specifier");
+    }
+  /* "sync.l" and "sync.p" only, up to the end of the mnemonic
+     ("sync.l,").  */
+  if (n > 4 && strncmp (str, "sync.", 5) == 0
+      && ! (n == 6 && (str[5] == 'l' || str[5] == 'p')))
+    return _("Sync type not recognised");
+  return NULL;
+}
+
+/* Whether the address operand of the instruction being read is a
+   symbol's name alone.  */
+static int sn_bare_symbol;
+
+/* The immediate operand of a trap macro, before any code.  */
+static expressionS sn_trap_expr;
+
+/* Set once an expression of the operands has %lo or %hi in it where
+   ps2eeas cannot represent the relocation ("bltz $2,%lo(r)",
+   "addiu $2,$3,%lo(r)+4").  */
+static int sn_reloc_bad;
+
 /* Set while a macro puts %hi(r) of imm_expr in an instruction, which a
    %lo must pair.  */
 static int sn_macro_hi;
 
+/* Whether the address operand of the instruction being read has a
+   base register in parentheses ("r($0)" has one).  */
+static int sn_base_given;
+
+/* The tc_fix_data of the fixups append_insn makes (see tc-mips.h).  */
+static int sn_nomacro_gprel;
+
 /* Whether the instruction being read had its first register operand
    doubled ("div $2,$3").  */
 int sn_two_operands;
+
+/* Whether the branch being read is to a symbol with an addend.  */
+static int sn_branch_addend;
+
+/* Set while making fixups ps2eeas cannot represent (see sn_bad_expr),
+   2 for those of li (see sn_bad_pair).  */
+static int sn_bad_reloc;
 
 /* 'h' or 'l' if the address operand of the instruction being read is
    "%hi(r)" or "%lo(r)": the macro's relocations cannot be represented
    (but "la $2,%lo(r)($3)", an addiu).  */
 static int sn_reloc_operator;
 
+/* The register of the third operand of the last instruction that had
+   one (0 for an operand which is not a register), and the second of
+   an instruction with its first operand doubled ("and $2,$3" is "and
+   $2,$2,$3"), which counts as one.  A two-operand divide ("div $2,$3")
+   compares this register, not the divisor, with -1.  */
+static int sn_third_reg;
+static int sn_doubled_reg;
+#define SN_DOUBLED 100
+
+static int sn_third_operand PARAMS ((char *, size_t));
 static long sn_here PARAMS ((void));
+static int sn_back_branch PARAMS ((struct mips_cl_insn *));
 static int mips_r5900_loop_nops PARAMS ((expressionS *, int *));
 static void sn_register_symbols PARAMS ((void));
 
@@ -281,20 +550,122 @@ static void sn_bad_pair PARAMS ((int *, int));
 static int sn_imm_macro PARAMS ((int *, const char *, const char *,
 				 const char *, int, int, int));
 static void sn_bad_expr PARAMS ((expressionS *));
+/* Whether an operand of the instruction being read where a value goes
+   is a register's name alone ("lui $2,$1"): the operands do not match
+   (see my_getExpression).  */
+static int sn_register_operand;
+static int sn_index_register;
+
+/* Where text after the operands of the instruction being read starts
+   that is unexpected, though it starts with a comma (see
+   sn_read_operands), and whether no form of the instruction has
+   operands.  */
+static char *sn_trailing_from;
+static int sn_no_operands;
+
+/* The error ps2eeas reports for an operand of the instruction being
+   read once all have matched (see sn_code_operand).  */
+static const char *sn_operand_error;
+
+/* A base register $at seen by sn_read_operands, to be warned of once
+   the instruction is read (sn_at_base_warn), at SN_AT_BASE_PAREN;
+   whether text at the end of the line was found from before it.  */
+static int sn_at_base_pending, sn_at_base_skipped;
+static const char *sn_at_base_paren;
+static void sn_at_base_warn PARAMS ((int));
+
+/* Set for a constant offset out of range before a base register (see
+   sn_offset_range).  */
+static int sn_offset_bad;
+
+static int sn_more_operands PARAMS ((const char *, const char *));
+static int sn_too_many_operands PARAMS ((const char *, size_t));
+static void sn_align_insn PARAMS ((void));
+
+static int sn_read_operands PARAMS ((const struct mips_opcode *, char *));
+static int sn_wide_counts PARAMS ((void));
 static int sn_big_operand PARAMS ((expressionS *, offsetT, valueT, int));
-/* Whether a wide constant was read in the operand being read (see
-   tc-mips-vu0.c).  */
+static int sn_big_li PARAMS ((expressionS *, int));
+/* The instruction and the operand mips_ip is reading, and whether a wide
+   constant was read in it (see sn_wide_counts).  */
+static const struct mips_opcode *sn_cur_insn;
+static int sn_cur_arg;
 int sn_wide_seen;
+/* The big constant (see sn_big_operand) an 'I' operand was, and whether
+   it was one: whether it fits an immediate instruction is decided by
+   it (see sn_imm_fits).  */
+static expressionS sn_imm_big;
+static int sn_imm_big_p;
 static int sn_imm_fits PARAMS ((int));
 static int sn_sub_imm PARAMS ((void));
+static int sn_register_name PARAMS ((char *));
+static char *sn_operand_copy PARAMS ((char *, size_t, int));
+static int sn_note_register_operand PARAMS ((char *));
+static int sn_reloc_operand_bad PARAMS ((expressionS *));
 static int sn_value_operand PARAMS ((expressionS *));
+static int sn_register_redefined PARAMS ((const char *, size_t));
+static const char *sn_code_message PARAMS ((offsetT));
+static int sn_code_operand PARAMS ((offsetT));
+static int sn_code_rank PARAMS ((const char *));
+static int sn_bare_expr PARAMS ((const expressionS *));
+
 /* With .set nomacro ps2eeas reports what it would expand, and the nops
    it would insert, as an error.  */
-#define SN_NOMACRO_ERROR() as_bad (_("Macro expansion is disabled"))
+#define SN_NOMACRO_ERROR() \
+  (sn_nomacro_reported = 1, as_bad (_("Macro expansion is disabled")))
+
+/* Set by SN_NOMACRO_ERROR.  */
+static int sn_nomacro_reported;
 
 /* Whether .set nomacro has been in effect since the last instruction
    was assembled under it (.set macro clears it).  */
 static int sn_nomacro_since_insn;
+
+/* Set when the last instruction assembled was a branch or a jump under
+   .set noreorder: ps2eeas allows neither another one nor a macro of
+   more than one instruction in its delay slot.  */
+static int sn_delay_slot;
+
+/* While sn_delay_check assembles a macro: the instructions it made (but
+   while sn_uncounted), and the pinfo of the last one.  */
+static int sn_counting;
+static int sn_count;
+static unsigned long sn_count_pinfo;
+static int sn_uncounted;
+
+/* While sn_nomacro_trailing expands a macro only for its messages:
+   nothing is emitted.  */
+static int sn_dry;
+
+/* Set when load_register loads a constant of more than 32 bits.  */
+static int sn_wide_load;
+
+/* The first form of an instruction in a delay slot that matched its
+   operands with text after them: ps2eeas checks the delay slot before
+   the end of the line (sn_delay_check); likewise, under .set nomacro,
+   a macro that is the first such form (sn_nomacro_trailing).  SEEN is
+   set once a form has matched so.  */
+static struct
+{
+  int saved, seen;
+  struct mips_cl_insn insn;
+  expressionS imm, offset, trap;
+  bfd_reloc_code_real_type imm_reloc, offset_reloc;
+  boolean imm_unmatched_hi;
+  int base_given, two_operands, reloc_operator, reloc_bad, bare_symbol;
+  int nomacro_gprel, branch_addend, register_operand, imm_big_p;
+} sn_trail;
+
+/* Set when the first form of an instruction that matched its operands
+   with text after them is a branch or a jump: under .set noreorder,
+   ps2eeas checks the next instruction as one in its delay slot, after
+   the error ("b x y; b z"); another instruction with text after it
+   fills a delay slot.  */
+static int sn_trail_branch;
+
+#define SN_BRANCH_PINFO \
+  (INSN_UNCOND_BRANCH_DELAY | INSN_COND_BRANCH_DELAY | INSN_COND_BRANCH_LIKELY)
+
 
 /* The ELF header flags of ps2eeas's objects.  */
 
@@ -363,7 +734,7 @@ mips_sn_check_extern (sym, segname)
 static int nopic_need_relax PARAMS ((symbolS *, int));
 
 /* handle of the OPCODE hash table */
-static struct hash_control *op_hash = NULL;
+struct hash_control *op_hash = NULL;
 
 
 /* This array holds the chars that always start a comment.  If the
@@ -395,7 +766,7 @@ const char FLT_CHARS[] = "rRsSfFdDxXpP";
    but nothing is ideal around here.
  */
 
-char *insn_error;
+const char *insn_error;
 
 static int auto_align = 1;
 
@@ -611,6 +982,9 @@ static void set_at PARAMS ((int *counter, int reg, int unsignedp));
 static void check_absolute_expr PARAMS ((struct mips_cl_insn * ip,
 					 expressionS *));
 static void load_register PARAMS ((int *, int, expressionS *, int));
+static void sn_li_register PARAMS ((int *, int, expressionS *, int));
+static int sn_trap_imm PARAMS ((int));
+static int sn_div_warning PARAMS ((const char *));
 static void load_address PARAMS ((int *counter, int reg, expressionS *ep));
 static void macro PARAMS ((struct mips_cl_insn * ip));
 #ifdef LOSING_COMPILER
@@ -619,6 +993,12 @@ static void macro2 PARAMS ((struct mips_cl_insn * ip));
 static void mips_ip PARAMS ((char *str, struct mips_cl_insn * ip));
 static int my_getSmallExpression PARAMS ((expressionS * ep, char *str));
 static int sn_reloc_char PARAMS ((expressionS *));
+static const char *sn_base_error PARAMS ((char *));
+static const char *sn_base_text_error PARAMS ((char *));
+static int sn_base_expr PARAMS ((char *, char **));
+static int sn_offset_base_error PARAMS ((char *));
+static int sn_operands_syntax PARAMS ((char *));
+static void sn_offset_range PARAMS ((const struct mips_opcode *));
 static void mips_align PARAMS ((int to, int fill, symbolS *label));
 static void s_align PARAMS ((int));
 static void s_change_sec PARAMS ((int));
@@ -637,6 +1017,11 @@ static void s_sn_xdef PARAMS ((int));
 static void md_obj_begin PARAMS ((void));
 static long get_number PARAMS ((void));
 static void s_mips_weakext PARAMS ((int));
+static void s_sn_extern PARAMS ((int));
+static void s_sn_ent PARAMS ((int));
+static void s_sn_end PARAMS ((int));
+static void s_sn_frame PARAMS ((int));
+static void s_sn_mask PARAMS ((int));
 static void s_file PARAMS ((int));
 
 
@@ -1092,11 +1477,480 @@ md_mips_end ()
   sn_mdebug_finish ();
 }
 
+/* Of the mnemonic at STR, as mips_ip finds it: 1 for one ps2eeas
+   always takes for a macro, reported as one under .set nomacro or in a
+   delay slot before its operands are read; 2 for one not allowed in a
+   delay slot whatever its operands; else 0.  */
+
+static int
+sn_mnemonic_kind (str)
+     char *str;
+{
+  static const char *const macros[] =
+  {
+    "abs", "dabs", "dla", "la", "mul", "mulo", "mulou", "rol", "ror",
+    "uld", "ulw", "usd", "ush", "usw", NULL
+  };
+  static const char *const no_slot[] = { "eret", "sync.l", "sync.p", NULL };
+  const struct mips_opcode *o;
+  size_t n = strcspn (str, " \t");
+  char save = str[n];
+
+  str[n] = '\0';
+  o = (const struct mips_opcode *) hash_find (op_hash, str);
+  str[n] = save;
+  if (o == NULL)
+    {
+      n = strcspn (str, " \t.");
+      if (str[n] != '.')
+	return 0;
+      str[n] = '\0';
+      o = (const struct mips_opcode *) hash_find (op_hash, str);
+      str[n] = '.';
+      if (o == NULL)
+	return 0;
+    }
+  if (sn_mnemonic_in (o->name, strlen (o->name), macros))
+    return 1;
+  if (sn_mnemonic_in (o->name, strlen (o->name), no_slot))
+    return 2;
+  return 0;
+}
+
+/* Keep the form IP of an instruction in a delay slot that matched with
+   text after its operands (sn_trail), if it is the first.  */
+
+static void
+sn_save_trail (ip)
+     struct mips_cl_insn *ip;
+{
+  const struct mips_opcode *o = ip->insn_mo;
+
+  if (! sn_trail.saved && ! sn_trail_branch)
+    sn_trail_branch = (o->pinfo == INSN_MACRO
+		       ? (o->name[0] == 'b' || strcmp (o->name, "j") == 0
+			  || strcmp (o->name, "jal") == 0)
+		       : (o->pinfo & SN_BRANCH_PINFO) != 0);
+  if (sn_trail.seen)
+    return;
+  sn_trail.seen = 1;
+  if (! sn_delay_slot
+      && ! (mips_opts.warn_about_macros && o->pinfo == INSN_MACRO))
+    return;
+  sn_trail.saved = 1;
+  sn_trail.insn = *ip;
+  sn_trail.imm = imm_expr;
+  sn_trail.offset = offset_expr;
+  sn_trail.trap = sn_trap_expr;
+  sn_trail.imm_reloc = imm_reloc;
+  sn_trail.offset_reloc = offset_reloc;
+  sn_trail.imm_unmatched_hi = imm_unmatched_hi;
+  sn_trail.base_given = sn_base_given;
+  sn_trail.two_operands = sn_two_operands;
+  sn_trail.reloc_operator = sn_reloc_operator;
+  sn_trail.reloc_bad = sn_reloc_bad;
+  sn_trail.bare_symbol = sn_bare_symbol;
+  sn_trail.nomacro_gprel = sn_nomacro_gprel;
+  sn_trail.branch_addend = sn_branch_addend;
+  sn_trail.register_operand = sn_register_operand;
+  sn_trail.imm_big_p = sn_imm_big_p;
+}
+
+static void
+sn_restore_trail ()
+{
+  imm_expr = sn_trail.imm;
+  offset_expr = sn_trail.offset;
+  sn_trap_expr = sn_trail.trap;
+  imm_reloc = sn_trail.imm_reloc;
+  offset_reloc = sn_trail.offset_reloc;
+  imm_unmatched_hi = sn_trail.imm_unmatched_hi;
+  sn_base_given = sn_trail.base_given;
+  sn_two_operands = sn_trail.two_operands;
+  sn_reloc_operator = sn_trail.reloc_operator;
+  sn_reloc_bad = sn_trail.reloc_bad;
+  sn_bare_symbol = sn_trail.bare_symbol;
+  sn_nomacro_gprel = sn_trail.nomacro_gprel;
+  sn_branch_addend = sn_trail.branch_addend;
+  sn_register_operand = sn_trail.register_operand;
+  sn_imm_big_p = sn_trail.imm_big_p;
+}
+
+/* Whether a macro MASK on a constant wider than 64 bits reports it out
+   of range in a delay slot too: li and the like, the traps, the jumps
+   and the divisions.  */
+
+static int
+sn_wide_macro_ok (mask)
+     int mask;
+{
+  return (mask == M_LI || mask == M_DLI || mask == M_LI_S || mask == M_LI_SS
+	  || mask == M_LI_D || mask == M_LI_DD || sn_trap_imm (mask)
+	  || mask == M_J_A || mask == M_JAL_A
+	  || mask == M_DIV_3I || mask == M_DIVU_3I || mask == M_REM_3I
+	  || mask == M_REMU_3I || mask == M_DDIV_3I || mask == M_DDIVU_3I
+	  || mask == M_DREM_3I || mask == M_DREMU_3I);
+}
+
+/* The shift amount just read into imm_expr for INSN: in a delay slot,
+   one not a constant of a doubleword shift is reported as a macro
+   (ps2eeas itself fails on it elsewhere).  Return nonzero if it was.  */
+
+static int
+sn_delay_shift (insn)
+     const struct mips_opcode *insn;
+{
+  if (! sn_delay_slot || insn->name[0] != 'd' || sn_register_operand
+      || imm_expr.X_op == O_constant || imm_expr.X_op == O_big)
+    return 0;
+  as_bad (_("Macro expansion not allowed in a delay slot"));
+  sn_expr_error = 1;
+  return 1;
+}
+
+/* For IP, a branch in a delay slot: 2 if it is to a label of the
+   section defined by now, alone, or to "." less a constant, out of its
+   reach (".-0x20000"); 3 if it closes a short loop under .set nomacro;
+   1 if it closes a short loop, whose padding is a macro there ("1: b
+   2f; b 1b"); 0 otherwise.  To a constant, a jump from -5 to -1 closes
+   one, whatever the loop limit, a branch none.  */
+
+static int
+sn_back_branch (ip)
+     struct mips_cl_insn *ip;
+{
+  symbolS *s;
+  int n, six;
+
+  if (offset_expr.X_op == O_constant)
+    {
+      if (strchr (ip->insn_mo->args, 'a') == NULL
+	  || offset_expr.X_add_number < -5 || offset_expr.X_add_number > -1)
+	return 0;
+      return mips_opts.warn_about_macros && sn_nomacro_since_insn ? 3 : 1;
+    }
+  if (strchr (ip->insn_mo->args, 'p') == NULL)
+    return 0;
+  if (offset_expr.X_op == O_symbol
+      && S_IS_DEFINED (s = offset_expr.X_add_symbol)
+      && S_GET_SEGMENT (s) == now_seg
+      && ((strcmp (S_GET_NAME (s), FAKE_LABEL_NAME) == 0
+	   && s->sy_frag != &zero_address_frag)
+	  ? offset_expr.X_add_number <= 0
+	  : (offset_expr.X_add_number == 0 && offset_expr.X_sn_add == 0
+	     && ! offset_expr.X_sn_fadd))
+      && sn_label_offset (s) >= 0
+      && (sn_label_offset (s) + (long) offset_expr.X_add_number
+	  - (sn_here () + 4)) < -0x20000)
+    return 2;
+  n = mips_r5900_loop_nops (&offset_expr, &six);
+  if (six > 0 && mips_opts.warn_about_macros && sn_nomacro_since_insn)
+    return 3;
+  return n > 0;
+}
+
+/* IP is in the delay slot of a branch.  ps2eeas does not allow a
+   branch or a jump there, nor a macro of more than one instruction (but
+   li of a constant of more than 32 bits, li.d to a general register,
+   or the xori of sge): a macro is assembled with its messages held to
+   see what it makes.  Return 1 if an error was reported, 2 if IP was
+   assembled, 0 if it is to be assembled.  When TRAILING, IP had text
+   after its operands: nothing is assembled and 0 means that is the
+   error.  */
+
+static int
+sn_delay_check (ip, trailing)
+     struct mips_cl_insn *ip;
+     int trailing;
+{
+  int errors;
+
+  /* (j and jal of a constant are macros here, "j -1".)  */
+  if (ip->insn_mo->pinfo != INSN_MACRO
+      || ((ip->insn_mo->mask == M_J_A || ip->insn_mo->mask == M_JAL_A)
+	  && sn_back_branch (ip) != 0))
+    {
+      if (ip->insn_mo->pinfo != INSN_MACRO
+	  && (ip->insn_mo->pinfo & SN_BRANCH_PINFO) == 0)
+	return 0;
+      switch (sn_back_branch (ip))
+	{
+	case 3:
+	  SN_NOMACRO_ERROR ();
+	  break;
+	case 2:
+	  as_bad (_("Value out of range"));
+	  break;
+	case 1:
+	  as_bad (_("Macro expansion not allowed in a delay slot"));
+	  break;
+	default:
+	  as_bad (_("Instruction is not allowed in a delay slot"));
+	  break;
+	}
+      return 1;
+    }
+
+  errors = had_errors ();
+  sn_nomacro_reported = 0;
+  sn_hold_messages ();
+  sn_counting = 1;
+  sn_count = 0;
+  sn_bad_reloc = sn_reloc_operator != 0 || sn_reloc_bad;
+  macro (ip);
+  sn_bad_reloc = 0;
+  sn_counting = 0;
+  errors = had_errors () > errors;
+
+  /* .set nomacro comes first.  */
+  if (mips_opts.warn_about_macros && (errors || sn_nomacro_reported))
+    {
+      sn_release_messages (1);
+      sn_delay_slot = 1;
+      return 1;
+    }
+  if (errors || sn_count > 1)
+    {
+      sn_release_messages (2);
+      as_bad (_("Macro expansion not allowed in a delay slot"));
+      sn_delay_slot = 1;
+      return 1;
+    }
+  if (sn_count == 1 && (sn_count_pinfo & SN_BRANCH_PINFO) != 0)
+    {
+      sn_release_messages (0);
+      as_bad (_("Instruction is not allowed in a delay slot"));
+      sn_delay_slot = 1;
+      return 1;
+    }
+  sn_release_messages (! trailing);
+  if (trailing)
+    {
+      sn_delay_slot = 1;
+      return 0;
+    }
+  return 2;
+}
+
+/* Under .set nomacro, IP, a macro, matched its operands with text after
+   them, no instruction before it having done so: ps2eeas reports what
+   the macro would make an error of first ("addiu $2,$3,0x10000 x" is
+   out of range, "li $2,r x" a macro), else the text.  It is expanded
+   with nothing emitted and its messages held; return 1 if they were
+   errors, printed then.  Only a macro of constants is, or li, whose
+   address alone is the error.  */
+
+static int
+sn_nomacro_trailing (ip)
+     struct mips_cl_insn *ip;
+{
+  int errors, mask = ip->insn_mo->mask;
+
+  if (mask != M_LI
+      && ((imm_expr.X_op != O_absent && imm_expr.X_op != O_constant
+	   && imm_expr.X_op != O_big)
+	  || (offset_expr.X_op != O_absent
+	      && offset_expr.X_op != O_constant
+	      && offset_expr.X_op != O_big)
+	  || mask == M_LI_S || mask == M_LI_D || mask == M_LI_SS
+	  || mask == M_LI_DD))
+    return 0;
+  errors = had_errors ();
+  sn_nomacro_reported = 0;
+  sn_hold_messages ();
+  sn_dry = 1;
+  sn_bad_reloc = sn_reloc_operator != 0 || sn_reloc_bad;
+  macro (ip);
+  sn_bad_reloc = 0;
+  sn_dry = 0;
+  if (had_errors () > errors || sn_nomacro_reported)
+    {
+      sn_release_messages (1);
+      return 1;
+    }
+  sn_release_messages (0);
+  return 0;
+}
+
+/* ps2eeas takes a symbol set to a register ("x = $3", or "x = y" and
+   "y = $f3") for that register in an instruction's operands, wherever
+   the register's name would be ("addu $2,$3,x", "lw $2,0(x)"), but for
+   the names of VU0 registers (see sn_vu0_keeps).  Return STR, the
+   statement, its mnemonic N characters long, or a copy of it with the
+   names of those registers put in for the symbols, and a blank after
+   the mnemonic if SPACE (see md_assemble); sn_line_copy maps it back
+   to the input buffer.  */
+
+static char *
+sn_operand_copy (str, n, space)
+     char *str;
+     size_t n;
+     int space;
+{
+  static char *copy;
+  static size_t *map;
+  static size_t size;
+  size_t len = strlen (str), i, o = 0;
+  const struct mips_opcode *insn;
+  const char *kinds;
+  int vu0 = 0, slot = -1, arg = 0, depth = 0, changed = space;
+  char save;
+
+  sn_line_copy (NULL, NULL, NULL);
+  if (3 * len + 2 > size)
+    {
+      size = 3 * len + 2;
+      copy = xrealloc (copy, size);
+      map = (size_t *) xrealloc (map, size * sizeof *map);
+    }
+
+  /* The instruction, for the VU0 registers' names.  */
+  save = str[n];
+  str[n] = '\0';
+  insn = (struct mips_opcode *) hash_find (op_hash, str);
+  if (insn == NULL && strchr (str, '.') != NULL)
+    {
+      char *dot = strchr (str, '.');
+
+      *dot = '\0';
+      insn = (struct mips_opcode *) hash_find (op_hash, str);
+      *dot = '.';
+    }
+  str[n] = save;
+  if (insn != NULL)
+    {
+      vu0 = (insn->match >> 26) == 0x12 && (insn->match & (1 << 25)) != 0;
+      slot = sn_cop2_slot (insn, &kinds);
+    }
+
+  for (i = 0; i < n; i++)
+    {
+      map[o] = i;
+      copy[o++] = str[i];
+    }
+  if (space)
+    {
+      map[o] = n;
+      copy[o++] = ' ';
+    }
+  for (i = n; i < len;)
+    {
+      char c = str[i];
+
+      if (c == '"' || c == '\'')
+	{
+	  /* A string, its escapes in "...".  */
+	  do
+	    {
+	      if (c == '"' && str[i] == '\\' && str[i + 1] != '\0')
+		{
+		  map[o] = i;
+		  copy[o++] = str[i++];
+		}
+	      map[o] = i;
+	      copy[o++] = str[i++];
+	    }
+	  while (i < len && str[i] != c);
+	  if (i < len)
+	    {
+	      map[o] = i;
+	      copy[o++] = str[i++];
+	    }
+	  continue;
+	}
+      if (is_name_beginner (c) && ! isdigit ((unsigned char) c)
+	  && ! is_part_of_name (str[i - 1]) && str[i - 1] != '%')
+	{
+	  size_t j = i + 1;
+	  symbolS *sym, *reg = NULL;
+
+	  while (j < len && is_part_of_name (str[j]))
+	    j++;
+	  save = str[j];
+	  str[j] = '\0';
+	  sym = symbol_find (str + i);
+	  str[j] = save;
+	  if (sym != NULL
+	      && ! sn_vu0_keeps (str + i, j - i, vu0))
+	    {
+	      unsigned int r;
+	      char *end;
+
+	      if (! (slot >= 0 && arg == slot
+		     && sn_vu0_name (str + i, kinds, &r, &end)
+		     && end == str + j))
+		reg = sn_register_alias (sym);
+	    }
+	  /* "$3" and "$f3" themselves stay.  */
+	  if (reg != NULL && ! (reg == sym && sym->sn_alias == NULL))
+	    {
+	      char name[8];
+	      size_t k;
+
+	      sprintf (name, reg->sn_fpr ? "$f%d" : "$%d",
+		       (int) S_GET_VALUE (reg));
+	      for (k = 0; name[k] != '\0'; k++)
+		{
+		  map[o] = i;
+		  copy[o++] = name[k];
+		}
+	      changed = 1;
+	    }
+	  else
+	    for (; i < j; i++)
+	      {
+		map[o] = i;
+		copy[o++] = str[i];
+	      }
+	  i = j;
+	  continue;
+	}
+      if (c == '(')
+	depth++;
+      else if (c == ')')
+	depth--;
+      else if (c == ',' && depth == 0)
+	arg++;
+      map[o] = i;
+      copy[o++] = str[i++];
+    }
+  map[o] = len;
+  copy[o] = '\0';
+  if (! changed)
+    return str;
+  sn_line_copy (copy, str, map);
+  return copy;
+}
+
 void
 md_assemble (str)
      char *str;
 {
   struct mips_cl_insn insn;
+  /* mips_ip ends the mnemonic in place.  */
+  size_t mnemonic_len = strcspn (str, " \t");
+  int third, space = 0, too_many;
+  int errors;
+
+  /* For ps2eeas a mnemonic without a '.' ends at any character that
+     cannot be in a name too ("nop,x", "addu,$2,$3,$4", "syscall'a'"):
+     mips_ip reads a copy of the line with a space after it.  */
+  if (memchr (str, '.', mnemonic_len) == NULL)
+    {
+      size_t n = 0;
+
+      while (n < mnemonic_len
+	     && (isalnum ((unsigned char) str[n]) || str[n] == '_'))
+	n++;
+      if (n > 0 && n < mnemonic_len)
+	{
+	  space = 1;
+	  mnemonic_len = n;
+	}
+    }
+  str = sn_operand_copy (str, mnemonic_len, space);
+  third = sn_third_operand (str, mnemonic_len);
+  too_many = sn_too_many_operands (str, mnemonic_len);
 
   imm_expr.X_op = O_absent;
   imm_reloc = BFD_RELOC_UNUSED;
@@ -1104,20 +1958,208 @@ md_assemble (str)
   offset_expr.X_op = O_absent;
   offset_reloc = BFD_RELOC_UNUSED;
 
+  /* Messages quote a line with a mnemonic of the FPU and the like
+     ("add.s") only up to the mnemonic.  */
+  {
+    const char *msg = sn_mnemonic_error (str);
+    size_t n = strcspn (str, " \t");
+    const char *dot = memchr (str, '.', n);
+
+    if (dot != NULL
+	&& (str[0] == 'v'
+	    ? msg != NULL || sn_vu0_suffix (str, n)
+	    : (sn_mnemonic_in (str, dot - str, sn_fpu_single)
+	       || sn_mnemonic_in (str, dot - str, sn_fpu_unavailable)
+	       || sn_mnemonic_in (str, dot - str, sn_dotted_bases))))
+      sn_cut_line (str + n);
+    if (sn_div_warning (str))
+      return;
+    if (msg != NULL)
+      {
+	as_bad ("%s", msg);
+	return;
+      }
+    if (sn_mnemonic_in (str, n, sn_unknown))
+      {
+	as_bad (_("Unrecognised opcode \"%.*s\""), (int) n, str);
+	return;
+      }
+  }
+
+  /* Some mnemonics ps2eeas checks for .set nomacro and the delay slot
+     before it reads the operands.  */
+  {
+    int kind = sn_mnemonic_kind (str);
+
+    if (kind == 1 && mips_opts.warn_about_macros)
+      {
+	SN_NOMACRO_ERROR ();
+	return;
+      }
+    if (kind != 0 && sn_delay_slot)
+      {
+	as_bad (kind == 1
+		? _("Macro expansion not allowed in a delay slot")
+		: _("Instruction is not allowed in a delay slot"));
+	return;
+      }
+  }
+  sn_trail.saved = sn_trail.seen = 0;
+  sn_trail_branch = 0;
+
+  sn_wide_seen = 0;
+  sn_imm_big_p = 0;
+  errors = had_errors ();
+  sn_align_insn ();
+  sn_at_base_pending = sn_at_base_skipped = 0;
+  sn_at_base_paren = NULL;
   mips_ip (str, &insn);
+  sn_at_base_warn (errors);
   DBG((_("returned from mips_ip(%s) insn_opcode = 0x%x\n"), 
 	str, insn.insn_opcode));
+  /* A wide constant (see sn_wide_counts) is out of range, whatever
+     else is wrong (but more operands than any form takes); but in a
+     delay slot a macro on one (but li and the like, the traps and the
+     divisions) is not allowed first.  */
+  if (sn_wide_seen
+      && ! (too_many && insn_error != NULL
+	    && strcmp (insn_error, "illegal operands") == 0))
+    {
+      if (sn_expr_error)
+	return;
+      if (sn_delay_slot && insn_error == NULL
+	  && insn.insn_mo->pinfo == INSN_MACRO
+	  && ! sn_wide_macro_ok (insn.insn_mo->mask))
+	as_bad (_("Macro expansion not allowed in a delay slot"));
+      else
+	as_bad (_("Value out of range"));
+      return;
+    }
+  if (sn_expr_error)
+    return;
 
+  {
+    /* The mnemonic ends at a colon too ("f: g: nop", one label per
+       line).  */
+    size_t n = strcspn (str, " \t:");
+
+    if (insn_error != NULL
+	&& strcmp (insn_error, "unrecognized opcode") == 0)
+      {
+	/* A known mnemonic followed by a colon ("f: nop: x").  */
+	if (str[n] == ':')
+	  {
+	    char save = str[n];
+	    int known;
+
+	    str[n] = '\0';
+	    known = hash_find (op_hash, str) != NULL;
+	    str[n] = save;
+	    if (known)
+	      {
+		as_bad (_("Unexpected text at end of line"));
+		return;
+	      }
+	  }
+	as_bad (_("Unrecognised opcode \"%.*s\""), (int) n, str);
+	return;
+      }
+  }
+  if (insn_error && sn_trail.saved
+      && strcmp (insn_error, "Unexpected text at end of line") == 0)
+    {
+      sn_restore_trail ();
+      if (sn_delay_slot
+	  ? sn_delay_check (&sn_trail.insn, 1) != 0
+	  : sn_nomacro_trailing (&sn_trail.insn))
+	return;
+    }
   if (insn_error)
     {
-      as_bad ("%s `%s'", insn_error, str);
+      /* ps2eeas's words.  A line with a dotted mnemonic is quoted only
+	 up to the mnemonic (cut above), but for a VU0 instruction that
+	 takes no xyzw suffix.  */
+      static const char *const vu0_errors[][2] =
+      {
+	{ "illegal register", "Illegal register usage" },
+	{ "Invalid dest specification", "Illegal field specified" },
+	{ "only one field may be specified",
+	  "Only one field may be specified" },
+	{ "Invalid FSF/FTF specification", "Only one field may be specified" },
+	{ "dest must be xyz", "Destination fields must be xyz" },
+	{ "broadcast field must be w", "Broadcast field must be w" },
+	{ "constant expression expected", "Constant operand required" },
+	{ "5 bit expression not in range -16..15", "Value out of range" },
+	{ "vcallms address not in range", "Value out of range" },
+	{ "expected vi27", "Operand must be VI27" },
+	{ "junk at end of line", "Unexpected text at end of line" },
+	{ NULL, NULL }
+      };
+      int i;
+
+      for (i = 0; vu0_errors[i][0] != NULL; i++)
+	if (strcmp (insn_error, vu0_errors[i][0]) == 0)
+	  {
+	    as_bad ("%s", _(vu0_errors[i][1]));
+	    return;
+	  }
+      if (strcmp (insn_error, "illegal operands") == 0)
+	as_bad (_("Illegal addressing mode"));
+      /* Where ps2eeas itself fails ("div $2,$3,r"), but in a delay
+	 slot.  */
+      else if (strcmp (insn_error, "absolute expression required") == 0)
+	as_bad (sn_delay_slot && insn.insn_mo->pinfo == INSN_MACRO
+		? _("Macro expansion not allowed in a delay slot")
+		: _("Operand must be a constant"));
+      else if (strcmp (insn_error, "Macro expansion is disabled") == 0
+	       || strcmp (insn_error, "Operand must be a constant") == 0
+	       || strcmp (insn_error, "Code must be a constant") == 0
+	       || strcmp (insn_error, "Illegal index register specified") == 0
+	       || strcmp (insn_error, "Illegal operand value") == 0
+	       || strcmp (insn_error, "Illegal addressing mode") == 0
+	       || strcmp (insn_error, "Value out of range") == 0
+	       || strcmp (insn_error, "The source and return address \
+registers are the same") == 0
+	       || strcmp (insn_error, "Unexpected text at end of line") == 0
+	       || strcmp (insn_error, "Missing / misplaced comma") == 0
+	       || strcmp (insn_error, "Operand must be constant") == 0
+	       || strcmp (insn_error, "Hint code must be a constant") == 0
+	       || strcmp (insn_error, "Hint code out of range") == 0
+	       || strcmp (insn_error, "Illegal base register specified") == 0
+	       || strcmp (insn_error,
+			  "Opcode not available for this processor") == 0)
+	{
+	  as_bad ("%s", insn_error);
+	  /* (Another instruction there fills a delay slot: "b x; nop
+	     y; b z".)  */
+	  if (strcmp (insn_error, "Unexpected text at end of line") == 0)
+	    sn_delay_slot = sn_trail_branch && mips_opts.noreorder;
+	}
+      else if (strncmp (insn_error, "DEST field", 10) == 0)
+	as_bad (_("Field specifiers must match"));
+      else
+	as_bad ("%s `%s'", insn_error, str);
       return;
     }
 
   if (insn.insn_mo->pinfo == INSN_MACRO)
-    macro (&insn);
+    {
+      int done = sn_delay_slot ? sn_delay_check (&insn, 0) : 0;
+
+      if (done == 1)
+	return;
+      if (done == 0)
+	{
+	  sn_bad_reloc = sn_reloc_operator != 0 || sn_reloc_bad;
+	  macro (&insn);
+	  sn_bad_reloc = 0;
+	}
+    }
   else
     {
+      if (sn_delay_slot && sn_delay_check (&insn, 0))
+	return;
+      sn_bad_reloc = sn_reloc_operator != 0 || sn_reloc_bad;
       if (imm_expr.X_op != O_absent)
 	append_insn ((char *) NULL, &insn, &imm_expr, imm_reloc,
 		     imm_unmatched_hi);
@@ -1125,7 +2167,57 @@ md_assemble (str)
 	append_insn ((char *) NULL, &insn, &offset_expr, offset_reloc, false);
       else
 	append_insn ((char *) NULL, &insn, NULL, BFD_RELOC_UNUSED, false);
+      sn_bad_reloc = 0;
     }
+
+  if (third == SN_DOUBLED)
+    {
+      if (sn_two_operands && insn.insn_mo->pinfo != INSN_MACRO)
+	sn_third_reg = sn_doubled_reg;
+    }
+  else if (third >= 0)
+    sn_third_reg = third;
+}
+
+/* ps2eeas: whether the source register of INSN may be left out, the
+   destination doubled ("and $2,$3" is "and $2,$2,$3"): not for the
+   comparisons and the conditional moves; for the variable shifts, the
+   register shifted may ("sllv $2,$3" is "sllv $2,$2,$3").  */
+
+static int
+sn_source_omitted (insn, c)
+     const struct mips_opcode *insn;
+     int c;
+{
+  static const char *const no[] =
+  {
+    "seq", "sne", "sge", "sgeu", "sgt", "sgtu", "sle", "sleu", "slt",
+    "sltu", "slti", "sltiu", "movn", "movz", NULL
+  };
+  static const char *const shifts[] =
+  {
+    "sllv", "srlv", "srav", "dsllv", "dsrlv", "dsrav", "psllvw", "psrlvw",
+    NULL
+  };
+  int i;
+
+  /* psravw has its source register first ("psravw $2,$3" is "psravw
+     $2,$2,$3", rs 2 and rt 3).  */
+  if (c == 's' && strcmp (insn->name, "psravw") == 0)
+    return 1;
+  if (c == 't')
+    {
+      for (i = 0; shifts[i] != NULL; i++)
+	if (strcmp (insn->name, shifts[i]) == 0)
+	  return 1;
+      return 0;
+    }
+  if (c != 'r' && c != 'v' && c != 'w')
+    return 0;
+  for (i = 0; no[i] != NULL; i++)
+    if (strcmp (insn->name, no[i]) == 0)
+      return 0;
+  return 1;
 }
 
 /* ps2eeas's register numbers: the N digits at P are one if there are
@@ -1140,6 +2232,88 @@ sn_regnum_ok (p, n, fp)
      int fp;
 {
   return fp ? n == 1 || *p != '0' : n <= 2;
+}
+
+/* The register number of the operand at S, or 0 if it is not a
+   register.  */
+
+static int
+sn_operand_reg (s)
+     char *s;
+{
+  int regno = 0, fp = 0, vu0 = 0;
+  char *d;
+
+  while (*s == ' ' || *s == '\t')
+    s++;
+  /* VU0 registers with or without '$' ("$vf3xyz").  */
+  if (s[0] == '$' && SN_TOLOWER (s[1]) == 'v')
+    s++;
+  if (s[0] == '$' && s[1] == 'f' && isdigit ((unsigned char) s[2]))
+    s += 2, fp = 1;
+  else if (SN_TOLOWER (s[0]) == 'v'
+	   && (SN_TOLOWER (s[1]) == 'f' || SN_TOLOWER (s[1]) == 'i')
+	   && isdigit ((unsigned char) s[2]))
+    s += 2, vu0 = 1;
+  else if (s[0] == '$' && isdigit ((unsigned char) s[1]))
+    s++;
+  else if (s[0] == '$')
+    {
+      regno = sn_gpr_name (&s);
+      return regno < 0 ? 0 : regno;
+    }
+  else
+    return 0;
+  for (d = s; isdigit ((unsigned char) *s); s++)
+    regno = regno * 10 + *s - '0';
+  return vu0 || sn_regnum_ok (d, s - d, fp) ? regno : 0;
+}
+
+/* What the instruction STR (its mnemonic N characters long) leaves in
+   sn_third_reg: the register of its third operand, 0 if that is not a
+   register; with two operands, SN_DOUBLED if the first may be doubled
+   ("and $2,$3"; see md_assemble), the register of the second for the
+   multiplications with an optional destination; otherwise -1, for no
+   change.  */
+
+static int
+sn_third_operand (str, n)
+     char *str;
+     size_t n;
+{
+  static const char *const mult[] =
+  {
+    "mult", "multu", "mult1", "multu1", "madd", "maddu", "madd1", "maddu1",
+    NULL
+  };
+  char *ops[3], *s;
+  int count = 0, depth = 0, i;
+
+  for (s = str + n; *s == ' ' || *s == '\t'; s++)
+    ;
+  if (*s == '\0')
+    return -1;
+  ops[count++] = s;
+  for (; *s != '\0'; s++)
+    if (*s == '(')
+      depth++;
+    else if (*s == ')')
+      depth--;
+    else if (*s == ',' && depth == 0)
+      {
+	if (count == 3)
+	  break;
+	ops[count++] = s + 1;
+      }
+  if (count == 3)
+    return sn_operand_reg (ops[2]);
+  if (count != 2)
+    return -1;
+  for (i = 0; mult[i] != NULL; i++)
+    if (strlen (mult[i]) == n && strncmp (mult[i], str, n) == 0)
+      return sn_operand_reg (ops[1]);
+  sn_doubled_reg = sn_operand_reg (ops[1]);
+  return SN_DOUBLED;
 }
 
 /* See whether instruction IP reads register REG.  CLASS is the type
@@ -1220,6 +2394,55 @@ sn_gpr_name (sp)
     return -1;
   *sp = s + n;
   return i;
+}
+
+/* Whether the name of a register at S, N characters long, was set to
+   something else than a register ("$3 = 4", ".equ $sp,x"): ps2eeas
+   takes it for a symbol's name from then on; but not one put in for a
+   symbol set to the register before (see sn_operand_copy).  */
+
+static int
+sn_register_redefined (s, n)
+     const char *s;
+     size_t n;
+{
+  char name[16];
+  symbolS *sym;
+
+  if (n == 0 || n >= sizeof name || sn_put_in (s, n))
+    return 0;
+  memcpy (name, s, n);
+  name[n] = '\0';
+  sym = symbol_find (name);
+  return sym != NULL && S_GET_SEGMENT (sym) != reg_section;
+}
+
+/* The length of the name of a general or floating point register at S
+   ("$2", "$sp", "$f3"), or 0.  */
+
+static int
+sn_register_name (s)
+     char *s;
+{
+  char *p = s, *d;
+  int n;
+
+  if (*s != '$')
+    return 0;
+  if (sn_gpr_name (&p) >= 0)
+    return sn_register_redefined (s, p - s) ? 0 : p - s;
+  p = s + 1;
+  if (*p == 'f')
+    p++;
+  if (! isdigit ((unsigned char) *p))
+    return 0;
+  for (d = p, n = 0; isdigit ((unsigned char) *p) && n <= 31; p++)
+    n = n * 10 + *p - '0';
+  if (n > 31 || is_part_of_name (*p)
+      || ! sn_regnum_ok (d, p - d, s[1] == 'f')
+      || sn_register_redefined (s, p - s))
+    return 0;
+  return p - s;
 }
 
 /* ps2eeas takes the names of these registers in an expression for
@@ -1441,6 +2664,55 @@ sn_div_delay_warning ()
 Automatic padding cannot take place"));
 }
 
+/* Set once sn_div_warning warned of the statement, or found it in a
+   delay slot.  */
+static int sn_div_warned;
+
+/* ps2eeas checks a divide or square root of the FPU or of VU0 (any
+   format, whatever its operands), the mnemonic at STR, for the nops it
+   puts first (see sn_hazard_nops) before anything else: right after a
+   conditional branch it warns; in a delay slot after a label too, and
+   after data it reports nops for the branch as a macro there
+   (".word 0; div.s"), or under .set nomacro, as that.  Return 1 if it
+   reported an error.  */
+
+static int
+sn_div_warning (str)
+     const char *str;
+{
+  static const char *const vu0[] = { "vdiv", "vsqrt", "vrsqrt", NULL };
+  size_t n = strcspn (str, " \t");
+  long b, l;
+
+  sn_div_warned = 0;
+  if (! (sn_mnemonic_in (str, n, vu0)
+	 || (n >= 4 && strncasecmp (str, "div.", 4) == 0)
+	 || (n >= 5 && strncasecmp (str, "sqrt.", 5) == 0)
+	 || (n >= 6 && strncasecmp (str, "rsqrt.", 6) == 0)))
+    return 0;
+  b = sn_since (sn_prev.branch_seen, sn_prev.branch_at);
+  if (b == SN_DELAY_SLOT)
+    {
+      sn_div_delay_warning ();
+      sn_div_warned = 1;
+    }
+  if (! sn_delay_slot)
+    return 0;
+  sn_div_warned = 1;
+  l = sn_since (sn_prev.label_seen, sn_prev.label_at);
+  if (l >= 0 && l < SN_DIV_AFTER_LABEL)
+    sn_div_delay_warning ();
+  if (b > SN_DELAY_SLOT && b < SN_DIV_AFTER_BRANCH)
+    {
+      if (mips_opts.warn_about_macros && sn_nomacro_since_insn)
+	SN_NOMACRO_ERROR ();
+      else
+	as_bad (_("Macro expansion not allowed in a delay slot"));
+      return 1;
+    }
+  return 0;
+}
+
 /* Note a label.  */
 
 static void
@@ -1509,13 +2781,17 @@ sn_hazard_nops (ip)
 	      && ((ip->insn_opcode >> OP_SH_FR) & OP_MASK_FR) == reg))
 	nops = 1;
     }
-  if (sn_div_p (ip->insn_opcode))
+  /* (In a delay slot, see sn_div_warning, nothing.)  */
+  if (sn_div_p (ip->insn_opcode) && ! sn_delay_slot)
     {
       long b = sn_since (sn_prev.branch_seen, sn_prev.branch_at);
       long l = sn_since (sn_prev.label_seen, sn_prev.label_at);
 
       if (b == SN_DELAY_SLOT)
-	sn_div_delay_warning ();
+	{
+	  if (! sn_div_warned)
+	    sn_div_delay_warning ();
+	}
       else
 	{
 	  if (b > SN_DELAY_SLOT && b < SN_DIV_AFTER_BRANCH
@@ -1621,6 +2897,11 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
   fixS *fixp;
   int nops = 0;
 
+  if (sn_dry)
+    return;
+
+  if (place == NULL)
+    sn_align_insn ();
 
   /* On the R5900 a backward branch closing a loop of fewer than
      R5900_SHORT_LOOP instructions, counting the branch and its delay
@@ -2012,6 +3293,34 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 				  address_expr,
 				  reloc_type == BFD_RELOC_16_PCREL_S2,
 				  reloc_type);
+	      fixp->tc_fix_data = (sn_bad_reloc == 2 ? 6
+				   : sn_bad_reloc == 3 ? 5
+				   : sn_bad_reloc ? 4
+				   : reloc_type == BFD_RELOC_16 ? 3
+				   : reloc_type == BFD_RELOC_16_PCREL_S2
+				   ? (sn_branch_addend ? 4 : 0)
+				   : sn_nomacro_gprel);
+	      /* ps2eeas: a branch to a constant is only a relocation it
+		 cannot represent, whatever the constant.  */
+	      if (reloc_type == BFD_RELOC_16_PCREL_S2
+		  && address_expr->X_op == O_constant)
+		fixp->fx_no_overflow = 1;
+	      /* ps2eeas: a branch to a label of the section before it,
+		 out of its reach.  */
+	      if (reloc_type == BFD_RELOC_16_PCREL_S2
+		  && fixp->tc_fix_data == 0
+		  && address_expr->X_op == O_symbol
+		  && S_IS_DEFINED (address_expr->X_add_symbol)
+		  && S_GET_SEGMENT (address_expr->X_add_symbol) == now_seg
+		  && sn_frag_offset (address_expr->X_add_symbol->sy_frag) >= 0
+		  && sn_frag_offset (frag_now) >= 0
+		  && (sn_frag_offset (address_expr->X_add_symbol->sy_frag)
+		      + (long) S_GET_VALUE (address_expr->X_add_symbol)
+		      + (long) address_expr->X_add_number
+		      - (sn_frag_offset (frag_now)
+			 + (long) (f - frag_now->fr_literal) + 4)
+		      < -0x20000))
+		as_bad (_("Value out of range"));
 	      if (unmatched_hi)
 		{
 		  struct mips_hi_fixup *hi_fixup;
@@ -2030,7 +3339,18 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 
   md_number_to_chars (f, ip->insn_opcode, 4);
   if (place == NULL)
-    sn_note_insn (ip->insn_opcode, ip->insn_mo->pinfo);
+    {
+      sn_note_insn (ip->insn_opcode, ip->insn_mo->pinfo);
+      sn_delay_slot = (mips_opts.noreorder
+		       && (pinfo & (INSN_UNCOND_BRANCH_DELAY
+				    | INSN_COND_BRANCH_DELAY
+				    | INSN_COND_BRANCH_LIKELY)) != 0);
+      if (sn_counting && ! sn_uncounted)
+	{
+	  sn_count++;
+	  sn_count_pinfo = pinfo;
+	}
+    }
 
   /* Update the register mask information.  */
   if (pinfo & INSN_WRITE_GPR_D)
@@ -2190,6 +3510,8 @@ mips_emit_delays (insns)
   /* ps2eeas's nops depend on the next instruction only, so none are
      emitted here.  */
 
+  if (sn_dry)
+    return;
 
 
   mips_no_prev_insn (insns);
@@ -2799,6 +4121,7 @@ load_register (counter, reg, ep, dbl)
     }
 
   /* The value is larger than 32 bits.  */
+  sn_wide_load = 1;
 
   if (mips_opts.isa < 3)
     {
@@ -3020,6 +4343,24 @@ load_register (counter, reg, ep, dbl)
 		 (int) BFD_RELOC_LO16);
 }
 
+/* load_register for li, dli and li.d: ps2eeas lets the instructions
+   loading a constant of more than 32 bits be in a delay slot.  */
+
+static void
+sn_li_register (counter, reg, ep, dbl)
+     int *counter;
+     int reg;
+     expressionS *ep;
+     int dbl;
+{
+  int n = sn_count;
+
+  sn_wide_load = 0;
+  load_register (counter, reg, ep, dbl);
+  if (sn_wide_load)
+    sn_count = n;
+}
+
 /* Load an address into a register.  */
 
 static void
@@ -3114,11 +4455,13 @@ sn_imm_macro (counter, insn, imm_insn, fmt, dreg, sreg, dbl)
       ep.X_add_symbol = make_expr_symbol (&ep);
       ep.X_op = O_uminus;
       ep.X_add_number = 0;
+      sn_bad_reloc = 3;
       macro_build ((char *) NULL, counter, &ep,
 		   (strcmp (insn, "sub") == 0 ? "addi"
 		    : strcmp (insn, "dsub") == 0 ? "daddi"
 		    : dbl ? "daddiu" : "addiu"),
 		   "t,r,j", dreg, sreg, (int) BFD_RELOC_LO16);
+      sn_bad_reloc = 0;
       return 1;
     }
   if (imm_insn != NULL
@@ -3126,9 +4469,11 @@ sn_imm_macro (counter, insn, imm_insn, fmt, dreg, sreg, dbl)
 	  || imm_expr.X_sn_reloc == SN_RELOC_HI))
     {
       sn_macro_hi = 1;
+      sn_bad_reloc = sn_reloc_operand_bad (&imm_expr);
       macro_build ((char *) NULL, counter, &imm_expr, imm_insn, fmt, dreg,
 		   sreg, (int) (imm_expr.X_sn_reloc == SN_RELOC_LO
 				? BFD_RELOC_LO16 : BFD_RELOC_HI16_S));
+      sn_bad_reloc = 0;
       sn_macro_hi = 0;
       return 1;
     }
@@ -3149,11 +4494,15 @@ sn_imm_macro (counter, insn, imm_insn, fmt, dreg, sreg, dbl)
 		   imm_insn != NULL ? imm_insn : dbl ? "daddiu" : "addiu",
 		   imm_insn != NULL ? fmt : "t,r,j", dreg, sreg,
 		   (int) BFD_RELOC_16);
+      sn_bad_reloc = 0;
       return 1;
     }
   /* Any other expression is loaded as an address.  */
   if (imm_expr.X_op != O_constant && imm_expr.X_op != O_big)
-    load_address (counter, tempreg, &imm_expr);
+    {
+      load_address (counter, tempreg, &imm_expr);
+      sn_bad_reloc = 0;
+    }
   /* (A constant of 32 bits is loaded as by li for a doubleword
      operation too, "daddu $2,$3,0xffffffff" adds -1.)  */
   else
@@ -3166,6 +4515,58 @@ sn_imm_macro (counter, insn, imm_insn, fmt, dreg, sreg, dbl)
   macro_build ((char *) NULL, counter, NULL, insn, "d,v,t", dreg, sreg,
 	       tempreg);
   return tempreg != AT;
+}
+
+/* The traps with an immediate operand: any expression is allowed (see
+   the trap macros).  */
+
+static int
+sn_trap_imm (mask)
+     int mask;
+{
+  return (mask == M_TEQ_I || mask == M_TGE_I || mask == M_TGEU_I
+	  || mask == M_TLT_I || mask == M_TLTU_I || mask == M_TNE_I);
+}
+
+/* For ps2eeas, the macros whose immediate operand may be an address.  */
+
+static int
+sn_address_imm (mask)
+     int mask;
+{
+  switch (mask)
+    {
+    case M_ADD_I: case M_ADDU_I: case M_DADD_I: case M_DADDU_I:
+    case M_AND_I: case M_OR_I: case M_XOR_I:
+    case M_SLT_I: case M_SLTU_I:
+    case M_SUB_I: case M_SUBU_I: case M_DSUB_I: case M_DSUBU_I:
+    case M_LI: case M_DLI:
+      return 1;
+    default:
+      return 0;
+    }
+}
+
+/* For ps2eeas, the comparison macros whose immediate operand may be an
+   address, but not under .set nomacro.  */
+
+static int
+sn_compare_imm (mask)
+     int mask;
+{
+  switch (mask)
+    {
+    case M_SEQ_I: case M_SNE_I: case M_SGE_I: case M_SGEU_I:
+    case M_SLE_I: case M_SLEU_I:
+    case M_BEQ_I: case M_BEQL_I: case M_BNE_I: case M_BNEL_I:
+    case M_BGE_I: case M_BGEL_I: case M_BGEU_I: case M_BGEUL_I:
+    case M_BGT_I: case M_BGTL_I: case M_BGTU_I: case M_BGTUL_I:
+    case M_BLE_I: case M_BLEL_I: case M_BLEU_I: case M_BLEUL_I:
+    case M_BLT_I: case M_BLTL_I: case M_BLTU_I: case M_BLTUL_I:
+      return ! mips_opts.warn_about_macros;
+    default:
+      return 0;
+    }
 }
 
 /* Whether the address EP of a macro is not a symbol plus a constant
@@ -3209,7 +4610,9 @@ sn_unaligned_address (counter, ep, breg)
 }
 
 /* Make *EP a symbol of the expression (%lo or %hi at its top applied),
-   plus a constant.  */
+   plus a constant, and the fixups made from it relocations ps2eeas
+   cannot represent, but for a value that is a constant in its second
+   pass (put in place then), until sn_bad_reloc is cleared.  */
 
 static void
 sn_bad_expr (ep)
@@ -3224,6 +4627,7 @@ sn_bad_expr (ep)
       ep->X_op_symbol = NULL;
       ep->X_add_number = 0;
     }
+  sn_bad_reloc = 1;
 }
 
 /* lui and ori loading the expression imm_expr into REG, with
@@ -3238,9 +4642,11 @@ sn_bad_pair (counter, reg)
 
   ep = imm_expr;
   sn_bad_expr (&ep);
+  sn_bad_reloc = 2;
   macro_build_lui ((char *) NULL, counter, &ep, reg);
   macro_build ((char *) NULL, counter, &ep, "ori", "t,r,i", reg, reg,
 	       (int) BFD_RELOC_LO16);
+  sn_bad_reloc = 0;
 }
 
 /* ld loading the address EP into REG from an entry of .lit8 off $gp
@@ -3278,6 +4684,7 @@ sn_lit8_address (counter, reg, ep)
   memset (p, 0, 8);
   fix_new_exp (frag_now, p - frag_now->fr_literal, 8, &addr, 0,
 	       BFD_RELOC_64);
+  sn_bad_reloc = 0;
   subseg_set (seg, subseg);
   if (g_switch_value >= 8 || mips_opts.warn_about_macros)
     macro_build ((char *) NULL, counter, &lit, "ld", "t,o(b)", reg,
@@ -3895,7 +5302,12 @@ Contact support@snsys.com"));
 		   dbl ? "daddiu" : "addiu",
 		   "t,r,j", AT, 0, (int) BFD_RELOC_LO16);
       expr1.X_add_number = mips_trap ? (dbl ? 12 : 8) : (dbl ? 20 : 16);
-      macro_build ((char *) NULL, &icnt, &expr1, "bne", "s,t,p", treg, AT);
+      /* With two operands ("div $2,$3"), ps2eeas compares another
+	 register (sn_third_reg) and the divisor, not the divisor and the
+	 dividend, with -1 and 0x80000000, and leaves the result in lo or
+	 hi.  */
+      macro_build ((char *) NULL, &icnt, &expr1, "bne", "s,t,p",
+		   sn_two_operands ? sn_third_reg : treg, AT);
       if (dbl)
 	{
 	  expr1.X_add_number = 1;
@@ -4063,6 +5475,7 @@ Contact support@snsys.com"));
       /* "la $2,%lo(r)($3)" is an addiu ("%hi(r)" one no %lo pairs).  */
       if (sn_reloc_operator != 0 && breg != 0)
 	{
+	  sn_bad_reloc = sn_reloc_operand_bad (&offset_expr);
 	  macro_build ((char *) NULL, &icnt, &offset_expr, "addiu", "t,r,j",
 		       treg, breg,
 		       (int) (sn_reloc_operator == 'h' ? BFD_RELOC_HI16_S
@@ -4373,9 +5786,19 @@ Contact support@snsys.com"));
 	  offsetT v = offset_expr.X_add_number;
 
 	  if (offset_expr.X_sn_type == SN_BIG)
-	    offset_expr.X_add_number
-	      = (offsetT) (int) (((unsigned int) v + 0x8000) & 0xffff0000);
-	  else if ((v & 0x8000) != 0 && sn_type (&offset_expr) == SN_LONG)
+	    {
+	      if (sn_base_given
+		  && ! sn_big_in (&offset_expr, -(offsetT) 0x80000000,
+				  (offsetT) 0xffffffff))
+		as_bad (_("Value out of range"));
+	      else if (! sn_base_given)
+		offset_expr.X_add_number
+		  = (offsetT) (int) (((unsigned int) v + 0x8000)
+				     & 0xffff0000);
+	    }
+	  else if (sn_base_given
+		   ? v < -(offsetT) 0x80000000 || v > (offsetT) 0xffffffff
+		   : (v & 0x8000) != 0 && sn_type (&offset_expr) == SN_LONG)
 	    as_bad (_("Value out of range"));
 	}
 
@@ -4395,8 +5818,12 @@ Contact support@snsys.com"));
 	    }
 	  else
 	    {
+	      sn_nomacro_gprel = sn_bare_symbol ? 2 : 1;
 	      macro_build ((char *) NULL, &icnt, &offset_expr, s, fmt, treg,
-			   (int) BFD_RELOC_MIPS_GPREL, GP);
+			   (int) (sn_base_given ? BFD_RELOC_16
+				  : BFD_RELOC_MIPS_GPREL),
+			   sn_base_given ? breg : GP);
+	      sn_nomacro_gprel = 0;
 	    }
 	  return;
 	}
@@ -4420,8 +5847,9 @@ Contact support@snsys.com"));
 	   lui	$tempreg,<sym>		(BFD_RELOC_HI16_S)
 	   addu	$tempreg,$tempreg,$breg
 	   <op>	$treg,<sym>($tempreg)	(BFD_RELOC_LO16)
-	 With a constant we always use the latter case.  */
-      if (breg == 0)
+	 With a constant we always use the latter case.  (ps2eeas: a
+	 base register written, even $0, is added.)  */
+      if (breg == 0 && ! sn_base_given)
 	{
 	  /* A big constant address may be rounded to 0 (see
 	     above).  */
@@ -4476,11 +5904,28 @@ Contact support@snsys.com"));
 
     case M_LI:
     case M_LI_S:
-      load_register (&icnt, treg, &imm_expr, 0);
+      /* "li $2,%hi(r)" is a macro for ps2eeas, one with relocations it
+	 cannot represent.  */
+      if (mips_opts.warn_about_macros && imm_expr.X_op != O_constant)
+	{
+	  SN_NOMACRO_ERROR ();
+	  return;
+	}
+      if (imm_expr.X_op != O_constant && imm_expr.X_op != O_big)
+	sn_bad_pair (&icnt, treg);
+      else
+	sn_li_register (&icnt, treg, &imm_expr, 0);
       return;
 
     case M_DLI:
-      load_register (&icnt, treg, &imm_expr, 1);
+      /* ps2eeas loads an address from .lit8 (one instruction, also
+	 under .set nomacro).  */
+      if (imm_expr.X_op != O_constant && imm_expr.X_op != O_big)
+	{
+	  sn_lit8_address (&icnt, treg, &imm_expr);
+	  return;
+	}
+      sn_li_register (&icnt, treg, &imm_expr, 1);
       return;
 
     case M_LI_SS:
@@ -4518,7 +5963,7 @@ Contact support@snsys.com"));
       if (imm_expr.X_op == O_constant || imm_expr.X_op == O_big)
 	{
 	  if (mips_opts.isa >= 3)
-	    load_register (&icnt, treg, &imm_expr, 1);
+	    sn_li_register (&icnt, treg, &imm_expr, 1);
 	  else
 	    {
 	      int hreg, lreg;
@@ -4985,7 +6430,7 @@ Contact support@snsys.com"));
       return;
     }
   if (mips_opts.noat)
-    as_warn (_("Macro used $at after \".set noat\""));
+    SN_NOAT_MESSAGE ();
 }
           
 static void
@@ -5226,31 +6671,51 @@ macro2 (ip)
       s = "sltu";
     sge:
       macro_build ((char *) NULL, &icnt, NULL, s, "d,v,t", dreg, sreg, treg);
+      /* ps2eeas lets the xori of sge and sgeu be in a delay slot.  */
+      sn_uncounted++;
       macro_build ((char *) NULL, &icnt, &expr1, "xori", "t,r,i", dreg, dreg,
 		   (int) BFD_RELOC_LO16);
+      sn_uncounted--;
       return;
 
     case M_SGE_I:		/* sreg >= I <==> not (sreg < I) */
     case M_SGEU_I:
-      if (imm_expr.X_op == O_constant
-	  && imm_expr.X_add_number >= -0x8000
-	  && imm_expr.X_add_number < 0x8000)
-	{
-	  macro_build ((char *) NULL, &icnt, &imm_expr,
-		       mask == M_SGE_I ? "slti" : "sltiu",
-		       "t,r,j", dreg, sreg, (int) BFD_RELOC_LO16);
-	  used_at = 0;
-	}
-      else
-	{
-	  load_register (&icnt, AT, &imm_expr, 0);
-	  macro_build ((char *) NULL, &icnt, NULL,
-		       mask == M_SGE_I ? "slt" : "sltu",
-		       "d,v,t", dreg, sreg, AT);
-	  used_at = 1;
-	}
-      macro_build ((char *) NULL, &icnt, &expr1, "xori", "t,r,i", dreg, dreg,
-		   (int) BFD_RELOC_LO16);
+    case M_SLE_I:		/* sreg <= I <==> sreg < I + 1 */
+    case M_SLEU_I:
+      /* ps2eeas: slti for a constant of 16 bits, sltiu for one of 0 to
+	 0xffff; any other value, address or %lo(r) as by
+	 sn_imm_macro.  */
+      {
+	int unsignedp = mask == M_SGEU_I || mask == M_SLEU_I;
+
+	if (mask == M_SLE_I || mask == M_SLEU_I)
+	  sn_add_one (&imm_expr);
+	if (imm_expr.X_op == O_constant
+	    && (unsignedp
+		? (imm_expr.X_add_number >= 0
+		   && imm_expr.X_add_number < 0x10000)
+		: (imm_expr.X_add_number >= -0x8000
+		   && imm_expr.X_add_number < 0x8000)))
+	  {
+	    imm_expr.X_add_number = (((imm_expr.X_add_number & 0xffff)
+				      ^ 0x8000) - 0x8000);
+	    macro_build ((char *) NULL, &icnt, &imm_expr,
+			 unsignedp ? "sltiu" : "slti",
+			 "t,r,j", dreg, sreg, (int) BFD_RELOC_LO16);
+	    used_at = 0;
+	  }
+	else
+	  used_at = ! sn_imm_macro (&icnt, unsignedp ? "sltu" : "slt",
+				    unsignedp ? "sltiu" : "slti", "t,r,j",
+				    dreg, sreg, 0);
+	if (mask == M_SGE_I || mask == M_SGEU_I)
+	  {
+	    sn_uncounted++;
+	    macro_build ((char *) NULL, &icnt, &expr1, "xori", "t,r,i", dreg,
+			 dreg, (int) BFD_RELOC_LO16);
+	    sn_uncounted--;
+	  }
+      }
       if (used_at)
 	break;
       return;
@@ -5369,9 +6834,21 @@ macro2 (ip)
       s = "tne";
       s2 = "tnei";
     trap:
-      load_register (&icnt, AT, &imm_expr, 0);
-      macro_build ((char *) NULL, &icnt, NULL, s, "s,t", sreg, AT);
-      break;
+      /* ps2eeas makes a trap of a constant from -0x8000 to 0xffff the
+	 immediate form (dropping a code), and of anything else the
+	 trap comparing with $0, with the code (sn_trap_expr; the code,
+	 if any, has replaced imm_expr); neither uses $at (no error
+	 under .set noat).  */
+      if (sn_trap_expr.X_op == O_constant
+	  && sn_big_operand (&sn_trap_expr, -0x8000, 0xffff, 16)
+	  && sn_trap_expr.X_add_number >= -0x8000
+	  && sn_trap_expr.X_add_number < 0x10000)
+	macro_build ((char *) NULL, &icnt, &sn_trap_expr, s2, "s,j", sreg,
+		     (int) BFD_RELOC_LO16);
+      else
+	macro_build ((char *) NULL, &icnt, NULL, s, "s,t,q", sreg, 0,
+		     (int) ((ip->insn_opcode >> 6) & 0x3ff));
+      return;
 
     case M_TRUNCWS:
       /* The R5900's cvt.w.s always rounds toward zero.  */
@@ -5498,7 +6975,7 @@ macro2 (ip)
       /* ps2eeas does not add a base register, but adds $0 when there
 	 is none.  */
       load_address (&icnt, AT, &offset_expr);
-      if (breg == 0)
+      if (! sn_base_given)
 	macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "addu",
 		     "d,v,t", AT, 0, AT);
       if (target_big_endian)
@@ -5622,7 +7099,7 @@ macro2 (ip)
       break;
     }
   if (mips_opts.noat)
-    as_warn (_("Macro used $at after \".set noat\""));
+    SN_NOAT_MESSAGE ();
 }
 
 /* For consistency checking, verify that all bits are specified either
@@ -5750,69 +7227,745 @@ validate_mips_insn (opc)
   return 1;
 }
 
-/* Parse a VU0 floating point register name, $vfN or vfN, at *PS.
-   Return 1 and advance *PS past it if there is one.  */
-
-static int
-mips_vu0_freg (ps, regno)
-     char **ps;
-     unsigned int *regno;
-{
-  char *s = *ps;
-  unsigned int r;
-
-  if (*s == '$')
-    ++s;
-  if (s[0] != 'v' || s[1] != 'f' || ! isdigit ((unsigned char) s[2]))
-    return 0;
-  s += 2;
-  r = 0;
-  do
-    {
-      r = r * 10 + *s - '0';
-      ++s;
-    }
-  while (isdigit ((unsigned char) *s));
-  if (r > 31)
-    as_bad (_("Invalid vu0 register number (%d)"), r);
-  *regno = r;
-  *ps = s;
-  return 1;
-}
-
-/* Likewise for a VU0 integer register, $viN or viN.  */
-
-static int
-mips_vu0_ireg (ps, regno)
-     char **ps;
-     unsigned int *regno;
-{
-  char *s = *ps;
-  unsigned int r;
-
-  if (*s == '$')
-    ++s;
-  if (s[0] != 'v' || s[1] != 'i' || ! isdigit ((unsigned char) s[2]))
-    return 0;
-  s += 2;
-  r = 0;
-  do
-    {
-      r = r * 10 + *s - '0';
-      ++s;
-    }
-  while (isdigit ((unsigned char) *s));
-  if (r > 31)
-    as_bad (_("Invalid vu0 register number (%d)"), r);
-  *regno = r;
-  *ps = s;
-  return 1;
-}
-
 /* This routine assembles an instruction into its binary format.  As a
    side effect, it sets one of the global variables imm_reloc or
    offset_reloc to the type of relocation to do if one of the operands
    is an address expression.  */
+
+/* The error ps2eeas gives for a base register at S, its '(', which is
+   missing, not a register or not followed by its ')'; NULL if there is
+   none.  */
+
+static const char *
+sn_base_error (s)
+     char *s;
+{
+  const char *msg = sn_base_text_error (s);
+  char *r = s + 1, *end;
+
+  while (*r == ' ' || *r == '\t')
+    r++;
+  if (msg == NULL || *r == '\0' || *r == ')')
+    return msg;
+  switch (sn_base_expr (r, &end))
+    {
+    case -1:
+      return _("Error in base register specification");
+    case -2:
+      return _("Illegal base register specified");
+    case -3:
+      return msg;
+    case -4:
+      return _("Missing / misplaced ')' in expression");
+    default:
+      return NULL;
+    }
+}
+
+/* Report MSG, the error of a base register (see sn_base_error): a
+   syntax error in its expression ends the statement, as one found
+   while reading an expression does (see expr.c).  */
+
+static void
+sn_base_bad (msg)
+     const char *msg;
+{
+  as_bad ("%s", msg);
+  if (strcmp (msg, _("Syntax error in expression")) == 0)
+    sn_end_statement ();
+}
+
+/* The base register at R, after its '(', as an expression ps2eeas
+   reads: a general register, as it is or through an operation that
+   leaves it ("($3)", "+$3", "$3 * 1", "1 * $3", "$3 / 1"), before a
+   ')', at which *END is set.  Return its number; -1 for another value
+   ("$3 + 0", "-$3"), -2 for a floating point register; -3 if the
+   expression has an error, -4 if no ')' follows it.  Nothing is
+   reported.  */
+
+static int
+sn_base_expr (r, end)
+     char *r;
+     char **end;
+{
+  char *save = input_line_pointer, *p;
+  int errors = had_errors (), expr_error = sn_expr_error, bad;
+  expressionS e;
+  symbolS *sym;
+
+  sn_hold_messages ();
+  sn_expr_error = 0;
+  input_line_pointer = r;
+  expression (&e);
+  p = input_line_pointer;
+  input_line_pointer = save;
+  bad = sn_release_messages (0) != 0 || sn_expr_error;
+  sn_expr_error = expr_error;
+  sn_set_errors (errors);
+  if (bad)
+    return -3;
+  while (*p == ' ' || *p == '\t')
+    p++;
+  if (*p != ')')
+    return -4;
+  *end = p;
+  if (e.X_op != O_symbol || ! sn_bare_expr (&e))
+    return -1;
+  sym = S_GET_SEGMENT (e.X_add_symbol) == reg_section ? e.X_add_symbol
+	: sn_register_alias (e.X_add_symbol);
+  if (sym == NULL)
+    return -1;
+  return sym->sn_fpr ? -2 : (int) S_GET_VALUE (sym);
+}
+
+/* The error of the base register at S, a '(', read as it is written
+   ("($3)"), or NULL.  */
+
+static const char *
+sn_base_text_error (s)
+     char *s;
+{
+  const char *msg = NULL;
+  char *r = s + 1;
+
+  while (*r == ' ' || *r == '\t')
+    r++;
+  if (*r == '\0')
+    msg = _("Unexpected end of line in expression");
+  else if (*r == ')')
+    msg = _("Syntax error in expression");
+  else
+    {
+      char *p = r;
+      int ok = 0, fpr = 0;
+
+      /* A floating point register ("$f3").  */
+      if (p[0] == '$' && p[1] == 'f'
+	  && isdigit ((unsigned char) p[2]))
+	{
+	  int n = 0;
+
+	  for (p += 2; isdigit ((unsigned char) *p); p++)
+	    n = n * 10 + *p - '0';
+	  fpr = (n <= 31 && ! is_part_of_name (*p)
+		 && sn_regnum_ok (r + 2, p - (r + 2), 1)
+		 && ! sn_register_redefined (r, p - r));
+	  if (! fpr)
+	    p = r;
+	}
+      if (fpr)
+	;
+      else if (p[0] == '$' && isdigit ((unsigned char) p[1]))
+	{
+	  int n = 0;
+
+	  for (p++; isdigit ((unsigned char) *p); p++)
+	    n = n * 10 + *p - '0';
+	  ok = n <= 31 && sn_regnum_ok (r + 1, p - (r + 1), 0);
+	}
+      else if (p[0] == '$')
+	ok = sn_gpr_name (&p) >= 0;
+      if (ok && (is_part_of_name (*p) || sn_register_redefined (r, p - r)))
+	ok = 0;
+      while (*p == ' ' || *p == '\t')
+	p++;
+      if ((ok || fpr) && *p != ')')
+	msg = _("Missing / misplaced ')' in expression");
+      else if (fpr)
+	msg = _("Illegal base register specified");
+      else if (! ok)
+	msg = (strchr (r, ')') == NULL
+	       ? _("Missing / misplaced ')' in expression")
+	       : _("Error in base register specification"));
+    }
+  return msg;
+}
+
+/* Whether the operands at S have an offset with an error in its base
+   register ("0(x)", "$f32(x)"; not "(x)", an expression), or a
+   floating point register for an offset, an index register ("$f4($3)"):
+   ps2eeas reports those before a floating point register out of
+   range.  */
+
+static int
+sn_offset_base_error (s)
+     char *s;
+{
+  char *p = strchr (s, '('), *q, *o;
+
+  if (p == NULL)
+    return 0;
+  for (q = p; q > s && (q[-1] == ' ' || q[-1] == '\t'); q--)
+    ;
+  if (q == s || q[-1] == ',')
+    return 0;
+  if (sn_base_error (p) != NULL)
+    return 1;
+  for (o = q; o > s && o[-1] != ','; o--)
+    ;
+  while (*o == ' ' || *o == '\t')
+    o++;
+  if (o[0] != '$' || o[1] != 'f' || ! isdigit ((unsigned char) o[2]))
+    return 0;
+  for (o += 2; isdigit ((unsigned char) *o); o++)
+    ;
+  return o == q;
+}
+
+/* The offset of a load or store INSN just read (offset_expr, ending at
+   expr_end): a constant of more than 32 bits before a base register is
+   out of range, an error before text after the operands ("lw
+   $2,0x100000000($3) x"); not for the unaligned ones, which take
+   any, nor for pref, which takes the low 32 bits.  */
+
+static void
+sn_offset_range (insn)
+     const struct mips_opcode *insn;
+{
+  char *b = expr_end;
+
+  if (offset_expr.X_op != O_constant
+      || (insn->name[0] == 'u'
+	  && (insn->name[1] == 'l' || insn->name[1] == 's'))
+      || strcmp (insn->name, "pref") == 0
+      || ! (offset_expr.X_sn_type == SN_BIG
+	    || offset_expr.X_add_number < -(offsetT) 0x80000000
+	    || offset_expr.X_add_number > (offsetT) 0xffffffff))
+    return;
+  while (*b == ' ' || *b == '\t')
+    b++;
+  if (*b == '(')
+    sn_offset_bad = 1;
+}
+
+/* Operands at S which match none of the forms of their instruction:
+   ps2eeas reads them first, each an expression with its base register,
+   and reports the first error of one of them ("lw Q,4($vf1)" has an
+   error in its base register, "lw ($vi2++),4($2)" a syntax error)
+   before their addressing mode.  Return whether it found one.  */
+
+static int
+sn_operands_syntax (s)
+     char *s;
+{
+  char *save = input_line_pointer;
+  int bad = 0;
+
+  if (sn_expr_error)
+    return 0;
+  for (;;)
+    {
+      expressionS e;
+      char *p;
+
+      while (*s == ' ' || *s == '\t')
+	s++;
+      if (*s == '\0')
+	break;
+      /* A register in parentheses is a base register, whatever
+	 follows it ("($3)(4)").  */
+      if (*s == '(' && sn_base_error (s) == NULL)
+	{
+	  s = strchr (strchr (s, ')'), ',');
+	  if (s == NULL)
+	    break;
+	  s++;
+	  continue;
+	}
+      input_line_pointer = s;
+      expression (&e);
+      if (sn_expr_error)
+	{
+	  bad = 1;
+	  break;
+	}
+      p = input_line_pointer;
+      while (*p == ' ' || *p == '\t')
+	p++;
+      if (*p == '(')
+	{
+	  const char *msg = sn_base_error (p);
+	  char *d = s;
+
+	  /* A floating point register is an index register ("c.lt.s
+	     $fcc0,$f3,$f4($3)").  */
+	  if (s[0] == '$' && s[1] == 'f')
+	    for (d = s + 2; isdigit ((unsigned char) *d); d++)
+	      ;
+	  if (msg == NULL && d > s + 2)
+	    {
+	      while (*d == ' ' || *d == '\t')
+		d++;
+	      if (d == p)
+		msg = _("Illegal index register specified");
+	    }
+	  if (msg != NULL)
+	    {
+	      sn_base_bad (msg);
+	      sn_expr_error = 1;
+	      bad = 1;
+	      break;
+	    }
+	}
+      s = strchr (p, ',');
+      if (s == NULL)
+	break;
+      s++;
+    }
+  input_line_pointer = save;
+  return bad;
+}
+
+/* Whether S, where the operands of an instruction end (or its base
+   register should start), is text after them, an error of its own: not
+   a comma (another operand), an operand at the start or after a comma,
+   nor more of a register's name ("$f3x").  START is where the operands
+   start.  */
+
+static int
+sn_trailing (s, start)
+     char *s;
+     char *start;
+{
+  char *o = s;
+
+  if (*s == ',' || s == start || s[-1] == ',')
+    return 0;
+  while (o > start && o[-1] != ',' && o[-1] != ' ')
+    o--;
+  return ! (*o == '$' && is_part_of_name (s[-1]) && is_part_of_name (*s));
+}
+
+/* The code just read into imm_expr, of an instruction (break, syscall,
+   a trap, cache) which ps2eeas reports, once the operands have matched
+   (sn_operand_error), if not a constant from 0 to MAX: out of range if
+   negative or of more than 32 bits, else illegal.  Return nonzero for a
+   register's name, which does not match.  */
+
+static const char *
+sn_code_message (max)
+     offsetT max;
+{
+  if (imm_expr.X_op != O_constant)
+    return _("Operand must be a constant");
+  if (imm_expr.X_add_number < 0
+      || imm_expr.X_add_number > (offsetT) 0xffffffff)
+    return _("Value out of range");
+  if (imm_expr.X_add_number > max)
+    return _("Illegal operand value");
+  return NULL;
+}
+
+static int
+sn_code_operand (max)
+     offsetT max;
+{
+  const char *msg;
+
+  if (sn_register_operand)
+    return 1;
+  msg = sn_code_message (max);
+  if (msg != NULL && sn_operand_error == NULL)
+    sn_operand_error = msg;
+  return 0;
+}
+
+/* Whether EP, an address, is a symbol alone, with no constant added
+   ("c", "(c)", "c*1"; not "c+0"): ps2eeas addresses it off $gp.  */
+
+static int
+sn_bare_expr (ep)
+     const expressionS *ep;
+{
+  return (ep->X_op == O_symbol && ep->X_add_number == 0
+	  && ep->X_sn_add == 0 && ! ep->X_sn_fadd && ep->X_sn_reloc == 0);
+}
+
+/* The error of the first code of "break CODE,CODE", which ps2eeas
+   weighs against the second's: a code not constant before one out of
+   range, before one too large, whichever code it is ("break 0x400,x"
+   needs a constant, "break 0x400,-1" is out of range).  */
+
+static const char *sn_break_code_error;
+
+static int
+sn_code_rank (msg)
+     const char *msg;
+{
+  if (msg == NULL)
+    return 0;
+  if (strcmp (msg, _("Operand must be a constant")) == 0)
+    return 3;
+  if (strcmp (msg, _("Value out of range")) == 0)
+    return 2;
+  return 1;
+}
+
+/* ps2eeas puts every instruction on a word boundary, padding with
+   zeros, with the labels defined since the instruction before, and
+   gives its section at least the alignment of a word; before it reads
+   the operands (".byte 1; la $2,." loads 4).  */
+
+static void
+sn_align_insn ()
+{
+  long off = sn_frag_offset (frag_now);
+
+  if (off >= 0 && ((off + (long) frag_now_fix ()) & 3) != 0)
+    {
+      struct insn_label_list *l;
+
+      frag_align (2, 0, 0);
+      for (l = insn_labels; l != NULL; l = l->next)
+	{
+	  l->label->sy_frag = frag_now;
+	  S_SET_VALUE (l->label, (valueT) frag_now_fix ());
+	}
+    }
+  record_alignment (now_seg, 2);
+}
+
+/* Whether the line STR, whose mnemonic is LEN characters, has more
+   operands than any form of the mnemonic takes ("addiu $2,$3,4,1").  */
+
+static int
+sn_too_many_operands (str, len)
+     const char *str;
+     size_t len;
+{
+  char name[32];
+  const struct mips_opcode *o;
+  const char *p;
+  int n = 0, max = -1, depth = 0;
+  char quote = 0;
+
+  if (len >= sizeof name)
+    return 0;
+  memcpy (name, str, len);
+  name[len] = '\0';
+  o = (const struct mips_opcode *) hash_find (op_hash, name);
+  if (o == NULL)
+    return 0;
+  for (; o < &mips_opcodes[NUMOPCODES] && strcmp (o->name, name) == 0; o++)
+    {
+      int k = *o->args != '\0';
+
+      for (p = o->args; *p != '\0'; p++)
+	if (*p == ',')
+	  k++;
+      if (k > max)
+	max = k;
+    }
+  for (p = str + len; *p == ' ' || *p == '\t'; p++)
+    ;
+  if (*p != '\0')
+    n = 1;
+  for (; *p != '\0'; p++)
+    if (quote != 0)
+      {
+	if (*p == '\\' && p[1] != '\0')
+	  p++;
+	else if (*p == quote)
+	  quote = 0;
+      }
+    else if (*p == '"' || *p == '\'')
+      quote = *p;
+    else if (*p == '(')
+      depth++;
+    else if (*p == ')')
+      depth--;
+    else if (*p == ',' && depth == 0)
+      n++;
+  return n > max;
+}
+
+/* Whether the operand of the letter ARGS[0] of a form, which ends at S
+   (with a base register in parentheses if ARGS[0] is '('), is the
+   form's last and another operand follows ("mtsab $2,0x10000,1"): the
+   form does not match, an error of the operand's value is not
+   reported.  */
+
+static int
+sn_more_operands (args, s)
+     const char *args;
+     const char *s;
+{
+  if (*args == '(')
+    {
+      s = strchr (s, ')');
+      if (s == NULL)
+	return 0;
+      s++;
+      args = ")";
+    }
+  if (args[1] != '\0')
+    return 0;
+  while (*s == ' ' || *s == '\t')
+    s++;
+  return *s == ',';
+}
+
+/* Whether the '(' at P starts a register in parentheses (more of them
+   around it allowed); if so, whether it is $at in *AT.  */
+
+static int
+sn_paren_register (p, at)
+     const char *p;
+     int *at;
+{
+  const char *name;
+  int n = 0;
+
+  while (*p == '(' || *p == ' ' || *p == '\t')
+    if (*p++ == '(')
+      n++;
+  if (*p != '$')
+    return 0;
+  name = p;
+  for (p++; isalnum ((unsigned char) *p); p++)
+    ;
+  *at = ((p - name == 3 && strncmp (name, "$at", 3) == 0)
+	 || (p - name == 2 && name[1] == '1')
+	 || (p - name == 3 && strncmp (name, "$01", 3) == 0))
+	&& ! sn_register_redefined ((char *) name, p - name);
+  while (n > 0)
+    {
+      while (*p == ' ' || *p == '\t')
+	p++;
+      if (*p != ')')
+	return 0;
+      p++;
+      n--;
+    }
+  return 1;
+}
+
+/* After the instruction is read: ps2eeas warns of a base register $at
+   (sn_read_operands) if no error came while the instruction was read
+   (ERRORS is how many there were before), unless the operand before
+   it ended there with text after it ("lw $2,4 x($at)"; see
+   SN_AT_BASE_TEXT).  */
+
+static void
+sn_at_base_warn (errors)
+     int errors;
+{
+  if (sn_at_base_pending && had_errors () == errors && ! mips_opts.noat
+      && ! sn_at_base_skipped)
+    as_warn (_("Use of AT register"));
+  sn_at_base_pending = sn_at_base_skipped = 0;
+  sn_at_base_paren = NULL;
+}
+
+/* Text at the end of the line starts at S: the base register $at is
+   in it.  */
+#define SN_AT_BASE_TEXT(s) \
+  do \
+    if (sn_at_base_paren != NULL && (s) <= sn_at_base_paren) \
+      sn_at_base_skipped = 1; \
+  while (0)
+
+/* Warn of $at named at S, an operand or a base register.  */
+
+static void
+sn_at_operand (s)
+     char *s;
+{
+  int n;
+
+  while (*s == ' ' || *s == '\t')
+    s++;
+  if (mips_opts.noat || s[0] != '$')
+    return;
+  if (s[1] == '1')
+    n = 2;
+  else if (s[1] == '0' && s[2] == '1')
+    n = 3;
+  else if (s[1] == 'a' && s[2] == 't')
+    n = 3;
+  else
+    return;
+  if ((s[n] == '\0' || s[n] == ',' || s[n] == '(' || s[n] == ')'
+       || s[n] == ' ' || s[n] == '\t')
+      && ! sn_register_redefined (s, n))
+    as_warn (_("Use of AT register"));
+}
+
+/* ps2eeas reads the operands of an instruction, but a VU0 macro
+   instruction's, from S before it matches them.  An operand missing
+   before a comma, or at the end of the line after one, is an error in
+   an expression ("addu $2,$3,$4,", "jr $31,,"; "addu" too); each $at
+   among them (but a coprocessor's register "$1") is warned of, up to
+   the first with text after it that is not a comma ("add $1 x,$2,$3").
+   The moves to and from COP2 and its loads and stores, with VU0
+   registers, have only their own operands: a comma after them starts
+   text at the end of the line (sn_trailing_from).  Given anything but
+   the name of a VU0 register, they are read again as taking a general
+   register (lqc2, sqc2) or a coprocessor register's number (the moves):
+   $at or "$1" first, and $at as the coprocessor register, are warned
+   of once more.  Return nonzero after an error.  */
+
+static int
+sn_read_operands (insn, s)
+     const struct mips_opcode *insn;
+     char *s;
+{
+  const struct mips_opcode *o;
+  const char *kind = insn->args;
+  int op = insn->match >> 26;
+  int bare_form = 0, limit = 0, i;
+
+  if (sn_no_operands)
+    return 0;
+  for (o = insn;
+       o < &mips_opcodes[NUMOPCODES] && strcmp (o->name, insn->name) == 0;
+       o++)
+    if (o->args[0] == '\0')
+      bare_form = 1;
+
+  {
+    const char *kinds;
+    int slot = sn_cop2_slot (insn, &kinds);
+    unsigned int regno;
+    char *p = s, *end;
+
+    if (slot > 0)
+      {
+	p = strchr (s, ',');
+	if (p == NULL)
+	  slot = -1;
+	else
+	  p++;
+      }
+    if (slot >= 0)
+      {
+	/* Two operands, the second a base register for a load or store
+	   (its comma after the VU0 register).  */
+	if (sn_vu0_name (p, kinds, &regno, &end))
+	  {
+	    limit = slot > 0 || strchr (end, ',') != NULL ? 2 : 0;
+	    /* A load's or store's VU0 register not followed by a comma
+	       is an error before the base register is read.  */
+	    while (slot == 0 && (*end == ' ' || *end == '\t'))
+	      end++;
+	    if (slot == 0 && *end != ',')
+	      return 0;
+	  }
+	else
+	  {
+	    sn_at_operand (s);
+	    if (slot > 0)
+	      {
+		while (*p == ' ' || *p == '\t')
+		  p++;
+		if (! mips_opts.noat && strncmp (p, "$at", 3) == 0
+		    && strchr (",() \t", p[3]) != NULL)
+		  as_warn (_("Use of AT register"));
+	      }
+	  }
+      }
+  }
+
+  for (i = 0;; i++)
+    {
+      char *p;
+      int depth = 0, junk = 0, based = 0;
+
+      while (*s == ' ' || *s == '\t')
+	s++;
+      if (*s == ',' || *s == '\0')
+	{
+	  if (*s == '\0' && i == 0 && bare_form)
+	    return 0;
+	  if (*s == ',')
+	    {
+	      as_bad (_("Syntax error in expression"));
+	      sn_end_statement ();
+	    }
+	  else
+	    as_bad (_("Unexpected end of line in expression"));
+	  sn_expr_error = 1;
+	  return 1;
+	}
+      /* Not a coprocessor's register, nor a floating point register
+	 of a move to or from COP1, which may be named "$1" ("mfc1
+	 $2,$1"; but "add.s $f1,$f2,$1" names $at).  */
+      if (*kind == '\0'
+	  || (strchr ("EGK+", *kind) == NULL
+	      && (strchr ("DSTRVW", *kind) == NULL
+		  || op != 0x11 || ((insn->match >> 21) & 0x1f) >= 8)))
+	sn_at_operand (s);
+      for (p = s; *p != '\0' && (*p != ',' || depth > 0); p++)
+	if (*p == '(')
+	  {
+	    /* A base register: a register in parentheses at the start
+	       of the operand or after an operand (not an operator, nor
+	       %lo or %hi: "4+($1)", "%lo($1)"), the first, with no text
+	       before it ("4 x($1)").  */
+	    if (depth == 0 && ! junk && ! based)
+	      {
+		const char *q = p;
+		int at;
+
+		while (q > s && (q[-1] == ' ' || q[-1] == '\t'))
+		  q--;
+		if ((q == s || strchr ("+-*/%|&^~!<>=(", q[-1]) == NULL)
+		    && ! (q - s >= 3 && q[-3] == '%'
+			  && ((q[-2] == 'l' && q[-1] == 'o')
+			      || (q[-2] == 'h' && q[-1] == 'i')))
+		    && sn_paren_register (p, &at))
+		  {
+		    based = 1;
+		    if (at && ! sn_at_base_pending)
+		      {
+			sn_at_base_pending = 1;
+			sn_at_base_paren = p;
+		      }
+		  }
+	      }
+	    depth++;
+	  }
+	else if (*p == ')')
+	  depth--;
+	else if (*p == ' ' && depth == 0 && p[1] != '\0' && p[1] != ','
+		 && p[1] != '(')
+	  junk = 1;
+      if (junk || *p == '\0')
+	return 0;
+      if (i + 1 == limit)
+	{
+	  sn_trailing_from = p;
+	  return 0;
+	}
+      s = p + 1;
+      kind += strcspn (kind, ",");
+      if (*kind == ',')
+	kind++;
+    }
+}
+
+/* Whether INSN, matched as IP, is a jalr ("jalr $31", "jal $2,$2")
+   whose return address register is its source.  */
+
+static int
+sn_same_link_register (insn, ip)
+     const struct mips_opcode *insn;
+     const struct mips_cl_insn *ip;
+{
+  int rd = (ip->insn_opcode >> OP_SH_RD) & OP_MASK_RD;
+  int rs = (ip->insn_opcode >> OP_SH_RS) & OP_MASK_RS;
+
+  if (insn->pinfo == INSN_MACRO)
+    {
+      if (insn->mask == M_JAL_1)
+	rd = RA;
+      else if (insn->mask != M_JAL_2)
+	return 0;
+    }
+  else if ((insn->match & 0xfc00003f) != 0x00000009)
+    return 0;
+  return rd == rs;
+}
 
 /* ps2eeas compares a big constant (see sn_big_in) with the range MIN ..
    MAX of the operand it is used for: whether E, if big, is in it.  One
@@ -5846,12 +7999,16 @@ sn_big_operand (e, min, max, bits)
 }
 
 /* Whether the constant imm_expr fits an immediate instruction taking 0
-   to 0xffff (UNSIGNEDP) or -0x8000 to 0x7fff.  */
+   to 0xffff (UNSIGNEDP) or -0x8000 to 0x7fff, as the big constant it
+   was if it was one (see sn_imm_big).  */
 
 static int
 sn_imm_fits (unsignedp)
      int unsignedp;
 {
+  if (sn_imm_big_p)
+    return sn_big_in (&sn_imm_big, unsignedp ? 0 : -0x8000,
+		      unsignedp ? 0xffff : 0x7fff);
   return (unsignedp
 	  ? imm_expr.X_add_number >= 0 && imm_expr.X_add_number < 0x10000
 	  : imm_expr.X_add_number >= -0x8000
@@ -5859,15 +8016,76 @@ sn_imm_fits (unsignedp)
 }
 
 /* Whether the negation of the constant imm_expr fits an add immediate
-   instruction (-0x8000 to 0x7fff); if it does, imm_expr is that
-   negation.  */
+   instruction (-0x8000 to 0x7fff), negated as ps2eeas negates a big
+   constant if it was one; if it does, imm_expr is that negation.  */
 
 static int
 sn_sub_imm ()
 {
+  if (sn_imm_big_p)
+    {
+      expressionS t;
+
+      t = sn_imm_big;
+      sn_unary_big ('-', &t);
+      if (! sn_big_operand (&t, -0x8000, 0x7fff, 16))
+	return 0;
+      imm_expr = t;
+      return 1;
+    }
   if (imm_expr.X_add_number <= -0x8000 || imm_expr.X_add_number > 0x8000)
     return 0;
   imm_expr.X_add_number = - imm_expr.X_add_number;
+  return 1;
+}
+
+/* The big constant E (see sn_big_operand) loaded by li or la, or by dli
+   or dla (DBL): its low 32 bits if in -2**31 .. 2**32-1 (not for DBL),
+   else its low 64 if in -2**63 .. 2**64-1; whether it is either.  */
+
+static int
+sn_big_li (e, dbl)
+     expressionS *e;
+     int dbl;
+{
+  return ((! dbl && sn_big_operand (e, -(offsetT) 0x80000000,
+				    (valueT) 0xffffffff, 32))
+	  || sn_big_operand (e, - (offsetT) 0x7fffffffffffffffLL - 1,
+			     ~ (valueT) 0, 64));
+}
+
+/* For ps2eeas a wide constant (a big constant of 2**64 or more, see
+   sn_big_in) read as the operand sn_cur_arg of the instruction
+   sn_cur_insn ("li $2,'abcdefghi'") is out of range, whatever else is
+   wrong: whether it is; not as a branch's target, a trap's operand, a
+   floating point value or the address of a load or store without a
+   base register (see the ld_st macro).  */
+
+static int
+sn_wide_counts ()
+{
+  const struct mips_opcode *o = sn_cur_insn;
+  char *p;
+
+  if (o == NULL)
+    return 1;
+  if (strchr ("pFLfl", sn_cur_arg) != NULL)
+    return 0;
+  if (o->pinfo == INSN_MACRO ? sn_trap_imm (o->mask)
+      : ((o->pinfo & INSN_TRAP) != 0 && strchr (o->args, 's') != NULL
+	 && sn_cur_arg != 'q'))
+    return 0;
+  /* pref takes the offset's low 32 bits (see mips_ip).  */
+  if (sn_cur_arg == 'o' && strcmp (o->name, "pref") == 0)
+    return 0;
+  if ((sn_cur_arg == 'A' || sn_cur_arg == 'o')
+      && ! (o->pinfo == INSN_MACRO
+	    && (o->mask == M_LA_AB || o->mask == M_DLA_AB)))
+    {
+      for (p = expr_end; *p == ' ' || *p == '\t'; p++)
+	;
+      return *p == '(';
+    }
   return 1;
 }
 
@@ -5887,6 +8105,12 @@ mips_ip (str, ip)
   char *s_reset;
   char save_c = 0;
   int full_opcode_match = 1;
+  /* Set once an instruction matched all its operands but text came
+     after them.  */
+  int sn_trailing_text = 0;
+  /* Set once a form of the instruction has been tried.  */
+  int sn_tried = 0;
+  int gpr;
 
   insn_error = NULL;
 
@@ -5905,7 +8129,12 @@ mips_ip (str, ip)
       *s++ = '\0';
     }
 	
+  /* ps2eeas: cvt.s.s and cvt.s.d are cvt.s.w.  */
+  if (strcmp (str, "cvt.s.s") == 0 || strcmp (str, "cvt.s.d") == 0)
+    str[6] = 'w';
   insn = (struct mips_opcode *) hash_find (op_hash, str);
+  if (insn != NULL && ! sn_has_mnemonic (insn))
+    insn = NULL;
 
   /* If we didn't find the instruction in the opcode table, try again, but
      this time with just the instruction up to, but not including the
@@ -5929,7 +8158,8 @@ mips_ip (str, ip)
 
       /* Lookup the instruction in the hash table.  */
       *s++ = '\0';
-      if ((insn = (struct mips_opcode *) hash_find (op_hash, str)) == NULL)
+      if ((insn = (struct mips_opcode *) hash_find (op_hash, str)) == NULL
+	  || ! sn_has_mnemonic (insn))
 	{
 	  insn_error = "unrecognized opcode";
 	  return;
@@ -5938,13 +8168,48 @@ mips_ip (str, ip)
       full_opcode_match = 0;
     }
 
+  /* A VU0 instruction without operands keeps its '.' as text after
+     them ("vwaitq.").  */
+  if (! full_opcode_match && insn->args[0] == '\0'
+      && (insn->match >> 25) == 0x25)
+    {
+      static char dotted[256];
+
+      dotted[0] = '.';
+      strncpy (dotted + 1, s, sizeof dotted - 2);
+      dotted[sizeof dotted - 1] = '\0';
+      s = dotted;
+    }
   argsStart = s;
+  {
+    const struct mips_opcode *o;
+
+    sn_no_operands = 1;
+    for (o = insn;
+	 o < &mips_opcodes[NUMOPCODES] && strcmp (o->name, insn->name) == 0;
+	 o++)
+      if (o->args[0] != '\0')
+	sn_no_operands = 0;
+  }
+  sn_trailing_from = NULL;
+  sn_index_register = 0;
+  if (full_opcode_match
+      && ! (insn->args[0] == '+' && (insn->match >> 25) == 0x25)
+      && sn_read_operands (insn, s))
+    return;
   for (;;)
     {
       int insn_isa;
       boolean ok;
 
       assert (strcmp (insn->name, str) == 0);
+      sn_two_operands = 0;
+      sn_branch_addend = 0;
+      sn_reloc_operator = 0;
+      sn_reloc_bad = 0;
+      sn_register_operand = 0;
+      sn_operand_error = NULL;
+      sn_offset_bad = 0;
 
       if ((insn->membership & INSN_ISA) == INSN_ISA1)
 	insn_isa = 1;
@@ -5957,30 +8222,7 @@ mips_ip (str, ip)
       else
 	insn_isa = 15;
 
-      if (insn_isa <= mips_opts.isa)
-	ok = true;
-      else if (insn->pinfo == INSN_MACRO
-	       && ! (mips_cpu == 5900 && (insn->membership & INSN_5900) != 0))
-	ok = false;
-      else if ((mips_cpu == 4650 && (insn->membership & INSN_4650) != 0)
-	       || (mips_cpu == 4010 && (insn->membership & INSN_4010) != 0)
-	       || ((mips_cpu == 4100
-		    || mips_cpu == 4111
-		    )
-		   && (insn->membership & INSN_4100) != 0)
-	       || (mips_cpu == 3900 && (insn->membership & INSN_3900) != 0)
-	       || (mips_cpu == 5900 && (insn->membership & INSN_5900) != 0)
-	       || (mips_cpu == 5400 && (insn->membership & INSN_5400) != 0))
-	ok = true;
-      else
-	ok = false;
-
-      if (insn->pinfo != INSN_MACRO)
-	{
-	  if ((mips_cpu == 4650 || mips_cpu == 5900)
-	      && (insn->pinfo & FP_D) != 0)
-	    ok = false;
-	}
+      ok = sn_insn_ok (insn, insn_isa);
 
       if (! ok)
 	{
@@ -5989,6 +8231,90 @@ mips_ip (str, ip)
 	    {
 	      ++insn;
 	      continue;
+	    }
+	  /* ps2eeas: the operands matched none of the forms before
+	     ("c.eq.s $f0,$f1,x"); two operands of a branch on a
+	     condition code, neither a general register, are its form
+	     with the condition code, not available ("bc1t 1f,x").  */
+	  if (sn_tried)
+	    {
+	      if (strncmp (insn->args, "N,", 2) == 0
+		  && strchr (argsStart, ',') != NULL)
+		{
+		  char *p = argsStart;
+		  int reg = 0;
+
+		  for (;;)
+		    {
+		      char *q;
+
+		      while (*p == ' ' || *p == '\t')
+			p++;
+		      q = p;
+		      if (*p == '$'
+			  && (isdigit ((unsigned char) p[1])
+			      || sn_gpr_name (&q) >= 0))
+			reg = 1;
+		      p = strchr (p, ',');
+		      if (p == NULL)
+			break;
+		      p++;
+		    }
+		  if (! reg)
+		    {
+		      insn_error
+			= _("Opcode not available for this processor");
+		      return;
+		    }
+		}
+	      /* Three operands of a comparison, the first not a
+		 register, are its form with the condition code
+		 ("c.eq.s $fcc1,$f2,$f4").  */
+	      if (strncmp (insn->args, "M,", 2) == 0
+		  && strchr (argsStart, ',') != NULL
+		  && strchr (strchr (argsStart, ',') + 1, ',') != NULL)
+		{
+		  char *p = argsStart, *q;
+
+		  while (*p == ' ' || *p == '\t')
+		    p++;
+		  q = p;
+		  if (! (*p == '$'
+			 && (isdigit ((unsigned char) p[1])
+			     || (p[1] == 'f' && isdigit ((unsigned char) p[2]))
+			     || sn_gpr_name (&q) >= 0)))
+		    {
+		      int i, ok = 1;
+
+		      /* (Only if the others are floating point
+			 registers.)  */
+		      q = strchr (argsStart, ',');
+		      for (i = 0; i < 2 && ok; i++)
+			{
+			  int n = 0, digits = 0;
+
+			  q++;
+			  while (*q == ' ' || *q == '\t')
+			    q++;
+			  ok = (q[0] == '$' && q[1] == 'f'
+				&& ! (q[2] == '0'
+				      && isdigit ((unsigned char) q[3])));
+			  for (q += 2; ok && isdigit ((unsigned char) *q);
+			       q++, digits++)
+			    n = n * 10 + *q - '0';
+			  ok = ok && digits > 0 && n < 32
+			       && (*q == (i == 0 ? ',' : '\0')
+				   || (i == 1 && (*q == ' ' || *q == '\t')));
+			}
+		      if (ok)
+			{
+			  insn_error
+			    = _("Opcode not available for this processor");
+			  return;
+			}
+		    }
+		}
+	      goto sn_no_match;
 	    }
 	  if (insn_isa == 15 
               || insn_isa <= mips_opts.isa)
@@ -6003,6 +8329,8 @@ mips_ip (str, ip)
 	  return;
 	}
 
+      sn_tried = 1;
+
       /* The VU0 macro instructions (not their loads and stores, nor
 	 the moves to and from them).  */
       if (insn->args[0] == '+' && (insn->match >> 25) == 0x25)
@@ -6013,18 +8341,84 @@ mips_ip (str, ip)
 
       ip->insn_mo = insn;
       ip->insn_opcode = insn->match;
+      sn_cur_insn = insn;
       for (args = insn->args;; ++args)
 	{
 	  if (*s == ' ')
 	    ++s;
+	  sn_cur_arg = *args;
 	  switch (*args)
 	    {
 	    case '\0':		/* end of args */
+	      /* A base register where none is taken has the wrong
+		 addressing mode ("li $2,4($3)"), but for the errors of
+		 the base register itself ("li $2,4(x)").  */
+	      if (*s == '(' && args != insn->args && insn->args[0] != 'm'
+		  && strchr (insn->args, '(') == NULL)
+		{
+		  const char *msg = sn_base_error (s);
+		  char *o = s;
+
+		  /* A floating point register before it is an index
+		     register ("add.s $f0,$f1,$f2($3)").  */
+		  while (o > argsStart && isdigit ((unsigned char) o[-1]))
+		    o--;
+		  if (msg == NULL && o < s && o - 2 >= argsStart
+		      && o[-1] == 'f' && o[-2] == '$')
+		    {
+		      insn_error = _("Illegal index register specified");
+		      return;
+		    }
+
+		  if (msg != NULL)
+		    {
+		      sn_base_bad (msg);
+		      sn_expr_error = 1;
+		      return;
+		    }
+		}
 	      if (*s == '\0')
 		{
+		  if (sn_register_operand)
+		    break;
 		  if (R5900_FP_D_MACRO (insn))
 		    insn_error = _("opcode not supported on this processor");
+		  else if (sn_operand_error != NULL)
+		    insn_error = sn_operand_error;
+		  else if (sn_same_link_register (insn, ip))
+		    insn_error = _("The source and return address registers \
+are the same");
 		  return;
+		}
+	      /* Text after the operands; but "syscall $1" is not "syscall"
+		 with text after it, nor is a base register where none is
+		 taken ("li $2,4($3)" has the wrong addressing mode).  */
+	      if (sn_no_operands || s == sn_trailing_from
+		  || (args != insn->args
+		      && (*s != '(' || strchr (insn->args, '(') != NULL)
+		      && sn_trailing (s, argsStart)))
+		{
+		  SN_AT_BASE_TEXT (s);
+		  /* An operand which must be a constant is reported
+		     first ("break x y"); but for a rotate amount, after a
+		     register with text after it ("rol $2,$3,$4 x"), or
+		     after a form before that matched with text after it
+		     ("dsll $2,$3,33 x", dsll32's).  */
+		  if (sn_operand_error != NULL && ! sn_trail.seen
+		      && ! (sn_trailing_text && insn->pinfo == INSN_MACRO
+			    && (insn->mask == M_ROL_I
+				|| insn->mask == M_ROR_I)))
+		    {
+		      insn_error = sn_operand_error;
+		      return;
+		    }
+		  if (sn_offset_bad)
+		    {
+		      insn_error = _("Value out of range");
+		      return;
+		    }
+		  sn_trailing_text = 1;
+		  sn_save_trail (ip);
 		}
 	      break;
 
@@ -6032,6 +8426,19 @@ mips_ip (str, ip)
 	      if (*s++ == *args)
 		continue;
 	      s--;
+	      /* For ps2eeas a move to or from COP2 needs the comma.  */
+	      {
+		const char *kinds;
+
+		if (sn_cop2_slot (insn, &kinds) > 0)
+		  {
+		    insn_error = _("Missing / misplaced comma");
+		    return;
+		  }
+	      }
+	      if ((args[1] == 'r' || args[1] == 'v')
+		  && ! sn_source_omitted (insn, args[1]))
+		break;
 	      switch (*++args)
 		{
 		case 'r':
@@ -6060,10 +8467,44 @@ mips_ip (str, ip)
 		      || args[1] == '-' || args[1] == '4' || args[1] == '+');
 	      if (*s == '\0')
 		{
+		  if (sn_register_operand)
+		    break;
 		  if (R5900_FP_D_MACRO (insn))
 		    insn_error = _("opcode not supported on this processor");
+		  else if (sn_operand_error != NULL)
+		    insn_error = sn_operand_error;
 		  return;
 		}
+	      /* (For lqc2 and sqc2 another operand is text after them,
+		 "lqc2 $vf1,4,5".)  */
+	      if ((*s != '(' && sn_trailing (s, argsStart))
+		  || (*s == ',' && strncmp (insn->args, "+V,", 3) == 0
+		      && ! sn_register_operand))
+		{
+		  SN_AT_BASE_TEXT (s);
+		  /* As at the end of the operands.  */
+		  if (sn_operand_error != NULL)
+		    {
+		      insn_error = sn_operand_error;
+		      return;
+		    }
+		  sn_trailing_text = 1;
+		  sn_save_trail (ip);
+		}
+	      /* For ps2eeas a base register missing or not a register, or
+		 its ')' missing, is an error of its own.  */
+	      if (*s == '(' && args[1] == 'b')
+		{
+		  const char *msg = sn_base_error (s);
+
+		  if (msg != NULL)
+		    {
+		      as_bad ("%s", msg);
+		      sn_expr_error = 1;
+		      return;
+		    }
+		}
+	      sn_base_given = 1;
 
 	    case ')':		/* these must match exactly */
 	    case '[':
@@ -6110,13 +8551,12 @@ mips_ip (str, ip)
 	       * We issue a warning and mask out all but the low 5 bits.
 	       */
 	      my_getExpression (&imm_expr, s);
-	      check_absolute_expr (ip, &imm_expr);
-	      if ((unsigned long) imm_expr.X_add_number > 31)
-		{
-		  as_warn (_("Improper shift amount (%ld)"),
-			   (long) imm_expr.X_add_number);
-		  imm_expr.X_add_number = imm_expr.X_add_number & 0x1f;
-		}
+	      if (sn_delay_shift (insn))
+		return;
+	      /* ps2eeas: "sll $2,$3,32" and "sll $2,$3,-1".  */
+	      if (sn_code_operand (31))
+		break;
+	      imm_expr.X_add_number &= 0x1f;
 	      ip->insn_opcode |= imm_expr.X_add_number << 6;
 	      imm_expr.X_op = O_absent;
 	      s = expr_end;
@@ -6124,7 +8564,14 @@ mips_ip (str, ip)
 
 	    case '>':		/* shift amount minus 32 */
 	      my_getExpression (&imm_expr, s);
-	      check_absolute_expr (ip, &imm_expr);
+	      if (sn_register_operand)
+		break;
+	      if (sn_delay_shift (insn))
+		return;
+	      /* A shift amount not a constant is reported by the form
+		 with "<" (sn_code_operand).  */
+	      if (imm_expr.X_op != O_constant)
+		break;
 	      if ((unsigned long) imm_expr.X_add_number < 32
 		  || (unsigned long) imm_expr.X_add_number > 63)
 		break;
@@ -6137,14 +8584,16 @@ mips_ip (str, ip)
 	    case 'k':		/* cache code */
 	    case 'h':		/* prefx code */
 	      my_getExpression (&imm_expr, s);
-	      check_absolute_expr (ip, &imm_expr);
-	      if ((unsigned long) imm_expr.X_add_number > 31)
-		{
-		  as_warn (_("Invalid value for `%s' (%lu)"),
-			   ip->insn_mo->name,
-			   (unsigned long) imm_expr.X_add_number);
-		  imm_expr.X_add_number &= 0x1f;
-		}
+	      if (sn_code_operand (31))
+		break;
+	      /* ps2eeas's words for the hint of pref.  */
+	      if ((insn->match >> 26) == 0x33 && sn_operand_error != NULL
+		  && strcmp (sn_operand_error, "Value out of range") != 0)
+		sn_operand_error
+		  = (imm_expr.X_op != O_constant
+		     ? _("Hint code must be a constant")
+		     : _("Hint code out of range"));
+	      imm_expr.X_add_number &= 0x1f;
 	      if (*args == 'k')
 		ip->insn_opcode |= imm_expr.X_add_number << OP_SH_CACHE;
 	      else
@@ -6155,25 +8604,40 @@ mips_ip (str, ip)
 
 	    case 'c':		/* break code */
 	      my_getExpression (&imm_expr, s);
-	      check_absolute_expr (ip, &imm_expr);
-	      if ((unsigned) imm_expr.X_add_number > 1023)
-		{
-		  as_warn (_("Illegal break code (%ld)"),
-			   (long) imm_expr.X_add_number);
-		  imm_expr.X_add_number &= 0x3ff;
-		}
-	      ip->insn_opcode |= imm_expr.X_add_number << 16;
+	      if (sn_register_operand)
+		break;
+	      if (args[1] == ',')
+		sn_break_code_error = sn_code_message (1023);
+	      else
+		sn_code_operand (1023);
+	      ip->insn_opcode |= (imm_expr.X_add_number & 0x3ff) << 16;
 	      imm_expr.X_op = O_absent;
 	      s = expr_end;
 	      continue;
 
 	    case 'q':		/* lower break code */
+	      /* For ps2eeas the second code of break has 20 bits, as the
+		 code alone, put over the first ("break 1,1024" is "break
+		 1024"); a trap's has 10.  */
 	      my_getExpression (&imm_expr, s);
-	      check_absolute_expr (ip, &imm_expr);
-	      if ((unsigned) imm_expr.X_add_number > 1023)
+	      if ((insn->match & 0x3f) == 0x0d)
 		{
-		  as_warn (_("Illegal lower break code (%ld)"),
-			   (long) imm_expr.X_add_number);
+		  const char *msg;
+
+		  if (sn_register_operand)
+		    break;
+		  msg = sn_code_message (0xfffff);
+		  if (sn_code_rank (sn_break_code_error) > sn_code_rank (msg))
+		    msg = sn_break_code_error;
+		  if (msg != NULL && sn_operand_error == NULL)
+		    sn_operand_error = msg;
+		}
+	      else
+		{
+		  if (sn_code_operand (1023))
+		    break;
+		  if (imm_expr.X_op != O_constant)
+		    sn_operand_error = _("Code must be a constant");
 		  imm_expr.X_add_number &= 0x3ff;
 		}
 	      ip->insn_opcode |= imm_expr.X_add_number << 6;
@@ -6183,24 +8647,35 @@ mips_ip (str, ip)
 
 	    case 'B':		/* syscall code */
 	      my_getExpression (&imm_expr, s);
-	      check_absolute_expr (ip, &imm_expr);
-	      if ((unsigned) imm_expr.X_add_number > 0xfffff)
-		as_warn (_("Illegal syscall code (%ld)"),
-			 (long) imm_expr.X_add_number);
-	      ip->insn_opcode |= imm_expr.X_add_number << 6;
+	      if (sn_code_operand (0xfffff))
+		break;
+	      ip->insn_opcode |= (imm_expr.X_add_number & 0xfffff) << 6;
 	      imm_expr.X_op = O_absent;
 	      s = expr_end;
 	      continue;
 
             case 'C':           /* Coprocessor code */
               my_getExpression (&imm_expr, s);
-	      check_absolute_expr (ip, &imm_expr);
-              if ((unsigned long) imm_expr.X_add_number >= (1<<25))
+	      /* ps2eeas: a register there does not match; a value of
+		 more than 32 bits is out of range, one of more than 25
+		 (or negative) illegal; one not constant is an error but
+		 where more operands follow ("cop0 x,$2" has the wrong
+		 addressing mode).  */
+	      if (sn_register_operand)
+		break;
+	      if (imm_expr.X_op == O_big)
+		check_absolute_expr (ip, &imm_expr);
+	      else if (imm_expr.X_op != O_constant && sn_operand_error == NULL)
+		sn_operand_error = _("Operand must be a constant");
+	      if (imm_expr.X_op == O_constant && sn_operand_error == NULL)
 		{
-                  as_warn (_("Coproccesor code > 25 bits (%ld)"),
-			   (long) imm_expr.X_add_number);
-                  imm_expr.X_add_number &= ((1<<25) - 1);
+		  if (imm_expr.X_add_number > (offsetT) 0xffffffff
+		      || imm_expr.X_add_number < -(offsetT) 0x80000000)
+		    sn_operand_error = _("Value out of range");
+		  else if ((imm_expr.X_add_number & 0xffffffff) >= (1 << 25))
+		    sn_operand_error = _("Illegal operand value");
 		}
+              imm_expr.X_add_number &= ((1<<25) - 1);
               ip->insn_opcode |= imm_expr.X_add_number;
               imm_expr.X_op = O_absent;
               s = expr_end;
@@ -6208,12 +8683,29 @@ mips_ip (str, ip)
 
 	    case 'P':		/* Performance register */
               my_getExpression (&imm_expr, s);
-	      check_absolute_expr (ip, &imm_expr);
-              if (imm_expr.X_add_number != 0 && imm_expr.X_add_number != 1)
+	      /* A register there does not match.  */
+	      if (sn_register_operand)
+		break;
+	      /* Not a constant: as for 'C'.  */
+	      if (imm_expr.X_op == O_big)
+		check_absolute_expr (ip, &imm_expr);
+	      else if (imm_expr.X_op != O_constant && sn_operand_error == NULL)
+		sn_operand_error = _("Operand must be a constant");
+	      /* ps2eeas: 0 or 1, else an error whatever follows (but
+		 another operand, which does not match).  */
+	      if (imm_expr.X_op == O_constant
+		  && (imm_expr.X_add_number < 0
+		      || imm_expr.X_add_number > (offsetT) 0xffffffff)
+		  && ! sn_more_operands (args, expr_end))
 		{
-                  as_warn (_("Invalidate performance regster (%ld)"),
-			   (long) imm_expr.X_add_number);
-                  imm_expr.X_add_number &= 1;
+		  insn_error = _("Value out of range");
+		  return;
+		}
+	      if (imm_expr.X_op == O_constant && imm_expr.X_add_number > 1
+		  && ! sn_more_operands (args, expr_end))
+		{
+		  insn_error = _("Illegal operand value");
+		  return;
 		}
               ip->insn_opcode |= (imm_expr.X_add_number << 1);
               imm_expr.X_op = O_absent;
@@ -6232,10 +8724,48 @@ mips_ip (str, ip)
 	    case 'x':		/* ignore register name */
 	    case 'z':		/* must be zero register */
 	      s_reset = s;
-	      if (s[0] == '$')
+	      /* A base register written as an expression which is one
+		 ("4(($3))", "4(+$3)", "4($3*1)").  */
+	      if (*args == 'b' && args[1] == ')' && s[-1] == '('
+		  && sn_base_text_error (s - 1) != NULL)
+		{
+		  char *end;
+		  int r = sn_base_expr (s, &end);
+
+		  if (r >= 0)
+		    {
+		      ip->insn_opcode |= r << OP_SH_RS;
+		      lastregno = r;
+		      s = end;
+		      continue;
+		    }
+		}
+	      /* A VU0 integer or control register, as used by cfc2 and
+		 ctc2, with or without the '$' ($vi0 to $vi31, either
+		 case); text right after it is text at the end of the
+		 line.  */
+	      {
+		char *end;
+
+		vu0_name = (*args == 'G' && mips_cpu == 5900
+			    && (insn->match >> 26) == 0x12
+			    && sn_vu0_name (s, "i", &regno, &end));
+		if (vu0_name)
+		  {
+		    s = end;
+		    if (is_part_of_name (*s) || *s == '.')
+		      {
+			sn_trailing_text = 1;
+			break;
+		      }
+		  }
+	      }
+	      if (s[0] == '$' || vu0_name)
 		{
 
-		  if (isdigit (s[1]))
+		  if (vu0_name)
+		    ;
+		  else if (isdigit (s[1]))
 		    {
 		      char *d = ++s;
 
@@ -6254,10 +8784,15 @@ mips_ip (str, ip)
 			  s = s_reset;
 			  goto notreg;
 			}
-		      while (isdigit (*s));
-		      if (regno > 31)
-			as_bad (_("Invalid register number (%d)"), regno);
+		      /* A COP2 control register's number ends the
+			 operand ("cfc2 $2,$1+1").  */
+		      if (*args == 'G' && (insn->match >> 26) == 0x12
+			  && *s != '\0' && *s != ' ' && *s != ',')
+			break;
 		    }
+		  else if (*args != 'E' && *args != 'G'
+			   && (gpr = sn_gpr_name (&s)) >= 0)
+		    regno = gpr;
 		  else if (*args == 'E' || *args == 'G')
 		    goto notreg;
 		  else
@@ -6311,17 +8846,20 @@ mips_ip (str, ip)
 		      else
 			goto notreg;
 		    }
-		  if (regno == AT
-		      && ! mips_opts.noat
-		      && *args != 'E'
-		      && *args != 'G')
-		    as_warn (_("Used $at without \".set noat\""));
+		  /* Not a name set to something else ("$3 = 4").  */
+		  if (! vu0_name
+		      && sn_register_redefined (s_reset, s - s_reset))
+		    {
+		      s = s_reset;
+		      goto notreg;
+		    }
 		  c = *args;
 		  if (*s == ' ')
 		    s++;
-		  if (args[1] != *s)
+		  /* "and $2,$3" is "and $2,$2,$3" (not "neg $2,$3,").  */
+		  if (args[1] != *s && args[1] == ',')
 		    {
-		      if (c == 'r' || c == 'v' || c == 'w')
+		      if (sn_source_omitted (insn, c))
 			{
 			  regno = lastregno;
 			  s = s_reset;
@@ -6351,6 +8889,13 @@ mips_ip (str, ip)
 		    case 't':
 		    case 'E':
 		      ip->insn_opcode |= regno << 16;
+		      /* ps2eeas: lwc1 and swc1 of a general register have
+			 the wrong addressing mode, unless the rest of the
+			 operands is wrong too ("lwc1 $2,4(x)").  */
+		      if (*args == 'E' && sn_operand_error == NULL
+			  && (strcmp (insn->name, "lwc1") == 0
+			      || strcmp (insn->name, "swc1") == 0))
+			sn_operand_error = _("Illegal addressing mode");
 		      break;
 		    case 'x':
 		      /* This case exists because on the r3000 trunc
@@ -6377,6 +8922,80 @@ mips_ip (str, ip)
 		  continue;
 		}
 	    notreg:
+	      /* For the general register of a move to or from COP2 with
+		 a VU0 register, ps2eeas takes a floating point register's
+		 number ("qmtc2 $f1,$vf1" is "qmtc2 $1,$vf1") and reads
+		 anything else as an expression, for register 0.  */
+	      {
+		const char *kinds;
+		char *comma = strchr (s_reset, ',');
+		unsigned int vu0reg;
+		char *vu0end;
+
+		if (*args == 't' && mips_cpu == 5900
+		    && sn_cop2_slot (insn, &kinds) > 0 && comma != NULL
+		    && sn_vu0_name (comma + 1, kinds, &vu0reg, &vu0end))
+		  {
+		    char *p = s_reset;
+		    int wide = sn_wide_seen;
+
+		    regno = 0;
+		    s = s_reset;
+		    if (p[0] == '$' && p[1] == 'f'
+			&& isdigit ((unsigned char) p[2]))
+		      {
+			unsigned int n = 0;
+
+			for (p += 2; isdigit ((unsigned char) *p); p++)
+			  n = n * 10 + *p - '0';
+			if (n <= 31 && ! is_part_of_name (*p)
+			    && sn_regnum_ok (s_reset + 2, p - (s_reset + 2),
+					     1))
+			  {
+			    regno = n;
+			    s = p;
+			  }
+		      }
+		    if (s == s_reset)
+		      {
+			expressionS ep;
+
+			my_getExpression (&ep, s);
+			s = expr_end;
+			sn_wide_seen = wide;
+			if (sn_expr_error)
+			  return;
+		      }
+		    ip->insn_opcode |= regno << OP_SH_RT;
+		    lastregno = regno;
+		    if (*s == ' ')
+		      s++;
+		    continue;
+		  }
+	      }
+	      /* ps2eeas reads anything else as an expression, and reports
+		 its errors ("mfc0 $2,%LO(r)").  */
+	      if (*s_reset == '%')
+		{
+		  expressionS ep;
+		  char *save = expr_end;
+
+		  my_getExpression (&ep, s_reset);
+		  expr_end = save;
+		  if (sn_expr_error)
+		    return;
+		}
+	      /* The MMI shifts by a constant take the destination for
+		 the omitted source ("psllh $2,3" is "psllh $2,$2,3").  */
+	      if (*args == 't' && args[1] == ',' && args[2] == '<'
+		  && (insn->match >> 26) == 0x1c)
+		{
+		  ip->insn_opcode |= lastregno << 16;
+		  args++;
+		  continue;
+		}
+	      if (! sn_source_omitted (insn, *args))
+		break;
 	      switch (*args++)
 		{
 		case 'r':
@@ -6396,31 +9015,30 @@ mips_ip (str, ip)
 	    case 'V':
 	    case 'W':
 	      s_reset = s;
-	      /* For compatibility with the 2.9-ee-991111 assemblers, a
-		 VU0 register name is accepted here too, and assembled as
-		 register 0.  */
-	      vu0_name = (mips_vu0_freg (&s, &regno)
-			  || mips_vu0_ireg (&s, &regno));
-	      if (vu0_name
-		  || (s[0] == '$' && s[1] == 'f' && isdigit (s[2])))
+	      if (s[0] == '$' && s[1] == 'f' && isdigit (s[2])
+		  && ! sn_register_redefined (s, 2 + strspn (s + 2,
+							      "0123456789")))
 		{
-		  if (vu0_name)
-		    regno = 0;
-		  else
-		    {
-		      s += 2;
-		      regno = 0;
-		      do
-			{
-			  regno *= 10;
-			  regno += *s - '0';
-			  ++s;
-			}
-		      while (isdigit (*s));
+		  char *d = s += 2;
 
-		      if (regno > 31)
-			as_bad (_("Invalid float register number (%d)"),
-				regno);
+		  regno = 0;
+		  do
+		    {
+		      regno *= 10;
+		      regno += *s - '0';
+		      ++s;
+		    }
+		  while (isdigit (*s));
+
+		  /* (Reported once, whichever form of the instruction
+		     comes to it; after an error in a base register that
+		     follows, "s.s $f32,0(x)".)  */
+		  if ((regno > 31 || ! sn_regnum_ok (d, s - d, 1))
+		      && ! sn_expr_error
+		      && ! sn_offset_base_error (d - 2))
+		    {
+		      as_bad (_("Illegal addressing mode"));
+		      sn_expr_error = 1;
 		    }
 
 		  if ((regno & 1) != 0
@@ -6480,16 +9098,98 @@ mips_ip (str, ip)
 	      break;
 
 	    case 'I':
-	      my_getExpression (&imm_expr, s);
+	      /* "li $2,%lo(r)" */
+	      if (insn->pinfo == INSN_MACRO
+		  && (insn->mask == M_LI || insn->mask == M_DLI)
+		  && *s == '%')
+		{
+		  c = my_getSmallExpression (&imm_expr, s);
+		  if (insn->mask == M_DLI)
+		    sn_reloc_operator = (c != 0 || imm_expr.X_sn_reloc == 0
+					 ? c : 'l');
+		}
+	      else
+		my_getExpression (&imm_expr, s);
+	      /* A big constant is loaded as by li; a trap's is compared
+		 with the range of its immediate (see the trap macros).  */
+	      sn_imm_big = imm_expr;
+	      sn_imm_big_p = (imm_expr.X_op == O_constant
+			      && imm_expr.X_sn_type == SN_BIG);
+	      if (! (insn->pinfo == INSN_MACRO && sn_trap_imm (insn->mask))
+		  && ! sn_big_li (&imm_expr, (insn->pinfo == INSN_MACRO
+					      && insn->mask == M_DLI)))
+		sn_wide_seen = 1;
+	      sn_trap_expr = imm_expr;
+	      /* The macros with an immediate instruction put %lo(r) or
+		 %hi(r) in it (see sn_imm_macro).  */
+	      if ((imm_expr.X_sn_reloc == SN_RELOC_LO
+		   || imm_expr.X_sn_reloc == SN_RELOC_HI)
+		  && insn->pinfo == INSN_MACRO
+		  && (sn_address_imm (insn->mask)
+		      || sn_compare_imm (insn->mask)))
+		sn_reloc_bad = sn_reloc_operand_bad (&imm_expr);
+	      /* ps2eeas's words for the rotate amount ("rol $2,$3,x"),
+		 reported first.  */
+	      if (insn->pinfo == INSN_MACRO
+		  && (insn->mask == M_ROL_I || insn->mask == M_ROR_I))
+		{
+		  if (imm_expr.X_op != O_constant)
+		    sn_operand_error = _("Operand must be constant");
+		  else if (imm_expr.X_add_number < 0
+			   || imm_expr.X_add_number > (offsetT) 0xffffffff)
+		    sn_operand_error = _("Value out of range");
+		  else if (imm_expr.X_add_number > 31)
+		    sn_operand_error = _("Illegal operand value");
+		  imm_expr.X_op = O_constant;
+		}
 	      if (imm_expr.X_op != O_big
-		  && imm_expr.X_op != O_constant)
-		insn_error = _("absolute expression required");
+		  && imm_expr.X_op != O_constant
+		  && ! (insn->pinfo == INSN_MACRO
+			&& (sn_address_imm (insn->mask)
+			    || sn_compare_imm (insn->mask)
+			    || sn_trap_imm (insn->mask))))
+		{
+		  /* Under .set nomacro the macro itself is the error.  */
+		  if (insn->pinfo == INSN_MACRO
+		      && mips_opts.warn_about_macros)
+		    insn_error = _("Macro expansion is disabled");
+		  else
+		    insn_error = _("absolute expression required");
+		}
+	      {
+		/* As for la, $gp is used for the name alone of a
+		   symbol.  */
+		sn_bare_symbol = sn_bare_expr (&imm_expr);
+	      }
 	      s = expr_end;
 	      continue;
 
 	    case 'A':
-	      my_getExpression (&offset_expr, s);
+	      /* "($3)" alone is a zero offset from the base register; see
+		 sn_reloc_operator for "%hi(r)".  */
+	      if (*s == '(' || (*s == ' ' && s[1] == '(')
+		  || (*s == '%' && (s[1] == 'h' || s[1] == 'l')))
+		my_getSmallExpression (&offset_expr, s);
+	      else
+		my_getExpression (&offset_expr, s);
+	      /* ("(%hi(r))" too.)  */
+	      sn_reloc_operator = sn_reloc_char (&offset_expr);
+	      if (sn_reloc_operator == 0 && args[1] == '('
+		  && ! (insn->pinfo == INSN_MACRO
+			&& (insn->mask == M_LA_AB || insn->mask == M_DLA_AB)))
+		sn_offset_range (insn);
+	      if (insn->pinfo == INSN_MACRO
+		  && (insn->mask == M_LA_AB || insn->mask == M_DLA_AB)
+		  && ! sn_big_li (&offset_expr, 0))
+		sn_wide_seen = 1;
 	      imm_reloc = BFD_RELOC_32;
+	      sn_base_given = 0;
+	      {
+		/* ps2eeas addresses a symbol off $gp only if the address
+		   is the symbol's name alone (parentheses allowed, "c+0"
+		   is not).  */
+		sn_bare_symbol = sn_bare_expr (&offset_expr);
+	      }
 	      s = expr_end;
 	      continue;
 
@@ -6528,11 +9228,21 @@ mips_ip (str, ip)
 		f64 = *args == 'F' || *args == 'L';
 
 		/* ps2eeas takes an expression with a constant value, an
-		   integer or a floating point value (see expr.c).  */
+		   integer or a floating point value (see expr.c), but not
+		   a register ("li.s $f1,$3"), nor one in parentheses as
+		   for a base register ("li.d $f2,($f4)").  */
 		{
 		  expressionS e;
 		  double d;
+		  int reg = sn_note_register_operand (s);
 
+		  if (reg == 2)
+		    {
+		      insn_error = _("Illegal base register specified");
+		      return;
+		    }
+		  if (reg)
+		    break;
 		  save_in = input_line_pointer;
 		  input_line_pointer = s;
 		  sn_float_wanted = 1;
@@ -6643,6 +9353,11 @@ mips_ip (str, ip)
 		  && (strcmp (insn->name, "li") == 0
 		      || strcmp (insn->name, "dli") == 0))
 		break;
+	      /* So is li of a big constant (see sn_big_li).  */
+	      if (imm_expr.X_op == O_constant && imm_expr.X_sn_type == SN_BIG
+		  && (strcmp (insn->name, "li") == 0
+		      || strcmp (insn->name, "dli") == 0))
+		break;
 	      /* Not a trap's, which compares with $0 (".set nomacro;
 		 teq $3,x"), nor that of mtsab or mtsah, which have no
 		 macro.  */
@@ -6673,7 +9388,8 @@ mips_ip (str, ip)
 		      if (imm_expr.X_op != O_constant
 			  && imm_expr.X_op != O_big)
 			insn_error = _("absolute expression required");
-		      else
+		      else if (! sn_wide_seen
+			       && ! sn_more_operands (args, expr_end))
 			as_bad (_("16 bit expression not in range 0..65535"));
 		    }
 		}
@@ -6716,18 +9432,143 @@ mips_ip (str, ip)
 		    {
 		      if (more)
 			break;
+		      /* (Before text after it: "mtsah $2,r x".)  */
 		      if (imm_expr.X_op != O_constant
 			  && imm_expr.X_op != O_big)
-			insn_error = _("absolute expression required");
-		      else
-			as_bad (_("16 bit expression not in range -32768..32767"));
+			{
+			  insn_error = _("absolute expression required");
+			  if (insn->pinfo != INSN_MACRO
+			      && sn_operand_error == NULL)
+			    sn_operand_error = _("Operand must be a constant");
+			}
+		      else if (! sn_wide_seen)
+			{
+			  /* Before text after the operands ("mtsah
+			     $2,0x10000 x"); a base register after it has
+			     the wrong addressing mode.  */
+			  char *t = expr_end;
+
+			  while (*t == ' ' || *t == '\t')
+			    t++;
+			  if (*t != '\0' && *t != ',' && *t != '(')
+			    {
+			      insn_error = _("Value out of range");
+			      return;
+			    }
+			  if (*t != '(' && ! sn_more_operands (args, expr_end))
+			    as_bad (_("Value out of range"));
+			}
 		    }
 		}
 	      s = expr_end;
 	      continue;
 
 	    case 'o':		/* 16 bit offset */
+	      /* ps2eeas: a floating point register alone in parentheses
+		 is a base register ("lb $2,($f3)").  */
+	      if (*s == '(' && args[1] == '(')
+		{
+		  const char *msg = sn_base_error (s);
+
+		  char *rp = strchr (s, ')');
+
+		  if (msg != NULL && rp != NULL
+		      && (rp[1] == '\0' || rp[1] == ',' || rp[1] == '(')
+		      && strcmp (msg,
+				 _("Illegal base register specified")) == 0)
+		    {
+		      sn_base_bad (msg);
+		      sn_expr_error = 1;
+		      return;
+		    }
+		}
 	      c = my_getSmallExpression (&offset_expr, s);
+	      if (c == 0 && args[1] == '(')
+		sn_offset_range (insn);
+
+	      /* ps2eeas: cache and pref need a base register; the offset
+		 of cache is a constant of 16 bits, that of pref its low
+		 16 bits ("pref 1,r($3)" is "pref 1,%lo(r)($3)"), but for
+		 a constant whose low half would need its high half
+		 adjusted.  */
+	      if (strcmp (insn->name, "cache") == 0
+		  || strcmp (insn->name, "pref") == 0)
+		{
+		  char *b = expr_end;
+		  const char *msg;
+
+		  while (*b == ' ' || *b == '\t')
+		    b++;
+		  if (*b != '(')
+		    break;
+		  msg = sn_base_error (b);
+		  if (msg != NULL)
+		    {
+		      sn_base_bad (msg);
+		      sn_expr_error = 1;
+		      return;
+		    }
+		  if (*insn->name == 'c')
+		    {
+		      if (offset_expr.X_op != O_constant)
+			{
+			  insn_error = _("Operand must be a constant");
+			  return;
+			}
+		      /* (Another operand after the base register does not
+			 match.)  A code not constant is reported first.  */
+		      if (c == 0
+			  && (offset_expr.X_add_number >= 0x8000
+			      || offset_expr.X_add_number < -0x8000)
+			  && ! sn_more_operands ("(", b))
+			{
+			  insn_error = (sn_code_rank (sn_operand_error) == 3
+					? sn_operand_error
+					: _("Value out of range"));
+			  return;
+			}
+		    }
+		  else if (c == 0 && offset_expr.X_op == O_constant)
+		    {
+		      offsetT v = offset_expr.X_add_number;
+
+		      /* ps2eeas cuts an offset of more than 16 bits to
+			 16, but for an int with the sign bit of the 16
+			 set ("pref 1,0x18000($3)"); a big constant is
+			 0.  */
+		      if (sn_type (&offset_expr) == SN_BIG)
+			v = 0;
+		      else if (v >= 0x8000 || v < -0x8000)
+			{
+			  if (v == (int) v && (v & 0x8000) != 0)
+			    {
+			      /* (After the hint's error.)  */
+			      insn_error = (sn_operand_error != NULL
+					    ? sn_operand_error
+					    : _("Value out of range"));
+			      return;
+			    }
+			  v = ((v & 0xffff) ^ 0x8000) - 0x8000;
+			}
+		      offset_expr.X_add_number = v;
+		      offset_expr.X_sn_type = SN_INT;
+		      offset_expr.X_sn_wide = 0;
+		    }
+		  else if (c == 0
+			   || (c == 'h' && offset_expr.X_op != O_constant))
+		    {
+		      /* (pref's "%hi(r)" is r's high half, once known, as
+			 "%hi(r)+0" is, even under .set nomacro.)  */
+		      if (c == 'h')
+			{
+			  sn_wrap_reloc (&offset_expr);
+			  sn_reloc_bad = 1;
+			}
+		      offset_reloc = BFD_RELOC_LO16;
+		      s = expr_end;
+		      continue;
+		    }
+		}
 
 	      /* If this value won't fit into a 16 bit offset, then go
 		 find a macro that will generate the 32 bit offset
@@ -6761,8 +9602,14 @@ mips_ip (str, ip)
 		     macro's relocations cannot be represented.  */
 		  if (offset_expr.X_op != O_constant)
 		    {
+		      char *t = expr_end;
+
 		      if (! mips_opts.warn_about_macros)
 			break;
+		      while (*t == ' ' || *t == '\t')
+			t++;
+		      if (*t != '(')
+			sn_reloc_bad = 1;
 		      offset_reloc = BFD_RELOC_HI16_S;
 		      s = expr_end;
 		      continue;
@@ -6777,10 +9624,27 @@ mips_ip (str, ip)
 	    case 'p':		/* pc relative offset */
 	      offset_reloc = BFD_RELOC_16_PCREL_S2;
 	      my_getExpression (&offset_expr, s);
+	      /* ps2eeas cannot branch to a symbol with an addend ("1b+4",
+		 "1b+0", or a symbol standing for one, "x = a + 4; b x";
+		 but "a * 1"); "." with one is an address.  */
+	      sn_branch_addend
+		= (offset_expr.X_op == O_symbol
+		   && strcmp (S_GET_NAME (offset_expr.X_add_symbol),
+			      FAKE_LABEL_NAME) != 0
+		   && ! sn_bare_expr (&offset_expr));
 	      s = expr_end;
 	      continue;
 
 	    case 'u':		/* upper 16 bits */
+	      /* For ps2eeas a register in parentheses is not an upper
+		 half ("lui $2,($3)x").  */
+	      if (*s == '(' && sn_base_error (s) == NULL)
+		{
+		  char *q = strchr (s, ')') + 1;
+
+		  if (*q == '\0' || *q == ' ' || is_part_of_name (*q))
+		    break;
+		}
 	      c = my_getSmallExpression (&imm_expr, s);
 	      imm_reloc = BFD_RELOC_LO16;
 	      if (c)
@@ -6807,7 +9671,25 @@ mips_ip (str, ip)
 		  && (! sn_big_operand (&imm_expr, -0x8000, 0xffff, 16)
 		      || imm_expr.X_add_number < -0x8000
 		      || imm_expr.X_add_number >= 0x10000))
-		as_bad (_("lui expression not in range 0..65535"));
+		{
+		  /* (Before text after the operands, "lui $2,0x10000
+		     x".)  */
+		  char *t = expr_end;
+
+		  while (*t == ' ' || *t == '\t')
+		    t++;
+		  if (*t != '\0' && *t != ',' && *t != '(')
+		    {
+		      insn_error = _("Value out of range");
+		      return;
+		    }
+		  /* (A base register after it has the wrong addressing
+		     mode.)  */
+		  if (*t != '(' && ! sn_more_operands (args, expr_end))
+		    as_bad (_("Value out of range"));
+		}
+	      if (c == 0 && imm_expr.X_op != O_constant)
+		imm_reloc = BFD_RELOC_16;
 	      s = expr_end;
 	      continue;
 
@@ -6884,11 +9766,30 @@ mips_ip (str, ip)
 		  {
 		    char *end;
 
-		    /* For ps2eeas the register of qmfc2 and qmtc2 is $vfN
-		       or $viN, else a register's number "$N".  */
+		    /* For ps2eeas the register of lqc2 and sqc2 ($vfN)
+		       is followed by a comma; that of qmfc2 and qmtc2
+		       ($vfN or $viN, else a register's number "$N")
+		       by the end of the operands.  */
 		    if (sn_vu0_name (s, *args == 'V' ? "f" : "fi", &regno,
 				     &end))
-		      s = end;
+		      {
+			s = end;
+			if (*args == 'V')
+			  {
+			    while (*s == ' ' || *s == '\t')
+			      s++;
+			    if (*s != ',')
+			      {
+				insn_error = _("Missing / misplaced comma");
+				return;
+			      }
+			  }
+			else if (is_part_of_name (*s) || *s == '.')
+			  {
+			    sn_trailing_text = 1;
+			    break;
+			  }
+		      }
 		    else if (*args == 'W' && s[0] == '$'
 			     && isdigit ((unsigned char) s[1]))
 		      {
@@ -6930,7 +9831,13 @@ mips_ip (str, ip)
 	  s = argsStart;
 	  continue;
 	}
-      insn_error = _("illegal operands");
+    sn_no_match:
+      if (! sn_index_register && ! sn_trailing_text
+	  && sn_operands_syntax (argsStart))
+	return;
+      insn_error = (sn_index_register ? _("Illegal index register specified")
+		    : sn_trailing_text ? _("Unexpected text at end of line")
+		    : _("illegal operands"));
       return;
     }
 }
@@ -6938,6 +9845,36 @@ mips_ip (str, ip)
 
 #define LP '('
 #define RP ')'
+
+/* The end of the general register written "$N" or "$NAME" at P, after
+   blanks, for a base register; NULL if there is none there, or .set
+   gave its name another meaning.  */
+
+static char *
+sn_register_end (p)
+     char *p;
+{
+  char *name;
+  int ok = 0;
+
+  while (*p == ' ' || *p == '\t')
+    p++;
+  name = p;
+  if (p[0] == '$' && isdigit ((unsigned char) p[1]))
+    {
+      int n = 0;
+      char *d = p + 1;
+
+      for (p++; isdigit ((unsigned char) *p); p++)
+	n = n * 10 + *p - '0';
+      ok = n <= 31 && sn_regnum_ok (d, p - d, 0);
+    }
+  else if (p[0] == '$')
+    ok = sn_gpr_name (&p) >= 0;
+  if (ok && sn_register_redefined (name, p - name))
+    ok = 0;
+  return ok ? p : NULL;
+}
 
 static int
 my_getSmallExpression (ep, str)
@@ -6964,15 +9901,72 @@ my_getSmallExpression (ep, str)
        * base register.  Then scan the small expression up to that
        * point.  (Based on code in sparc.c...)
        */
+      /* For ps2eeas a register in parentheses at the start is the base
+	 register, even with another in parentheses after it ("($1)($3)"
+	 has text after the operand).  */
+      /* And "(($3))" is the base register $3.  */
+      if (c == 0 && str[1] == LP)
+	{
+	  char *q = sn_register_end (str + 2);
+
+	  if (q != NULL && q[0] == RP && q[1] == RP
+	      && (q[2] == '\0' || q[2] == ','))
+	    {
+	      str[0] = ' ';
+	      q[1] = ' ';
+	      ep->X_op = O_constant;
+	      ep->X_add_number = 0;
+	      ep->X_add_symbol = NULL;
+	      ep->X_op_symbol = NULL;
+	      ep->X_sn_reloc = 0;
+	      expr_end = str + 1;
+	      return 0;
+	    }
+	}
+      if (c == 0)
+	{
+	  char *q = sn_register_end (str + 1);
+
+	  if (q != NULL && ! is_part_of_name (*q))
+	    {
+	      while (*q == ' ' || *q == '\t')
+		q++;
+	      if (*q == RP
+		  && (q[1] == LP || q[1] == ' ' || is_part_of_name (q[1])))
+		{
+		  sp = str;
+		  goto do_it;
+		}
+	    }
+	}
       for (sp = str; *sp && *sp != ','; sp++)
 	;
       if (sp - 4 >= str && sp[-1] == RP)
 	{
+	  char *lp, *q;
+
+	  /* ps2eeas's names of the registers ("($a0)").  */
+	  for (lp = sp - 2; lp > str && *lp != LP; lp--)
+	    ;
+	  q = lp + 1;
+	  if (*lp == LP && *q == '$' && ! isdigit ((unsigned char) q[1])
+	      && sn_gpr_name (&q) >= 0 && q == sp - 1
+	      && ! sn_register_redefined (lp + 1, q - (lp + 1)))
+	    {
+	      sp = lp;
+	      goto do_it;
+	    }
 	  if (isdigit (sp[-2]))
 	    {
+	      char *rp = sp - 1;
+
 	      for (sp -= 3; sp >= str && isdigit (*sp); sp--)
 		;
-	      if (*sp == '$' && sp > str && sp[-1] == LP)
+	      /* (But "($32)" alone is the symbol $32.)  */
+	      if (*sp == '$' && sp > str && sp[-1] == LP
+		  && sn_regnum_ok (sp + 1, rp - (sp + 1), 0)
+		  && ! sn_register_redefined (sp, rp - sp)
+		  && ! (sp - 1 == str && atoi (sp + 1) > 31))
 		{
 		  sp--;
 		  goto do_it;
@@ -6984,7 +9978,8 @@ my_getSmallExpression (ep, str)
 		   && ((sp[-3] == 'f' && sp[-2] == 'p')
 		       || (sp[-3] == 's' && sp[-2] == 'p')
 		       || (sp[-3] == 'g' && sp[-2] == 'p')
-		       || (sp[-3] == 'a' && sp[-2] == 't')))
+		       || (sp[-3] == 'a' && sp[-2] == 't'))
+		   && ! sn_register_redefined (sp - 4, 3))
 	    {
 	      sp -= 5;
 	    do_it:
@@ -7016,6 +10011,47 @@ my_getSmallExpression (ep, str)
   return sn_reloc_char (ep);
 }
 
+/* A register's name alone, or in parentheses, is a register operand
+   to ps2eeas, not a value ("lui $2,$1", "lw $2,$1($3)", "j ($1)"); a
+   floating point register's before a base register is an index
+   register ("lw $2,$f1($3)").  Set sn_register_operand if the operand
+   at STR is one; return 2 for a floating point register in
+   parentheses, else whether it is.  */
+
+static int
+sn_note_register_operand (str)
+     char *str;
+{
+  char *p = str, *q;
+  int n, paren, fpr;
+
+  while (*p == ' ' || *p == '\t')
+    p++;
+  paren = *p == '(';
+  if (paren)
+    for (p++; *p == ' ' || *p == '\t'; p++)
+      ;
+  n = sn_register_name (p);
+  if (n == 0)
+    return 0;
+  q = p + n;
+  if (paren)
+    {
+      while (*q == ' ' || *q == '\t')
+	q++;
+      if (*q++ != ')')
+	return 0;
+    }
+  if (! (*q == '\0' || *q == ',' || *q == '(' || *q == ')'
+	 || *q == ' ' || *q == '\t'))
+    return 0;
+  sn_register_operand = 1;
+  fpr = p[1] == 'f' && isdigit ((unsigned char) p[2]);
+  if (! paren && *q == '(' && fpr)
+    sn_index_register = 1;
+  return paren && fpr ? 2 : 1;
+}
+
 /* For my_getSmallExpression: 'l' for %lo(r), 'h' for %hi(r), the
    relocation of the operand EP just read (which my_getExpression has
    taken as one that cannot be represented); else 0.  */
@@ -7026,7 +10062,22 @@ sn_reloc_char (ep)
 {
   if (ep->X_sn_reloc != SN_RELOC_LO && ep->X_sn_reloc != SN_RELOC_HI)
     return 0;
+  sn_reloc_bad = sn_reloc_operand_bad (ep);
   return ep->X_sn_reloc == SN_RELOC_LO ? 'l' : 'h';
+}
+
+/* Whether EP, %lo or %hi of an expression, is of one that is not a
+   symbol plus a constant ("%hi(r * 2)", "%hi(%lo(r))"): a relocation
+   ps2eeas cannot represent, put in place if a constant in its second
+   pass.  */
+
+static int
+sn_reloc_operand_bad (ep)
+     expressionS *ep;
+{
+  return (ep->X_op != O_symbol
+	  || (S_GET_SEGMENT (ep->X_add_symbol) == expr_section
+	      && ! ep->X_add_symbol->sn_node));
 }
 
 void
@@ -7042,6 +10093,32 @@ my_getExpression (ep, str)
   sn_expr_missing (ep);
   expr_end = input_line_pointer;
   input_line_pointer = save_in;
+  if (ep->X_op == O_constant && ep->X_sn_wide && sn_wide_counts ())
+    sn_wide_seen = 1;
+  /* A symbol set to %lo or %hi of an expression not known yet ("x =
+     %hi(r)"), alone, is that %lo or %hi ("addiu $2,$3,x" is one
+     instruction).  */
+  if (ep->X_op == O_symbol && ep->X_add_number == 0 && ! ep->X_sn_add
+      && ep->X_sn_reloc == 0)
+    {
+      symbolS *t = ep->X_add_symbol;
+
+      while (t->sn_reloc_op == 0 && t->sn_alias != NULL
+	     && ! t->sn_alias_add
+	     && S_GET_SEGMENT (t) == undefined_section)
+	t = t->sn_alias;
+      if ((t->sn_reloc_op == SN_RELOC_LO || t->sn_reloc_op == SN_RELOC_HI)
+	  && S_GET_SEGMENT (t) == undefined_section)
+	{
+	  *ep = t->sy_value;
+	  ep->X_sn_reloc = t->sn_reloc_op;
+	}
+    }
+  /* %lo or %hi, but where the operand takes it (see sn_reloc_char).  */
+  if (ep->X_sn_reloc != 0)
+    sn_reloc_bad = 1;
+
+  sn_note_register_operand (str);
 }
 
 /* Turn a string in input_line_pointer into a floating point constant
@@ -7559,6 +10636,9 @@ md_apply_fix (fixP, valueP)
 
       if (value >= -0x8000 && value < 0x8000)
 	insn |= value & 0xffff;
+      else if (fixP->fx_no_overflow || fixP->fx_addsy == NULL
+	       || S_GET_SEGMENT (fixP->fx_addsy) == absolute_section)
+	;
       else
 	{
 	  /* The branch offset is too large.  If this is an
@@ -8160,7 +11240,7 @@ s_mipsset (x)
     }
   else
     {
-      as_warn (_("Tried to set unrecognized symbol: %s\n"), name);
+      as_bad (_("Unrecognised option in .set directive"));
     }
   *input_line_pointer = ch;
   demand_empty_rest_of_line ();
@@ -8655,13 +11735,13 @@ nopic_need_relax (sym, before_relaxing)
     return 0;
 
   /* ps2eeas decides when it reads the instruction, for good: $gp is
-     used (with -G other than 0) for a symbol already defined in .sdata
-     or .sbss, or a symbol not yet defined whose size of .extern or
-     .comm (not .size, a signed 32-bit number) is at most the -G
-     value.  */
+     used (with -G other than 0) for the name alone of a symbol already
+     defined in .sdata or .sbss, or of a symbol not yet defined whose
+     size of .extern or .comm (not .size, a signed 32-bit number) is at
+     most the -G value.  */
   if (! before_relaxing)
     return 0;
-  if (g_switch_value == 0)
+  if (! sn_bare_symbol || g_switch_value == 0)
     return 1;
   if (S_IS_DEFINED (sym) && ! S_IS_COMMON (sym))
     {
@@ -8750,8 +11830,7 @@ md_estimate_size_before_relax (fragp, segtype)
 			  - RELAX_OLD (fragp->fr_subtype)
 			  + RELAX_RELOC1 (fragp->fr_subtype));
       /* FIXME: This really needs as_warn_where.  */
-      if (RELAX_WARN (fragp->fr_subtype))
-	as_warn (_("AT used after \".set noat\" or macro used after \".set nomacro\""));
+      /* ps2eeas has no such warning for the expanded form.  */
     }
 
   if (! change)
@@ -8776,7 +11855,14 @@ mips_fix_adjustable (fixp)
      table, and against the section for the others; but a $gp
      relative reference to a global symbol is against its section.  */
   if (fixp->fx_r_type == BFD_RELOC_MIPS_GPREL
-      && S_IS_EXTERNAL (fixp->fx_addsy))
+      && S_IS_EXTERNAL (fixp->fx_addsy)
+      /* Under .set nomacro only for the name alone of a defined
+	 symbol.  */
+      && (fixp->tc_fix_data == 0
+	  || (fixp->tc_fix_data == 2
+	      && S_IS_DEFINED (fixp->fx_addsy)
+	      && ! S_IS_COMMON (fixp->fx_addsy)
+	      && ! S_IS_WEAK (fixp->fx_addsy))))
     return 1;
   if (! S_IS_LOCAL (fixp->fx_addsy))
     return 0;
@@ -9006,7 +12092,31 @@ tc_gen_reloc (section, fixp)
       bfd_byte *buf = (bfd_byte *) fixp->fx_frag->fr_literal + fixp->fx_where;
       symbolS *sym = fixp->fx_addsy;
 
-      if (S_IS_DEFINED (sym) && ! S_IS_COMMON (sym)
+      if (fixp->tc_fix_data == 1)
+	/* .set nomacro, NAME+N: N.  */
+	val = fixp->fx_offset;
+      else if (fixp->tc_fix_data == 2
+	       && (sym->bsym->flags & BSF_SECTION_SYM) == 0)
+	{
+	  /* .set nomacro, NAME alone, against the symbol: 0 for a
+	     common symbol, a weak one of type object or
+	     an undefined one an .extern named, an error for one only made
+	     global, else -0x4000 (also for an undefined one).  */
+	  if (S_IS_COMMON (sym)
+	      || (S_IS_WEAK (sym) && (sym->bsym->flags & BSF_OBJECT) != 0)
+	      || (! S_IS_DEFINED (sym) && sym->sn_extern_seen))
+	    val = 0;
+	  else
+	    {
+	      if (! S_IS_DEFINED (sym) && S_IS_EXTERNAL (sym)
+		  && ! S_IS_WEAK (sym))
+		as_bad_where (fixp->fx_file, fixp->fx_line,
+			      _("Undefined local label '%s'"),
+			      S_GET_NAME (sym));
+	      val = -0x4000;
+	    }
+	}
+      else if (S_IS_DEFINED (sym) && ! S_IS_COMMON (sym)
 	  && ! (S_IS_WEAK (sym) && (sym->bsym->flags & BSF_OBJECT) != 0))
 	val -= 0x4000;
       /* ".lcomm x,4; la $2,x; x = y".  */
@@ -9023,6 +12133,13 @@ tc_gen_reloc (section, fixp)
       if (val < -0x8000 || val >= 0x8000)
 	as_bad_where (fixp->fx_file, fixp->fx_line, _("Value out of range"));
       bfd_putl16 (val & 0xffff, buf);
+      reloc->howto = sn_in_place_howto (reloc->howto);
+    }
+  else if (fixp->tc_fix_data == 3)
+    {
+      /* .set nomacro, NAME+N with a base register: N in place.  */
+      bfd_putl16 (fixp->fx_offset & 0xffff,
+		  (bfd_byte *) fixp->fx_frag->fr_literal + fixp->fx_where);
       reloc->howto = sn_in_place_howto (reloc->howto);
     }
   else if (reloc->addend == 0 && fixp->fx_offset != 0 && ! fixp->fx_pcrel

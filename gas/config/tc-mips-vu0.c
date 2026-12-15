@@ -54,7 +54,7 @@ struct sn_vu0_operand
   int incr;
   int gpr;
   expressionS ex;
-  /* Whether EX is a wide constant.  */
+  /* Whether EX is a wide constant (see sn_wide_counts).  */
   int wide;
 };
 
@@ -705,6 +705,64 @@ sn_vu0_ip (insn, s, full, ip)
   insn_error = gpr ? _("illegal register") : _("illegal operands");
 }
 
+/* Whether the mnemonic STR, N characters with a '.', is a VU0 macro
+   instruction and its xyzw suffix ("vadd.xyz", but not "vdiv.x").  */
+
+int
+sn_vu0_suffix (str, n)
+     const char *str;
+     size_t n;
+{
+  char name[16];
+  size_t d = (const char *) memchr (str, '.', n) - str;
+  struct mips_opcode *insn;
+
+  if (d >= sizeof name)
+    return 0;
+  memcpy (name, str, d);
+  name[d] = '\0';
+  insn = (struct mips_opcode *) hash_find (op_hash, name);
+  return (insn != NULL && insn->args[0] == '+'
+	  && (strchr ("DXYF", insn->args[1]) != NULL
+	      || strcmp (insn->args, "+t,+L") == 0));
+}
+
+/* Whether NAME, N characters long, an operand of a VU0 macro
+   instruction if VU0, names a VU0 register rather than a symbol: Q, I
+   and R, and ACC, vfN and viN (N up to 31) with or without fields, in
+   either case.  */
+
+int
+sn_vu0_keeps (name, n, vu0)
+     const char *name;
+     size_t n;
+     int vu0;
+{
+  size_t i = 0;
+  unsigned int r = 0;
+
+  if (! vu0)
+    return 0;
+  if (n == 1)
+    return strchr ("qirQIR", name[0]) != NULL;
+  if (n >= 3 && strncasecmp (name, "acc", 3) == 0)
+    i = 3;
+  else if (n >= 3 && SN_TOLOWER (name[0]) == 'v'
+	   && (SN_TOLOWER (name[1]) == 'f' || SN_TOLOWER (name[1]) == 'i')
+	   && isdigit ((unsigned char) name[2]))
+    {
+      for (i = 2; i < n && isdigit ((unsigned char) name[i]); i++)
+	if ((r = r * 10 + name[i] - '0') > 31)
+	  return 0;
+    }
+  else
+    return 0;
+  for (; i < n; i++)
+    if (strchr ("xyzwXYZW", name[i]) == NULL)
+      return 0;
+  return 1;
+}
+
 /* Whether S (after blanks) starts with the name of a VU0 register, a
    floating point one ($vfN) if KINDS has 'f', an integer one ($viN) if
    it has 'i', N from 0 to 31, either case, the '$' optional; if so its
@@ -735,5 +793,35 @@ sn_vu0_name (s, kinds, regno, end)
       return 0;
   *regno = r;
   *end = s;
+  return 1;
+}
+
+/* The moves to and from COP2 (qmfc2, qmtc2, cfc2, ctc2) and its loads
+   and stores (lqc2, sqc2) take a VU0 register as operand SLOT: $vfN or
+   $viN for qmfc2 and qmtc2, $viN for cfc2 and ctc2, $vfN for lqc2 and
+   sqc2.  For INSN, one of them, return the slot, and the kinds of
+   register it takes in *KINDS; -1 for another instruction.  */
+
+int
+sn_cop2_slot (insn, kinds)
+     const struct mips_opcode *insn;
+     const char **kinds;
+{
+  int op = insn->match >> 26;
+  int rs = (insn->match >> 21) & 0x1f;
+
+  if (op == 0x36 || op == 0x3e)
+    {
+      *kinds = "f";
+      return 0;
+    }
+  if (op != 0x12 || (insn->match & (1 << 25)) != 0)
+    return -1;
+  if (rs == 1 || rs == 5)
+    *kinds = "fi";
+  else if (rs == 2 || rs == 6)
+    *kinds = "i";
+  else
+    return -1;
   return 1;
 }

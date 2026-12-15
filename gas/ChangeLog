@@ -1,5 +1,83 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (op_hash): Make global for tc-mips-vu0.c.
+	(insn_error): Make const.
+	(SN_NOMACRO_ERROR): Set sn_nomacro_reported.
+	(sn_nomacro_reported, sn_reloc_bad, sn_bad_reloc): New
+	variables.
+	(sn_bare_symbol, sn_trap_expr, sn_base_given)
+	(sn_nomacro_gprel, sn_branch_addend, sn_third_reg)
+	(sn_doubled_reg, sn_cur_insn, sn_cur_arg, sn_imm_big)
+	(sn_imm_big_p, sn_wide_load, sn_delay_slot, sn_div_warned)
+	(sn_dry, sn_counting, sn_uncounted, sn_count, sn_count_pinfo)
+	(sn_trail, sn_trail_branch, sn_trailing_from, sn_no_operands)
+	(sn_register_operand, sn_index_register, sn_operand_error)
+	(sn_break_code_error, sn_offset_bad, sn_at_base_pending)
+	(sn_at_base_skipped, sn_at_base_paren): New variables.
+	(sn_not_available, sn_not_recognised, sn_fpu_single)
+	(sn_fpu_unavailable, sn_fpu_conditions, sn_hl_formats)
+	(sn_dotted_bases, sn_unknown): New tables.
+	(sn_read_operands, sn_operand_copy, sn_operands_syntax)
+	(sn_more_operands, sn_too_many_operands, sn_third_operand)
+	(sn_trailing, sn_nomacro_trailing, sn_save_trail)
+	(sn_restore_trail, sn_register_name, sn_operand_reg)
+	(sn_paren_register, sn_note_register_operand)
+	(sn_register_redefined, sn_li_register, sn_at_operand)
+	(sn_at_base_warn, sn_base_expr, sn_bare_expr, sn_base_error)
+	(sn_base_text_error, sn_base_bad, sn_offset_base_error)
+	(sn_offset_range, sn_code_operand, sn_code_rank)
+	(sn_code_message, sn_source_omitted, sn_same_link_register)
+	(sn_div_warning, sn_wide_macro_ok, sn_insn_ok, sn_mnemonic_in)
+	(sn_mnemonic_kind, sn_has_mnemonic, sn_mnemonic_error)
+	(sn_delay_check, sn_delay_shift, sn_back_branch)
+	(sn_align_insn, sn_trap_imm, sn_address_imm, sn_compare_imm)
+	(sn_big_li, sn_wide_counts, sn_reloc_operand_bad)
+	(sn_register_end): New functions.
+	(mips_vu0_freg, mips_vu0_ireg): Remove.
+	(sn_imm_macro, sn_bad_expr, sn_bad_pair, sn_lit8_address)
+	(sn_reloc_char): Note the relocations that cannot be
+	represented.
+	(md_assemble, mips_ip, my_getExpression)
+	(my_getSmallExpression): Read the operands with
+	sn_read_operands; report the errors of ps2eeas.
+	(macro, macro2, load_register): Report the use of $at after .set
+	noat; expand a trap of any constant, and a load or store with a
+	base register written.
+	(sn_imm_fits, sn_sub_imm): Decide by the big constant an operand
+	was.
+	(append_insn, mips_emit_delays, sn_hazard_nops)
+	(md_estimate_size_before_relax): Check the instruction of a
+	delay slot.
+	(append_insn, nopic_need_relax, mips_fix_adjustable)
+	(tc_gen_reloc): Put the $gp relative offsets of .set nomacro in
+	place.
+	(md_apply_fix): Leave a branch to a constant alone.
+	(s_mipsset): Report an unknown option as an error.
+	* config/tc-mips.h (TC_FIX_TYPE, TC_INIT_FIX_DATA): Define, for
+	the relocations of .set nomacro and those that cannot be
+	represented.
+	* config/tc-mips-vu0.c (sn_vu0_suffix, sn_vu0_keeps)
+	(sn_cop2_slot): New functions.
+	(struct sn_vu0_operand): Update comment.
+	* config/tc-mips-vu0.h (op_hash, sn_vu0_suffix, sn_vu0_keeps)
+	(sn_cop2_slot): Declare.
+	(insn_error): Make const.
+	* expr.c (operand): Take the register a name was put in for.
+	* messages.c (sn_set_errors): New function.
+	* sn-msg.c (sn_copy_text, sn_copy_len, sn_copy_orig)
+	(sn_copy_map, sn_holding, sn_held, sn_held_count)
+	(sn_held_size): New variables.
+	(sn_line_copy, sn_in_buffer, sn_put_in, sn_hold_messages)
+	(sn_release_messages): New functions.
+	(sn_cut_line, sn_after_comma, sn_blank_after): Allow for the
+	copy of the statement.
+	(sn_message): Hold the messages of a statement.
+	(sn_end_statement): Mark a held message.
+	* ps2eeas.h (sn_line_copy, sn_put_in, sn_hold_messages)
+	(sn_release_messages, sn_set_errors): Declare.
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* read.c (sn_join_at, sn_join_backslash, sn_joined_lines)
 	(sn_join_max): New variables.
 	(sn_join_lines, sn_note_join, sn_unknown_directive)

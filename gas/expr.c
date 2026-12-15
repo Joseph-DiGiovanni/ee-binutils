@@ -1526,6 +1526,17 @@ value"));
 
 	  symbolP = symbol_find_or_make (name);
 
+	  /* ps2eeas: the name of a register put in for a symbol set to
+	     the register (see sn_operand_copy in tc-mips.c) is that
+	     register, even after the name was set to something else ("x
+	     = $3; $3 = 4; li $2,x+1").  */
+	  if (S_GET_SEGMENT (symbolP) != reg_section
+	      && sn_put_in (name, strlen (name)))
+	    symbolP = sn_register_symbol (name, name[1] == 'f',
+					  (valueT) atoi (name
+							 + (name[1] == 'f'
+							    ? 2 : 1)));
+
 	  /* ps2eeas: a symbol set to an expression with the symbol in it
 	     ("x=x+1") is an error where it is used, reported once,
 	     after which the rest of the line is skipped.  */

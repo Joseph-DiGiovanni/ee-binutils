@@ -43,6 +43,11 @@ extern void sn_cut_line PARAMS ((const char *));
 extern void sn_abort PARAMS ((void));
 extern int sn_after_comma PARAMS ((const char *));
 extern int sn_blank_after PARAMS ((const char *));
+extern void sn_line_copy PARAMS ((const char *, const char *,
+				  const size_t *));
+extern int sn_put_in PARAMS ((const char *, size_t));
+extern void sn_hold_messages PARAMS ((void));
+extern int sn_release_messages PARAMS ((int));
 extern void sn_progress PARAMS ((const char *));
 extern const char *sn_banner PARAMS ((void));
 extern char *sn_full_path PARAMS ((const char *));
@@ -140,6 +145,10 @@ struct frchain;
 extern long sn_frag_offset_in PARAMS ((struct frchain *, fragS *));
 extern long sn_frag_offset_from PARAMS ((fragS *, long, fragS *));
 extern long sn_label_offset PARAMS ((symbolS *));
+
+/* In messages.c.  */
+
+extern void sn_set_errors PARAMS ((int));
 
 /* In read.c.  */
 

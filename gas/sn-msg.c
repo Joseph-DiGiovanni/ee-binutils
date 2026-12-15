@@ -156,6 +156,58 @@ sn_line_lower (from, to)
 	= tolower ((unsigned char) sn_line_start[from - sn_line_src]);
 }
 
+/* The copy of a statement md_assemble reads instead of the input
+   buffer (see sn_line_copy), if any: its text, length, the statement
+   in the buffer and, for each character of the copy, the offset of the
+   one it stands for there.  */
+static const char *sn_copy_text;
+static size_t sn_copy_len;
+static const char *sn_copy_orig;
+static const size_t *sn_copy_map;
+
+/* Until the next call, pointers into COPY, a copy of the statement at
+   ORIG in the input buffer with some names replaced, stand for the
+   characters MAP gives the offsets of from ORIG (one for each
+   character of COPY and its NUL); a null COPY ends that.  */
+
+void
+sn_line_copy (copy, orig, map)
+     const char *copy;
+     const char *orig;
+     const size_t *map;
+{
+  sn_copy_text = copy;
+  sn_copy_len = copy != NULL ? strlen (copy) : 0;
+  sn_copy_orig = orig;
+  sn_copy_map = map;
+}
+
+/* The pointer into the input buffer P stands for (see
+   sn_line_copy).  */
+
+static const char *
+sn_in_buffer (p)
+     const char *p;
+{
+  if (sn_copy_text != NULL && p >= sn_copy_text
+      && p <= sn_copy_text + sn_copy_len)
+    return sn_copy_orig + sn_copy_map[p - sn_copy_text];
+  return p;
+}
+
+/* Whether the N characters at P, in a copy of the statement (see
+   sn_line_copy), were put in for a name.  */
+
+int
+sn_put_in (p, n)
+     const char *p;
+     size_t n;
+{
+  return (sn_copy_text != NULL && p >= sn_copy_text
+	  && p <= sn_copy_text + sn_copy_len
+	  && strncmp (sn_in_buffer (p), p, n) != 0);
+}
+
 /* Messages about the current line quote it only up to P, a pointer into
    the input buffer (the string of a .stabs ends the line).  */
 
@@ -163,6 +215,7 @@ void
 sn_cut_line (p)
      const char *p;
 {
+  p = sn_in_buffer (p);
   if (sn_line_start != NULL && p >= sn_line_src
       && (size_t) (p - sn_line_src) < strlen (sn_line_start))
     sn_line_start[p - sn_line_src] = 0;
@@ -175,6 +228,7 @@ int
 sn_after_comma (p)
      const char *p;
 {
+  p = sn_in_buffer (p);
   if (sn_line_src == NULL || p < sn_line_src
       || (size_t) (p - sn_line_src) > strlen (sn_line_start))
     return 0;
@@ -548,11 +602,60 @@ sn_blank_after (p)
 {
   const char *raw, *end;
 
+  p = sn_in_buffer (p);
   return (sn_line_start != NULL && p >= sn_line_src
 	  && (size_t) (p - sn_line_src) < strlen (sn_line_start)
 	  && sn_match_line (sn_line_start, (size_t) (p - sn_line_src) + 1,
 			    (size_t) 0, (char *) NULL, &raw, &end)
 	  && raw < end && (*raw == ' ' || *raw == '\t'));
+}
+
+/* While sn_hold_messages holds them, the messages of a statement, to
+   be printed or dropped once known whether it may be assembled; ENDS
+   is set for an error that ends the statement (see sn_end_statement).  */
+
+static int sn_holding;
+static struct sn_held
+{
+  const char *file;
+  unsigned int line;
+  const char *kind;
+  char *text;
+  int ends;
+} *sn_held;
+static int sn_held_count, sn_held_size;
+
+void
+sn_hold_messages ()
+{
+  sn_holding = 1;
+  sn_held_count = 0;
+}
+
+/* Stop holding messages: print them if PRINT is 1, only the warnings if
+   it is 2, else drop them.  Return how many there were.  */
+
+int
+sn_release_messages (print)
+     int print;
+{
+  int i, n = sn_held_count;
+
+  sn_holding = 0;
+  for (i = 0; i < n; i++)
+    {
+      if (print == 1
+	  || (print == 2 && strcmp (sn_held[i].kind, "warning") == 0))
+	{
+	  sn_message (sn_held[i].file, sn_held[i].line, sn_held[i].kind,
+		      sn_held[i].text);
+	  if (sn_held[i].ends)
+	    sn_end_statement ();
+	}
+      free (sn_held[i].text);
+    }
+  sn_held_count = 0;
+  return n;
 }
 
 /* Print a message: KIND is "error" or "warning".  FILE is NULL for the
@@ -567,6 +670,23 @@ sn_message (file, line, kind, text)
 {
   FILE *f = sn_message_stream ();
 
+  if (sn_holding)
+    {
+      if (sn_held_count == sn_held_size)
+	{
+	  sn_held_size = sn_held_size * 2 + 4;
+	  sn_held = (struct sn_held *) xrealloc (sn_held,
+						 sn_held_size
+						 * sizeof *sn_held);
+	}
+      sn_held[sn_held_count].file = file;
+      sn_held[sn_held_count].line = line;
+      sn_held[sn_held_count].kind = kind;
+      sn_held[sn_held_count].text = xstrdup (text);
+      sn_held[sn_held_count].ends = 0;
+      sn_held_count++;
+      return;
+    }
   if (file != NULL && sn_stmt_dead && ! sn_second_pass)
     return;
   sn_located = file != NULL;
@@ -610,6 +730,13 @@ sn_abort ()
 void
 sn_end_statement ()
 {
+  /* A held message ends it once it is printed.  */
+  if (sn_holding)
+    {
+      if (sn_held_count > 0)
+	sn_held[sn_held_count - 1].ends = 1;
+      return;
+    }
   if (! sn_second_pass && sn_located)
     sn_stmt_dead = 1;
 }

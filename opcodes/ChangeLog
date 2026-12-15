@@ -1,5 +1,12 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* mips-opc.c (mips_builtin_opcodes): abs.s and neg.s take "D,S";
+	madd.s, max.s, min.s and msub.s take "D,V,T", and rsqrt.s
+	"D,V,T" with RD_T; the MMI instructions with one source register
+	take "d,w"; psravw takes "d,s,t".
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* mips-opc.c (mips_builtin_opcodes): Add the macro forms "t,r,I"
 	of addi, addiu, andi, daddi, daddiu, ori and xori, and "d,v,I"
 	of slti and sltiu; the lq and sq macros "t,A(b)"; the lqc2 and

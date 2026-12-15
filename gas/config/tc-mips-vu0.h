@@ -28,12 +28,17 @@
 
 extern void sn_vu0_ip PARAMS ((struct mips_opcode *, char *, int,
 			       struct mips_cl_insn *));
+extern int sn_vu0_suffix PARAMS ((const char *, size_t));
+extern int sn_vu0_keeps PARAMS ((const char *, size_t, int));
 extern int sn_vu0_name PARAMS ((char *, const char *, unsigned int *,
 				char **));
+extern int sn_cop2_slot PARAMS ((const struct mips_opcode *,
+				 const char **));
 
 /* In tc-mips.c: the state of the instruction being read.  */
 
-extern char *insn_error;
+extern struct hash_control *op_hash;
+extern const char *insn_error;
 extern char *expr_end;
 extern expressionS imm_expr;
 extern bfd_reloc_code_real_type imm_reloc;

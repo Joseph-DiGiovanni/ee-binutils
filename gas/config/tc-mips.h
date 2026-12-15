@@ -140,6 +140,16 @@ extern void mips_flush_pending_output PARAMS ((void));
 extern void mips_enable_auto_align PARAMS ((void));
 #define md_elf_section_change_hook()	mips_enable_auto_align()
 
+/* ps2eeas: for the relocation of a load or store written under .set
+   nomacro, 1 ($gp relative) if the address had an addend, 2 if it was
+   a symbol's name alone, 3 for R_MIPS_16 (a base register); 4 for a
+   relocation ps2eeas cannot represent (a branch to a symbol with an
+   addend, "la $2,r*2"), 6 for one of the lui and ori of li ("li
+   $2,r"), 5 for the negated immediate of sub and the like ("sub
+   $2,$3,%lo(r)"); 0 for any other fixup.  */
+#define TC_FIX_TYPE int
+#define TC_INIT_FIX_DATA(fixP) ((fixP)->tc_fix_data = 0)
+
 /* The interface of the target to the ps2eeas modules (see ps2eeas.h).  */
 
 /* The flags of the ELF header (sn-elf.c).  */

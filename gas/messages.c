@@ -125,6 +125,16 @@ had_errors ()
   return (error_count);
 }
 
+/* ps2eeas: set the count of errors back to N, that of before the
+   messages of a trial were dropped (see sn_base_expr).  */
+
+void
+sn_set_errors (n)
+     int n;
+{
+  error_count = n;
+}
+
 
 /* Print the current location to stderr.  */
 
