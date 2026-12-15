@@ -58,6 +58,9 @@
 /* Define if you have the dcgettext function.  */
 #undef HAVE_DCGETTEXT
 
+/* Define if you have the fopencookie function.  */
+#undef HAVE_FOPENCOOKIE
+
 /* Define if you have the getcwd function.  */
 #undef HAVE_GETCWD
 
@@ -147,6 +150,9 @@
 
 /* Version number of package */
 #undef VERSION
+
+/* Define to read and write text in Win32 text mode. */
+#undef EE_WIN32_TEXT_IO
 
 /* Define if defaulting to ELF on SCO 5. */
 #undef SCO_ELF

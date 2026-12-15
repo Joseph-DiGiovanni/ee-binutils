@@ -34,6 +34,9 @@
  *
  */
 
+/* For fopencookie (EE_WIN32_TEXT_IO), before any header; config.h
+   comes only with as.h.  */
+#define _GNU_SOURCE
 #include "ansidecl.h"
 
 #define COMMON
@@ -43,6 +46,169 @@
 #include "output-file.h"
 #include "sb.h"
 #include "macro.h"
+
+#ifdef EE_WIN32_TEXT_IO
+/* On a Win32 host the standard input, output and error, and the files
+   the assembler reads and writes as text, are in text mode: reading, CR
+   LF becomes LF and a ^Z ends the file; writing, every LF becomes CR LF.
+   The streams below do the same on a POSIX host, for compatibility with
+   the 2.9-ee-991111b assembler; the standard streams are replaced
+   before main runs.  */
+
+struct text_file
+{
+  FILE *f;			/* The file underneath.  */
+  long pos;			/* Bytes read through the stream.  */
+  int eof;			/* A ^Z was read.  */
+};
+
+static ssize_t
+text_read (cookie, buf, size)
+     void *cookie;
+     char *buf;
+     size_t size;
+{
+  struct text_file *t = (struct text_file *) cookie;
+  size_t n = 0;
+  int c;
+
+  while (n < size && ! t->eof && (c = getc (t->f)) != EOF)
+    {
+      if (c == 0x1a)
+	{
+	  t->eof = 1;
+	  break;
+	}
+      if (c == '\r')
+	{
+	  int d = getc (t->f);
+
+	  if (d == '\n')
+	    c = '\n';
+	  else if (d != EOF)
+	    ungetc (d, t->f);
+	}
+      buf[n++] = c;
+    }
+  t->pos += n;
+  return n;
+}
+
+static ssize_t
+text_write (cookie, buf, size)
+     void *cookie;
+     const char *buf;
+     size_t size;
+{
+  struct text_file *t = (struct text_file *) cookie;
+  size_t i;
+
+  for (i = 0; i < size; i++)
+    {
+      if (buf[i] == '\n' && putc ('\r', t->f) == EOF)
+	return -1;
+      if (putc (buf[i], t->f) == EOF)
+	return -1;
+    }
+  return size;
+}
+
+/* Only what ftell and the listing's fseek to a position it got from
+   ftell need: positions count the bytes read through the stream.  */
+
+static int
+text_seek (cookie, off, whence)
+     void *cookie;
+     off64_t *off;
+     int whence;
+{
+  struct text_file *t = (struct text_file *) cookie;
+  long target = *off;
+  char buf[512];
+
+  if (whence == SEEK_CUR && target == 0)
+    {
+      *off = t->pos;
+      return 0;
+    }
+  if (whence != SEEK_SET || fseek (t->f, 0, SEEK_SET) != 0)
+    return -1;
+  t->pos = 0;
+  t->eof = 0;
+  while (t->pos < target)
+    {
+      size_t want = target - t->pos;
+
+      if (text_read (t, buf, want < sizeof buf ? want : sizeof buf) <= 0)
+	break;
+    }
+  *off = t->pos;
+  return 0;
+}
+
+static int
+text_close (cookie)
+     void *cookie;
+{
+  struct text_file *t = (struct text_file *) cookie;
+  int ret = fclose (t->f);
+
+  free (t);
+  return ret;
+}
+
+static FILE *
+text_stream (f, mode)
+     FILE *f;
+     const char *mode;
+{
+  struct text_file *t;
+  cookie_io_functions_t io;
+
+  t = (struct text_file *) xmalloc (sizeof *t);
+  t->f = f;
+  t->pos = 0;
+  t->eof = 0;
+  io.read = text_read;
+  io.write = text_write;
+  io.seek = text_seek;
+  io.close = text_close;
+  return fopencookie (t, mode, io);
+}
+
+/* Open NAME as a text file, for reading if MODE is "r", else for
+   writing.  */
+
+FILE *
+text_fopen (name, mode)
+     const char *name;
+     const char *mode;
+{
+  FILE *f = fopen (name, *mode == 'r' ? "r" : "w");
+
+  if (f == NULL)
+    return NULL;
+  return text_stream (f, *mode == 'r' ? "r" : "w");
+}
+
+static void text_io_init PARAMS ((void)) __attribute__ ((constructor));
+
+static void
+text_io_init ()
+{
+  FILE *f;
+
+  if ((f = text_stream (stdin, "r")) != NULL)
+    stdin = f;
+  if ((f = text_stream (stdout, "w")) != NULL)
+    stdout = f;
+  if ((f = text_stream (stderr, "w")) != NULL)
+    {
+      setvbuf (f, NULL, _IONBF, 0);
+      stderr = f;
+    }
+}
+#endif /* EE_WIN32_TEXT_IO */
 
 #ifndef HAVE_ITBL_CPU
 #define itbl_parse(itbl_file) 1

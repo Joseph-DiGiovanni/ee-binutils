@@ -1,3 +1,8 @@
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* gas/all/gas.exp (do_comment): Accept a line ending in CR LF,
+	which a pty passes on as CR CR LF.
+
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* lib/gas-defs.exp (gas_finish): Close only a spawned assembler.

@@ -205,6 +205,13 @@ extern char **environ;
 #endif
 #endif
 
+/* Open a file read or written as text (as.c).  */
+#ifdef EE_WIN32_TEXT_IO
+extern FILE *text_fopen PARAMS ((const char *, const char *));
+#else
+#define text_fopen(name, mode) fopen (name, mode)
+#endif
+
 #ifndef EXIT_SUCCESS
 #define EXIT_SUCCESS 0
 #define EXIT_FAILURE 1

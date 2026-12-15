@@ -1,3 +1,17 @@
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* configure.in: Add --enable-win32-compat.  With it, check for
+	fopencookie and define EE_WIN32_TEXT_IO.
+	* configure, config.in: Regenerate.
+	* as.c: Define _GNU_SOURCE.
+	[EE_WIN32_TEXT_IO] (struct text_file, text_read, text_write)
+	(text_seek, text_close, text_stream, text_fopen, text_io_init):
+	New; read and write text in Win32 text mode.
+	* as.h (text_fopen): Declare, or define as fopen.
+	* input-file.c (input_file_open): Use text_fopen.
+	* listing.c (buffer_line, listing_listing): Likewise.
+	* depend.c (print_dependencies): Likewise.
+
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* configure.in: Look for NAME.exe when linking programs for a
