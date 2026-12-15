@@ -142,6 +142,12 @@ extern LITTLENUM_TYPE generic_bignum[];
 /* Number of littlenums in above. */
 #define SIZE_OF_LARGE_NUMBER (20)
 
+/* Shifts in expressions take the low byte of their count, and a count
+   of SHIFT_LIMIT or more shifts every bit out, for compatibility with
+   the 2.9-ee-991111b assembler.  */
+#define SHIFT_COUNT(count) ((int) ((count) & 0xff))
+#define SHIFT_LIMIT 64
+
 typedef char operator_rankT;
 
 extern char get_symbol_end PARAMS ((void));

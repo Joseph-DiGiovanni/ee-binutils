@@ -1736,12 +1736,18 @@ expr (rank, resultP)
 	    case O_multiply:		resultP->X_add_number *= v; break;
 	    case O_divide:		resultP->X_add_number /= v; break;
 	    case O_modulus:		resultP->X_add_number %= v; break;
-	    case O_left_shift:		resultP->X_add_number <<= v; break;
+	    case O_left_shift:
+	      resultP->X_add_number =
+		(SHIFT_COUNT (v) >= SHIFT_LIMIT ? 0
+		 : resultP->X_add_number << SHIFT_COUNT (v));
+	      break;
 	    case O_right_shift:
 	      /* We always use unsigned shifts, to avoid relying on
                  characteristics of the compiler used to compile gas.  */
 	      resultP->X_add_number =
-		(offsetT) ((valueT) resultP->X_add_number >> (valueT) v);
+		(SHIFT_COUNT (v) >= SHIFT_LIMIT ? 0
+		 : (offsetT) ((valueT) resultP->X_add_number
+			      >> SHIFT_COUNT (v)));
 	      break;
 	    case O_bit_inclusive_or:	resultP->X_add_number |= v; break;
 	    case O_bit_or_not:		resultP->X_add_number |= ~v; break;

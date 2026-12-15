@@ -1,5 +1,11 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* expr.h (SHIFT_COUNT, SHIFT_LIMIT): Define.
+	* expr.c (expr): Use them for shifts.
+	* symbols.c (resolve_symbol_value): Likewise.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* configure.in: Set the version to 2.9-ee-991111b.
 	* configure: Regenerate.
 
