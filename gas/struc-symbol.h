@@ -91,6 +91,54 @@ struct symbol
   unsigned int sn_extern_sized : 1;
   valueT sn_extern_size;
 
+  /* ps2eeas: the symbol's value has the symbol in it ("x = x + 1"),
+     and that has been reported.  */
+  unsigned int sn_self_ref_seen : 1;
+
+  /* ps2eeas: the symbol was set ("x = y") to the named symbol SN_ALIAS,
+     with SN_ALIAS_ADD if a constant was added to it or subtracted from
+     it ("x = y + N", even "x = y + 0").  It is written only if its
+     value is a constant; without SN_ALIAS_ADD it stands for SN_ALIAS
+     in relocations, with it, its value is a constant if SN_ALIAS's
+     is, and cannot be evaluated otherwise.  */
+  struct symbol *sn_alias;
+  unsigned int sn_alias_add : 1;
+
+  /* ps2eeas: the symbol was set to %lo or %hi (SN_RELOC_LO or
+     SN_RELOC_HI) of SN_ALIAS ("x = %lo(y)"), which must be a
+     constant.  */
+  unsigned int sn_reloc_op : 2;
+
+  /* ps2eeas: in reg_section, the symbol is a floating point register
+     ("$f3", or a symbol set to it), not a general one.  */
+  unsigned int sn_fpr : 1;
+
+  /* ps2eeas: with SN_TABLE_SET, the value the symbol table gives the
+     symbol, set to a floating point value or a big constant (see
+     sn_note_table_values).  */
+  unsigned int sn_table_set : 1;
+  valueT sn_table_value;
+
+  /* ps2eeas: once the symbol is resolved, O_divide or O_modulus if its
+     value has a division or remainder by zero in it, or 0 (see
+     sn_div_zero).  */
+  int sn_div_zero;
+
+  /* ps2eeas: the expression symbol standing for the value the symbol is
+     set to, where it was used before that value could be evaluated:
+     setting the symbol again does not change it ("x = y; .word x; x =
+     3" is y), using it once it can be evaluated does ("x = y; .word x;
+     y = 5; .word x; y = 6" is 5 twice).  SN_NODE marks such a symbol
+     for a symbol set to a symbol, whose SN_ALIAS and SN_ALIAS_ADD are
+     those of the symbol.  */
+  struct symbol *sn_def;
+  unsigned int sn_node : 1;
+
+  /* ps2eeas: for an expression symbol, whether adding a constant to
+     its value (bit 0) or subtracting one (bit 1) makes no symbol plus
+     a constant (see sn_symbol_add_bad), as its value was made.  */
+  unsigned int sn_add_bad : 2;
+
 #ifdef OBJ_SYMFIELD_TYPE
   OBJ_SYMFIELD_TYPE sy_obj;
 #endif

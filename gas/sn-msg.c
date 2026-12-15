@@ -44,6 +44,18 @@ static const char *sn_line_src;
    (a message quotes only the statement).  */
 static size_t sn_stmt_from, sn_stmt_to;
 
+/* Set once an expression of the statement has an error after which its
+   other operands are not checked (see expr.c): their reporters test
+   it.  */
+int sn_expr_error;
+
+/* Set once an error has ended the current statement (see
+   sn_end_statement): nothing more of it is reported.  */
+int sn_stmt_dead;
+
+/* The number of statements begun.  */
+int sn_statements;
+
 /* A line starts at P, a pointer into the input buffer: keep a copy of
    it for messages.  */
 
@@ -77,6 +89,7 @@ sn_note_statement (p)
   const char *q = p;
   char quote = 0;
 
+  sn_stmt_dead = 0;
   if (sn_line_src == NULL || p < sn_line_src
       || (size_t) (p - sn_line_src) > strlen (sn_line_start))
     return;
@@ -87,13 +100,33 @@ sn_note_statement (p)
       quote = 0;
     else if (! quote && (*q == '"' || *q == '\''))
       quote = *q;
+  sn_expr_error = 0;
+  sn_statements++;
   sn_stmt_from = p - sn_line_src;
   sn_stmt_to = q - sn_line_src;
+}
+
+/* Whether, in the current line, a comma comes before P (a pointer into
+   the input buffer at its end), but for blanks.  */
+
+int
+sn_after_comma (p)
+     const char *p;
+{
+  if (sn_line_src == NULL || p < sn_line_src
+      || (size_t) (p - sn_line_src) > strlen (sn_line_start))
+    return 0;
+  while (p > sn_line_src && (p[-1] == ' ' || p[-1] == '\t'))
+    p--;
+  return p > sn_line_src && p[-1] == ',';
 }
 
 /* Nonzero once the first pass is over: messages then carry no source
    line.  */
 int sn_second_pass;
+
+/* Whether the last message printed was about a line of the source.  */
+static int sn_located;
 
 static const char *sn_progress_lines[SN_MAX_PROGRESS];
 static int sn_progress_count;
@@ -422,6 +455,23 @@ sn_quoted_line (scrubbed)
   return out;
 }
 
+/* Whether, in the current line as written, blanks follow the character
+   at P, a pointer into the input buffer (the scrubber drops them after
+   an operand).  */
+
+int
+sn_blank_after (p)
+     const char *p;
+{
+  const char *raw, *end;
+
+  return (sn_line_start != NULL && p >= sn_line_src
+	  && (size_t) (p - sn_line_src) < strlen (sn_line_start)
+	  && sn_match_line (sn_line_start, (size_t) (p - sn_line_src) + 1,
+			    (size_t) 0, (char *) NULL, &raw, &end)
+	  && raw < end && (*raw == ' ' || *raw == '\t'));
+}
+
 /* Print a message: KIND is "error" or "warning".  FILE is NULL for the
    command line.  */
 
@@ -434,6 +484,9 @@ sn_message (file, line, kind, text)
 {
   FILE *f = sn_message_stream ();
 
+  if (file != NULL && sn_stmt_dead && ! sn_second_pass)
+    return;
+  sn_located = file != NULL;
   sn_flush_progress ();
   if (file == NULL)
     fprintf (f, "(COMMAND LINE) : %s: %s\n", kind, text);
@@ -453,4 +506,17 @@ sn_message (file, line, kind, text)
       fputc ('\n', f);
     }
   fflush (f);
+}
+
+/* The error just reported ends the current statement, if it is one of
+   the first pass about a line of the source (division or remainder by
+   zero, a syntax error in an expression, an operation on a value of
+   the wrong type, a bad escape in a string): nothing else in the
+   statement is reported.  */
+
+void
+sn_end_statement ()
+{
+  if (! sn_second_pass && sn_located)
+    sn_stmt_dead = 1;
 }

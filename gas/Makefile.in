@@ -260,6 +260,7 @@ GAS_CFILES = \
 	read.c \
 	sb.c \
 	sn-elf.c \
+	sn-expr.c \
 	sn-msg.c \
 	stabs.c \
 	subsegs.c \
@@ -467,6 +468,7 @@ GENERIC_OBJS = \
 	output-file.o \
 	read.o \
 	sn-elf.o \
+	sn-expr.o \
 	sn-msg.o \
 	subsegs.o \
 	symbols.o \
@@ -1613,7 +1615,7 @@ as_new_OBJECTS =  app.o as.o atof-generic.o bignum-copy.o cond.o \
 depend.o ecoff.o ehopt.o expr.o flonum-copy.o flonum-konst.o \
 flonum-mult.o frags.o hash.o input-file.o input-scrub.o listing.o \
 literal.o macro.o messages.o output-file.o read.o sb.o sn-elf.o \
-sn-msg.o stabs.o subsegs.o symbols.o write.o
+sn-expr.o sn-msg.o stabs.o subsegs.o symbols.o write.o
 as_new_LDFLAGS = 
 SCRIPTS =  $(noinst_SCRIPTS)
 
@@ -2457,6 +2459,7 @@ read.o: read.c subsegs.h $(INCDIR)/obstack.h sb.h macro.h \
 sb.o: sb.c sb.h
 sn-elf.o: sn-elf.c subsegs.h $(INCDIR)/obstack.h output-file.h \
   $(INCDIR)/elf/mips.h ps2eeas.h
+sn-expr.o: sn-expr.c $(INCDIR)/obstack.h ps2eeas.h
 sn-msg.o: sn-msg.c ps2eeas.h
 stabs.o: stabs.c $(INCDIR)/obstack.h subsegs.h ecoff.h \
   $(INCDIR)/aout/stab_gnu.h $(INCDIR)/aout/stab.def

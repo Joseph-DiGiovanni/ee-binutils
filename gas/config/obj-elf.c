@@ -1253,6 +1253,13 @@ obj_elf_size (ignore)
       exp.X_op = O_constant;
       exp.X_add_number = 0;
     }
+  /* ps2eeas wants an integer, known now.  */
+  if (exp.X_op != O_constant || sn_float_seen)
+    {
+      as_bad (_("Constant integer expression required"));
+      ignore_rest_of_line ();
+      return;
+    }
   *p = 0;
   sym = symbol_find_or_make (name);
   *p = c;

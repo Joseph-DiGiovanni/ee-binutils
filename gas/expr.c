@@ -31,11 +31,17 @@
 #define min(a, b)       ((a) < (b) ? (a) : (b))
 
 #include "as.h"
+#include "ps2eeas.h"
 #include "obstack.h"
 
 static void floating_constant PARAMS ((expressionS * expressionP));
 static void integer_constant PARAMS ((int radix, expressionS * expressionP));
 static void mri_char_constant PARAMS ((expressionS *));
+static void sn_string_constant PARAMS ((expressionS *, int));
+static int sn_float_syntax PARAMS ((const char *));
+static void sn_float_constant PARAMS ((expressionS *));
+static segT sn_expr PARAMS ((int, expressionS *));
+
 static void current_location PARAMS ((expressionS *));
 static void clean_up_expression PARAMS ((expressionS * expressionP));
 static segT operand PARAMS ((expressionS *));
@@ -64,14 +70,24 @@ symbolS *
 make_expr_symbol (expressionP)
      expressionS *expressionP;
 {
+  if (expressionP->X_op == O_symbol
+      && expressionP->X_add_number == 0
+      && ! expressionP->X_sn_fadd)
+    return expressionP->X_add_symbol;
+
+  return sn_new_expr_symbol (expressionP);
+}
+
+/* make_expr_symbol, for EXPRESSIONP even if it is a symbol.  */
+
+symbolS *
+sn_new_expr_symbol (expressionP)
+     expressionS *expressionP;
+{
   expressionS zero;
   const char *fake;
   symbolS *symbolP;
   struct expr_symbol_line *n;
-
-  if (expressionP->X_op == O_symbol
-      && expressionP->X_add_number == 0)
-    return expressionP->X_add_symbol;
 
   if (expressionP->X_op == O_big)
     {
@@ -101,6 +117,11 @@ make_expr_symbol (expressionP)
 			    : expr_section),
 			   0, &zero_address_frag);
   symbolP->sy_value = *expressionP;
+  /* ps2eeas: %lo or %hi at the top of the expression is the
+     relocation's, not the symbol's (see sn_wrap_reloc).  */
+  symbolP->sy_value.X_sn_reloc = 0;
+  symbolP->sn_add_bad = ((sn_add_bad (&symbolP->sy_value, 0, 0) ? 1 : 0)
+			 | (sn_add_bad (&symbolP->sy_value, 1, 0) ? 2 : 0));
 
   if (expressionP->X_op == O_constant)
     resolve_symbol_value (symbolP, 1);
@@ -202,6 +223,7 @@ expr_build_dot ()
 {
   expressionS e;
 
+  memset (&e, 0, sizeof e);
   current_location (&e);
   return make_expr_symbol (&e);
 }
@@ -574,9 +596,10 @@ integer_constant (radix, expressionP)
 	      /* either not seen or not defined. */
 	      /* @@ Should print out the original string instead of
 		 the parsed number.  */
-	      as_bad (_("backw. ref to unknown label \"%d:\", 0 assumed."),
-		      (int) number);
-	      expressionP->X_op = O_constant;
+	      /* For ps2eeas a symbol of its own, undefined ("$1A0").  */
+	      expressionP->X_op = O_symbol;
+	      expressionP->X_add_symbol
+		= symbol_find_or_make (fb_label_name ((int) number, 0));
 	    }
 
 	  expressionP->X_add_number = 0;
@@ -603,29 +626,7 @@ integer_constant (radix, expressionP)
 	  expressionP->X_add_symbol = symbolP;
 	  expressionP->X_add_number = 0;
 	}			/* case 'f' */
-      else if (LOCAL_LABELS_DOLLAR && c == '$')
-	{
-	  /* If the dollar label is *currently* defined, then this is just
-	     another reference to it.  If it is not *currently* defined,
-	     then this is a fresh instantiation of that number, so create
-	     it.  */
-
-	  if (dollar_label_defined ((long) number))
-	    {
-	      name = dollar_label_name ((long) number, 0);
-	      symbolP = symbol_find (name);
-	      know (symbolP != NULL);
-	    }
-	  else
-	    {
-	      name = dollar_label_name ((long) number, 1);
-	      symbolP = symbol_find_or_make (name);
-	    }
-
-	  expressionP->X_op = O_symbol;
-	  expressionP->X_add_symbol = symbolP;
-	  expressionP->X_add_number = 0;
-	}			/* case '$' */
+      /* ps2eeas has no "4$" labels: "4$" is 4 and text after it.  */
       else
 	{
 	  expressionP->X_op = O_constant;
@@ -634,14 +635,32 @@ integer_constant (radix, expressionP)
 	  number |= (-(number >> (TARGET_WORD_SIZE - 1))) << (TARGET_WORD_SIZE - 1);
 #endif
 	  expressionP->X_add_number = number;
+	  expressionP->X_sn_type = (number <= 0x7fffffff ? SN_INT
+				    : (offsetT) number >= 0 ? SN_LONG
+				    : SN_BIG);
+	  expressionP->X_sn_high = 0;
 	  input_line_pointer--;	/* restore following character. */
 	}			/* really just a number */
     }
   else
     {
-      /* not a small number */
-      expressionP->X_op = O_big;
-      expressionP->X_add_number = number;	/* number of littlenums */
+      /* ps2eeas: a number of more than 64 bits is a big constant of
+	 its low 128 bits.  NUMBER is the count of littlenums.  */
+      valueT lo = 0, hi = 0;
+      int i;
+
+      for (i = 7; i >= 0; i--)
+	{
+	  valueT d = i < (int) number ? generic_bignum[i] & LITTLENUM_MASK : 0;
+
+	  hi = (hi << 16) | (lo >> 48);
+	  lo = (lo << 16) | d;
+	}
+      expressionP->X_op = O_constant;
+      expressionP->X_add_number = (offsetT) lo;
+      expressionP->X_sn_type = SN_BIG;
+      expressionP->X_sn_high = (offsetT) hi;
+      expressionP->X_sn_wide = (offsetT) hi > 0;
       input_line_pointer--;	/*->char following number. */
     }
 }
@@ -735,6 +754,115 @@ mri_char_constant (expressionP)
   ++input_line_pointer;
 }
 
+/* ps2eeas: a string in an expression is a constant of its characters,
+   the first the most significant, up to the closing QUOTE ('"' or
+   '\'') or the end of the line: of 128 bits, each character, a signed
+   char extended to 32 bits, added to the value so far times 256 ("ab"
+   is 0x6162, "\200" 0xffffff80); one out of range of a long long is
+   big (SN_BIG).  The escapes are those of C, \e for ESC, with up to
+   three digits after a backslash (taken as octal digits, 8 and 9 too)
+   and up to two after \x; the quote twice is the quote ("a""b" is
+   0x612262).  */
+
+static void
+sn_string_constant (expressionP, quote)
+     expressionS *expressionP;
+     int quote;
+{
+  valueT value = 0, high = 0, add;
+  int c, i;
+  /* Whether ps2eeas, finding where a statement ends, sees the string
+     open: for it a "\'" ends a string in single quotes.  */
+  int open = 1;
+
+  /* A ';' in the string does not end it ("'a;b'").  */
+  while (*input_line_pointer != '\n' && *input_line_pointer != '\0'
+	 && (*input_line_pointer != quote
+	     || (input_line_pointer[1] == quote
+		 && ! sn_blank_after (input_line_pointer)))
+	 && (open || *input_line_pointer != ';'))
+    {
+      c = (unsigned char) *input_line_pointer++;
+      if (c == quote)
+	input_line_pointer++;
+      /* A backslash ending the line escapes nothing: an error (ps2eeas
+	 reads on past the end of the line).  */
+      else if (c == '\\'
+	  && (*input_line_pointer == '\n' || *input_line_pointer == '\0'))
+	{
+	  as_bad (_("Unterminated escape sequence in string"));
+	  break;
+	}
+      if (c == '\\')
+	{
+	  c = (unsigned char) *input_line_pointer++;
+	  if (c == '\'' && quote == '\'')
+	    open = ! open;
+	  switch (c)
+	    {
+	    case 'n': c = '\n'; break;
+	    case 't': c = '\t'; break;
+	    case 'r': c = '\r'; break;
+	    case 'b': c = '\b'; break;
+	    case 'f': c = '\f'; break;
+	    case 'v': c = '\v'; break;
+	    case 'a': c = 7; break;
+	    case 'e': c = 27; break;
+	    case '"': case '\'': case '\\': break;
+	    case 'x':
+	      c = 0;
+	      for (i = 0; i < 2 && hex_p (*input_line_pointer); i++)
+		c = c * 16 + hex_value (*input_line_pointer++);
+	      if (i == 0)
+		{
+		  as_bad (_("Missing hex digits in escape sequence in \
+string"));
+		  sn_end_statement ();
+		}
+	      break;
+	    default:
+	      if (isdigit (c))
+		{
+		  c -= '0';
+		  for (i = 1;
+		       i < 3 && isdigit ((unsigned char) *input_line_pointer);
+		       i++)
+		    c = c * 8 + *input_line_pointer++ - '0';
+		}
+	      else
+		{
+		  /* Once for an operand read again for another form
+		     of the instruction ("li $2,'a\\;b'").  */
+		  static const char *warned_at;
+		  static int warned_in;
+
+		  if (warned_at != input_line_pointer
+		      || warned_in != sn_statements)
+		    as_warn (_("Unknown escape sequence in string"));
+		  warned_at = input_line_pointer;
+		  warned_in = sn_statements;
+		}
+	      break;
+	    }
+	}
+      add = (unsigned int) (int) (signed char) (c & 0xff);
+      high = (high << 8) | (value >> 56);
+      value = (value << 8) + add;
+      if (value < add)
+	high++;
+    }
+  if (*input_line_pointer == quote)
+    ++input_line_pointer;
+  expressionP->X_op = O_constant;
+  expressionP->X_add_number = value;
+  if (high != ((offsetT) value < 0 ? ~ (valueT) 0 : 0))
+    {
+      expressionP->X_sn_type = SN_BIG;
+      expressionP->X_sn_high = high;
+      expressionP->X_sn_wide = (offsetT) high > 0;
+    }
+}
+
 /* Return an expression representing the current location.  This
    handles the magic symbol `.'.  */
 
@@ -787,11 +915,27 @@ operand (expressionP)
      something like ``.quad 0x80000000'' is not sign extended even
      though it appears negative if valueT is 32 bits.  */
   expressionP->X_unsigned = 1;
+  expressionP->X_sn_type = 0;
+  expressionP->X_sn_reloc = 0;
+  expressionP->X_sn_add = 0;
+  expressionP->X_sn_wide = 0;
+  expressionP->X_sn_fadd = 0;
+  expressionP->X_sn_f128 = 0;
 
   /* digits, assume it is a bignum. */
 
   SKIP_WHITESPACE ();		/* leading whitespace is part of operand. */
   c = *input_line_pointer++;	/* input_line_pointer->past char in c. */
+
+  /* ps2eeas: a decimal number with a point or an exponent ("1.5",
+     "07.5", "1e3") is a floating point value.  */
+  if (isdigit ((unsigned char) c) && sn_float_syntax (input_line_pointer - 1))
+    {
+      --input_line_pointer;
+      sn_float_constant (expressionP);
+      SKIP_WHITESPACE ();
+      return absolute_section;
+    }
 
   switch (c)
     {
@@ -865,6 +1009,19 @@ operand (expressionP)
 	  if (flag_m68k_mri)
 	    goto default_case;
 	  input_line_pointer++;
+	  /* ps2eeas: "0x" without a digit is an error, reported once,
+	     after which the rest of the line is skipped.  */
+	  if (! hex_p (*input_line_pointer))
+	    {
+	      if (! sn_expr_error)
+		as_bad (_("Error in hex constant"));
+	      sn_expr_error = 1;
+	      while (! is_end_of_line[(unsigned char) *input_line_pointer])
+		input_line_pointer++;
+	      expressionP->X_op = O_constant;
+	      expressionP->X_add_number = 0;
+	      break;
+	    }
 	  integer_constant (16, expressionP);
 	  break;
 
@@ -988,12 +1145,18 @@ operand (expressionP)
     case '[':
       /* didn't begin with digit & not a name */
       segment = expression (expressionP);
+      sn_expr_missing (expressionP);
       /* Expression() will pass trailing whitespace */
       if ((c == '(' && *input_line_pointer++ != ')')
 	  || (c == '[' && *input_line_pointer++ != ']'))
 	{
-	  as_bad (_("Missing ')' assumed"));
+	  /* ps2eeas reports it once and skips the rest of the line.  */
 	  input_line_pointer--;
+	  if (! sn_expr_error)
+	    as_bad (_("Missing / misplaced ')' in expression"));
+	  sn_expr_error = 1;
+	  while (! is_end_of_line[(unsigned char) *input_line_pointer])
+	    input_line_pointer++;
 	}
       SKIP_WHITESPACE ();
       /* here with input_line_pointer->char after "(...)" */
@@ -1012,12 +1175,8 @@ operand (expressionP)
     case '\'':
       if (! flag_m68k_mri)
 	{
-	  /* Warning: to conform to other people's assemblers NO
-	     ESCAPEMENT is permitted for a single quote. The next
-	     character, parity errors and all, is taken as the value
-	     of the operand. VERY KINKY.  */
-	  expressionP->X_op = O_constant;
-	  expressionP->X_add_number = *input_line_pointer++;
+	  /* ps2eeas: as a string in double quotes ('ab' is 0x6162).  */
+	  sn_string_constant (expressionP, '\'');
 	  break;
 	}
 
@@ -1031,7 +1190,10 @@ operand (expressionP)
     case '"':
       /* Double quote is the bitwise not operator in MRI mode.  */
       if (! flag_m68k_mri)
-	goto de_fault;
+	{
+	  sn_string_constant (expressionP, '"');
+	  break;
+	}
       /* Fall through.  */
     case '~':
       /* ~ is permitted to start a label on the Delta.  */
@@ -1041,8 +1203,35 @@ operand (expressionP)
     case '-':
       {
 	operand (expressionP);
-	if (expressionP->X_op == O_constant)
+	sn_expr_missing (expressionP);
+	if (expressionP->X_op == O_sn_float)
 	  {
+	    double d = sn_float_value (expressionP);
+
+	    if (c == '-')
+	      sn_make_float (expressionP, -d);
+	    else
+	      {
+		if (c == '!')
+		  expressionP->X_add_number = d == 0;
+		else
+		  {
+		    as_bad (_("Cannot perform bitwise operation on a \
+floating point value"));
+		    sn_end_statement ();
+		    expressionP->X_add_number = 0;
+		  }
+		expressionP->X_op = O_constant;
+		expressionP->X_sn_type = SN_INT;
+	      }
+	  }
+	else if (expressionP->X_op == O_constant
+		 && sn_type (expressionP) == SN_BIG)
+	  sn_unary_big (c, expressionP);
+	else if (expressionP->X_op == O_constant)
+	  {
+	    int type = sn_type (expressionP);
+
 	    /* input_line_pointer -> char after operand */
 	    if (c == '-')
 	      {
@@ -1054,11 +1243,22 @@ operand (expressionP)
 	    else if (c == '~' || c == '"')
 	      expressionP->X_add_number = ~ expressionP->X_add_number;
 	    else
-	      expressionP->X_add_number = ! expressionP->X_add_number;
+	      {
+		expressionP->X_add_number = ! expressionP->X_add_number;
+		type = SN_INT;
+	      }
+	    /* An int stays an int.  */
+	    if (type == SN_INT)
+	      expressionP->X_add_number
+		= (offsetT) (int) (unsigned int) expressionP->X_add_number;
+	    expressionP->X_sn_type = type;
 	  }
 	else if (expressionP->X_op != O_illegal
 		 && expressionP->X_op != O_absent)
 	  {
+	    int reloc = expressionP->X_sn_reloc != 0;
+
+	    sn_wrap_reloc (expressionP);
 	    expressionP->X_add_symbol = make_expr_symbol (expressionP);
 	    if (c == '-')
 	      expressionP->X_op = O_uminus;
@@ -1067,6 +1267,8 @@ operand (expressionP)
 	    else
 	      expressionP->X_op = O_logical_not;
 	    expressionP->X_add_number = 0;
+	    expressionP->X_sn_fadd = 0;
+	    expressionP->X_sn_reloc = reloc ? SN_RELOC_BAD : 0;
 	  }
 	else
 	  as_warn (_("Unary operator %c ignored because bad operand follows"),
@@ -1149,18 +1351,87 @@ operand (expressionP)
 	  goto isname;
 	}
     case ',':
+      /* ps2eeas: an operand missing before a comma is an error, reported
+	 once, after which the rest of the line is skipped.  */
+      if (! sn_expr_error)
+	{
+	  as_bad (_("Syntax error in expression"));
+	  sn_end_statement ();
+	}
+      sn_expr_error = 1;
+      while (! is_end_of_line[(unsigned char) *input_line_pointer])
+	input_line_pointer++;
+      expressionP->X_op = O_constant;
+      expressionP->X_add_number = 0;
+      break;
+
     case '\n':
     case '\0':
     eol:
       /* can't imagine any other kind of operand */
       expressionP->X_op = O_absent;
       input_line_pointer--;
+      /* ps2eeas: and an operand missing after a comma is an error.  */
+      if (sn_after_comma (input_line_pointer))
+	sn_expr_missing (expressionP);
       break;
 
     case '%':
-      if (! flag_m68k_mri)
-	goto de_fault;
-      integer_constant (2, expressionP);
+      /* ps2eeas: %lo(e) is the low 16 bits of e, %hi(e) the high 16
+	 bits with the sign of the low ones carried in, sign extended;
+	 of an expression which is not a constant, the relocation (see
+	 X_sn_reloc).  */
+      if (((input_line_pointer[0] == 'l' && input_line_pointer[1] == 'o')
+	   || (input_line_pointer[0] == 'h' && input_line_pointer[1] == 'i'))
+	  && input_line_pointer[2] == '('
+	  /* Not "%lo (r)" nor "% lo(r)", their blank dropped by the
+	     scrubber.  */
+	  && ! sn_blank_after (input_line_pointer + 1)
+	  && ! sn_blank_after (input_line_pointer - 1))
+	{
+	  int hi = input_line_pointer[0] == 'h';
+
+	  input_line_pointer += 2;
+	  operand (expressionP);
+	  if (expressionP->X_op == O_sn_float)
+	    {
+	      /* Once, the rest of the line skipped.  */
+	      if (! sn_expr_error)
+		as_bad (_("Cannot perform operation on a floating point \
+value"));
+	      sn_expr_error = 1;
+	      while (! is_end_of_line[(unsigned char) *input_line_pointer])
+		input_line_pointer++;
+	      expressionP->X_op = O_constant;
+	      expressionP->X_add_number = 0;
+	    }
+	  else if (expressionP->X_op == O_constant)
+	    sn_reloc_value (hi ? SN_RELOC_HI : SN_RELOC_LO, expressionP);
+	  else if (expressionP->X_op != O_illegal
+		   && expressionP->X_op != O_absent)
+	    {
+	      /* Of %lo or %hi of an expression with %lo or %hi at its
+		 top ("%hi(%lo(r))"), the operand is a symbol for that.  */
+	      sn_wrap_reloc (expressionP);
+	      expressionP->X_sn_reloc = hi ? SN_RELOC_HI : SN_RELOC_LO;
+	    }
+	  break;
+	}
+      /* ps2eeas's binary constants ("%101").  Anything else after the
+	 '%' is an error, reported once (see md_assemble), after which
+	 the rest of the line is skipped.  */
+      if (*input_line_pointer == '0' || *input_line_pointer == '1')
+	integer_constant (2, expressionP);
+      else
+	{
+	  if (! sn_expr_error)
+	    as_bad (_("Error in binary constant"));
+	  sn_expr_error = 1;
+	  while (! is_end_of_line[(unsigned char) *input_line_pointer])
+	    input_line_pointer++;
+	  expressionP->X_op = O_constant;
+	  expressionP->X_add_number = 0;
+	}
       break;
 
     case '@':
@@ -1181,9 +1452,7 @@ operand (expressionP)
       break;
 
     case '*':
-      if (! flag_m68k_mri || is_part_of_name (*input_line_pointer))
-	goto de_fault;
-
+      /* ps2eeas: "*" is the location counter, as "." is.  */
       current_location (expressionP);
       break;
 
@@ -1254,18 +1523,107 @@ operand (expressionP)
 
 	  symbolP = symbol_find_or_make (name);
 
+	  /* ps2eeas: a symbol set to an expression with the symbol in it
+	     ("x=x+1") is an error where it is used, reported once,
+	     after which the rest of the line is skipped.  */
+	  if (sn_self_referencing (symbolP, 0))
+	    {
+	      if (! sn_expr_error)
+		as_bad (_("Expression is self-referencing. In infinite \
+loop."));
+	      sn_expr_error = 1;
+	      symbolP->sn_self_ref_seen = 1;
+	      *input_line_pointer = c;
+	      while (! is_end_of_line[(unsigned char) *input_line_pointer])
+		input_line_pointer++;
+	      expressionP->X_op = O_constant;
+	      expressionP->X_add_number = 0;
+	      break;
+	    }
+
 	  /* If we have an absolute symbol or a reg, then we know its
 	     value now.  */
 	  segment = S_GET_SEGMENT (symbolP);
-	  if (segment == absolute_section)
+	  /* ps2eeas: so has a symbol set to a register since
+	     ("x = y; y = $3").  */
+	  if (segment == undefined_section
+	      && sn_register_alias (symbolP) != NULL)
+	    segment = reg_section;
+	  /* ps2eeas: so has a symbol set to constants defined since
+	     ("x = y; y = 5").  */
+	  if (segment == undefined_section
+	      && symbolP->sy_value.X_op != O_constant)
+	    {
+	      expressionS v;
+	      int ok;
+
+	      sn_eval_early = 1;
+	      ok = sn_eval_symbol (symbolP, &v);
+	      sn_eval_early = 0;
+	      if (ok)
+		{
+		  if (v.X_op == O_sn_float)
+		    sn_make_float (expressionP, sn_float_value (&v));
+		  else
+		    {
+		      expressionP->X_op = O_constant;
+		      expressionP->X_add_number = v.X_add_number;
+		      if (v.X_sn_type == SN_BIG)
+			{
+			  expressionP->X_sn_type = SN_BIG;
+			  expressionP->X_sn_high = v.X_sn_high;
+			  expressionP->X_sn_wide = v.X_sn_wide;
+			}
+		    }
+		  *input_line_pointer = c;
+		  break;
+		}
+	      /* "x = y; y = a" stands for a from here on, even if y is
+		 set again.  */
+	      if (sn_equate_target (symbolP, expressionP))
+		{
+		  *input_line_pointer = c;
+		  break;
+		}
+	      /* "x = y * 2" stands for y * 2 there (see sn_def).  */
+	      if (symbolP->sn_reloc_op == 0
+		  && symbolP->sy_value.X_op != O_symbol
+		  && symbolP->sy_value.X_op != O_constant)
+		{
+		  expressionP->X_op = O_symbol;
+		  expressionP->X_add_symbol = sn_def_node (symbolP);
+		  expressionP->X_add_number = 0;
+		  *input_line_pointer = c;
+		  break;
+		}
+	    }
+	  if (segment == absolute_section
+	      && symbolP->sy_value.X_op == O_sn_float)
+	    sn_make_float (expressionP, sn_float_value (&symbolP->sy_value));
+	  else if (segment == absolute_section)
 	    {
 	      expressionP->X_op = O_constant;
 	      expressionP->X_add_number = S_GET_VALUE (symbolP);
+	      /* A big constant keeps its 128 bits.  */
+	      if (symbolP->sy_value.X_op == O_constant
+		  && symbolP->sy_value.X_sn_type == SN_BIG)
+		{
+		  expressionP->X_sn_type = SN_BIG;
+		  expressionP->X_sn_high = symbolP->sy_value.X_sn_high;
+		  expressionP->X_sn_wide = symbolP->sy_value.X_sn_wide;
+		}
 	    }
+	  /* ps2eeas: a register is the register even if the symbol or
+	     the register's name is set to something else later ("x = $3;
+	     .word x; x = 5"); so "x = x" leaves it as it is, and "x = x +
+	     1" is no symbol set to itself.  */
 	  else if (segment == reg_section)
 	    {
-	      expressionP->X_op = O_register;
-	      expressionP->X_add_number = S_GET_VALUE (symbolP);
+	      expressionP->X_op = O_symbol;
+	      expressionP->X_add_symbol
+		= sn_register_symbol (S_GET_NAME (symbolP), symbolP->sn_fpr,
+				      S_GET_VALUE (symbolP));
+	      expressionP->X_add_number = 0;
 	    }
 	  else
 	    {
@@ -1286,8 +1644,16 @@ operand (expressionP)
 	  md_operand (expressionP);
 	  if (expressionP->X_op == O_absent)
 	    {
-	      ++input_line_pointer;
-	      as_bad (_("Bad expression"));
+	      /* Reported once, after which the rest of the line is
+		 skipped, as for a bad binary constant.  */
+	      if (! sn_expr_error)
+		{
+		  as_bad (_("Syntax error in expression"));
+		  sn_end_statement ();
+		}
+	      sn_expr_error = 1;
+	      while (! is_end_of_line[(unsigned char) *input_line_pointer])
+		input_line_pointer++;
 	      expressionP->X_op = O_constant;
 	      expressionP->X_add_number = 0;
 	    }
@@ -1351,12 +1717,16 @@ clean_up_expression (expressionP)
       expressionP->X_op_symbol = NULL;
       break;
     case O_subtract:
-      if (expressionP->X_op_symbol == expressionP->X_add_symbol
-	  || ((expressionP->X_op_symbol->sy_frag
-	       == expressionP->X_add_symbol->sy_frag)
-	      && SEG_NORMAL (S_GET_SEGMENT (expressionP->X_add_symbol))
-	      && (S_GET_VALUE (expressionP->X_op_symbol)
-		  == S_GET_VALUE (expressionP->X_add_symbol))))
+      /* (ps2eeas: not for a symbol not defined, or common; nor are the
+	 symbols resolved for it, an expression symbol for a floating
+	 point value in "%lo(1.5 - x)" would be made an integer.)  */
+      if (SEG_NORMAL (S_GET_SEGMENT (expressionP->X_add_symbol))
+	  && ! bfd_is_com_section (S_GET_SEGMENT (expressionP->X_add_symbol))
+	  && (expressionP->X_op_symbol == expressionP->X_add_symbol
+	      || ((expressionP->X_op_symbol->sy_frag
+		   == expressionP->X_add_symbol->sy_frag)
+		  && (S_GET_VALUE (expressionP->X_op_symbol)
+		      == S_GET_VALUE (expressionP->X_add_symbol)))))
 	{
 	  addressT diff = (S_GET_VALUE (expressionP->X_add_symbol)
 			   - S_GET_VALUE (expressionP->X_op_symbol));
@@ -1404,7 +1774,7 @@ static const operatorT op_encoding[256] =
   __, __, __, __, __, __, __, __, __, __, __, __, __, __, __, __,
   __, __, __, __, __, __, __, __, __, __, __, __, __, __, __, __,
 
-  __, O_bit_or_not, __, __, __, O_modulus, O_bit_and, __,
+  __, __, __, __, __, O_modulus, O_bit_and, __,
   __, __, O_multiply, O_add, __, O_subtract, __, O_divide,
   __, __, __, __, __, __, __, __,
   __, __, __, __, O_lt, __, O_gt, __,
@@ -1431,14 +1801,13 @@ static const operatorT op_encoding[256] =
 /*
  *	Rank	Examples
  *	0	operand, (expression)
- *	1	||
- *	2	&&
- *	3	= <> < <= >= >
+ *	3	== != <> < <= >= >
  *	4	+ -
- *	5	used for * / % in MRI mode
- *	6	& ^ ! |
- *	7	* / % << >>
- *	8	unary - unary ~
+ *	5	* / %
+ *	6	& ^ |
+ *	7	<< >>
+ *
+ * as ps2eeas ranks them; it has no || and &&.
  */
 static operator_rankT op_rank[] =
 {
@@ -1452,9 +1821,9 @@ static operator_rankT op_rank[] =
   8,	/* O_uminus */
   8,	/* O_bit_not */
   8,	/* O_logical_not */
-  7,	/* O_multiply */
-  7,	/* O_divide */
-  7,	/* O_modulus */
+  5,	/* O_multiply */
+  5,	/* O_divide */
+  5,	/* O_modulus */
   7,	/* O_left_shift */
   7,	/* O_right_shift */
   6,	/* O_bit_inclusive_or */
@@ -1470,7 +1839,8 @@ static operator_rankT op_rank[] =
   3,	/* O_ge */
   3,	/* O_gt */
   2,	/* O_logical_and */
-  1	/* O_logical_or */
+  1,	/* O_logical_or */
+  0	/* O_sn_float */
 };
 
 /* Unfortunately, in MRI mode for the m68k, multiplication and
@@ -1479,7 +1849,7 @@ static operator_rankT op_rank[] =
    mode.  Also, MRI uses a different bit_not operator, and this fixes
    that as well.  */
 
-#define STANDARD_MUL_PRECEDENCE (7)
+#define STANDARD_MUL_PRECEDENCE (5)
 #define MRI_MUL_PRECEDENCE (5)
 
 void
@@ -1550,10 +1920,9 @@ operator ()
       return ret;
 
     case '=':
-      if (input_line_pointer[1] != '=')
-	return op_encoding[c];
-
-      ++input_line_pointer;
+      /* ps2eeas: "=" is "==".  */
+      if (input_line_pointer[1] == '=')
+	++input_line_pointer;
       return O_eq;
 
     case '>':
@@ -1572,38 +1941,55 @@ operator ()
       return ret;
 
     case '!':
-      /* We accept !! as equivalent to ^ for MRI compatibility.  */
-      if (input_line_pointer[1] != '!')
-	{
-	  if (flag_m68k_mri)
-	    return O_bit_inclusive_or;
-	  return op_encoding[c];
-	}
-      ++input_line_pointer;
-      return O_bit_exclusive_or;
-
-    case '|':
-      if (input_line_pointer[1] != '|')
+      if (input_line_pointer[1] != '=')
 	return op_encoding[c];
 
       ++input_line_pointer;
-      return O_logical_or;
-
-    case '&':
-      if (input_line_pointer[1] != '&')
-	return op_encoding[c];
-
-      ++input_line_pointer;
-      return O_logical_and;
+      return O_ne;
     }
 
   /*NOTREACHED*/
 }
 
-/* Parse an expression.  */
+/* Parse an expression.  ps2eeas's expressions have floating point
+   values as well as integers; one is made an integer (the part before
+   the point) when the whole expression is done, unless SN_FLOAT_WANTED
+   is set, and SN_FLOAT_SEEN tells it was.  With a symbol, one is made
+   an integer at once, unless SN_FLOAT_WANTED is 2 (the expression is
+   worked out once its symbols are known, see sn_eval).  SN_FLOAT_LAST
+   is the value so made an integer at the end (0 if none).  */
+
+int sn_float_wanted;
+int sn_float_seen;
+double sn_float_last;
 
 segT
 expr (rank, resultP)
+     int rank;
+     expressionS *resultP;
+{
+  static int depth;
+  segT seg;
+
+  if (depth == 0)
+    {
+      sn_float_seen = 0;
+      sn_float_last = 0;
+    }
+  depth++;
+  seg = sn_expr (rank, resultP);
+  depth--;
+  if (depth == 0 && resultP->X_op == O_sn_float && ! sn_float_wanted)
+    {
+      sn_float_last = sn_float_value (resultP);
+      sn_to_integer (resultP);
+      sn_float_seen = 1;
+    }
+  return seg;
+}
+
+static segT
+sn_expr (rank, resultP)
      operator_rankT rank;	/* Larger # is higher rank. */
      expressionS *resultP;	/* Deliver result here. */
 {
@@ -1611,6 +1997,10 @@ expr (rank, resultP)
   expressionS right;
   operatorT op_left;
   operatorT op_right;
+  /* Where the operator after the operand starts: operator moves past
+     the first character of a two-character one, which is put back if
+     it is left for an expression of a lower rank ("1<<31>>31").  */
+  char *op_start;
 
   know (rank >= 0);
 
@@ -1618,14 +2008,17 @@ expr (rank, resultP)
 
   know (*input_line_pointer != ' ');	/* Operand() gobbles spaces. */
 
+  op_start = input_line_pointer;
   op_left = operator ();
   while (op_left != O_illegal && op_rank[(int) op_left] > rank)
     {
       segT rightseg;
+      int sn_had_float;
 
       input_line_pointer++;	/*->after 1st character of operator. */
 
       rightseg = expr (op_rank[(int) op_left], &right);
+      sn_expr_missing (&right);
       if (right.X_op == O_absent)
 	{
 	  as_warn (_("missing operand; zero assumed"));
@@ -1637,6 +2030,9 @@ expr (rank, resultP)
 
       know (*input_line_pointer != ' ');
 
+      /* ps2eeas puts an operation on symbols of different sections in
+	 place in its second pass, a relocation it cannot represent
+	 (".comm x,4; .word x << .").  */
       if (retval == undefined_section)
 	{
 	  if (SEG_NORMAL (rightseg))
@@ -1644,14 +2040,8 @@ expr (rank, resultP)
 	}
       else if (! SEG_NORMAL (retval))
 	retval = rightseg;
-      else if (SEG_NORMAL (rightseg)
-	       && retval != rightseg
-#ifdef DIFF_EXPR_OK
-	       && op_left != O_subtract
-#endif
-	       )
-	as_bad (_("operation combines symbols in different segments"));
 
+      op_start = input_line_pointer;
       op_right = operator ();
 
       know (op_right == O_illegal || op_rank[(int) op_right] <= op_rank[(int) op_left]);
@@ -1686,19 +2076,115 @@ expr (rank, resultP)
 	  right.X_op_symbol = NULL;
 	}
 
+      /* ps2eeas: a division by a known zero, of anything (".word
+	 x % %hi(7)").  */
+      if ((op_left == O_divide || op_left == O_modulus)
+	  && resultP->X_op != O_constant && resultP->X_op != O_sn_float
+	  && ((right.X_op == O_constant && right.X_add_number == 0
+	       && sn_type (&right) != SN_BIG)
+	      || (right.X_op == O_sn_float && sn_float_value (&right) == 0)))
+	sn_zero_divisor (op_left);
+
+      /* A floating point value with a symbol is worked out as one once
+	 the symbol's value is known (".word 1.5 - x; x = 2" is 0).  */
+      sn_had_float = (resultP->X_op == O_sn_float
+		      || right.X_op == O_sn_float);
+
+      /* An operation on %lo(e) or %hi(e) of an expression which is
+	 not a constant makes a relocation ps2eeas cannot represent; the
+	 operator is applied to e in the second pass.  */
+      if (resultP->X_sn_reloc != 0 || right.X_sn_reloc != 0)
+	{
+	  sn_wrap_reloc (resultP);
+	  sn_wrap_reloc (&right);
+	  resultP->X_sn_reloc = SN_RELOC_BAD;
+	}
+
+      if ((resultP->X_op == O_constant || resultP->X_op == O_sn_float)
+	  && (right.X_op == O_constant || right.X_op == O_sn_float))
+	{
+	  sn_fold_silent = sn_expr_error;
+	  sn_fold (op_left, resultP, &right);
+	  sn_fold_silent = 0;
+	}
+      /* ps2eeas: X * 0 and 0 * X are that 0, the left one first, of its
+	 type (".word 0.0 * x"; "7 >> (x * 0.0)" shifts by a floating
+	 point value), a floating point 0 also of %hi or %lo.  */
+      else if (op_left == O_multiply
+	       && (sn_const_is (resultP, 0)
+		   ? (resultP->X_op == O_sn_float
+		      || (resultP->X_sn_reloc == 0 && right.X_sn_reloc == 0))
+		   : (sn_const_is (&right, 0)
+		      && (right.X_op == O_sn_float
+			  || (resultP->X_sn_reloc == 0
+			      && right.X_sn_reloc == 0)))))
+	{
+	  int fl = (sn_const_is (resultP, 0) ? resultP : &right)->X_op
+		   == O_sn_float;
+
+	  memset (resultP, 0, sizeof *resultP);
+	  resultP->X_op = O_constant;
+	  resultP->X_sn_type = SN_INT;
+	  if (fl)
+	    sn_make_float (resultP, 0.0);
+	  retval = absolute_section;
+	}
       /* Optimize common cases.  */
-      if (op_left == O_add && right.X_op == O_constant)
+      /* ps2eeas: X * 1, 1 * X and X / 1 are X (but not with 1.5; with
+	 1.0 in a product).  */
+      else if ((op_left == O_multiply
+		? sn_const_is (&right, 1)
+		: (op_left == O_divide && ! sn_had_float
+		   && right.X_op == O_constant && right.X_add_number == 1)))
+	;
+      else if (op_left == O_multiply && sn_const_is (resultP, 1))
+	{
+	  unsigned int reloc = resultP->X_sn_reloc;
+
+	  *resultP = right;
+	  resultP->X_sn_reloc = reloc;
+	  retval = rightseg;
+	}
+      else if (op_left == O_add
+	       && (right.X_op == O_constant || right.X_op == O_sn_float))
 	{
 	  /* X + constant.  */
-	  resultP->X_add_number += right.X_add_number;
+	  if (sn_add_bad (resultP, 0, sn_had_float))
+	    sn_add_node (resultP, O_add, &right);
+	  else
+	    {
+	      sn_add_const (resultP, O_add, &right);
+	      if (resultP->X_sn_add != SN_ADD_BAD)
+		resultP->X_sn_add = SN_ADD_PLUS;
+	    }
 	}
-      /* This case comes up in PIC code.  */
+      /* ps2eeas: the difference of a symbol and a symbol plus a
+	 constant ("a + 4 - a") is a relocation it cannot represent.  */
+      else if (op_left == O_subtract
+	       && right.X_op == O_symbol
+	       && resultP->X_op == O_symbol
+	       && (resultP->X_sn_add || right.X_sn_add))
+	{
+	  if (resultP->X_sn_add)
+	    resultP->X_add_symbol = sn_new_expr_symbol (resultP);
+	  if (right.X_sn_add)
+	    right.X_add_symbol = sn_new_expr_symbol (&right);
+	  resultP->X_op = O_subtract;
+	  resultP->X_op_symbol = right.X_add_symbol;
+	  resultP->X_add_number = 0;
+	  resultP->X_sn_add = 0;
+	  resultP->X_sn_fadd = 0;
+	  resultP->X_sn_reloc = SN_RELOC_BAD;
+	}
+      /* This case comes up in PIC code.  (ps2eeas: not with a common
+	 symbol, "y - x" or "x - x".)  */
       else if (op_left == O_subtract
 	       && right.X_op == O_symbol
 	       && resultP->X_op == O_symbol
 	       && (right.X_add_symbol->sy_frag
 		   == resultP->X_add_symbol->sy_frag)
-	       && SEG_NORMAL (S_GET_SEGMENT (right.X_add_symbol)))
+	       && SEG_NORMAL (S_GET_SEGMENT (right.X_add_symbol))
+	       && ! bfd_is_com_section (S_GET_SEGMENT (right.X_add_symbol)))
 
 	{
 	  resultP->X_add_number -= right.X_add_number;
@@ -1707,94 +2193,77 @@ expr (rank, resultP)
 	  resultP->X_op = O_constant;
 	  resultP->X_add_symbol = 0;
 	}
-      else if (op_left == O_subtract && right.X_op == O_constant)
+      /* ps2eeas: two labels of a section, in different frags, from
+	 where the frags are now ("a: nop; .align 4; b: li $2,b-a").  */
+      else if (op_left == O_subtract
+	       && right.X_op == O_symbol
+	       && resultP->X_op == O_symbol
+	       && S_IS_DEFINED (right.X_add_symbol)
+	       && S_IS_DEFINED (resultP->X_add_symbol)
+	       && right.X_add_symbol->sy_value.X_op == O_constant
+	       && resultP->X_add_symbol->sy_value.X_op == O_constant
+	       && (S_GET_SEGMENT (right.X_add_symbol)
+		   == S_GET_SEGMENT (resultP->X_add_symbol))
+	       && SEG_NORMAL (S_GET_SEGMENT (right.X_add_symbol))
+	       && sn_label_offset (right.X_add_symbol) >= 0
+	       && sn_label_offset (resultP->X_add_symbol) >= 0)
+	{
+	  resultP->X_add_number -= right.X_add_number;
+	  resultP->X_add_number += (sn_label_offset (resultP->X_add_symbol)
+				    - sn_label_offset (right.X_add_symbol));
+	  resultP->X_op = O_constant;
+	  resultP->X_add_symbol = 0;
+	}
+      else if (op_left == O_subtract
+	       && (right.X_op == O_constant || right.X_op == O_sn_float))
 	{
 	  /* X - constant.  */
-	  resultP->X_add_number -= right.X_add_number;
+	  if (sn_add_bad (resultP, 1, sn_had_float))
+	    sn_add_node (resultP, O_subtract, &right);
+	  else
+	    {
+	      sn_add_const (resultP, O_subtract, &right);
+	      if (resultP->X_sn_add != SN_ADD_BAD)
+		resultP->X_sn_add = SN_ADD_MINUS;
+	    }
 	}
-      else if (op_left == O_add && resultP->X_op == O_constant)
+      else if (op_left == O_add
+	       && (resultP->X_op == O_constant || resultP->X_op == O_sn_float))
 	{
 	  /* Constant + X.  */
+	  if (sn_add_bad (&right, 0, sn_had_float))
+	    sn_add_node (&right, O_add, resultP);
+	  else
+	    sn_add_const (&right, O_add, resultP);
+	  resultP->X_add_number = right.X_add_number;
+	  resultP->X_sn_fadd = right.X_sn_fadd;
+	  resultP->X_sn_high = right.X_sn_high;
+	  resultP->X_sn_wide = right.X_sn_wide;
 	  resultP->X_op = right.X_op;
 	  resultP->X_add_symbol = right.X_add_symbol;
 	  resultP->X_op_symbol = right.X_op_symbol;
-	  resultP->X_add_number += right.X_add_number;
+	  resultP->X_sn_add = (right.X_sn_add == SN_ADD_BAD ? SN_ADD_BAD
+			       : SN_ADD_PLUS);
 	  retval = rightseg;
 	}
-      else if (resultP->X_op == O_constant && right.X_op == O_constant)
-	{
-	  /* Constant OP constant.  */
-	  offsetT v = right.X_add_number;
-	  if (v == 0 && (op_left == O_divide || op_left == O_modulus))
-	    {
-	      as_warn (_("division by zero"));
-	      v = 1;
-	    }
-	  switch (op_left)
-	    {
-	    default:			abort ();
-	    case O_multiply:		resultP->X_add_number *= v; break;
-	    case O_divide:		resultP->X_add_number /= v; break;
-	    case O_modulus:		resultP->X_add_number %= v; break;
-	    case O_left_shift:		resultP->X_add_number <<= v; break;
-	    case O_right_shift:
-	      /* We always use unsigned shifts, to avoid relying on
-                 characteristics of the compiler used to compile gas.  */
-	      resultP->X_add_number =
-		(offsetT) ((valueT) resultP->X_add_number >> (valueT) v);
-	      break;
-	    case O_bit_inclusive_or:	resultP->X_add_number |= v; break;
-	    case O_bit_or_not:		resultP->X_add_number |= ~v; break;
-	    case O_bit_exclusive_or:	resultP->X_add_number ^= v; break;
-	    case O_bit_and:		resultP->X_add_number &= v; break;
-	    case O_add:			resultP->X_add_number += v; break;
-	    case O_subtract:		resultP->X_add_number -= v; break;
-	    case O_eq:
-	      resultP->X_add_number =
-		resultP->X_add_number == v ? ~ (offsetT) 0 : 0;
-	      break;
-	    case O_ne:
-	      resultP->X_add_number =
-		resultP->X_add_number != v ? ~ (offsetT) 0 : 0;
-	      break;
-	    case O_lt:
-	      resultP->X_add_number =
-		resultP->X_add_number <  v ? ~ (offsetT) 0 : 0;
-	      break;
-	    case O_le:
-	      resultP->X_add_number =
-		resultP->X_add_number <= v ? ~ (offsetT) 0 : 0;
-	      break;
-	    case O_ge:
-	      resultP->X_add_number =
-		resultP->X_add_number >= v ? ~ (offsetT) 0 : 0;
-	      break;
-	    case O_gt:
-	      resultP->X_add_number =
-		resultP->X_add_number >  v ? ~ (offsetT) 0 : 0;
-	      break;
-	    case O_logical_and:
-	      resultP->X_add_number = resultP->X_add_number && v;
-	      break;
-	    case O_logical_or:
-	      resultP->X_add_number = resultP->X_add_number || v;
-	      break;
-	    }
-	}
+      /* ps2eeas: a symbol less a constant plus another symbol ("y - 1 +
+	 x") is worked out as written (see sn_add_bad).  */
       else if (resultP->X_op == O_symbol
 	       && right.X_op == O_symbol
+	       && ! (op_left == O_add
+		     && (sn_add_kind (resultP) == SN_ADD_MINUS
+			 || sn_add_kind (&right) == SN_ADD_MINUS))
 	       && (op_left == O_add
 		   || op_left == O_subtract
 		   || (resultP->X_add_number == 0
-		       && right.X_add_number == 0)))
+		       && right.X_add_number == 0
+		       && ! resultP->X_sn_fadd && ! right.X_sn_fadd)))
 	{
 	  /* Symbol OP symbol.  */
 	  resultP->X_op = op_left;
 	  resultP->X_op_symbol = right.X_add_symbol;
-	  if (op_left == O_add)
-	    resultP->X_add_number += right.X_add_number;
-	  else if (op_left == O_subtract)
-	    resultP->X_add_number -= right.X_add_number;
+	  if (op_left == O_add || op_left == O_subtract)
+	    sn_add_const (resultP, op_left, &right);
 	}
       else
 	{
@@ -1803,17 +2272,21 @@ expr (rank, resultP)
 	  resultP->X_op_symbol = make_expr_symbol (&right);
 	  resultP->X_op = op_left;
 	  resultP->X_add_number = 0;
+	  resultP->X_sn_fadd = 0;
 	  resultP->X_unsigned = 1;
 	}
 
       op_left = op_right;
     }				/* While next operator is >= this rank. */
+  if (op_left != O_illegal)
+    input_line_pointer = op_start;
 
   /* The PA port needs this information.  */
   if (resultP->X_add_symbol)
     resultP->X_add_symbol->sy_used = 1;
 
-  return resultP->X_op == O_constant ? absolute_section : retval;
+  return (resultP->X_op == O_constant || resultP->X_op == O_sn_float
+	  ? absolute_section : retval);
 }
 
 /*
@@ -1854,6 +2327,79 @@ get_single_number ()
   operand (&exp);
   return exp.X_add_number;
 
+}
+
+/* ps2eeas's constants.  */
+
+/* For an operand that must be given: E, just parsed, missing at the
+   end of the line is an error, reported once for the line.  */
+
+void
+sn_expr_missing (e)
+     expressionS *e;
+{
+  if (e->X_op != O_absent
+      || ! is_end_of_line[(unsigned char) *input_line_pointer])
+    return;
+  if (! sn_expr_error)
+    as_bad (_("Unexpected end of line in expression"));
+  sn_expr_error = 1;
+  e->X_op = O_constant;
+  e->X_add_number = 0;
+  e->X_sn_type = 0;
+}
+
+/* Whether P, at a digit, starts a floating point number: digits and a
+   point, or digits and an exponent.  */
+
+static int
+sn_float_syntax (p)
+     const char *p;
+{
+  while (isdigit ((unsigned char) *p))
+    p++;
+  if (*p == '.')
+    return 1;
+  if (*p == 'e' || *p == 'E')
+    {
+      p++;
+      if (*p == '+' || *p == '-')
+	p++;
+      return isdigit ((unsigned char) *p);
+    }
+  return 0;
+}
+
+/* A floating point number: digits, a point and digits, an exponent
+   (both optional).  A value too small for a double is 0.  */
+
+static void
+sn_float_constant (e)
+     expressionS *e;
+{
+  char *p = input_line_pointer, *q;
+  char save;
+  double d;
+
+  while (isdigit ((unsigned char) *p))
+    p++;
+  if (*p == '.')
+    for (p++; isdigit ((unsigned char) *p); p++)
+      ;
+  if ((*p == 'e' || *p == 'E')
+      && (isdigit ((unsigned char) p[1])
+	  || ((p[1] == '+' || p[1] == '-')
+	      && isdigit ((unsigned char) p[2]))))
+    for (p += 2; isdigit ((unsigned char) *p); p++)
+      ;
+  save = *p;
+  *p = '\0';
+  d = strtod (input_line_pointer, &q);
+  *p = save;
+  if (d != 0 && d < 2.2250738585072014e-308 && d > -2.2250738585072014e-308)
+    d = 0;
+  input_line_pointer = p;
+  sn_make_float (e, d);
 }
 
 /* end of expr.c */

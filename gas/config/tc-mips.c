@@ -296,12 +296,34 @@ static int mips_any_noreorder;
    EF_MIPS_NOREORDER.  */
 static int sn_noreorder_seen;
 
+/* Set while a macro puts %hi(r) of imm_expr in an instruction, which a
+   %lo must pair.  */
+static int sn_macro_hi;
+
 /* Whether the instruction being read had its first register operand
    doubled ("div $2,$3").  */
 int sn_two_operands;
 
+/* 'h' or 'l' if the address operand of the instruction being read is
+   "%hi(r)" or "%lo(r)": the macro's relocations cannot be represented
+   (but "la $2,%lo(r)($3)", an addiu).  */
+static int sn_reloc_operator;
+
 static long sn_here PARAMS ((void));
 static int mips_r5900_loop_nops PARAMS ((expressionS *, int *));
+static void sn_register_symbols PARAMS ((void));
+
+static void sn_bad_pair PARAMS ((int *, int));
+static int sn_imm_macro PARAMS ((int *, const char *, const char *,
+				 const char *, int, int, int));
+static void sn_bad_expr PARAMS ((expressionS *));
+static int sn_big_operand PARAMS ((expressionS *, offsetT, valueT, int));
+/* Whether a wide constant was read in the operand being read (see
+   tc-mips-vu0.c).  */
+int sn_wide_seen;
+static int sn_imm_fits PARAMS ((int));
+static int sn_sub_imm PARAMS ((void));
+static int sn_value_operand PARAMS ((expressionS *));
 /* With .set nomacro ps2eeas reports what it would expand, and the nops
    it would insert, as an error.  */
 #define SN_NOMACRO_ERROR() as_bad (_("Macro expansion is disabled"))
@@ -342,6 +364,25 @@ mips_sn_extern_small (sym)
 {
   return (sym->sn_extern_seen && sym->sn_extern_sized
 	  && (long) (int) sym->sn_extern_size <= (long) g_switch_value);
+}
+
+/* SYM, which an .extern may have given a size, is defined in section
+   SEGNAME: warn if that is not the section the size made it assume,
+   .sbss or .bss.  */
+
+static void
+mips_sn_check_extern (sym, segname)
+     symbolS *sym;
+     const char *segname;
+{
+  const char *assumed;
+
+  if (! sym->sn_extern_seen || ! sym->sn_extern_sized)
+    return;
+  assumed = mips_sn_extern_small (sym) ? ".sbss" : ".bss";
+  if (strcmp (segname, assumed) != 0)
+    as_warn (_("Symbol %s previously assumed to be in section %s"),
+	     S_GET_NAME (sym), assumed);
 }
 
 #define N_RMASK 0xc4
@@ -702,6 +743,7 @@ static void mips16_immed PARAMS ((char *, unsigned int, int, offsetT, boolean,
 				  boolean, boolean, unsigned long *,
 				  boolean *, unsigned short *));
 static int my_getSmallExpression PARAMS ((expressionS * ep, char *str));
+static int sn_reloc_char PARAMS ((expressionS *));
 static symbolS *get_symbol PARAMS ((void));
 static void mips_align PARAMS ((int to, int fill, symbolS *label));
 static void s_align PARAMS ((int));
@@ -1131,30 +1173,7 @@ md_begin ()
   if (broken)
     as_fatal (_("Broken assembler.  No assembly attempted."));
 
-  /* We add all the general register names to the symbol table.  This
-     helps us detect invalid uses of them.  */
-  for (i = 0; i < 32; i++)
-    {
-      char buf[5];
-
-      sprintf (buf, "$%d", i);
-      symbol_table_insert (symbol_new (buf, reg_section, i,
-				       &zero_address_frag));
-    }
-  symbol_table_insert (symbol_new ("$fp", reg_section, FP,
-				   &zero_address_frag));
-  symbol_table_insert (symbol_new ("$sp", reg_section, SP,
-				   &zero_address_frag));
-  symbol_table_insert (symbol_new ("$gp", reg_section, GP,
-				   &zero_address_frag));
-  symbol_table_insert (symbol_new ("$at", reg_section, AT,
-				   &zero_address_frag));
-  symbol_table_insert (symbol_new ("$kt0", reg_section, KT0,
-				   &zero_address_frag));
-  symbol_table_insert (symbol_new ("$kt1", reg_section, KT1,
-				   &zero_address_frag));
-  symbol_table_insert (symbol_new ("$pc", reg_section, -1,
-				   &zero_address_frag));
+  sn_register_symbols ();
 
   mips_no_prev_insn (false);
 
@@ -1492,6 +1511,41 @@ sn_gpr_name (sp)
   return i;
 }
 
+/* ps2eeas takes the names of these registers in an expression for
+   registers, whose value it cannot represent (see fixup_segment in
+   write.c), "$01" too; "$kt0", "$pc", "$001" and "$f01" are
+   symbols.  */
+
+static void
+sn_register_symbols ()
+{
+  char buf[8];
+  symbolS *sym;
+  int i;
+
+  for (i = 0; i < 32; i++)
+    {
+      sprintf (buf, "$%d", i);
+      symbol_table_insert (symbol_new (buf, reg_section, i,
+				       &zero_address_frag));
+      sprintf (buf, "$f%d", i);
+      sym = symbol_new (buf, reg_section, i, &zero_address_frag);
+      sym->sn_fpr = 1;
+      symbol_table_insert (sym);
+      sprintf (buf, "$%s", sn_gpr_names[i]);
+      symbol_table_insert (symbol_new (buf, reg_section, i,
+				       &zero_address_frag));
+      if (i < 10)
+	{
+	  sprintf (buf, "$0%d", i);
+	  symbol_table_insert (symbol_new (buf, reg_section, i,
+					   &zero_address_frag));
+	}
+    }
+  symbol_table_insert (symbol_new ("$s8", reg_section, 30,
+				   &zero_address_frag));
+}
+
 /* The R5900 may run a loop of six instructions or fewer that is closed
    by a branch only once or twice.  A branch that closes a loop of fewer
    than R5900_SHORT_LOOP instructions, the branch and its delay slot
@@ -1812,6 +1866,11 @@ mips_r5900_loop_nops (ep, six)
     return -1;
   sym = ep->X_add_symbol;
   if (! S_IS_DEFINED (sym) || S_GET_SEGMENT (sym) != now_seg)
+    return -1;
+  /* Not a label plus a constant, "a + 0" (a relocation ps2eeas cannot
+     represent).  */
+  if (strcmp (S_GET_NAME (sym), FAKE_LABEL_NAME) != 0
+      && (ep->X_add_number != 0 || ep->X_sn_add != 0 || ep->X_sn_fadd))
     return -1;
 
   start = sn_frag_offset (sym->sy_frag);
@@ -2800,7 +2859,8 @@ macro_build (place, counter, ep, name, fmt, va_alist)
   va_end (args);
   assert (r == BFD_RELOC_UNUSED ? ep == NULL : ep != NULL);
 
-  append_insn (place, &insn, ep, r, false);
+  append_insn (place, &insn, ep, r,
+	       sn_macro_hi && r == BFD_RELOC_HI16_S && place == NULL);
 }
 
 static void
@@ -3009,19 +3069,44 @@ set_at (counter, reg, unsignedp)
      int reg;
      int unsignedp;
 {
-  if (imm_expr.X_op == O_constant
-      && imm_expr.X_add_number >= -0x8000
-      && imm_expr.X_add_number < 0x8000)
-    macro_build ((char *) NULL, counter, &imm_expr,
-		 unsignedp ? "sltiu" : "slti",
-		 "t,r,j", AT, reg, (int) BFD_RELOC_LO16);
-  else
+  /* ps2eeas: sltiu takes a constant of 0 to 0xffff; an address is
+     loaded as by sn_imm_macro.  */
+  if (imm_expr.X_op == O_constant && sn_imm_fits (unsignedp))
+    {
+      expressionS ep;
+
+      ep = imm_expr;
+      ep.X_add_number = ((ep.X_add_number & 0xffff) ^ 0x8000) - 0x8000;
+      macro_build ((char *) NULL, counter, &ep,
+		   unsignedp ? "sltiu" : "slti",
+		   "t,r,j", AT, reg, (int) BFD_RELOC_LO16);
+    }
+  else if (imm_expr.X_op == O_constant || imm_expr.X_op == O_big)
     {
       load_register (counter, AT, &imm_expr, 0);
       macro_build ((char *) NULL, counter, NULL,
 		   unsignedp ? "sltu" : "slt",
 		   "d,v,t", AT, reg, AT);
     }
+  else
+    sn_imm_macro (counter, unsignedp ? "sltu" : "slt",
+		  unsignedp ? "sltiu" : "slti", "t,r,j", AT, reg, 0);
+}
+
+/* For ps2eeas, EP plus one (for the comparisons with it less or
+   equal, or greater): %lo(r) or %hi(r) plus one is a relocation it
+   cannot represent.  */
+
+static void
+sn_add_one (ep)
+     expressionS *ep;
+{
+  if (ep->X_sn_reloc == SN_RELOC_LO || ep->X_sn_reloc == SN_RELOC_HI)
+    {
+      sn_wrap_reloc (ep);
+      ep->X_sn_reloc = SN_RELOC_BAD;
+    }
+  ep->X_add_number++;
 }
 
 /* Warn if an expression is not a constant.  */
@@ -3034,7 +3119,7 @@ check_absolute_expr (ip, ex)
   if (ex->X_op == O_big)
     as_bad (_("unsupported large constant"));
   else if (ex->X_op != O_constant)
-    as_bad (_("Instruction %s requires absolute expression"), ip->insn_mo->name);
+    as_bad (_("Operand must be a constant"));
 }
 
 /* Count the leading zeroes by performing a binary chop. This is a
@@ -3510,12 +3595,9 @@ load_address (counter, reg, ep)
 {
   char *p;
 
-  if (ep->X_op != O_constant
-      && ep->X_op != O_symbol)
-    {
-      as_bad (_("expression too complex"));
-      ep->X_op = O_constant;
-    }
+  /* ps2eeas: relocations it cannot represent.  */
+  if (sn_value_operand (ep))
+    sn_bad_expr (ep);
 
   if (ep->X_op == O_constant)
     {
@@ -3672,6 +3754,118 @@ load_address (counter, reg, ep)
     abort ();
 }
 
+/* The rest of an immediate macro "INSN DREG,SREG,imm_expr" whose
+   immediate does not fit its one-instruction form IMM_INSN (of format
+   FMT): ps2eeas loads the immediate into DREG (into $at if DREG is
+   SREG), the way la loads an address, and does INSN with the three
+   registers; another expression ("4-r") likewise, put in place in its
+   second pass.  Under .set nomacro, a constant is "Value out of
+   range", and an address is put in IMM_INSN with R_MIPS_16 (for sub
+   and subu, with no IMM_INSN, ps2eeas cannot represent the
+   relocation).  Returns whether $at is free.  */
+
+static int
+sn_imm_macro (counter, insn, imm_insn, fmt, dreg, sreg, dbl)
+     int *counter;
+     const char *insn;
+     const char *imm_insn;
+     const char *fmt;
+     int dreg;
+     int sreg;
+     int dbl;
+{
+  int tempreg = dreg != sreg ? dreg : AT;
+  int address = (imm_expr.X_op == O_symbol
+		 && imm_expr.X_sn_reloc != SN_RELOC_BAD);
+
+  /* %lo(r) or %hi(r) goes in IMM_INSN ("addu $2,$3,%lo(r)"); without
+     one ("sub $2,$3,%lo(r)"), negated in addi, addiu, daddi or daddiu,
+     a value put in place in the second pass (a relocation ps2eeas
+     cannot represent).  */
+  if (imm_insn == NULL
+      && (imm_expr.X_sn_reloc == SN_RELOC_LO
+	  || imm_expr.X_sn_reloc == SN_RELOC_HI
+	  /* Under .set nomacro, any expression ("sub $2,$3,r").  */
+	  || (mips_opts.warn_about_macros
+	      && imm_expr.X_op != O_constant && imm_expr.X_op != O_big)))
+    {
+      expressionS ep;
+
+      ep = imm_expr;
+      sn_wrap_reloc (&ep);
+      ep.X_add_symbol = make_expr_symbol (&ep);
+      ep.X_op = O_uminus;
+      ep.X_add_number = 0;
+      macro_build ((char *) NULL, counter, &ep,
+		   (strcmp (insn, "sub") == 0 ? "addi"
+		    : strcmp (insn, "dsub") == 0 ? "daddi"
+		    : dbl ? "daddiu" : "addiu"),
+		   "t,r,j", dreg, sreg, (int) BFD_RELOC_LO16);
+      return 1;
+    }
+  if (imm_insn != NULL
+      && (imm_expr.X_sn_reloc == SN_RELOC_LO
+	  || imm_expr.X_sn_reloc == SN_RELOC_HI))
+    {
+      sn_macro_hi = 1;
+      macro_build ((char *) NULL, counter, &imm_expr, imm_insn, fmt, dreg,
+		   sreg, (int) (imm_expr.X_sn_reloc == SN_RELOC_LO
+				? BFD_RELOC_LO16 : BFD_RELOC_HI16_S));
+      sn_macro_hi = 0;
+      return 1;
+    }
+
+  if (mips_opts.warn_about_macros)
+    {
+      expressionS ep;
+
+      if (imm_expr.X_op == O_constant || imm_expr.X_op == O_big)
+	{
+	  as_bad (_("Value out of range"));
+	  return 1;
+	}
+      ep = imm_expr;
+      if (imm_insn == NULL || ! address)
+	sn_bad_expr (&ep);
+      macro_build ((char *) NULL, counter, &ep,
+		   imm_insn != NULL ? imm_insn : dbl ? "daddiu" : "addiu",
+		   imm_insn != NULL ? fmt : "t,r,j", dreg, sreg,
+		   (int) BFD_RELOC_16);
+      return 1;
+    }
+  /* Any other expression is loaded as an address.  */
+  if (imm_expr.X_op != O_constant && imm_expr.X_op != O_big)
+    load_address (counter, tempreg, &imm_expr);
+  /* (A constant of 32 bits is loaded as by li for a doubleword
+     operation too, "daddu $2,$3,0xffffffff" adds -1.)  */
+  else
+    load_register (counter, tempreg, &imm_expr,
+		   dbl && ! (imm_expr.X_op == O_constant
+			     && sn_type (&imm_expr) != SN_BIG
+			     && imm_expr.X_add_number >= -(offsetT) 0x80000000
+			     && (imm_expr.X_add_number
+				 <= (offsetT) 0xffffffff)));
+  macro_build ((char *) NULL, counter, NULL, insn, "d,v,t", dreg, sreg,
+	       tempreg);
+  return tempreg != AT;
+}
+
+/* Whether the address EP of a macro is not a symbol plus a constant
+   (nor a constant): a value ps2eeas puts in place in its second pass,
+   a relocation it cannot represent if it is not a constant then ("r *
+   2", "%hi(r) + 4", "%lo(r)" taken as a value).  */
+
+static int
+sn_value_operand (ep)
+     expressionS *ep;
+{
+  if (ep->X_op == O_constant)
+    return 0;
+  return (ep->X_op != O_symbol || ep->X_sn_reloc != 0
+	  || (S_GET_SEGMENT (ep->X_add_symbol) == expr_section
+	      && ! ep->X_add_symbol->sn_node));
+}
+
 /* ps2eeas: the address EP plus the base register BREG (if not 0) into
    $at, for the unaligned loads and stores but ulh and ulhu: a 16-bit
    constant with a base register in one addiu, else the address loaded
@@ -3694,6 +3888,88 @@ sn_unaligned_address (counter, ep, breg)
   if (breg != 0)
     macro_build ((char *) NULL, counter, (expressionS *) NULL, "addu",
 		 "d,v,t", AT, breg, AT);
+}
+
+/* Make *EP a symbol of the expression (%lo or %hi at its top applied),
+   plus a constant.  */
+
+static void
+sn_bad_expr (ep)
+     expressionS *ep;
+{
+  sn_wrap_reloc (ep);
+  ep->X_sn_reloc = 0;
+  if (ep->X_op != O_symbol)
+    {
+      ep->X_add_symbol = make_expr_symbol (ep);
+      ep->X_op = O_symbol;
+      ep->X_op_symbol = NULL;
+      ep->X_add_number = 0;
+    }
+}
+
+/* lui and ori loading the expression imm_expr into REG, with
+   relocations ps2eeas cannot represent.  */
+
+static void
+sn_bad_pair (counter, reg)
+     int *counter;
+     int reg;
+{
+  expressionS ep;
+
+  ep = imm_expr;
+  sn_bad_expr (&ep);
+  macro_build_lui ((char *) NULL, counter, &ep, reg);
+  macro_build ((char *) NULL, counter, &ep, "ori", "t,r,i", reg, reg,
+	       (int) BFD_RELOC_LO16);
+}
+
+/* ld loading the address EP into REG from an entry of .lit8 off $gp
+   (with lui if -G is below 8, but under .set nomacro), for dli and
+   dla; an address which is not a symbol plus an offset (or
+   has %hi or %lo) is a relocation ps2eeas cannot represent.  */
+
+static void
+sn_lit8_address (counter, reg, ep)
+     int *counter;
+     int reg;
+     expressionS *ep;
+{
+  segT seg = now_seg;
+  subsegT subseg = now_subseg;
+  expressionS lit, addr;
+  int bad;
+  char *p;
+
+  addr = *ep;
+  memset (&lit, 0, sizeof lit);
+  bad = sn_value_operand (&addr);
+  if (bad)
+    sn_bad_expr (&addr);
+  subseg_new (".lit8", (subsegT) 0);
+  bfd_set_section_flags (stdoutput, now_seg,
+			 SEC_ALLOC | SEC_LOAD | SEC_DATA);
+  frag_align (3, 0, 0);
+  record_alignment (now_seg, 3);
+  lit.X_op = O_symbol;
+  lit.X_add_symbol = symbol_new ("L0\001", now_seg,
+				 (valueT) frag_now_fix (), frag_now);
+  lit.X_add_number = 0;
+  p = frag_more (8);
+  memset (p, 0, 8);
+  fix_new_exp (frag_now, p - frag_now->fr_literal, 8, &addr, 0,
+	       BFD_RELOC_64);
+  subseg_set (seg, subseg);
+  if (g_switch_value >= 8 || mips_opts.warn_about_macros)
+    macro_build ((char *) NULL, counter, &lit, "ld", "t,o(b)", reg,
+		 (int) BFD_RELOC_MIPS_GPREL, GP);
+  else
+    {
+      macro_build_lui ((char *) NULL, counter, &lit, reg);
+      macro_build ((char *) NULL, counter, &lit, "ld", "t,o(b)", reg,
+		   (int) BFD_RELOC_LO16, reg);
+    }
 }
 
 /* ps2eeas expands the branch macros alike whatever their operands: no
@@ -3819,16 +4095,14 @@ macro (ip)
       s = "daddiu";
       s2 = "daddu";
     do_addi:
-      if (imm_expr.X_op == O_constant
-	  && imm_expr.X_add_number >= -0x8000
-	  && imm_expr.X_add_number < 0x8000)
+      if (imm_expr.X_op == O_constant && sn_imm_fits (0))
 	{
 	  macro_build ((char *) NULL, &icnt, &imm_expr, s, "t,r,j", treg, sreg,
 		       (int) BFD_RELOC_LO16);
 	  return;
 	}
-      load_register (&icnt, AT, &imm_expr, dbl);
-      macro_build ((char *) NULL, &icnt, NULL, s2, "d,v,t", treg, sreg, AT);
+      if (sn_imm_macro (&icnt, s2, s, "t,r,j", treg, sreg, dbl))
+	return;
       break;
 
     case M_AND_I:
@@ -3847,9 +4121,7 @@ macro (ip)
       s = "xori";
       s2 = "xor";
     do_bit:
-      if (imm_expr.X_op == O_constant
-	  && imm_expr.X_add_number >= 0
-	  && imm_expr.X_add_number < 0x10000)
+      if (imm_expr.X_op == O_constant && sn_imm_fits (1))
 	{
 	  if (mask != M_NOR_I)
 	    macro_build ((char *) NULL, &icnt, &imm_expr, s, "t,r,i", treg,
@@ -3864,6 +4136,13 @@ macro (ip)
 	  return;
 	}
 
+      /* nor loads the immediate into $at whatever the registers.  */
+      if (mask != M_NOR_I)
+	{
+	  if (sn_imm_macro (&icnt, s2, s, "t,r,i", treg, sreg, 0))
+	    return;
+	  break;
+	}
       load_register (&icnt, AT, &imm_expr, 0);
       macro_build ((char *) NULL, &icnt, NULL, s2, "d,v,t", treg, sreg, AT);
       break;
@@ -3888,7 +4167,10 @@ macro (ip)
 		       0);
 	  return;
 	}
-      load_register (&icnt, AT, &imm_expr, 0);
+      if (imm_expr.X_op == O_constant || imm_expr.X_op == O_big)
+	load_register (&icnt, AT, &imm_expr, 0);
+      else
+	sn_bad_pair (&icnt, AT);
       macro_build ((char *) NULL, &icnt, &offset_expr, s, "s,t,p", sreg, AT);
       break;
 
@@ -3946,9 +4228,7 @@ macro (ip)
 	    }
 	  return;
 	}
-      if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
-      imm_expr.X_add_number++;
+      sn_add_one (&imm_expr);
       /* FALLTHROUGH */
     case M_BGE_I:
     case M_BGEL_I:
@@ -4023,9 +4303,7 @@ macro (ip)
 	      && imm_expr.X_op == O_constant
 	      && imm_expr.X_add_number == 0xffffffff))
 	goto do_false;
-      if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
-      imm_expr.X_add_number++;
+      sn_add_one (&imm_expr);
       /* FALLTHROUGH */
     case M_BGEU_I:
     case M_BGEUL_I:
@@ -4129,9 +4407,7 @@ macro (ip)
 	  && imm_expr.X_add_number >= maxnum
 	  && (mips_opts.isa < 3 || sizeof (maxnum) > 4))
 	goto do_true;
-      if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
-      imm_expr.X_add_number++;
+      sn_add_one (&imm_expr);
       /* FALLTHROUGH */
     case M_BLT_I:
     case M_BLTL_I:
@@ -4201,9 +4477,7 @@ Contact support@snsys.com"));
 	      && imm_expr.X_op == O_constant
 	      && imm_expr.X_add_number == 0xffffffff))
 	goto do_true;
-      if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
-      imm_expr.X_add_number++;
+      sn_add_one (&imm_expr);
       /* FALLTHROUGH */
     case M_BLTU_I:
     case M_BLTUL_I:
@@ -4453,6 +4727,51 @@ Contact support@snsys.com"));
       /* Load the address of a symbol into a register.  If breg is not
 	 zero, we then add a base register to it.  */
 
+      /* ps2eeas takes la and dla for macros whatever the address
+	 ("la $2,4" too).  */
+      if (mips_opts.warn_about_macros)
+	{
+	  SN_NOMACRO_ERROR ();
+	  return;
+	}
+
+      /* dla of an address with no base register loads it from .lit8,
+	 like dli.  */
+      if (dbl && breg == 0 && offset_expr.X_op != O_constant)
+	{
+	  sn_lit8_address (&icnt, treg, &offset_expr);
+	  return;
+	}
+
+      /* "la $2,%lo(r)($3)" is an addiu ("%hi(r)" one no %lo pairs).  */
+      if (sn_reloc_operator != 0 && breg != 0)
+	{
+	  macro_build ((char *) NULL, &icnt, &offset_expr, "addiu", "t,r,j",
+		       treg, breg,
+		       (int) (sn_reloc_operator == 'h' ? BFD_RELOC_HI16_S
+			      : BFD_RELOC_LO16));
+	  return;
+	}
+
+      /* ps2eeas: "la $2,($3)" is "la $2,0($3)", and a 16-bit constant
+	 with a base register is one addiu (daddiu for dla).  */
+      if (offset_expr.X_op == O_absent && breg != 0)
+	{
+	  offset_expr.X_op = O_constant;
+	  offset_expr.X_add_number = 0;
+	}
+      if (offset_expr.X_op == O_constant && breg != 0
+	  && offset_expr.X_add_number >= -0x8000
+	  && offset_expr.X_add_number < 0x8000)
+	{
+	  macro_build ((char *) NULL, &icnt, &offset_expr,
+		       dbl ? "daddiu" : "addiu", "t,r,j",
+		       treg, breg, (int) BFD_RELOC_LO16);
+	  return;
+	}
+      /* ps2eeas: relocations it cannot represent.  */
+      if (sn_value_operand (&offset_expr))
+        sn_bad_expr (&offset_expr);
       if (treg == breg)
 	{
 	  tempreg = AT;
@@ -5223,11 +5542,46 @@ Contact support@snsys.com"));
       else
 	fmt = "t,o(b)";
 
-      if (offset_expr.X_op != O_constant
-	  && offset_expr.X_op != O_symbol)
+      /* ps2eeas: relocations it cannot represent.  */
+      if (sn_value_operand (&offset_expr))
+        sn_bad_expr (&offset_expr);
+
+      /* ps2eeas takes a big constant address (see sn_big_operand) with
+	 no base register for its low 32 bits rounded to their high half;
+	 with one it must be in -2**31 .. 2**32-1, as must any other
+	 constant.  Without one, a long long whose low half would need
+	 its high half adjusted is out of range.  */
+      if (offset_expr.X_op == O_constant && ! mips_opts.warn_about_macros)
 	{
-	  as_bad (_("expression too complex"));
-	  offset_expr.X_op = O_constant;
+	  offsetT v = offset_expr.X_add_number;
+
+	  if (offset_expr.X_sn_type == SN_BIG)
+	    offset_expr.X_add_number
+	      = (offsetT) (int) (((unsigned int) v + 0x8000) & 0xffff0000);
+	  else if ((v & 0x8000) != 0 && sn_type (&offset_expr) == SN_LONG)
+	    as_bad (_("Value out of range"));
+	}
+
+      /* With .set nomacro ps2eeas makes any load or store one
+	 instruction: a constant offset must fit in 16 bits, a symbol
+	 with a base register (even "($0)") gets an R_MIPS_16 relocation
+	 and one without is addressed off $gp.  */
+      if (mips_opts.warn_about_macros)
+	{
+	  if (offset_expr.X_op == O_constant)
+	    {
+	      if (offset_expr.X_add_number < -0x8000
+		  || offset_expr.X_add_number >= 0x8000)
+		as_bad (_("Value out of range"));
+	      macro_build ((char *) NULL, &icnt, &offset_expr, s, fmt, treg,
+			   (int) BFD_RELOC_LO16, breg);
+	    }
+	  else
+	    {
+	      macro_build ((char *) NULL, &icnt, &offset_expr, s, fmt, treg,
+			   (int) BFD_RELOC_MIPS_GPREL, GP);
+	    }
+	  return;
 	}
 
       /* A constant expression in PIC code can be handled just as it
@@ -5255,7 +5609,10 @@ Contact support@snsys.com"));
 	     With a constant we always use the latter case.  */
 	  if (breg == 0)
 	    {
-	      if ((valueT) offset_expr.X_add_number >= MAX_GPREL_OFFSET
+	      /* A big constant address may be rounded to 0 (see
+		 above).  */
+	      if (offset_expr.X_op == O_constant
+		  || (valueT) offset_expr.X_add_number >= MAX_GPREL_OFFSET
 		  || nopic_need_relax (offset_expr.X_add_symbol, 1))
 		p = NULL;
 	      else
@@ -5756,12 +6113,9 @@ Contact support@snsys.com"));
       fmt = "t,o(b)";
 
     ldd_std:
-      if (offset_expr.X_op != O_symbol
-	  && offset_expr.X_op != O_constant)
-	{
-	  as_bad (_("expression too complex"));
-	  offset_expr.X_op = O_constant;
-	}
+      /* ps2eeas: relocations it cannot represent.  */
+      if (sn_value_operand (&offset_expr))
+        sn_bad_expr (&offset_expr);
 
       /* Even on a big endian machine $fn comes before $fn+1.  We have
 	 to adjust when loading from memory.  We set coproc if we must
@@ -6346,35 +6700,31 @@ macro2 (ip)
       return;
 
     case M_SEQ_I:
-      if (imm_expr.X_op == O_constant && imm_expr.X_add_number == 0)
+    case M_SNE_I:
+      /* Two instructions or more, whatever the value ("seq
+	 $2,$3,0x10000" is not out of range under .set nomacro).  */
+      if (mips_opts.warn_about_macros)
 	{
 	  SN_NOMACRO_ERROR ();
 	  return;
 	}
-      if (sreg == 0)
-	{
-	  as_warn (_("Instruction %s: result is always false"),
-		   ip->insn_mo->name);
-	  macro_build ((char *) NULL, &icnt, NULL, "move", "d,s", dreg, 0);
-	  return;
-	}
-      if (imm_expr.X_op == O_constant
-	  && imm_expr.X_add_number >= 0
-	  && imm_expr.X_add_number < 0x10000)
+      /* ps2eeas: xori for a constant of 0 to 0xffff; any other value,
+	 address or %lo(r) as by sn_imm_macro.  */
+      if (imm_expr.X_op == O_constant && sn_imm_fits (1))
 	{
 	  macro_build ((char *) NULL, &icnt, &imm_expr, "xori", "t,r,i", dreg,
 		       sreg, (int) BFD_RELOC_LO16);
 	  used_at = 0;
 	}
       else
-	{
-	  load_register (&icnt, AT, &imm_expr, 0);
-	  macro_build ((char *) NULL, &icnt, NULL, "xor", "d,v,t", dreg,
-		       sreg, AT);
-	  used_at = 1;
-	}
-      macro_build ((char *) NULL, &icnt, &expr1, "sltiu", "t,r,j", dreg, dreg,
-		   (int) BFD_RELOC_LO16);
+	used_at = ! sn_imm_macro (&icnt, "xor", "xori", "t,r,i", dreg, sreg,
+				  0);
+      if (mask == M_SEQ_I)
+	macro_build ((char *) NULL, &icnt, &expr1, "sltiu", "t,r,j", dreg,
+		     dreg, (int) BFD_RELOC_LO16);
+      else
+	macro_build ((char *) NULL, &icnt, NULL, "sltu", "d,v,t", dreg, 0,
+		     dreg);
       if (used_at)
 	break;
       return;
@@ -6446,30 +6796,25 @@ macro2 (ip)
       return;
 
     case M_SLT_I:
-      if (imm_expr.X_op == O_constant
-	  && imm_expr.X_add_number >= -0x8000
-	  && imm_expr.X_add_number < 0x8000)
+      if (imm_expr.X_op == O_constant && sn_imm_fits (0))
 	{
 	  macro_build ((char *) NULL, &icnt, &imm_expr, "slti", "t,r,j",
 		       dreg, sreg, (int) BFD_RELOC_LO16);
 	  return;
 	}
-      load_register (&icnt, AT, &imm_expr, 0);
-      macro_build ((char *) NULL, &icnt, NULL, "slt", "d,v,t", dreg, sreg, AT);
+      if (sn_imm_macro (&icnt, "slt", "slti", "t,r,j", dreg, sreg, 0))
+	return;
       break;
 
     case M_SLTU_I:
-      if (imm_expr.X_op == O_constant
-	  && imm_expr.X_add_number >= -0x8000
-	  && imm_expr.X_add_number < 0x8000)
+      if (imm_expr.X_op == O_constant && sn_imm_fits (0))
 	{
 	  macro_build ((char *) NULL, &icnt, &imm_expr, "sltiu", "t,r,j",
 		       dreg, sreg, (int) BFD_RELOC_LO16);
 	  return;
 	}
-      load_register (&icnt, AT, &imm_expr, 0);
-      macro_build ((char *) NULL, &icnt, NULL, "sltu", "d,v,t", dreg, sreg,
-		   AT);
+      if (sn_imm_macro (&icnt, "sltu", "sltiu", "t,r,j", dreg, sreg, 0))
+	return;
       break;
 
     case M_SNE:
@@ -6483,39 +6828,31 @@ macro2 (ip)
     case M_DSUB_I:
       dbl = 1;
     case M_SUB_I:
-      if (imm_expr.X_op == O_constant
-	  && imm_expr.X_add_number > -0x8000
-	  && imm_expr.X_add_number <= 0x8000)
+      if (imm_expr.X_op == O_constant && sn_sub_imm ())
 	{
-	  imm_expr.X_add_number = -imm_expr.X_add_number;
 	  macro_build ((char *) NULL, &icnt, &imm_expr,
 		       dbl ? "daddi" : "addi",
 		       "t,r,j", dreg, sreg, (int) BFD_RELOC_LO16);
 	  return;
 	}
-      load_register (&icnt, AT, &imm_expr, dbl);
-      macro_build ((char *) NULL, &icnt, NULL,
-		   dbl ? "dsub" : "sub",
-		   "d,v,t", dreg, sreg, AT);
+      if (sn_imm_macro (&icnt, dbl ? "dsub" : "sub", NULL, NULL, dreg, sreg,
+			dbl))
+	return;
       break;
 
     case M_DSUBU_I:
       dbl = 1;
     case M_SUBU_I:
-      if (imm_expr.X_op == O_constant
-	  && imm_expr.X_add_number > -0x8000
-	  && imm_expr.X_add_number <= 0x8000)
+      if (imm_expr.X_op == O_constant && sn_sub_imm ())
 	{
-	  imm_expr.X_add_number = -imm_expr.X_add_number;
 	  macro_build ((char *) NULL, &icnt, &imm_expr,
 		       dbl ? "daddiu" : "addiu",
 		       "t,r,j", dreg, sreg, (int) BFD_RELOC_LO16);
 	  return;
 	}
-      load_register (&icnt, AT, &imm_expr, dbl);
-      macro_build ((char *) NULL, &icnt, NULL,
-		   dbl ? "dsubu" : "subu",
-		   "d,v,t", dreg, sreg, AT);
+      if (sn_imm_macro (&icnt, dbl ? "dsubu" : "subu", NULL, NULL, dreg,
+			sreg, dbl))
+	return;
       break;
 
     case M_TEQ_I:
@@ -7237,6 +7574,63 @@ mips_vu0_ireg (ps, regno)
    offset_reloc to the type of relocation to do if one of the operands
    is an address expression.  */
 
+/* ps2eeas compares a big constant (see sn_big_in) with the range MIN ..
+   MAX of the operand it is used for: whether E, if big, is in it.  One
+   which is becomes its low BITS bits, extended with their sign unless
+   MIN is 0.  */
+
+static int
+sn_big_operand (e, min, max, bits)
+     expressionS *e;
+     offsetT min;
+     valueT max;
+     int bits;
+{
+  valueT v;
+
+  if (e->X_op != O_constant || e->X_sn_type != SN_BIG)
+    return 1;
+  if (! sn_big_in (e, min, max))
+    return 0;
+  v = (valueT) e->X_add_number;
+  if (bits < 64)
+    {
+      v &= ((valueT) 1 << bits) - 1;
+      if (min < 0 && (v & ((valueT) 1 << (bits - 1))) != 0)
+	v -= (valueT) 1 << bits;
+    }
+  e->X_add_number = (offsetT) v;
+  e->X_sn_type = 0;
+  e->X_sn_wide = 0;
+  return 1;
+}
+
+/* Whether the constant imm_expr fits an immediate instruction taking 0
+   to 0xffff (UNSIGNEDP) or -0x8000 to 0x7fff.  */
+
+static int
+sn_imm_fits (unsignedp)
+     int unsignedp;
+{
+  return (unsignedp
+	  ? imm_expr.X_add_number >= 0 && imm_expr.X_add_number < 0x10000
+	  : imm_expr.X_add_number >= -0x8000
+	    && imm_expr.X_add_number < 0x8000);
+}
+
+/* Whether the negation of the constant imm_expr fits an add immediate
+   instruction (-0x8000 to 0x7fff); if it does, imm_expr is that
+   negation.  */
+
+static int
+sn_sub_imm ()
+{
+  if (imm_expr.X_add_number <= -0x8000 || imm_expr.X_add_number > 0x8000)
+    return 0;
+  imm_expr.X_add_number = - imm_expr.X_add_number;
+  return 1;
+}
+
 static void
 mips_ip (str, ip)
      char *str;
@@ -7866,9 +8260,7 @@ mips_ip (str, ip)
 	      {
 		int f64;
 		char *save_in;
-		char *err;
 		unsigned char temp[8];
-		int len;
 		unsigned int length;
 		segT seg;
 		subsegT subseg;
@@ -7895,20 +8287,43 @@ mips_ip (str, ip)
 
 		f64 = *args == 'F' || *args == 'L';
 
-		save_in = input_line_pointer;
-		input_line_pointer = s;
-		err = md_atof (f64 ? 'd' : 'f', (char *) temp, &len);
-		length = len;
-		s = input_line_pointer;
-		input_line_pointer = save_in;
-		if (err != NULL && *err != '\0')
-		  {
-		    as_bad (_("Bad floating point constant: %s"), err);
-		    memset (temp, '\0', sizeof temp);
-		    length = f64 ? 8 : 4;
-		  }
+		/* ps2eeas takes an expression with a constant value, an
+		   integer or a floating point value (see expr.c).  */
+		{
+		  expressionS e;
+		  double d;
 
-		assert (length == (f64 ? 8 : 4));
+		  save_in = input_line_pointer;
+		  input_line_pointer = s;
+		  sn_float_wanted = 1;
+		  expression (&e);
+		  sn_float_wanted = 0;
+		  sn_expr_missing (&e);
+		  s = input_line_pointer;
+		  input_line_pointer = save_in;
+		  if (e.X_op != O_constant && e.X_op != O_sn_float)
+		    {
+		      insn_error = _("Operand must be a constant");
+		      return;
+		    }
+		  d = sn_float_value (&e);
+		  if (f64)
+		    {
+		      bfd_vma bits;
+
+		      memcpy (&bits, &d, 8);
+		      bfd_putl64 (bits, temp);
+		    }
+		  else
+		    {
+		      volatile float f = (float) d;
+		      unsigned int bits;
+
+		      memcpy (&bits, (const void *) &f, 4);
+		      bfd_putl32 ((bfd_vma) bits, temp);
+		    }
+		  length = f64 ? 8 : 4;
+		}
 
 		/* ps2eeas loads every floating point constant into a
 		   register as an immediate value, but for li.s and li.d
@@ -8003,9 +8418,13 @@ mips_ip (str, ip)
 		}
 	      if (*args == 'i')
 		{
+		  int big_in = (c != '\0'
+				|| sn_big_operand (&imm_expr, 0, 0xffff, 16));
+
 		  if ((c == '\0' && imm_expr.X_op != O_constant)
 		      || ((imm_expr.X_add_number < 0
-                           || imm_expr.X_add_number >= 0x10000)
+                           || imm_expr.X_add_number >= 0x10000
+			   || ! big_in)
                           && imm_expr.X_op == O_constant))
 		    {
 		      if (insn + 1 < &mips_opcodes[NUMOPCODES] &&
@@ -8020,7 +8439,7 @@ mips_ip (str, ip)
 		}
 	      else
 		{
-		  int more;
+		  int more, big_in;
 		  offsetT max;
 
 		  /* The upper bound should be 0x8000, but
@@ -8038,9 +8457,16 @@ mips_ip (str, ip)
 		    max = 0x8000;
 		  else
 		    max = 0x10000;
-		  if ((c == '\0' && imm_expr.X_op != O_constant)
+		  big_in = (c != '\0'
+			    || sn_big_operand (&imm_expr, -0x8000,
+					       (valueT) max - 1, 16));
+
+		  /* (mtsab and mtsah take no %hi or %lo of an
+		     address.)  */
+		  if (((c == '\0' || ! more) && imm_expr.X_op != O_constant)
 		      || ((imm_expr.X_add_number < -0x8000
-                           || imm_expr.X_add_number >= max)
+                           || imm_expr.X_add_number >= max
+			   || ! big_in)
                           && imm_expr.X_op == O_constant)
 		      || (more
 			  && imm_expr.X_add_number < 0
@@ -8075,6 +8501,9 @@ mips_ip (str, ip)
 		 see anything which can be handled in a single
 		 constant instruction.  */
 	      if (c == 0
+		  && ! sn_big_operand (&offset_expr, -0x8000, 0x7fff, 16))
+		break;
+	      if (c == 0
 		  && (offset_expr.X_op != O_constant
 		      || offset_expr.X_add_number >= 0x8000
 		      || offset_expr.X_add_number < -0x8000))
@@ -8091,7 +8520,13 @@ mips_ip (str, ip)
 		     cannot represent without a base register; else the
 		     macro's relocations cannot be represented.  */
 		  if (offset_expr.X_op != O_constant)
-		    break;
+		    {
+		      if (! mips_opts.warn_about_macros)
+			break;
+		      offset_reloc = BFD_RELOC_HI16_S;
+		      s = expr_end;
+		      continue;
+		    }
 		  offset_expr.X_add_number =
 		    (offset_expr.X_add_number >> 16) & 0xffff;
 		}
@@ -8126,15 +8561,53 @@ mips_ip (str, ip)
 		  else if (imm_expr.X_op == O_constant)
 		    imm_expr.X_add_number &= 0xffff;
 		}
-	      if (imm_expr.X_op == O_constant
-		  && (imm_expr.X_add_number < 0
+	      /* ps2eeas takes "lui $2,-1" as "lui $2,0xffff", and "lui
+		 $2,r+4" with R_MIPS_16 against r.  */
+	      if (imm_expr.X_op == O_constant && ! imm_expr.X_sn_wide
+		  && (! sn_big_operand (&imm_expr, -0x8000, 0xffff, 16)
+		      || imm_expr.X_add_number < -0x8000
 		      || imm_expr.X_add_number >= 0x10000))
 		as_bad (_("lui expression not in range 0..65535"));
 	      s = expr_end;
 	      continue;
 
 	    case 'a':		/* 26 bit address */
-	      my_getExpression (&offset_expr, s);
+	      /* For ps2eeas %hi and %lo make a relocation it cannot
+		 represent, and a floating point value is out of range.  */
+	      if (*s == '%' && (s[1] == 'h' || s[1] == 'l'))
+		sn_reloc_operator = my_getSmallExpression (&offset_expr, s);
+	      else
+		my_getExpression (&offset_expr, s);
+	      /* A constant target out of range (see append_insn) is an
+		 error before text after it, and nothing is assembled
+		 ("jal 0x10000 x"; "jal 0x10000; b x" leaves no delay
+		 slot); a floating point one out of range from -0x8000 to
+		 below 0x8000 likewise, else it is out of range itself;
+		 neither is reported for another operand or a base
+		 register after it ("jal 1.5,$3" has the wrong addressing
+		 mode).  */
+	      {
+		char *t = expr_end;
+		int bad = 0;
+
+		while (*t == ' ' || *t == '\t')
+		  t++;
+		if (offset_expr.X_op == O_constant)
+		  {
+		    if (sn_float_seen && sn_float_last != 0)
+		      bad = sn_float_last < -0x8000 || sn_float_last >= 0x8000;
+		    else
+		      bad = (offset_expr.X_add_number < -0x8000
+			     || offset_expr.X_add_number > 0x7fff);
+		  }
+		if (*t != ',' && *t != '(' && (bad || sn_float_seen))
+		  {
+		    as_bad (bad ? _("Value out of range")
+			    : _("Operand out of range"));
+		    sn_expr_error = 1;
+		    return;
+		  }
+	      }
 	      s = expr_end;
 	      offset_reloc = BFD_RELOC_MIPS_JMP;
 	      continue;
@@ -8943,6 +9416,7 @@ my_getSmallExpression (ep, str)
      char *str;
 {
   char *sp;
+  /* Whether the operand starts with %lo or %hi.  */
   int c = 0;
 
   if (*str == ' ')
@@ -8950,17 +9424,10 @@ my_getSmallExpression (ep, str)
   if (*str == LP
       || (*str == '%' &&
 	  ((str[1] == 'h' && str[2] == 'i')
-	   || (str[1] == 'H' && str[2] == 'I')
 	   || (str[1] == 'l' && str[2] == 'o'))
 	  && str[3] == LP))
     {
-      if (*str == LP)
-	c = 0;
-      else
-	{
-	  c = str[1];
-	  str += 3;
-	}
+      c = *str == '%';
 
       /*
        * A small expression may be followed by a base register.
@@ -8992,23 +9459,18 @@ my_getSmallExpression (ep, str)
 	    {
 	      sp -= 5;
 	    do_it:
+	      /* "%lo($3)" is %lo of a register, not a base register.  */
+	      if (c && sp == str + 3)
+		goto whole;
 	      if (sp == str)
 		{
 		  /* no expression means zero offset */
-		  if (c)
-		    {
-		      /* %xx(reg) is an error */
-		      ep->X_op = O_absent;
-		      expr_end = str - 3;
-		    }
-		  else
-		    {
-		      ep->X_op = O_constant;
-		      expr_end = sp;
-		    }
+		  ep->X_op = O_constant;
+		  expr_end = sp;
 		  ep->X_add_symbol = NULL;
 		  ep->X_op_symbol = NULL;
 		  ep->X_add_number = 0;
+		  ep->X_sn_reloc = 0;
 		}
 	      else
 		{
@@ -9016,12 +9478,26 @@ my_getSmallExpression (ep, str)
 		  my_getExpression (ep, str);
 		  *sp = LP;
 		}
-	      return c;
+	      return sn_reloc_char (ep);
 	    }
 	}
     }
+ whole:
   my_getExpression (ep, str);
-  return c;			/* => %hi or %lo encountered */
+  return sn_reloc_char (ep);
+}
+
+/* For my_getSmallExpression: 'l' for %lo(r), 'h' for %hi(r), the
+   relocation of the operand EP just read (which my_getExpression has
+   taken as one that cannot be represented); else 0.  */
+
+static int
+sn_reloc_char (ep)
+     expressionS *ep;
+{
+  if (ep->X_sn_reloc != SN_RELOC_LO && ep->X_sn_reloc != SN_RELOC_HI)
+    return 0;
+  return ep->X_sn_reloc == SN_RELOC_LO ? 'l' : 'h';
 }
 
 void
@@ -9034,6 +9510,7 @@ my_getExpression (ep, str)
   save_in = input_line_pointer;
   input_line_pointer = str;
   expression (ep);
+  sn_expr_missing (ep);
   expr_end = input_line_pointer;
   input_line_pointer = save_in;
 
@@ -9191,6 +9668,18 @@ cons_fix_new_mips (frag, where, nbytes, exp)
     }
 #endif
 
+  /* A byte (".byte ext").  */
+  if (nbytes == 1)
+    {
+      fix_new_exp (frag_now, where, 1, exp, 0, BFD_RELOC_8);
+      return;
+    }
+  /* 16 bytes (".octa x").  */
+  if (nbytes == 16)
+    {
+      fix_new_exp (frag_now, where, 16, exp, 0, BFD_RELOC_64);
+      return;
+    }
   if (nbytes != 2 && nbytes != 4 && nbytes != 8)
     as_bad (_("Unsupported reloc size %d"), nbytes);
 
@@ -9373,7 +9862,14 @@ md_apply_fix (fixP, valueP)
 #ifdef OBJ_ELF
   if (fixP->fx_addsy != NULL && OUTPUT_FLAVOR == bfd_target_elf_flavour)
     if (S_GET_OTHER (fixP->fx_addsy) == STO_MIPS16 
-        || S_IS_WEAK (fixP->fx_addsy))
+        || S_IS_WEAK (fixP->fx_addsy)
+        || (fixP->fx_addsy->sy_used_in_reloc
+            && (bfd_get_section_flags (stdoutput,
+                                       S_GET_SEGMENT (fixP->fx_addsy))
+                & SEC_LINK_ONCE != 0)
+               || !strncmp (segment_name (S_GET_SEGMENT (fixP->fx_addsy)),
+                            ".gnu.linkonce",
+                            sizeof (".gnu.linkonce") - 1)))
 
       {
         value -= S_GET_VALUE (fixP->fx_addsy);
@@ -9408,7 +9904,8 @@ md_apply_fix (fixP, valueP)
     case BFD_RELOC_MIPS_CALL_HI16:
     case BFD_RELOC_MIPS_CALL_LO16:
     case BFD_RELOC_MIPS16_GPREL:
-      if (fixP->fx_pcrel)
+      /* (A jump to a symbol less "." is left to tc_gen_reloc.)  */
+      if (fixP->fx_pcrel && fixP->fx_r_type != BFD_RELOC_MIPS_JMP)
 	as_bad_where (fixP->fx_file, fixP->fx_line,
 		      _("Invalid PC relative reloc"));
       /* Nothing needed to do. The value comes from the reloc entry */
@@ -9498,7 +9995,7 @@ md_apply_fix (fixP, valueP)
 	{
 	  if (8 <= sizeof (valueT))
 	    md_number_to_chars (fixP->fx_frag->fr_literal + fixP->fx_where,
-				value, 8);
+				*valueP, 8);
 	  else
 	    {
 	      long w1, w2;
@@ -9558,10 +10055,11 @@ md_apply_fix (fixP, valueP)
        * might be deleting the relocation entry (i.e., a branch within
        * the current segment).
        */
-      if ((value & 0x3) != 0)
-	as_bad_where (fixP->fx_file, fixP->fx_line,
-		      _("Branch to odd address (%lx)"), value);
-      value >>= 2;
+      /* A branch to an odd address is reported by ps2eeas only as a
+	 relocation it cannot represent; to a label off a word boundary
+	 the displacement is divided toward zero (".byte 1; x = .; b
+	 x").  */
+      value /= 4;
 
       /* update old instruction data */
       buf = (unsigned char *) (fixP->fx_where + fixP->fx_frag->fr_literal);
@@ -10483,7 +10981,7 @@ s_sn_extern (ignore)
 	  sn_discard_line ();
 	  return;
 	}
-      if (exp.X_op != O_constant)
+      if (exp.X_op != O_constant || sn_float_seen)
 	{
 	  as_bad (_("Constant integer expression required"));
 	  sn_discard_line ();
@@ -11187,7 +11685,10 @@ tc_gen_reloc (section, fixp)
 	  code = BFD_RELOC_8_PCREL;
 	  break;
 	case BFD_RELOC_16:
-	  code = BFD_RELOC_16_PCREL;
+	case BFD_RELOC_MIPS_JMP:
+	  /* ps2eeas makes 32 and 64-bit ones only (".half a - .", "j a
+	     - ."), the others relocations it cannot represent.  */
+	  code = BFD_RELOC_UNUSED;
 	  break;
 	case BFD_RELOC_32:
 	  code = BFD_RELOC_32_PCREL;
@@ -11480,6 +11981,7 @@ mips_define_label (sym)
   l->next = insn_labels;
   insn_labels = l;
   sn_note_label ();
+  mips_sn_check_extern (sym, segment_name (now_seg));
 }
 
 #if defined (OBJ_ELF) || defined (OBJ_MAYBE_ELF)

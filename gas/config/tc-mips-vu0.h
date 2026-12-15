@@ -37,6 +37,7 @@ extern char *insn_error;
 extern char *expr_end;
 extern expressionS imm_expr;
 extern bfd_reloc_code_real_type imm_reloc;
+extern int sn_wide_seen;
 extern int sn_two_operands;
 extern void my_getExpression PARAMS ((expressionS *, char *));
 extern int sn_regnum_ok PARAMS ((const char *, int, int));

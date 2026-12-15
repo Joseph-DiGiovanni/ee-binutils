@@ -31,7 +31,13 @@ extern int sn_keep_constants;
 
 extern int sn_second_pass;
 extern void sn_note_line PARAMS ((const char *));
+extern int sn_expr_error;
+extern int sn_stmt_dead;
+extern int sn_statements;
 extern void sn_note_statement PARAMS ((const char *));
+extern void sn_end_statement PARAMS ((void));
+extern int sn_after_comma PARAMS ((const char *));
+extern int sn_blank_after PARAMS ((const char *));
 extern void sn_progress PARAMS ((const char *));
 extern const char *sn_banner PARAMS ((void));
 extern char *sn_full_path PARAMS ((const char *));
@@ -87,6 +93,8 @@ extern unsigned long sn_shndx PARAMS ((asection *, struct sn_section *,
 				       int));
 extern int sn_kept_section_name PARAMS ((const char *));
 extern void sn_keep_section PARAMS ((segT));
+extern int sn_kept_constant PARAMS ((symbolS *));
+extern void sn_note_table_values PARAMS ((void));
 extern void sn_write_object PARAMS ((void));
 
 /* In frags.c.  */
@@ -94,5 +102,52 @@ extern void sn_write_object PARAMS ((void));
 struct frchain;
 extern long sn_frag_offset_in PARAMS ((struct frchain *, fragS *));
 extern long sn_frag_offset_from PARAMS ((fragS *, long, fragS *));
+extern long sn_label_offset PARAMS ((symbolS *));
+
+/* In read.c.  */
+
+
+/* In expr.c.  */
+
+extern int sn_float_wanted;
+extern int sn_float_seen;
+extern double sn_float_last;
+extern void sn_expr_missing PARAMS ((expressionS *));
+extern symbolS *sn_new_expr_symbol PARAMS ((expressionS *));
+
+/* In sn-expr.c: the values of expressions.  */
+
+extern int sn_fold_silent;
+extern int sn_eval_early;
+extern void sn_fold PARAMS ((operatorT, expressionS *, const expressionS *));
+extern void sn_zero_divisor PARAMS ((operatorT));
+extern int sn_const_is PARAMS ((const expressionS *, int));
+extern int sn_add_bad PARAMS ((const expressionS *, int, int));
+extern void sn_add_node PARAMS ((expressionS *, operatorT,
+				 const expressionS *));
+extern void sn_add_const PARAMS ((expressionS *, operatorT,
+				  const expressionS *));
+extern int sn_eval_symbol PARAMS ((symbolS *, expressionS *));
+extern int sn_equate_target PARAMS ((symbolS *, expressionS *));
+extern symbolS *sn_def_node PARAMS ((symbolS *));
+extern symbolS *sn_register_symbol PARAMS ((const char *, int, valueT));
+extern double sn_float_value PARAMS ((const expressionS *));
+extern void sn_make_float PARAMS ((expressionS *, double));
+extern void sn_to_integer PARAMS ((expressionS *));
+extern int sn_float_words PARAMS ((double, unsigned int *));
+extern int sn_type PARAMS ((const expressionS *));
+extern int sn_big_in PARAMS ((const expressionS *, offsetT, valueT));
+extern void sn_unary_big PARAMS ((int, expressionS *));
+extern int sn_eval PARAMS ((const expressionS *, expressionS *));
+extern void sn_reloc_value PARAMS ((int, expressionS *));
+extern valueT sn_reloc_apply PARAMS ((int, valueT));
+extern void sn_wrap_reloc PARAMS ((expressionS *));
+extern int sn_add_kind PARAMS ((const expressionS *));
+extern int sn_symbol_add_bad PARAMS ((symbolS *, int));
+extern double sn_addend PARAMS ((const expressionS *));
+extern int sn_div_zero_expr PARAMS ((const expressionS *, int));
+extern int sn_div_zero PARAMS ((symbolS *, int));
+extern int sn_self_referencing PARAMS ((symbolS *, int));
+extern symbolS *sn_register_alias PARAMS ((symbolS *));
 
 #endif /* PS2EEAS_H */

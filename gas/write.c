@@ -276,6 +276,11 @@ fix_new_exp (frag, where, size, exp, pcrel, r_type)
   symbolS *sub = NULL;
   offsetT off = 0;
 
+  /* ps2eeas: a difference worked out as written (see sn_add_bad in
+     expr.c).  */
+  if (exp->X_op == O_subtract && exp->X_sn_add == SN_ADD_BAD)
+    add = make_expr_symbol (exp);
+  else
   switch (exp->X_op)
     {
     case O_absent:
@@ -736,6 +741,18 @@ adjust_reloc_syms (abfd, sec, xxx)
 	    fixp->fx_offset += sym->sy_value.X_add_number;
 	    sym = sym->sy_value.X_add_symbol;
 	    fixp->fx_addsy = sym;
+	    /* (ps2eeas: and so on through expression symbols, "x + 1 +
+	       (-y)".)  */
+	    while (sym->sy_value.X_op == O_symbol
+		   && (! S_IS_DEFINED (sym) || S_IS_COMMON (sym))
+		   && strcmp (S_GET_NAME (sym), FAKE_LABEL_NAME) == 0
+		   && sym->sy_frag == &zero_address_frag
+		   && sym->sy_value.X_add_symbol != sym)
+	      {
+		fixp->fx_offset += sym->sy_value.X_add_number;
+		sym = sym->sy_value.X_add_symbol;
+		fixp->fx_addsy = sym;
+	      }
 	  }
 
 	if (sym != NULL && sym->sy_mri_common)
@@ -1645,6 +1662,7 @@ write_object_file ()
 
   /* Resolve symbol values.  This needs to be done before processing
      the relocations.  */
+  sn_note_table_values ();
   if (symbol_rootP)
     {
       symbolS *symp;
@@ -1753,7 +1771,18 @@ write_object_file ()
 		 latter examines the name...  */
 	      || (!S_IS_EXTERN (symp)
 		  && (S_IS_LOCAL (symp) || punt)
-		  && ! symp->sy_used_in_reloc))
+		  && ! symp->sy_used_in_reloc
+		  /* ps2eeas keeps a constant made weak or given a size or
+		     a type.  */
+		  && ! sn_kept_constant (symp)
+		  /* It keeps a symbol an .extern named ("$x").  */
+		  && ! symp->sn_extern_seen
+		  /* and any undefined one ("$x" of .weak or .size), or
+		     an undefined local label wherever it was used ("x =
+		     1f").  */
+		  && ! (! S_IS_DEFINED (symp)
+			&& (S_GET_NAME (symp)[0] == '$'
+			    || strchr (S_GET_NAME (symp), '\002') != NULL))))
 	    {
 	      symbol_remove (symp, &symbol_rootP, &symbol_lastP);
 	      /* After symbol_remove, symbol_next(symp) still returns
@@ -1769,6 +1798,22 @@ write_object_file ()
 	      as_bad (_("can't resolve value for symbol \"%s\""),
 		      S_GET_NAME (symp));
 	      symp->sy_resolved = 1;
+	    }
+
+	  /* ps2eeas names an undefined local label "1f" (gas's
+	     "L1^B1") "$1^AA1", "1b" before any "1:" "$1^AA0" ("0f",
+	     gas's "L^B1", "$0^AA1").  */
+	  if (! S_IS_DEFINED (symp) && S_GET_NAME (symp)[0] == 'L'
+	      && strchr (S_GET_NAME (symp), '\002') != NULL)
+	    {
+	      const char *o = S_GET_NAME (symp);
+	      const char *b = strchr (o, '\002');
+	      int len = (int) (b - o - 1);
+	      char *n = xmalloc (strlen (o) + 5);
+
+	      sprintf (n, "$%.*s\001A%s", len > 0 ? len : 1,
+		       len > 0 ? o + 1 : "0", b[1] != '\0' ? b + 1 : "0");
+	      S_SET_NAME (symp, n);
 	    }
 
 	  /* Set the value into the BFD symbol.  Up til now the value
@@ -2384,7 +2429,9 @@ fixup_segment (fixP, this_segment_type)
 			      S_GET_NAME (sub_symbolP));
 	    }
 	  else if (S_GET_SEGMENT (sub_symbolP) == add_symbol_segment
-		   && SEG_NORMAL (add_symbol_segment))
+		   && SEG_NORMAL (add_symbol_segment)
+		   /* ps2eeas: not of commons.  */
+		   && ! bfd_is_com_section (add_symbol_segment))
 	    {
 	      /* Difference of 2 symbols from same segment.
 		 Can't make difference of 2 undefineds: 'value' means

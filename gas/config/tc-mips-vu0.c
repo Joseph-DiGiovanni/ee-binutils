@@ -54,6 +54,8 @@ struct sn_vu0_operand
   int incr;
   int gpr;
   expressionS ex;
+  /* Whether EX is a wide constant.  */
+  int wide;
 };
 
 /* Whether C continues the name of a VU0 operand ("$vf1.x", "Q_").  */
@@ -198,9 +200,11 @@ sn_vu0_operand (ps, op)
      struct sn_vu0_operand *op;
 {
   char *s = *ps;
+  int wide;
 
   op->incr = 0;
   op->gpr = 0;
+  op->wide = 0;
   if (*s == '(')
     {
       /* "(vi)", "(--vi)", "(vi++)", optionally with white space inside,
@@ -265,11 +269,21 @@ sn_vu0_operand (ps, op)
     }
   op->kind = SN_VU0_EXPR;
   op->fields = 0;
+  /* A wide constant is out of range only where an expression is the
+     operand (see sn_vu0_match).  */
+  wide = sn_wide_seen;
+  sn_wide_seen = 0;
   my_getExpression (&op->ex, *ps);
+  op->wide = sn_wide_seen;
+  sn_wide_seen = wide;
   *ps = expr_end;
   /* An operand left out before a comma ("$vf1,,$vf2").  */
-  if (op->ex.X_op == O_absent)
-    as_bad (_("Syntax error in expression"));
+  if (op->ex.X_op == O_absent && ! sn_expr_error)
+    {
+      as_bad (_("Syntax error in expression"));
+      sn_end_statement ();
+      sn_expr_error = 1;
+    }
 }
 
 /* Whether the operand O is of the kind the letter C of a form wants.  */
@@ -354,6 +368,13 @@ sn_vu0_match (insn, ops, nops, dkind, dest, rest, ip)
       use[i] = i == opt || spec[i] == 'r' ? NULL : &ops[j++];
   else
     {
+      /* With more operands, those of the form that match it up to a
+	 wide constant as the immediate make it out of range
+	 ("viaddi $vi1,$vi2,0x10000000000000000,1").  */
+      if (nops > nspec)
+	for (i = 0; i < nspec && sn_vu0_kind_ok (spec[i], &ops[i]); i++)
+	  if ((spec[i] == 'i' || spec[i] == 'j') && ops[i].wide)
+	    sn_wide_seen = 1;
       return 0;
     }
 
@@ -365,6 +386,8 @@ sn_vu0_match (insn, ops, nops, dkind, dest, rest, ip)
 	continue;
       if (! sn_vu0_kind_ok (spec[i], o))
 	return 0;
+      if ((spec[i] == 'i' || spec[i] == 'j') && o->wide)
+	sn_wide_seen = 1;
     }
 
   /* "vadd.xyz $vf1,$vf2" leaves $vf2 as its third operand.  */
@@ -452,7 +475,12 @@ DEST field in instruction");
 	      return 1;
 	    }
 	  v = spec[i] == 'j' ? - o->ex.X_add_number : o->ex.X_add_number;
-	  if (v < -16 || v > 15)
+	  /* (A big constant by its value, "0xfffffffffffffff0" is out of
+	     range.)  */
+	  if (sn_type (&o->ex) == SN_BIG
+	      ? ! sn_big_in (&o->ex, spec[i] == 'j' ? -15 : -16,
+			     spec[i] == 'j' ? 16 : 15)
+	      : v < -16 || v > 15)
 	    {
 	      insn_error = _("5 bit expression not in range -16..15");
 	      return 1;
@@ -612,7 +640,9 @@ sn_vu0_ip (insn, s, full, ip)
 	{
 	  /* ps2eeas checks the address divided by 8 ("vcallms -7" is
 	     "vcallms 0").  */
-	  if (ex.X_add_number <= -8 || ex.X_add_number > 0x3ffff)
+	  if (sn_type (&ex) == SN_BIG
+	      ? ! sn_big_in (&ex, -7, 0x3ffff)
+	      : ex.X_add_number <= -8 || ex.X_add_number > 0x3ffff)
 	    {
 	      insn_error = _("vcallms address not in range");
 	      return;
@@ -622,6 +652,10 @@ sn_vu0_ip (insn, s, full, ip)
 	}
       else
 	{
+	  /* With %lo or %hi, a value put in place in the second pass
+	     (see md_apply_fix).  */
+	  sn_wrap_reloc (&ex);
+	  ex.X_sn_reloc = 0;
 	  imm_expr = ex;
 	  imm_reloc = BFD_RELOC_MIPS15_S3;
 	}

@@ -291,6 +291,51 @@ sn_shndx (sec, secs, nsecs)
   return SHN_UNDEF;
 }
 
+/* Before the symbols are resolved: the value the symbol table gives a
+   symbol set to a floating point value (the low 32 bits of the
+   double) or to a big constant (its most significant 32 bits),
+   directly or through other symbols.  */
+
+void
+sn_note_table_values ()
+{
+  symbolS *symp;
+
+  for (symp = symbol_rootP; symp != NULL; symp = symbol_next (symp))
+    {
+      segT seg = S_GET_SEGMENT (symp);
+      expressionS v;
+
+      if ((seg != absolute_section && seg != undefined_section)
+	  || symp->sn_reloc_op != 0
+	  || ! sn_eval (&symp->sy_value, &v))
+	continue;
+      if (v.X_op == O_sn_float)
+	symp->sn_table_value = (unsigned int) v.X_add_number;
+      else if (sn_type (&v) == SN_BIG)
+	symp->sn_table_value = (unsigned int) ((valueT) v.X_sn_high >> 32);
+      else
+	continue;
+      symp->sn_table_set = 1;
+    }
+}
+
+/* Whether SYMP, a local constant, goes into the symbol table all the
+   same: one made weak, or given a size or a type (by .lcomm, .size or
+   .type before or after it was set with "=").  */
+
+int
+sn_kept_constant (symp)
+     symbolS *symp;
+{
+  asymbol *bsym = symp->bsym;
+
+  if (S_GET_SEGMENT (symp) != absolute_section)
+    return 0;
+  return ((bsym->flags & (BSF_WEAK | BSF_OBJECT | BSF_FUNCTION)) != 0
+	  || elf_symbol (bsym)->internal_elf_sym.st_size != 0);
+}
+
 /* Whether SYMP goes into the symbol table (beside the section and file
    symbols).  */
 
@@ -304,6 +349,9 @@ sn_symbol_wanted (symp)
     return 0;
   if (S_GET_SEGMENT (symp) == expr_section
       || S_GET_SEGMENT (symp) == reg_section)
+    return 0;
+  /* Nor does a symbol set to another, unless it is a constant.  */
+  if (symp->sn_alias != NULL && S_GET_SEGMENT (symp) != absolute_section)
     return 0;
   /* A defined name starting with '$' never goes out, even if global.  */
   if (S_IS_DEFINED (symp) && ! S_IS_COMMON (symp)
@@ -506,7 +554,7 @@ sn_write_object ()
       if (! sn_symbol_wanted (symp))
 	continue;
       shndx = sn_shndx (S_GET_SEGMENT (symp), secs, nsecs);
-      value = S_GET_VALUE (symp);
+      value = symp->sn_table_set ? symp->sn_table_value : S_GET_VALUE (symp);
       size = esym->internal_elf_sym.st_size;
       if (S_IS_COMMON (symp))
 	{

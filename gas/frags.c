@@ -406,4 +406,20 @@ sn_frag_offset_from (from, off, target)
   return off;
 }
 
+/* The offset in its section of the label S in the first pass (see
+   sn_frag_offset_in), or -1.  */
+
+long
+sn_label_offset (s)
+     symbolS *s;
+{
+  segment_info_type *info = seg_info (S_GET_SEGMENT (s));
+  long off;
+
+  if (info == NULL || info->frchainP == NULL)
+    return -1;
+  off = sn_frag_offset_in (info->frchainP, s->sy_frag);
+  return off < 0 ? -1 : off + (long) S_GET_VALUE (s);
+}
+
 /* end of frags.c */

@@ -705,13 +705,15 @@ read_a_source_file (name)
 
 
 		}
-	      else if (c == '='
-		       || ((c == ' ' || c == '\t')
-			   && input_line_pointer[1] == '='
+	      /* After a label ps2eeas takes "X = 4" for an instruction.  */
+	      else if (line_label == NULL
+		       && (c == '='
+			   || ((c == ' ' || c == '\t')
+			       && input_line_pointer[1] == '='
 #ifdef TC_EQUAL_IN_INSN
-			   && ! TC_EQUAL_IN_INSN (c, input_line_pointer)
+			       && ! TC_EQUAL_IN_INSN (c, input_line_pointer)
 #endif
-			   ))
+			       )))
 		{
 		  equals (s, 1);
 		  demand_empty_rest_of_line ();
@@ -2050,8 +2052,8 @@ s_lcomm_internal (needs_align, bytes_p)
        S_GET_OTHER (symbolP) == 0 &&
        S_GET_DESC (symbolP) == 0 &&
 #endif /* OBJ_AOUT or OBJ_BOUT */
-       (S_GET_SEGMENT (symbolP) == bss_seg
-	|| (!S_IS_DEFINED (symbolP) && S_GET_VALUE (symbolP) == 0)))
+       /* ps2eeas: not for a symbol defined or made common before.  */
+       !S_IS_DEFINED (symbolP) && S_GET_VALUE (symbolP) == 0)
     {
       char *pfrag;
 
@@ -2087,8 +2089,7 @@ s_lcomm_internal (needs_align, bytes_p)
 #endif
     }
   else
-    as_bad (_("Ignoring attempt to re-define symbol `%s'."),
-	    S_GET_NAME (symbolP));
+    as_bad (_("Label %s multiply defined"), S_GET_NAME (symbolP));
 
   subseg_set (current_seg, current_subseg);
 
@@ -2802,6 +2803,19 @@ s_space (mult)
   bytes = mult;
 
   expression (&exp);
+  /* ps2eeas wants an integer count, known now.  */
+  sn_expr_missing (&exp);
+  if (sn_expr_error)
+    {
+      discard_rest_of_line ();
+      return;
+    }
+  if (exp.X_op != O_constant || sn_float_seen)
+    {
+      as_bad (_("Constant integer expression required"));
+      discard_rest_of_line ();
+      return;
+    }
 
   SKIP_WHITESPACE ();
   if (*input_line_pointer == ',')
@@ -3136,8 +3150,26 @@ pseudo_set (symbolP)
 	S_CLEAR_EXTERNAL (symbolP);
 #endif /* OBJ_AOUT or OBJ_BOUT */
       S_SET_VALUE (symbolP, (valueT) exp.X_add_number);
-      if (exp.X_op != O_constant)
-        symbolP->sy_frag = &zero_address_frag;
+      /* ps2eeas: a big constant keeps its 128 bits.  */
+      if (exp.X_op == O_constant && exp.X_sn_type == SN_BIG)
+	{
+	  symbolP->sy_value.X_sn_type = SN_BIG;
+	  symbolP->sy_value.X_sn_high = exp.X_sn_high;
+	  symbolP->sy_value.X_sn_wide = exp.X_sn_wide;
+	}
+      else
+	{
+	  symbolP->sy_value.X_sn_type = 0;
+	  symbolP->sy_value.X_sn_wide = 0;
+	}
+      /* Not the frag of a label or .lcomm it was before.  */
+      symbolP->sy_frag = &zero_address_frag;
+      break;
+
+    case O_sn_float:
+      S_SET_SEGMENT (symbolP, absolute_section);
+      symbolP->sy_value = exp;
+      symbolP->sy_frag = &zero_address_frag;
       break;
 
     case O_register:
@@ -3147,9 +3179,33 @@ pseudo_set (symbolP)
       break;
 
     case O_symbol:
+      /* ps2eeas: set to a named symbol (not ".").  */
+      if (strchr (S_GET_NAME (exp.X_add_symbol), '\001') == NULL)
+	{
+	  symbolP->sn_alias = exp.X_add_symbol;
+	  symbolP->sn_alias_add = (exp.X_sn_add || exp.X_add_number != 0
+				   || exp.X_sn_reloc != 0);
+	}
+      /* %lo or %hi at the top of the value ("x = %lo(y)", "x =
+	 %hi(%lo(y))"); in an operation on it, it is applied to its
+	 operand (see sn_wrap_reloc).  */
+      if (exp.X_sn_reloc != SN_RELOC_BAD)
+	symbolP->sn_reloc_op = exp.X_sn_reloc;
+      /* "x = x" sets x to itself even after "x:".  */
       if (S_GET_SEGMENT (exp.X_add_symbol) == undefined_section
-	  || exp.X_add_number != 0)
-	symbolP->sy_value = exp;
+	  || exp.X_add_number != 0 || exp.X_add_symbol == symbolP
+	  || exp.X_sn_reloc != 0
+	  || S_GET_SEGMENT (exp.X_add_symbol) == expr_section
+	  /* A register plus 0 ("x = $3 + 0") is not one.  */
+	  || (S_GET_SEGMENT (exp.X_add_symbol) == reg_section
+	      && exp.X_sn_add))
+	{
+	  /* Whatever it was before ("x = 3; x = y").  */
+	  S_SET_SEGMENT (symbolP, undefined_section);
+	  symbolP->sy_frag = &zero_address_frag;
+	  symbolP->sy_value = exp;
+	  symbolP->sy_value.X_sn_reloc = 0;
+	}
       else
 	{
 	  symbolS *s = exp.X_add_symbol;
@@ -3164,13 +3220,22 @@ pseudo_set (symbolP)
 	  S_SET_VALUE (symbolP,
 		       exp.X_add_number + S_GET_VALUE (s));
 	  symbolP->sy_frag = s->sy_frag;
-	  copy_symbol_attributes (symbolP, s);
+	  symbolP->sn_fpr = s->sn_fpr;
+	  /* "x = ." keeps the size of x.  */
+	  if (strchr (S_GET_NAME (s), '\001') == NULL)
+	    copy_symbol_attributes (symbolP, s);
 	}
       break;
 
     default:
-      /* The value is some complex expression.
-	 FIXME: Should we set the segment to anything?  */
+      /* The value is some complex expression.  ps2eeas: not in the
+	 section of the label or .lcomm it was before ("x = y * 2"),
+	 maybe with %lo or %hi at its top ("x = %hi(y * 2)").  */
+      S_SET_SEGMENT (symbolP, undefined_section);
+      symbolP->sy_frag = &zero_address_frag;
+      if (exp.X_sn_reloc != SN_RELOC_BAD)
+	symbolP->sn_reloc_op = exp.X_sn_reloc;
+      exp.X_sn_reloc = 0;
       symbolP->sy_value = exp;
       break;
     }
@@ -3242,8 +3307,11 @@ cons_worker (nbytes, rva)
   if (flag_mri)
     stop = mri_comment_field (&stopc);
 
-  if (is_it_end_of_statement ())
+  /* ps2eeas wants at least one expression (the blank after the
+     directive has been skipped: another starts a bad one).  */
+  if (is_end_of_line[(unsigned char) *input_line_pointer])
     {
+      as_bad (_("Unexpected end of line in expression"));
       demand_empty_rest_of_line ();
       if (flag_mri)
 	mri_comment_end (stop, stopc);
@@ -3261,6 +3329,7 @@ cons_worker (nbytes, rva)
 	parse_mri_cons (&exp, (unsigned int) nbytes);
       else
 	TC_PARSE_CONS_EXPRESSION (&exp, (unsigned int) nbytes);
+      sn_expr_missing (&exp);
 
       if (rva)
 	{
@@ -3269,6 +3338,7 @@ cons_worker (nbytes, rva)
 	  else
 	    as_fatal (_("rva without symbol"));
 	}
+      sn_wrap_reloc (&exp);
       emit_expr (&exp, (unsigned int) nbytes);
       ++c;
     }
@@ -3479,17 +3549,47 @@ emit_expr (exp, nbytes)
       valueT val;
       int gencnt;
 
-      if (! exp->X_unsigned && exp->X_add_number < 0)
+      /* ps2eeas extends a constant with its sign; a big constant has
+	 128 bits.  */
+      if (exp->X_add_number < 0)
 	extra_digit = (valueT) -1;
       val = (valueT) exp->X_add_number;
       gencnt = 0;
-      do
+      /* A floating point value: as sn_float_words makes it.  */
+      if (exp->X_sn_f128)
 	{
-	  generic_bignum[gencnt] = val & LITTLENUM_MASK;
-	  val >>= LITTLENUM_NUMBER_OF_BITS;
-	  ++gencnt;
+	  unsigned int w[4];
+
+	  if (! sn_float_words (exp->X_sn_fval, w))
+	    {
+	      as_bad (_("Value out of range"));
+	      memset (w, 0, sizeof w);
+	    }
+	  extra_digit = 0;
+	  for (; gencnt < 8; gencnt++)
+	    generic_bignum[gencnt]
+	      = (w[gencnt / 2] >> (16 * (gencnt % 2))) & LITTLENUM_MASK;
 	}
-      while (val != 0);
+      else if (exp->X_sn_type == SN_BIG)
+	{
+	  extra_digit = exp->X_sn_high < 0 ? (valueT) -1 : 0;
+	  for (; gencnt < (int) (2 * sizeof (valueT) / CHARS_PER_LITTLENUM);
+	       gencnt++)
+	    {
+	      if (gencnt == (int) (sizeof (valueT) / CHARS_PER_LITTLENUM))
+		val = (valueT) exp->X_sn_high;
+	      generic_bignum[gencnt] = val & LITTLENUM_MASK;
+	      val >>= LITTLENUM_NUMBER_OF_BITS;
+	    }
+	}
+      else
+	do
+	  {
+	    generic_bignum[gencnt] = val & LITTLENUM_MASK;
+	    val >>= LITTLENUM_NUMBER_OF_BITS;
+	    ++gencnt;
+	  }
+	while (val != 0);
       op = exp->X_op = O_big;
       exp->X_add_number = gencnt;
     }
@@ -4663,10 +4763,16 @@ get_absolute_expression ()
   expressionS exp;
 
   expression (&exp);
-  if (exp.X_op != O_constant)
+  if (exp.X_op == O_constant && sn_float_seen)
+    {
+      /* ps2eeas wants an integer.  */
+      as_bad (_("Constant integer expression required"));
+      exp.X_add_number = 0;
+    }
+  else if (exp.X_op != O_constant)
     {
       if (exp.X_op != O_absent)
-	as_bad (_("bad or irreducible absolute expression; zero assumed"));
+	as_bad (_("Constant integer expression required"));
       exp.X_add_number = 0;
     }
   return exp.X_add_number;

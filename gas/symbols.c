@@ -236,6 +236,13 @@ colon (sym_name)		/* just seen "x:" - rattle symbols & frags */
       if (RESOLVE_SYMBOL_REDEFINITION (symbolP))
 	return symbolP;
 #endif
+      /* ps2eeas: a label for a symbol defined or made common
+	 before.  */
+      if (S_IS_DEFINED (symbolP) || S_IS_COMMON (symbolP))
+	{
+	  as_bad (_("Label %s multiply defined"), sym_name);
+	  return symbolP;
+	}
       /*
        *	Now check for undefined symbols
        */
@@ -640,6 +647,28 @@ verify_symbol_chain_2 (sym)
    pass over the symbol table to resolve any symbols with complex
    values.  */
 
+/* Make the symbol SYMP, whose value has itself in it, and the symbols
+   of the loop with it 0, reported.  */
+
+static void
+sn_drop_self_ref (symp)
+     symbolS *symp;
+{
+  symbolS *a = symp->sy_value.X_add_symbol;
+  symbolS *b = symp->sy_value.X_op_symbol;
+
+  symp->sn_self_ref_seen = 1;
+  symp->sn_alias = NULL;
+  symp->sy_value.X_op = O_constant;
+  symp->sy_value.X_add_number = 0;
+  S_SET_SEGMENT (symp, absolute_section);
+  symp->sy_resolved = 1;
+  if (a != NULL && ! a->sy_resolved && sn_self_referencing (a, 0))
+    sn_drop_self_ref (a);
+  if (b != NULL && ! b->sy_resolved && sn_self_referencing (b, 0))
+    sn_drop_self_ref (b);
+}
+
 valueT
 resolve_symbol_value (symp, finalize)
      symbolS *symp;
@@ -655,6 +684,14 @@ resolve_symbol_value (symp, finalize)
 	return (valueT) symp->sy_value.X_add_number;
       else
 	return 0;
+    }
+
+  /* ps2eeas: a symbol whose value has the symbol in it ("x = x + 1")
+     is 0.  */
+  if (finalize && sn_self_referencing (symp, 0))
+    {
+      sn_drop_self_ref (symp);
+      return 0;
     }
 
   resolved = 0;
@@ -688,8 +725,20 @@ resolve_symbol_value (symp, finalize)
 	  BAD_CASE (op);
 	  break;
 
+	case O_sn_float:
+	  /* ps2eeas: a floating point value, as an integer.  */
+	  {
+	    expressionS e;
+
+	    e = symp->sy_value;
+	    sn_to_integer (&e);
+	    final_val = e.X_add_number;
+	  }
+	  /* Fall through.  */
+
 	case O_absent:
-	  final_val = 0;
+	  if (op == O_absent)
+	    final_val = 0;
 	  /* Fall through.  */
 
 	case O_constant:
@@ -713,8 +762,8 @@ resolve_symbol_value (symp, finalize)
 	      break;
 	    }
 
-	  if (finalize && final_val == 0)
-	    copy_symbol_attributes (symp, add_symbol);
+	  /* ps2eeas: a symbol set to another keeps its own size and
+	     type (".lcomm x,4; x = y; y = 5").  */
 
 	  /* If we have equated this symbol to an undefined symbol, we
              keep X_op set to O_symbol, and we don't change
@@ -789,8 +838,17 @@ resolve_symbol_value (symp, finalize)
 	  seg_right = S_GET_SEGMENT (op_symbol);
 
 	  /* Simplify addition or subtraction of a constant by folding the
-	     constant into X_add_number.  */
-	  if (op == O_add || op == O_subtract)
+	     constant into X_add_number.  (ps2eeas: where a symbol plus a
+	     constant is made of it, see sn_add_bad in expr.c; "y + x - 1"
+	     and "(y - 1) + x" are not one.)  */
+	  if ((op == O_add || op == O_subtract)
+	      && symp->sy_value.X_sn_add != SN_ADD_BAD
+	      && ! (seg_right == absolute_section
+		    && seg_left != absolute_section
+		    && sn_symbol_add_bad (add_symbol, op == O_subtract))
+	      && ! (seg_left == absolute_section
+		    && seg_right != absolute_section
+		    && sn_symbol_add_bad (op_symbol, 0)))
 	    {
 	      if (seg_right == absolute_section)
 		{
@@ -821,8 +879,10 @@ resolve_symbol_value (symp, finalize)
 	     expressions, such as IEEE-695.  */
 	  /* Don't emit messages unless we're finalizing the symbol value,
 	     otherwise we may get the same message multiple times.  */
+	  /* (ps2eeas: not commons.)  */
 	  if ((seg_left != absolute_section || seg_right != absolute_section)
-	      && (op != O_subtract || seg_left != seg_right)
+	      && (op != O_subtract || seg_left != seg_right
+		  || ! SEG_NORMAL (seg_left) || bfd_is_com_section (seg_left))
 	      && finalize)
 	    {
 	      char *file;
@@ -841,21 +901,6 @@ resolve_symbol_value (symp, finalize)
 		  if (seg_left != undefined_section
 		      && seg_right != undefined_section)
 		    as_bad_where (file, line, _("invalid section for operation"));
-		}
-	      else
-		{
-		  if (seg_left == undefined_section)
-		    as_bad (_("undefined symbol %s in operation setting %s"),
-			    S_GET_NAME (symp->sy_value.X_add_symbol),
-			    S_GET_NAME (symp));
-		  if (seg_right == undefined_section)
-		    as_bad (_("undefined symbol %s in operation setting %s"),
-			    S_GET_NAME (symp->sy_value.X_op_symbol),
-			    S_GET_NAME (symp));
-		  if (seg_left != undefined_section
-		      && seg_right != undefined_section)
-		    as_bad (_("invalid section for operation setting %s"),
-			    S_GET_NAME (symp));
 		}
 	    }
 
@@ -922,6 +967,11 @@ resolve_symbol_value (symp, finalize)
 
       symp->sy_resolving = 0;
     }
+
+  /* ps2eeas: "x = %lo(y)" or "x = %hi(y)" with y a constant, or a
+     symbol for %lo(y) or %hi(y) in an expression.  */
+  if (symp->sn_reloc_op != 0 && final_seg == absolute_section)
+    final_val = sn_reloc_apply (symp->sn_reloc_op, final_val);
 
   if (finalize)
     {

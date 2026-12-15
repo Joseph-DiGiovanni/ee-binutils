@@ -1,5 +1,70 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* sn-expr.c: New file.
+	* ps2eeas.h: Declare its functions.
+	* expr.c: Include ps2eeas.h.
+	(sn_float_wanted, sn_float_seen, sn_float_last): New variables.
+	(sn_new_expr_symbol, sn_expr_missing, sn_float_syntax)
+	(sn_float_constant, sn_string_constant, sn_expr): New functions.
+	(op_encoding, op_rank): Rank the operators in the order of
+	ps2eeas.
+	(integer_constant, operand, operator, expr)
+	(clean_up_expression, make_expr_symbol): Evaluate with
+	sn-expr.c.
+	(expr_build_dot): Clear the expression first.
+	* expr.h (operatorT): Add O_sn_float.
+	(expressionS): Add the X_sn_ members.
+	* struc-symbol.h (struct symbol): Add the members of equates,
+	floating point values and table values.
+	* symbols.c (sn_drop_self_ref): New function.
+	(colon, resolve_symbol_value): Resolve equates and floating
+	point values.
+	* read.c (read_a_source_file, pseudo_set)
+	(get_absolute_expression, cons_worker, emit_expr, s_space)
+	(s_lcomm_internal): Take the values of sn-expr.c.
+	* write.c (fix_new_exp, adjust_reloc_syms, fixup_segment):
+	Relocate against the symbol a symbol was set to.
+	(write_object_file): Keep a constant made weak or given a size
+	or a type.
+	* frags.c (sn_label_offset): New function.
+	* sn-msg.c (sn_expr_error, sn_stmt_dead, sn_statements)
+	(sn_located): New variables.
+	(sn_after_comma, sn_blank_after, sn_end_statement): New
+	functions.
+	(sn_note_statement): Start each statement afresh.
+	(sn_message): Print nothing more of a statement an error ended.
+	* sn-elf.c (sn_kept_constant, sn_note_table_values): New
+	functions.
+	(sn_symbol_wanted, sn_write_object): Write the symbols of
+	equates and table values.
+	* config/obj-elf.c (obj_elf_size): Require a constant integer.
+	* config/tc-mips.c (sn_macro_hi, sn_reloc_operator)
+	(sn_wide_seen): New variables.
+	(sn_register_symbols, sn_imm_fits, sn_imm_macro, sn_sub_imm)
+	(sn_big_operand, sn_value_operand, sn_add_one, sn_bad_expr)
+	(sn_bad_pair, sn_reloc_char, sn_lit8_address)
+	(mips_sn_check_extern): New functions.
+	(mips_ip, my_getExpression, my_getSmallExpression)
+	(check_absolute_expr, macro, macro2, macro_build)
+	(load_address, set_at, md_apply_fix, tc_gen_reloc)
+	(cons_fix_new_mips, s_sn_extern): Take the values of sn-expr.c;
+	report the relocations that cannot be represented.
+	(md_begin): Make the register symbols.
+	(mips_define_label): Check the section of a symbol an .extern
+	gave a size.
+	(mips_r5900_loop_nops): Pad no loop closed by a branch to a
+	label plus a constant.
+	* config/tc-mips-vu0.c (sn_vu0_operand, sn_vu0_match)
+	(sn_vu0_ip): Take wide constants and relocations; end the
+	statement after a syntax error.
+	* config/tc-mips-vu0.h (sn_wide_seen): Declare.
+	* Makefile.am (GAS_CFILES, GENERIC_OBJS): Add sn-expr.
+	* Makefile.am: Update dependencies.
+	* Makefile.in: Regenerate.
+	* po/POTFILES.in: Regenerate.
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (sn_two_operands, sn_nomacro_dropped)
 	(sn_nomacro_since_insn): New variables.
 	(sn_load_register64, sn_dshift, sn_unaligned_address)

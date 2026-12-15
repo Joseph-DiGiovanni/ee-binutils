@@ -102,6 +102,9 @@ typedef enum
   O_logical_and,
   /* (X_add_symbol || X_op_symbol) + X_add_number.  */
   O_logical_or,
+  /* ps2eeas: a floating point value, the bits of a double in
+     X_add_number (see sn_float_value).  */
+  O_sn_float,
   /* this must be the largest value */
   O_max
 } operatorT;
@@ -128,7 +131,51 @@ typedef struct expressionS
      when performing arithmetic on these values).
      FIXME: This field is not set very reliably.  */
   unsigned int X_unsigned : 1;
+  /* ps2eeas: the type of an O_constant made by expr: SN_INT, SN_LONG
+     or SN_BIG (see expr.c).  */
+  unsigned int X_sn_type : 2;
+  /* ps2eeas: set by expr for an expression which is not a constant:
+     SN_RELOC_LO for %lo(e), SN_RELOC_HI for %hi(e), SN_RELOC_BAD for
+     an expression with either in it ("%lo(r)+4"), a relocation which
+     cannot be represented.  */
+  unsigned int X_sn_reloc : 2;
+  /* ps2eeas: set by expr for an O_symbol made by adding a constant to
+     a symbol (SN_ADD_PLUS) or subtracting one from it (SN_ADD_MINUS),
+     even 0 ("y + 0"); SN_ADD_BAD for an O_add or O_subtract made by
+     adding or subtracting a constant where a symbol plus a constant
+     cannot be made of it ("y + 1 - 1"), a relocation ps2eeas cannot
+     represent unless it is a constant.  */
+  unsigned int X_sn_add : 2;
+  /* ps2eeas: an SN_BIG constant of 2**64 or more, out of range
+     wherever it is used (see sn_type).  */
+  unsigned int X_sn_wide : 1;
+  /* ps2eeas: for an expression which is not a constant, a constant
+     added to it which is a floating point value (".word x - 1.5"): its
+     integer part is in X_add_number, the rest, a double, in the bytes
+     of X_sn_high (see sn_addend).  */
+  unsigned int X_sn_fadd : 1;
+  /* ps2eeas: an O_constant made of the floating point value
+     X_sn_fval (see sn_to_integer), which 16 bytes take as it is.  */
+  unsigned int X_sn_f128 : 1;
+  double X_sn_fval;
+  /* ps2eeas: the high 64 bits of an SN_BIG constant, whose low 64 are
+     in X_add_number.  */
+  offsetT X_sn_high;
 } expressionS;
+
+/* ps2eeas's types of integer constants: an int, a long long, and a
+   128-bit integer (see sn_words in expr.c).  */
+#define SN_INT 1
+#define SN_LONG 2
+#define SN_BIG 3
+
+#define SN_ADD_PLUS 1
+#define SN_ADD_MINUS 2
+#define SN_ADD_BAD 3
+
+#define SN_RELOC_LO 1
+#define SN_RELOC_HI 2
+#define SN_RELOC_BAD 3
 
 /* "result" should be type (expressionS *). */
 #define expression(result) expr (0, result)
