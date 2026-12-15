@@ -1,5 +1,10 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* ecoff.c (mark_stabs): Follow the @stabs symbol with one named
+	"GNU as v" VERSION, value 2.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* expr.h (SHIFT_COUNT, SHIFT_LIMIT): Define.
 	* expr.c (expr): Use them for shifts.
 	* symbols.c (resolve_symbol_value): Likewise.
