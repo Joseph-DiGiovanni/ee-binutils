@@ -1,5 +1,27 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* configure.in: Add --with-short-loop; define SHORT_LOOP_LENGTH.
+	* configure: Regenerate.
+	* config.in: Regenerate.
+	* frags.c: Include ps2eeas.h.
+	(sn_frag_offset_in, sn_frag_offset_from): New functions.
+	* ps2eeas.h: Declare them.
+	* config/tc-mips.c (sn_prev, sn_here_fc, sn_here_frag)
+	(sn_here_off): New variables.
+	(sn_here, sn_note_insn, sn_note_label, sn_since)
+	(sn_frag_offset, sn_cond_branch_p, sn_div_p)
+	(sn_div_delay_warning, sn_hazard_nops): New functions.
+	(append_insn, mips_emit_delays): Insert the hazard nops of the
+	R5900; never fill a delay slot.
+	(mips_define_label): Note the label.
+	(mips_r5900_branch_word): Remove.
+	(mips_r5900_loop_nops): Measure the frags between the label and
+	the branch.
+	* Makefile.am: Update dependencies.
+	* Makefile.in: Regenerate.
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* sn-elf.c: New file.
 	* ps2eeas.h: Declare its functions and the structures of the
 	object layout, sn_input_file and sn_keep_constants.

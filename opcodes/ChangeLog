@@ -1,3 +1,8 @@
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* mips-opc.c (mips_builtin_opcodes): sqrt.s of the R5900 reads
+	the ft register.
+
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* mips-opc.c (mips_builtin_opcodes): Add pmthi, pmtlo and

@@ -20,6 +20,7 @@
    02111-1307, USA.  */
 
 #include "as.h"
+#include "ps2eeas.h"
 #include "subsegs.h"
 #include "obstack.h"
 
@@ -354,6 +355,55 @@ frag_append_1_char (datum)
       frag_new (0);
     }
   obstack_1grow (&frchain_now->frch_obstack, datum);
+}
+
+/* The offset of TARGET from the start of the frag chain FC, in the
+   first pass: from the fixed parts and the variable parts (alignment,
+   fills) of the frags before it; -1 if TARGET is not in FC.  */
+
+long
+sn_frag_offset_in (fc, target)
+     struct frchain *fc;
+     fragS *target;
+{
+  return sn_frag_offset_from (fc->frch_root, 0L, target);
+}
+
+/* The same, from the frag FROM at offset OFF in its chain.  */
+
+long
+sn_frag_offset_from (from, off, target)
+     fragS *from;
+     long off;
+     fragS *target;
+{
+  fragS *f;
+
+  for (f = from; f != target; f = f->fr_next)
+    {
+      if (f == NULL || f == frag_now)
+	return -1;
+      off += f->fr_fix;
+      switch (f->fr_type)
+	{
+	case rs_align:
+	case rs_align_code:
+	  {
+	    long pad = (-off) & ((1L << f->fr_offset) - 1);
+
+	    if (f->fr_subtype == 0 || pad <= (long) f->fr_subtype)
+	      off += pad;
+	  }
+	  break;
+	case rs_fill:
+	  off += f->fr_var * f->fr_offset;
+	  break;
+	default:
+	  off += f->fr_var;
+	  break;
+	}
+    }
+  return off;
 }
 
 /* end of frags.c */

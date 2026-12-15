@@ -154,6 +154,9 @@
 /* Define to read and write text in Win32 text mode. */
 #undef EE_WIN32_TEXT_IO
 
+/* Number of instructions a short loop is padded to. */
+#undef SHORT_LOOP_LENGTH
+
 /* Define if defaulting to ELF on SCO 5. */
 #undef SCO_ELF
 

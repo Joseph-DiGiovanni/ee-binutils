@@ -891,7 +891,7 @@ const struct mips_opcode mips_builtin_opcodes[] = {
 {"sq",      "t,o(b)",	0x7c000000, 0xfc000000,	SM|RD_t|RD_b,	EE	},
 {"sqc2",    "+V,o(b)",	0xf8000000, 0xfc000000,	0,	EE	},
 {"sqrt.d",  "D,S",	0x46200004, 0xffff003f, WR_D|RD_S|FP_D,	I2	},
-{"sqrt.s",  "D,T",	0x46000004, 0xffe0f83f, WR_D|RD_S|FP_S,	EE	},
+{"sqrt.s",  "D,T",	0x46000004, 0xffe0f83f, WR_D|RD_T|FP_S,	EE	},
 {"sqrt.s",  "D,S",	0x46000004, 0xffff003f, WR_D|RD_S|FP_S,	I2	},
 {"srav",    "d,t,s",	0x00000007, 0xfc0007ff,	WR_d|RD_t|RD_s,	I1	},
 {"sra",     "d,w,s",	0x00000007, 0xfc0007ff,	WR_d|RD_t|RD_s,	I1	}, /* srav */

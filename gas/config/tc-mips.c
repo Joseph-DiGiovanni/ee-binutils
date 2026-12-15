@@ -295,6 +295,8 @@ static int mips_any_noreorder;
    EF_MIPS_NOREORDER.  */
 static int sn_noreorder_seen;
 
+static long sn_here PARAMS ((void));
+static int mips_r5900_loop_nops PARAMS ((expressionS *));
 /* The ELF header flags of ps2eeas's objects.  */
 
 unsigned long
@@ -1405,99 +1407,309 @@ mips16_mark_labels ()
 /* The R5900 may run a loop of six instructions or fewer that is closed
    by a branch only once or twice.  A branch that closes a loop of fewer
    than R5900_SHORT_LOOP instructions, the branch and its delay slot
-   included, gets nops in front of it to make the loop that long.  */
-#define R5900_SHORT_LOOP 7
+   included, gets nops in front of it to make the loop that long.  For
+   ps2eeas that is SHORT_LOOP_LENGTH instructions, the branch included
+   and its delay slot not: six, unless configure --with-short-loop gave
+   another length.  */
+#define R5900_SHORT_LOOP (SHORT_LOOP_LENGTH + 1)
 
-/* Major opcodes and SPECIAL functions of the branches and jumps.  */
-#define OP_SPECIAL	0x00
+/* Major opcodes of the branches and of the coprocessors.  */
 #define OP_REGIMM	0x01
+#define OP_BEQ		0x04
 #define OP_BGTZ		0x07
+#define OP_COP0		0x10
 #define OP_COP1		0x11
 #define OP_COP2		0x12
 #define OP_BEQL		0x14
 #define OP_BGTZL	0x17
-#define FUNCT_JR	0x08
-#define FUNCT_JALR	0x09
 
-/* Whether INSN ends a short loop: a jump, a branch or, for
-   compatibility with the 2.9-ee-991111 assemblers, any coprocessor 1
-   or 2 word whose rt field is that of a branch condition, whatever its
-   rs field.  */
+/* The rs field of a coprocessor word: ctc1, a branch on a condition,
+   single precision; the functions of div.s, sqrt.s and rsqrt.s.  */
+#define COP_CT		0x06
+#define COP_BC		0x08
+#define COP_FMT_S	0x10
+#define FUNCT_DIV_S	0x03
+#define FUNCT_SQRT_S	0x04
+#define FUNCT_RSQRT_S	0x16
+
+/* A VU0 macro instruction is a COP2 word with the CO bit set; the low
+   11 bits of vdiv, vsqrt and vrsqrt.  */
+#define COP2_CO		(1 << 25)
+#define VU0_OPCODE_MASK	0x7ff
+#define VU0_VDIV	0x3bc
+#define VU0_VSQRT	0x3bd
+#define VU0_VRSQRT	0x3be
+
+/* ps2eeas wants this many instructions between a ctc1 and a bc1
+   branch; sn_prev.since_ctc1 counts no further.  */
+#define SN_CTC1_DISTANCE 2
+
+/* The R5900's divider wants div.s and its kind this many bytes after
+   a conditional branch and after a label; the delay slot of a branch is
+   the word after it.  */
+#define SN_DIV_AFTER_BRANCH 16
+#define SN_DIV_AFTER_LABEL 8
+#define SN_DELAY_SLOT 4
+
+/* What ps2eeas remembers of the instructions it has emitted, whatever
+   the section, for the nops it inserts:
+   - after an mtc1 assembled in reorder mode, one nop before an
+     instruction reading the register it writes;
+   - after a floating point compare, one nop before a bc1 branch, and
+     after a ctc1, nops so that two instructions separate it from a bc1
+     branch (in noreorder mode too);
+   - before div.s, sqrt.s, rsqrt.s, vdiv, vsqrt and vrsqrt, nops so
+     that they come at least four words after a conditional branch and
+     two words after a label (the R5900's division bug), from the
+     offsets in their sections, whichever section each was in, the
+     variable parts of the frags counted (".data; 1: .text; div.s"
+     gets two nops).  In a branch delay slot this cannot be done: right
+     after the branch, or after a label, that gets a warning, after
+     data an error.  */
+
+static struct
+{
+  /* The last instruction: its opcode and pinfo, and whether it was
+     assembled in reorder mode.  */
+  unsigned long opcode;
+  unsigned long pinfo;
+  int reorder;
+  /* Instructions since the last ctc1, up to SN_CTC1_DISTANCE.  */
+  int since_ctc1;
+  /* The offset in its section (see sn_here) of the last conditional
+     branch and of the last label, and whether there was one.  */
+  long branch_at, label_at;
+  int branch_seen, label_seen;
+} sn_prev = { 0, 0, 0, SN_CTC1_DISTANCE, 0, 0, 0, 0 };
+
+/* The offset in the current section of what is emitted next, as
+   ps2eeas knows it (see sn_frag_offset_in); the offset of the current
+   frag is kept from one call to the next.  */
+
+static struct frchain *sn_here_fc;
+static fragS *sn_here_frag;
+static long sn_here_off;
+
+static long
+sn_here ()
+{
+  long off = -1;
+
+  if (sn_here_fc == frchain_now && sn_here_frag != NULL)
+    off = sn_frag_offset_from (sn_here_frag, sn_here_off, frag_now);
+  if (off < 0)
+    off = sn_frag_offset_in (frchain_now, frag_now);
+  sn_here_fc = frchain_now;
+  sn_here_frag = frag_now;
+  sn_here_off = off;
+  return off + (long) frag_now_fix ();
+}
+
+/* How far what is emitted next is from AT, an offset noted if SEEN; -1
+   if not after it.  */
+
+static long
+sn_since (seen, at)
+     int seen;
+     long at;
+{
+  long d;
+
+  if (! seen)
+    return -1;
+  d = sn_here () - at;
+  return d >= 0 ? d : -1;
+}
+
 
 static int
-mips_r5900_branch_word (insn)
+sn_cond_branch_p (insn)
      unsigned long insn;
 {
   int op = (insn >> OP_SH_OP) & OP_MASK_OP;
 
-  switch (op)
+  return (op == OP_REGIMM
+	  || (op >= OP_BEQ && op <= OP_BGTZ)
+	  || (op >= OP_BEQL && op <= OP_BGTZL)
+	  || ((op == OP_COP0 || op == OP_COP1 || op == OP_COP2)
+	      && ((insn >> OP_SH_RS) & OP_MASK_RS) == COP_BC));
+}
+
+/* Whether the instruction word INSN uses the R5900's divider.  */
+
+static int
+sn_div_p (insn)
+     unsigned long insn;
+{
+  int op = (insn >> OP_SH_OP) & OP_MASK_OP;
+
+  if (op == OP_COP1 && ((insn >> OP_SH_RS) & OP_MASK_RS) == COP_FMT_S)
     {
-    case OP_SPECIAL:
-      return ((insn & OP_MASK_FUNCT) == FUNCT_JR
-	      || (insn & OP_MASK_FUNCT) == FUNCT_JALR);
-    case OP_COP1:
-    case OP_COP2:
-      return ((insn >> OP_SH_RT) & OP_MASK_RT) < 4;
-    default:
-      return ((op >= OP_REGIMM && op <= OP_BGTZ)
-	      || (op >= OP_BEQL && op <= OP_BGTZL));
+      int funct = insn & OP_MASK_FUNCT;
+
+      return (funct == FUNCT_DIV_S || funct == FUNCT_SQRT_S
+	      || funct == FUNCT_RSQRT_S);
     }
+  if (op == OP_COP2 && (insn & COP2_CO) != 0)
+    {
+      int low = insn & VU0_OPCODE_MASK;
+
+      return low == VU0_VDIV || low == VU0_VSQRT || low == VU0_VRSQRT;
+    }
+  return 0;
+}
+
+/* Warn that a division instruction in a delay slot cannot be moved
+   away from the branch.  */
+
+static void
+sn_div_delay_warning ()
+{
+  as_warn (_("DIV related opcode used in branch delay slot - \
+Automatic padding cannot take place"));
+}
+
+/* Note a label.  */
+
+static void
+sn_note_label ()
+{
+  sn_prev.label_at = sn_here ();
+  sn_prev.label_seen = 1;
+}
+
+/* Note the instruction just emitted (word INSN, PINFO); its first byte
+   was SN_BYTES - 4.  */
+
+static void
+sn_note_insn (insn, pinfo)
+     unsigned long insn;
+     unsigned long pinfo;
+{
+  sn_prev.opcode = insn;
+  sn_prev.pinfo = pinfo;
+  sn_prev.reorder = ! mips_opts.noreorder;
+  /* ctc1 only (not mtc0, ctc2 or mtpc, which write the condition
+     codes too).  */
+  if ((pinfo & INSN_COPROC_MOVE_DELAY) && (pinfo & INSN_WRITE_COND_CODE)
+      && ((insn >> OP_SH_OP) & OP_MASK_OP) == OP_COP1
+      && ((insn >> OP_SH_RS) & OP_MASK_RS) == COP_CT)
+    sn_prev.since_ctc1 = 0;
+  else if (sn_prev.since_ctc1 < SN_CTC1_DISTANCE)
+    sn_prev.since_ctc1++;
+  if (sn_cond_branch_p (insn))
+    {
+      sn_prev.branch_at = sn_here () - 4;
+      sn_prev.branch_seen = 1;
+    }
+}
+
+/* The nops ps2eeas puts before the instruction IP.  */
+
+static int
+sn_hazard_nops (ip)
+     struct mips_cl_insn *ip;
+{
+  unsigned long pinfo = ip->insn_mo->pinfo;
+  int nops = 0;
+
+  if (pinfo & INSN_READ_COND_CODE)
+    {
+      if ((sn_prev.pinfo & INSN_WRITE_COND_CODE)
+	  && ! (sn_prev.pinfo & INSN_COPROC_MOVE_DELAY))
+	nops = 1;
+      if (SN_CTC1_DISTANCE - sn_prev.since_ctc1 > nops)
+	nops = SN_CTC1_DISTANCE - sn_prev.since_ctc1;
+    }
+  if (sn_prev.reorder
+      && (sn_prev.pinfo & INSN_COPROC_MOVE_DELAY)
+      && (sn_prev.pinfo & INSN_WRITE_FPR_S)
+      && nops < 1)
+    {
+      unsigned long reg = (sn_prev.opcode >> OP_SH_FS) & OP_MASK_FS;
+
+      if (((pinfo & INSN_READ_FPR_S)
+	   && ((ip->insn_opcode >> OP_SH_FS) & OP_MASK_FS) == reg)
+	  || ((pinfo & INSN_READ_FPR_T)
+	      && ((ip->insn_opcode >> OP_SH_FT) & OP_MASK_FT) == reg)
+	  || ((pinfo & INSN_READ_FPR_R)
+	      && ((ip->insn_opcode >> OP_SH_FR) & OP_MASK_FR) == reg))
+	nops = 1;
+    }
+  if (sn_div_p (ip->insn_opcode))
+    {
+      long b = sn_since (sn_prev.branch_seen, sn_prev.branch_at);
+      long l = sn_since (sn_prev.label_seen, sn_prev.label_at);
+
+      if (b == SN_DELAY_SLOT)
+	sn_div_delay_warning ();
+      else
+	{
+	  if (b > SN_DELAY_SLOT && b < SN_DIV_AFTER_BRANCH
+	      && (int) (SN_DIV_AFTER_BRANCH - b) / 4 > nops)
+	    nops = (int) (SN_DIV_AFTER_BRANCH - b) / 4;
+	  if (l >= 0 && l < SN_DIV_AFTER_LABEL
+	      && (int) (SN_DIV_AFTER_LABEL - l) / 4 > nops)
+	    nops = (int) (SN_DIV_AFTER_LABEL - l) / 4;
+	}
+    }
+  return nops;
+}
+
+/* The offset in the current frag chain at which the frag TARGET
+   starts, or -1 if it is not in the chain.  The variable part of an
+   alignment frag is worked out from the offsets before it.  */
+
+static long
+sn_frag_offset (target)
+     fragS *target;
+{
+  return sn_frag_offset_in (frchain_now, target);
 }
 
 /* Return how many nops must precede the R5900 branch to the expression
    EP so that the loop it closes is R5900_SHORT_LOOP instructions long,
    or -1 if the branch does not close a short loop.  The loop runs from
-   the symbol of EP (its addend does not count) to the branch; what is
-   counted is the words in the fixed part of the frags between them.  A
-   loop which contains a branch word (mips_r5900_branch_word) is not a
-   short loop, and neither is a branch to a symbol which is not yet
-   defined in this section.  */
+   the symbol of EP to the branch.  ps2eeas counts every word between
+   them, branches and jumps too, and the variable parts of the frags
+   (alignment, .space), so the length comes from sn_frag_offset rather
+   than from the words in the frags.  A branch to a symbol which is not
+   yet defined in this section closes no short loop; a jump to a
+   negative constant closes a loop of as many words less one.  */
 
 static int
 mips_r5900_loop_nops (ep)
      expressionS *ep;
 {
   symbolS *sym;
-  fragS *fragp;
-  valueT off;
-  valueT end;
+  long start, here;
   int words;
 
+  if (ep->X_op == O_constant)
+    {
+      words = ep->X_add_number < 0 ? (int) - ep->X_add_number - 1 : -1;
+      return (words >= 0 && words <= R5900_SHORT_LOOP - 2
+	      ? R5900_SHORT_LOOP - 2 - words : -1);
+    }
   if (ep->X_op != O_symbol)
     return -1;
   sym = ep->X_add_symbol;
   if (! S_IS_DEFINED (sym) || S_GET_SEGMENT (sym) != now_seg)
     return -1;
 
-  words = 0;
-  fragp = sym->sy_frag;
-  off = S_GET_VALUE (sym);
-  for (;;)
-    {
-      end = fragp == frag_now ? (valueT) frag_now_fix () : fragp->fr_fix;
-      for (; off + 4 <= end; off += 4)
-	{
-	  unsigned long insn;
-
-	  if (target_big_endian)
-	    insn = bfd_getb32 ((bfd_byte *) fragp->fr_literal + off);
-	  else
-	    insn = bfd_getl32 ((bfd_byte *) fragp->fr_literal + off);
-	  if (mips_r5900_branch_word (insn))
-	    return -1;
-	  ++words;
-	}
-      if (fragp == frag_now)
-	break;
-      fragp = fragp->fr_next;
-      if (fragp == NULL)
-	return -1;
-      off = 0;
-    }
-
-  /* A loop of exactly R5900_SHORT_LOOP instructions needs no nop, but
-     its branch still does not take the previous instruction into its
-     delay slot.  */
+  start = sn_frag_offset (sym->sy_frag);
+  here = sn_frag_offset (frag_now);
+  if (start < 0 || here < 0)
+    return -1;
+  /* A target relative to "." is the address it gives (".-4"; ".+1" is
+     after the branch).  */
+  start = (here + (long) frag_now_fix ()
+	   - (start + (long) S_GET_VALUE (sym)
+	      + (strcmp (S_GET_NAME (sym), FAKE_LABEL_NAME) == 0
+		 ? (long) ep->X_add_number : 0)));
+  if (start < 0)
+    return -1;
+  words = start / 4;
   return (words <= R5900_SHORT_LOOP - 2
 	  ? R5900_SHORT_LOOP - 2 - words : -1);
 }
@@ -1519,7 +1731,6 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
   char *f;
   fixS *fixp;
   int nops = 0;
-  int loop_nops = 0;
 
   /* Mark instruction labels in mips16 mode.  */
   if (mips_opts.mips16)
@@ -1534,18 +1745,15 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
       && mips_cpu == 5900
       && ! mips_opts.mips16
       && address_expr != NULL
-      && reloc_type == BFD_RELOC_16_PCREL_S2)
+      && (reloc_type == BFD_RELOC_16_PCREL_S2
+	  || (reloc_type == BFD_RELOC_MIPS_JMP
+	      && address_expr->X_op == O_constant)))
     {
-      int n;
+      int n = mips_r5900_loop_nops (address_expr);
 
-      n = mips_r5900_loop_nops (address_expr);
-      if (n >= 0)
-	loop_nops = 1;
       if (n > 0)
 	{
 	  struct insn_label_list *l;
-	  fragS *old_frag = frag_now;
-	  unsigned long old_frag_offset = frag_now_fix ();
 
 	  /* The labels of the branch move to the start of the padding,
 	     past any alignment emitted since they were defined.  */
@@ -1556,15 +1764,23 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	      S_SET_VALUE (l->label, (valueT) frag_now_fix ());
 	    }
 	  while (n-- > 0)
-	    md_number_to_chars (frag_more (4), 0, 4);
-#ifndef NO_ECOFF_DEBUGGING
-	  /* The padding goes with the line before in the line numbers, as
-	     the other nops do.  */
-	  if (ECOFF_DEBUGGING)
-	    ecoff_fix_loc (old_frag, old_frag_offset);
-#endif
+	    {
+	      md_number_to_chars (frag_more (4), 0, 4);
+	      sn_note_insn (0, 0);
+	    }
 	  prev_prev_insn.insn_mo = &dummy_opcode;
 	  prev_insn.insn_mo = &dummy_opcode;
+	}
+    }
+
+  if (place == NULL && ! mips_opts.mips16)
+    {
+      int n = sn_hazard_nops (ip);
+
+      while (n-- > 0)
+	{
+	  md_number_to_chars (frag_more (4), 0, 4);
+	  sn_note_insn (0, 0);
 	}
     }
 
@@ -1784,6 +2000,9 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
       if (prev_prev_nop && nops == 0)
 	++nops;
 
+      /* ps2eeas's nops came above.  */
+      nops = 0;
+
       /* If we are being given a nop instruction, don't bother with
 	 one of the nops we would otherwise output.  This will only
 	 happen when a nop instruction is used with mips_optimize set
@@ -1926,10 +2145,19 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	      break;
 
 	    case BFD_RELOC_MIPS_JMP:
-	      if ((address_expr->X_add_number & 3) != 0)
-		as_bad (_("jump to misaligned address (0x%lx)"),
-			(unsigned long) address_expr->X_add_number);
-	      ip->insn_opcode |= (address_expr->X_add_number >> 2) & 0x3ffffff;
+	      /* ps2eeas takes a constant target from -0x8000 to 0x7fff,
+		 the words of it (rounded down; -2 from -4 to -1) put in
+		 the instruction as they are, a negative number over the
+		 opcode too.  */
+	      {
+		offsetT c = address_expr->X_add_number;
+
+		if (c < -0x8000 || c > 0x7fff)
+		  as_bad (_("Value out of range"));
+		else
+		  ip->insn_opcode |= (unsigned long) (c < 0 && c >= -4
+						      ? -2 : c >> 2);
+	      }
 	      break;
 
 	    case BFD_RELOC_MIPS16_JMP:
@@ -1978,7 +2206,11 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
     }
 
   if (! mips_opts.mips16)
-    md_number_to_chars (f, ip->insn_opcode, 4);
+    {
+      md_number_to_chars (f, ip->insn_opcode, 4);
+      if (place == NULL)
+	sn_note_insn (ip->insn_opcode, ip->insn_mo->pinfo);
+    }
   else if (reloc_type == BFD_RELOC_MIPS16_JMP)
     {
       md_number_to_chars (f, ip->insn_opcode >> 16, 2);
@@ -2060,273 +2292,12 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
       if ((pinfo & INSN_UNCOND_BRANCH_DELAY)
 	  || (pinfo & INSN_COND_BRANCH_DELAY))
 	{
-	  if (mips_optimize < 2
-	      /* If we have seen .set volatile or .set nomove, don't
-		 optimize.  */
-	      || mips_opts.nomove != 0
-	      /* If we had to emit any NOP instructions, then we
-		 already know we can not swap.  */
-	      || nops != 0
-	      /* Nor if we padded a short loop.  */
-	      || loop_nops != 0
-	      /* If we don't even know the previous insn, we can not
-		 swap. */
-	      || ! prev_insn_valid
-	      /* If the previous insn is already in a branch delay
-		 slot, then we can not swap.  */
-	      || prev_insn_is_delay_slot
-	      /* If the previous previous insn was in a .set
-		 noreorder, we can't swap.  Actually, the MIPS
-		 assembler will swap in this situation.  However, gcc
-		 configured -with-gnu-as will generate code like
-		   .set noreorder
-		   lw	$4,XXX
-		   .set	reorder
-		   INSN
-		   bne	$4,$0,foo
-		 in which we can not swap the bne and INSN.  If gcc is
-		 not configured -with-gnu-as, it does not output the
-		 .set pseudo-ops.  We don't have to check
-		 prev_insn_unreordered, because prev_insn_valid will
-		 be 0 in that case.  We don't want to use
-		 prev_prev_insn_valid, because we do want to be able
-		 to swap at the start of a function.  */
-	      || prev_prev_insn_unreordered
-	      /* If the branch is itself the target of a branch, we
-		 can not swap.  We cheat on this; all we check for is
-		 whether there is a label on this instruction.  If
-		 there are any branches to anything other than a
-		 label, users must use .set noreorder.  */
-	      || insn_labels != NULL
-	      /* If the previous instruction is in a variant frag, we
-		 can not do the swap.  This does not apply to the
-		 mips16, which uses variant frags for different
-		 purposes.  */
-	      || (! mips_opts.mips16
-		  && prev_insn_frag->fr_type == rs_machine_dependent)
-	      /* If the branch reads the condition codes, we don't
-		 even try to swap, because in the sequence
-		   ctc1 $X,$31
-		   INSN
-		   INSN
-		   bc1t LABEL
-		 we can not swap, and I don't feel like handling that
-		 case.  */
-	      || (! mips_opts.mips16
-		  && mips_opts.isa < 4
-		  && (pinfo & INSN_READ_COND_CODE))
-	      /* We can not swap with an instruction that requires a
-		 delay slot, becase the target of the branch might
-		 interfere with that instruction.  */
-	      || (! mips_opts.mips16
-		  && mips_opts.isa < 4
-		  && (prev_pinfo
-              /* Itbl support may require additional care here. */
-		      & (INSN_LOAD_COPROC_DELAY
-			 | INSN_COPROC_MOVE_DELAY
-			 | INSN_WRITE_COND_CODE)))
-	      || (! (hilo_interlocks
-		     || (mips_cpu == 3900 && (pinfo & INSN_MULT)))
-		  && (prev_pinfo
-		      & (INSN_READ_LO
-			 | INSN_READ_HI)))
-	      || (! mips_opts.mips16
-		  && ! gpr_interlocks
-		  && (prev_pinfo & INSN_LOAD_MEMORY_DELAY))
-	      || (! mips_opts.mips16
-		  && mips_opts.isa < 2
-                  /* Itbl support may require additional care here. */
-		  && (prev_pinfo & INSN_COPROC_MEMORY_DELAY))
-	      /* We can not swap with a branch instruction.  */
-	      || (prev_pinfo
-		  & (INSN_UNCOND_BRANCH_DELAY
-		     | INSN_COND_BRANCH_DELAY
-		     | INSN_COND_BRANCH_LIKELY))
-	      /* We do not swap with a trap instruction, since it
-		 complicates trap handlers to have the trap
-		 instruction be in a delay slot.  */
-	      || (prev_pinfo & INSN_TRAP)
-	      /* If the branch reads a register that the previous
-		 instruction sets, we can not swap.  */
-	      || (! mips_opts.mips16
-		  && (prev_pinfo & INSN_WRITE_GPR_T)
-		  && insn_uses_reg (ip,
-				    ((prev_insn.insn_opcode >> OP_SH_RT)
-				     & OP_MASK_RT),
-				    MIPS_GR_REG))
-	      || (! mips_opts.mips16
-		  && (prev_pinfo & INSN_WRITE_GPR_D)
-		  && insn_uses_reg (ip,
-				    ((prev_insn.insn_opcode >> OP_SH_RD)
-				     & OP_MASK_RD),
-				    MIPS_GR_REG))
-	      || (mips_opts.mips16
-		  && (((prev_pinfo & MIPS16_INSN_WRITE_X)
-		       && insn_uses_reg (ip,
-					 ((prev_insn.insn_opcode
-					   >> MIPS16OP_SH_RX)
-					  & MIPS16OP_MASK_RX),
-					 MIPS16_REG))
-		      || ((prev_pinfo & MIPS16_INSN_WRITE_Y)
-			  && insn_uses_reg (ip,
-					    ((prev_insn.insn_opcode
-					      >> MIPS16OP_SH_RY)
-					     & MIPS16OP_MASK_RY),
-					    MIPS16_REG))
-		      || ((prev_pinfo & MIPS16_INSN_WRITE_Z)
-			  && insn_uses_reg (ip,
-					    ((prev_insn.insn_opcode
-					      >> MIPS16OP_SH_RZ)
-					     & MIPS16OP_MASK_RZ),
-					    MIPS16_REG))
-		      || ((prev_pinfo & MIPS16_INSN_WRITE_T)
-			  && insn_uses_reg (ip, TREG, MIPS_GR_REG))
-		      || ((prev_pinfo & MIPS16_INSN_WRITE_31)
-			  && insn_uses_reg (ip, RA, MIPS_GR_REG))
-		      || ((prev_pinfo & MIPS16_INSN_WRITE_GPR_Y)
-			  && insn_uses_reg (ip,
-					    MIPS16OP_EXTRACT_REG32R (prev_insn.
-								     insn_opcode),
-					    MIPS_GR_REG))))
-	      /* If the branch writes a register that the previous
-		 instruction sets, we can not swap (we know that
-		 branches write only to RD or to $31).  */
-	      || (! mips_opts.mips16
-		  && (prev_pinfo & INSN_WRITE_GPR_T)
-		  && (((pinfo & INSN_WRITE_GPR_D)
-		       && (((prev_insn.insn_opcode >> OP_SH_RT) & OP_MASK_RT)
-			   == ((ip->insn_opcode >> OP_SH_RD) & OP_MASK_RD)))
-		      || ((pinfo & INSN_WRITE_GPR_31)
-			  && (((prev_insn.insn_opcode >> OP_SH_RT)
-			       & OP_MASK_RT)
-			      == 31))))
-	      || (! mips_opts.mips16
-		  && (prev_pinfo & INSN_WRITE_GPR_D)
-		  && (((pinfo & INSN_WRITE_GPR_D)
-		       && (((prev_insn.insn_opcode >> OP_SH_RD) & OP_MASK_RD)
-			   == ((ip->insn_opcode >> OP_SH_RD) & OP_MASK_RD)))
-		      || ((pinfo & INSN_WRITE_GPR_31)
-			  && (((prev_insn.insn_opcode >> OP_SH_RD)
-			       & OP_MASK_RD)
-			      == 31))))
-	      || (mips_opts.mips16
-		  && (pinfo & MIPS16_INSN_WRITE_31)
-		  && ((prev_pinfo & MIPS16_INSN_WRITE_31)
-		      || ((prev_pinfo & MIPS16_INSN_WRITE_GPR_Y)
-			  && (MIPS16OP_EXTRACT_REG32R (prev_insn.insn_opcode)
-			      == RA))))
-	      /* If the branch writes a register that the previous
-		 instruction reads, we can not swap (we know that
-		 branches only write to RD or to $31).  */
-	      || (! mips_opts.mips16
-		  && (pinfo & INSN_WRITE_GPR_D)
-		  && insn_uses_reg (&prev_insn,
-				    ((ip->insn_opcode >> OP_SH_RD)
-				     & OP_MASK_RD),
-				    MIPS_GR_REG))
-	      || (! mips_opts.mips16
-		  && (pinfo & INSN_WRITE_GPR_31)
-		  && insn_uses_reg (&prev_insn, 31, MIPS_GR_REG))
-	      || (mips_opts.mips16
-		  && (pinfo & MIPS16_INSN_WRITE_31)
-		  && insn_uses_reg (&prev_insn, RA, MIPS_GR_REG))
-	      /* If the previous previous instruction has a load
-		 delay, and sets a register that the branch reads, we
-		 can not swap.  */
-	      || (! mips_opts.mips16
-		  && mips_opts.isa < 4
-              /* Itbl support may require additional care here. */
-		  && ((prev_prev_insn.insn_mo->pinfo & INSN_LOAD_COPROC_DELAY)
-		      || (! gpr_interlocks
-			  && (prev_prev_insn.insn_mo->pinfo
-			      & INSN_LOAD_MEMORY_DELAY)))
-		  && insn_uses_reg (ip,
-				    ((prev_prev_insn.insn_opcode >> OP_SH_RT)
-				     & OP_MASK_RT),
-				    MIPS_GR_REG))
-	      /* If one instruction sets a condition code and the
-                 other one uses a condition code, we can not swap.  */
-	      || ((pinfo & INSN_READ_COND_CODE)
-		  && (prev_pinfo & INSN_WRITE_COND_CODE))
-	      || ((pinfo & INSN_WRITE_COND_CODE)
-		  && (prev_pinfo & INSN_READ_COND_CODE))
-	      /* If the previous instruction uses the PC, we can not
-                 swap.  */
-	      || (mips_opts.mips16
-		  && (prev_pinfo & MIPS16_INSN_READ_PC))
-	      /* If the previous instruction was extended, we can not
-                 swap.  */
-	      || (mips_opts.mips16 && prev_insn_extended)
-	      /* If the previous instruction had a fixup in mips16
-                 mode, we can not swap.  This normally means that the
-                 previous instruction was a 4 byte branch anyhow.  */
-	      || (mips_opts.mips16 && prev_insn_fixp)
-	      /* If the previous instruction is a sync, sync.l, or 
-		 sync.p, we can not swap. */
-	      || (prev_pinfo && INSN_SYNC))
-	    {
-	      /* We could do even better for unconditional branches to
-		 portions of this object file; we could pick up the
-		 instruction at the destination, put it in the delay
-		 slot, and bump the destination address.  */
-	      emit_nop ();
-	      /* Update the previous insn information.  */
-	      prev_prev_insn = *ip;
-	      prev_insn.insn_mo = &dummy_opcode;
-	    }
-	  else
-	    {
-	      /* It looks like we can actually do the swap.  */
-	      if (! mips_opts.mips16)
-		{
-		  char *prev_f;
-		  char temp[4];
-
-		  prev_f = prev_insn_frag->fr_literal + prev_insn_where;
-		  memcpy (temp, prev_f, 4);
-		  memcpy (prev_f, f, 4);
-		  memcpy (f, temp, 4);
-		  if (prev_insn_fixp)
-		    {
-		      prev_insn_fixp->fx_frag = frag_now;
-		      prev_insn_fixp->fx_where = f - frag_now->fr_literal;
-		    }
-		  if (fixp)
-		    {
-		      fixp->fx_frag = prev_insn_frag;
-		      fixp->fx_where = prev_insn_where;
-		    }
-		}
-	      else
-		{
-		  char *prev_f;
-		  char temp[2];
-
-		  assert (prev_insn_fixp == NULL);
-		  prev_f = prev_insn_frag->fr_literal + prev_insn_where;
-		  memcpy (temp, prev_f, 2);
-		  memcpy (prev_f, f, 2);
-		  if (reloc_type != BFD_RELOC_MIPS16_JMP)
-		    {
-		      assert (reloc_type == BFD_RELOC_UNUSED);
-		      memcpy (f, temp, 2);
-		    }
-		  else
-		    {
-		      memcpy (f, f + 2, 2);
-		      memcpy (f + 2, temp, 2);
-		    }
-		  if (fixp)
-		    {
-		      fixp->fx_frag = prev_insn_frag;
-		      fixp->fx_where = prev_insn_where;
-		    }
-		}
-
-	      /* Update the previous insn information; leave prev_insn
-		 unchanged.  */
-	      prev_prev_insn = *ip;
-	    }
+	  /* ps2eeas never fills a delay slot itself.  */
+	  emit_nop ();
+	  sn_note_insn (0, 0);
+	  /* Update the previous insn information.  */
+	  prev_prev_insn = *ip;
+	  prev_insn.insn_mo = &dummy_opcode;
 	  prev_insn_is_delay_slot = 1;
 
 	  /* If that was an unconditional branch, forget the previous
@@ -2348,6 +2319,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	     into the delay slot, and increment the branch to jump to
 	     the next instruction.  */
 	  emit_nop ();
+	  sn_note_insn (0, 0);
 	  /* Update the previous insn information.  */
 	  prev_prev_insn = *ip;
 	  prev_insn.insn_mo = &dummy_opcode;
@@ -2444,99 +2416,9 @@ static void
 mips_emit_delays (insns)
      boolean insns;
 {
-  if (! mips_opts.noreorder)
-    {
-      int nops;
+  /* ps2eeas's nops depend on the next instruction only, so none are
+     emitted here.  */
 
-      nops = 0;
-      if ((! mips_opts.mips16
-	   && mips_opts.isa < 4
-	   && (! cop_interlocks_at_end
-               && (prev_insn.insn_mo->pinfo
-                   & (INSN_LOAD_COPROC_DELAY
-                      | INSN_COPROC_MOVE_DELAY
-                      | INSN_WRITE_COND_CODE))))
-	  || (! hilo_interlocks
-	      && (prev_insn.insn_mo->pinfo
-		  & (INSN_READ_LO
-		     | INSN_READ_HI)))
-	  || (! mips_opts.mips16
-	      && ! gpr_interlocks
-	      && (prev_insn.insn_mo->pinfo 
-                  & INSN_LOAD_MEMORY_DELAY))
-	  || (! mips_opts.mips16
-	      && mips_opts.isa < 2
-	      && (prev_insn.insn_mo->pinfo
-		  & INSN_COPROC_MEMORY_DELAY)))
-	{
-          /* Itbl support may require additional care here. */
-	  ++nops;
-	  if ((! mips_opts.mips16
-	       && mips_opts.isa < 4
-	       && (! cop_interlocks_at_end
-                   && prev_insn.insn_mo->pinfo & INSN_WRITE_COND_CODE))
-	      || (! hilo_interlocks
-		  && ((prev_insn.insn_mo->pinfo & INSN_READ_HI)
-		      || (prev_insn.insn_mo->pinfo & INSN_READ_LO))))
-	    ++nops;
-
-	  if (prev_insn_unreordered)
-	    nops = 0;
-	}
-      else if ((! mips_opts.mips16
-		&& mips_opts.isa < 4
-		&& (! cop_interlocks_at_end
-                    && prev_prev_insn.insn_mo->pinfo & INSN_WRITE_COND_CODE))
-	       || (! hilo_interlocks
-		   && (((prev_prev_insn.insn_mo->pinfo & INSN_READ_HI)
-			&& ! ((prev_insn.insn_mo->pinfo & INSN_WRITE_HI)
-			      && HILO_WRITE_INTERLOCKED))
-		       || ((prev_prev_insn.insn_mo->pinfo & INSN_READ_LO)
-			   && ! ((prev_insn.insn_mo->pinfo & INSN_WRITE_LO)
-				 && HILO_WRITE_INTERLOCKED)))))
-	{
-          /* Itbl support may require additional care here. */
-	  if (! prev_prev_insn_unreordered)
-	    ++nops;
-	}
-
-      if (nops > 0)
-	{
-	  struct insn_label_list *l;
-
-	  if (insns)
-	    {
-	      /* Record the frag which holds the nop instructions, so
-                 that we can remove them if we don't need them.  */
-	      frag_grow (mips_opts.mips16 ? nops * 2 : nops * 4);
-	      prev_nop_frag = frag_now;
-	      prev_nop_frag_holds = nops;
-	      prev_nop_frag_required = 0;
-	      prev_nop_frag_since = 0;
-	    }
-
-	  for (; nops > 0; --nops)
-	    emit_nop ();
-
-	  if (insns)
-	    {
-	      /* Move on to a new frag, so that it is safe to simply
-                 decrease the size of prev_nop_frag. */
-	      frag_wane (frag_now);
-	      frag_new (0);
-	    }
-
-	  for (l = insn_labels; l != NULL; l = l->next)
-	    {
-	      assert (S_GET_SEGMENT (l->label) == now_seg);
-	      l->label->sy_frag = frag_now;
-	      S_SET_VALUE (l->label, (valueT) frag_now_fix ());
-	      /* mips16 text labels are stored as odd.  */
-	      if (mips_opts.mips16)
-		++l->label->sy_value.X_add_number;
-	    }
-	}
-    }
 
   /* Mark instruction labels in mips16 mode.  */
   if (mips_opts.mips16 && insns)
@@ -11379,6 +11261,7 @@ mips_define_label (sym)
   l->label = sym;
   l->next = insn_labels;
   insn_labels = l;
+  sn_note_label ();
 }
 
 #if defined (OBJ_ELF) || defined (OBJ_MAYBE_ELF)

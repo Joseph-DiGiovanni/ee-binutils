@@ -89,4 +89,10 @@ extern int sn_kept_section_name PARAMS ((const char *));
 extern void sn_keep_section PARAMS ((segT));
 extern void sn_write_object PARAMS ((void));
 
+/* In frags.c.  */
+
+struct frchain;
+extern long sn_frag_offset_in PARAMS ((struct frchain *, fragS *));
+extern long sn_frag_offset_from PARAMS ((fragS *, long, fragS *));
+
 #endif /* PS2EEAS_H */
