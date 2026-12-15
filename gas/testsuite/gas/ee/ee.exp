@@ -1,0 +1,361 @@
+#
+# Tests of the R5900 (ee) configuration.
+#
+# Statement lists, NAME.txt: every non-empty line is a test, one
+# statement or several separated by ";".  The tests of a list are
+# assembled together, each in a section of its own, after ".set
+# noreorder" unless NAME starts with "reorder-".  A test that gas
+# rejects keeps its messages and is left out of the next pass, until
+# the rest assembles.  For each test the result is a line with the
+# words emitted, as 32-bit hex numbers, and the relocations, or the
+# messages gas printed for it; the results must be NAME.out, or
+# NAME-OPTIONS.out for a run with options.
+#
+# Object tests, NAME.s: the object gas makes of NAME.s must be
+# identical to NAME.o, or NAME-OPTIONS.o for a run with options.
+#
+# The ee configuration builds no objdump, so the words and relocations
+# are read from the object here (ee_elf_*).
+#
+
+# Read FILE whole, as bytes.
+
+proc ee_read { file } {
+    set f [open $file r]
+    fconfigure $f -translation binary
+    set data [read $f]
+    close $f
+    return $data
+}
+
+# The option suffix of the expected output of a run with OPTS.
+
+proc ee_tag { opts } {
+    set tag ""
+    foreach o $opts {
+	regsub -all {^-|=} $o "" o
+	append tag "-$o"
+    }
+    return $tag
+}
+
+# Assemble SRC into OBJ with OPTS.  Return the exit status and the
+# messages, without carriage returns.
+
+proc ee_assemble { opts src obj } {
+    global AS
+    global errorCode
+
+    file delete -force $obj ee.out ee.err
+    set status 0
+    if [catch "exec $AS $opts $src -o $obj > ee.out 2> ee.err"] then {
+	if { [lindex $errorCode 0] == "CHILDSTATUS" } then {
+	    set status [lindex $errorCode 2]
+	} else {
+	    set status -1
+	}
+    }
+    set msgs "[ee_read ee.out][ee_read ee.err]"
+    regsub -all "\r" $msgs "" msgs
+    return [list $status $msgs]
+}
+
+# Little-endian ELF32: the string at OFF in section SEC, the sections,
+# their contents, the symbols, the relocations of a section.
+
+proc ee_elf_string { sec off } {
+    global ee_elf
+    set start [expr [lindex $sec 4] + $off]
+    set rest [string range $ee_elf(data) $start end]
+    return [string range $rest 0 [expr [string first "\0" $rest] - 1]]
+}
+
+proc ee_elf_read { file } {
+    global ee_elf
+    set ee_elf(data) [ee_read $file]
+    binary scan $ee_elf(data) @32i shoff
+    binary scan $ee_elf(data) @46sss shentsize shnum shstrndx
+    set ee_elf(sections) {}
+    for { set i 0 } { $i < $shnum } { incr i } {
+	binary scan $ee_elf(data) @[expr $shoff + $i * $shentsize]iiiiiiiiii \
+	    name type flags addr offset size link info align entsize
+	lappend ee_elf(sections) [list $name $type $flags $addr $offset $size \
+				   $link $info $align $entsize]
+    }
+    set strtab [lindex $ee_elf(sections) $shstrndx]
+    set ee_elf(names) {}
+    foreach s $ee_elf(sections) {
+	lappend ee_elf(names) [ee_elf_string $strtab [lindex $s 0]]
+    }
+}
+
+proc ee_elf_words { idx } {
+    global ee_elf
+    set sec [lindex $ee_elf(sections) $idx]
+    if { [lindex $sec 1] == 8 } then {
+	return ""
+    }
+    set off [lindex $sec 4]
+    set end [expr $off + [lindex $sec 5]]
+    set words {}
+    for { } { $off < $end } { incr off 4 } {
+	set n [expr $end - $off < 4 ? $end - $off : 4]
+	binary scan $ee_elf(data) @${off}c$n bytes
+	set w ""
+	foreach b $bytes {
+	    set w "[format %02x [expr $b & 0xff]]$w"
+	}
+	lappend words $w
+    }
+    return [join $words " "]
+}
+
+proc ee_elf_relocs { idx } {
+    global ee_elf
+    set names { R_MIPS_NONE R_MIPS_16 R_MIPS_32 R_MIPS_REL32 R_MIPS_26
+		R_MIPS_HI16 R_MIPS_LO16 R_MIPS_GPREL16 R_MIPS_LITERAL
+		R_MIPS_GOT16 R_MIPS_PC16 R_MIPS_CALL16 R_MIPS_GPREL32 }
+    set symtab ""
+    foreach s $ee_elf(sections) {
+	if { [lindex $s 1] == 2 } then {
+	    set symtab $s
+	}
+    }
+    set relocs {}
+    foreach r $ee_elf(sections) {
+	if { [lindex $r 1] != 9 || [lindex $r 7] != $idx } then {
+	    continue
+	}
+	set strtab [lindex $ee_elf(sections) [lindex $symtab 6]]
+	for { set i 0 } { $i < [lindex $r 5] / 8 } { incr i } {
+	    binary scan $ee_elf(data) @[expr [lindex $r 4] + $i * 8]ii off info
+	    set type [expr $info & 0xff]
+	    binary scan $ee_elf(data) \
+		@[expr [lindex $symtab 4] + (($info >> 8) & 0xffffff) * 16]iiiccs \
+		sname value size sinfo other shndx
+	    set name [ee_elf_string $strtab $sname]
+	    if { $name == "" && ($sinfo & 0xf) == 3 } then {
+		set name [lindex $ee_elf(names) [expr $shndx & 0xffff]]
+	    }
+	    if { $type < [llength $names] } then {
+		set type [lindex $names $type]
+	    }
+	    lappend relocs [format "%x:%s:%s" $off $type $name]
+	}
+    }
+    return [join $relocs " "]
+}
+
+# Compare GOT with the contents of the file WANT; report the test NAME.
+
+proc ee_compare { name got want } {
+    global srcdir subdir
+
+    set file $srcdir/$subdir/$want
+    if ![file exists $file] then {
+	send_log "$file: missing\n"
+	fail $name
+	return
+    }
+    set exp [ee_read $file]
+    if { [string compare $got $exp] == 0 } then {
+	pass $name
+	return
+    }
+    set a [split $exp "\n"]
+    set b [split $got "\n"]
+    set shown 0
+    for { set i 0 } { $i < [llength $a] || $i < [llength $b] } { incr i } {
+	if { [string compare [lindex $a $i] [lindex $b $i]] != 0 } then {
+	    send_log "$want:[expr $i + 1]: expected: [lindex $a $i]\n"
+	    send_log "$want:[expr $i + 1]: got:      [lindex $b $i]\n"
+	    if { [incr shown] == 20 } then {
+		break
+	    }
+	}
+    }
+    fail $name
+}
+
+# Run the statement list NAME.txt once with each option list of RUNS.
+
+proc ee_list_test { name runs what } {
+    global srcdir subdir
+
+    set f [open $srcdir/$subdir/$name.txt r]
+    set tests {}
+    set i 0
+    while { [gets $f line] >= 0 } {
+	if { [string trim $line] != "" } then {
+	    lappend tests [list $i $line]
+	}
+	incr i
+    }
+    close $f
+    if [string match "reorder-*" $name] then {
+	set header {}
+    } else {
+	set header [list "\t.set noreorder"]
+    }
+    foreach opts $runs {
+	set got [ee_run_list $opts $header $tests]
+	set testname "$what ($name"
+	if { $opts != "" } then {
+	    append testname " $opts"
+	}
+	append testname ")"
+	ee_compare $testname $got $name[ee_tag $opts].out
+    }
+}
+
+proc ee_run_list { opts header tests } {
+    global ee_elf
+
+    set live $tests
+    foreach t $tests {
+	set msgs([lindex $t 0]) {}
+    }
+    for { set pass 0 } { $pass <= [llength $tests] } { incr pass } {
+	set lines $header
+	catch "unset where"
+	foreach t $live {
+	    lappend lines "\t.section .p[lindex $t 0],\"ax\",@progbits"
+	    foreach stmt [split [lindex $t 1] ";"] {
+		lappend lines $stmt
+		set where([llength $lines]) [lindex $t 0]
+	    }
+	}
+	set f [open p.s w]
+	puts $f [join $lines "\n"]
+	close $f
+	set result [ee_assemble $opts p.s p.o]
+	set status [lindex $result 0]
+	catch "unset bad"
+	catch "unset now"
+	foreach m [split [lindex $result 1] "\n"] {
+	    if { [regexp {^p\.s:([0-9]+): (.*)$} $m all n text]
+		 && [info exists where($n)] } then {
+		lappend now($where($n)) $text
+		if { [string first "rror" $text] >= 0
+		     || [string first "FATAL" $text] >= 0 } then {
+		    set bad($where($n)) 1
+		}
+	    }
+	}
+	foreach t $live {
+	    set i [lindex $t 0]
+	    if [info exists now($i)] then {
+		set msgs($i) $now($i)
+	    } else {
+		set msgs($i) {}
+	    }
+	}
+	if { $status == 0 || ![info exists bad] } then {
+	    break
+	}
+	set next {}
+	foreach t $live {
+	    if ![info exists bad([lindex $t 0])] then {
+		lappend next $t
+	    }
+	}
+	set live $next
+    }
+    if { $status == 0 && [file exists p.o] } then {
+	ee_elf_read p.o
+	foreach t $live {
+	    set i [lindex $t 0]
+	    set idx [lsearch -exact $ee_elf(names) ".p$i"]
+	    if { $idx < 0 } then {
+		set out($i) ""
+		continue
+	    }
+	    set out($i) [ee_elf_words $idx]
+	    set rel [ee_elf_relocs $idx]
+	    if { $rel != "" } then {
+		append out($i) "  \[$rel\]"
+	    }
+	}
+    } elseif { $status != 0 } then {
+	foreach t $live {
+	    set out([lindex $t 0]) "?? exit status $status"
+	}
+    }
+    set got ""
+    foreach t $tests {
+	set i [lindex $t 0]
+	if ![info exists out($i)] then {
+	    set out($i) ""
+	}
+	set line [format "%-40s => %s" [string trim [lindex $t 1]] $out($i)]
+	if { $msgs($i) != "" } then {
+	    append line "  \{[join $msgs($i) " | "]\}"
+	}
+	append got "$line\n"
+    }
+    return $got
+}
+
+# Assemble NAME.s once with each option list of RUNS and compare the
+# object with the expected one.
+
+proc ee_object_test { name runs what } {
+    global srcdir subdir
+
+    file copy -force $srcdir/$subdir/$name.s $name.s
+    foreach opts $runs {
+	set testname "$what ($name.s"
+	if { $opts != "" } then {
+	    append testname " $opts"
+	}
+	append testname ")"
+	set result [ee_assemble $opts $name.s $name.o]
+	if { [lindex $result 0] != 0 || ![file exists $name.o] } then {
+	    send_log [lindex $result 1]
+	    fail $testname
+	    continue
+	}
+	ee_compare $testname [ee_read $name.o] $name[ee_tag $opts].o
+    }
+}
+
+if [istarget mips64r5900*-*-*] then {
+    ee_list_test "cop-system" {{}} "coprocessor and system instructions"
+    ee_list_test "fp-break" {{} {-mcpu=4000}} \
+	"FPU instructions and break codes"
+    ee_list_test "macros" {{} {-mcpu=4000}} "macros"
+    ee_list_test "macros-double" {{-mcpu=4000}} "double precision macros"
+    ee_list_test "mnemonics" {{} {-mcpu=4000} {-mcpu=5400}} \
+	"mnemonics of the MIPS opcode tables"
+    ee_list_test "pmthi-other-cpus" {{-mcpu=4000} {-mcpu=5400}} \
+	"HI and LO moves of the R5900 on other CPUs"
+    ee_list_test "pmthi" {{}} "HI and LO moves without operands"
+    ee_list_test "r5900-all" {{}} "R5900 instructions"
+    ee_list_test "r5900-forms" {{}} "older MMI names and two-operand div1"
+    ee_list_test "r5900-two-operand" {{}} "MMI instructions with two operands"
+    ee_list_test "regnames" {{} {-mcpu=4000}} "VU0 register names elsewhere"
+    ee_list_test "reorder-delay-slots" {{} {-mips1} {-mips1 -mcpu=4000}} \
+	"filling branch delay slots"
+    ee_list_test "reorder-hazards" {{} {-mcpu=3000} {-mcpu=3900} {-mcpu=4000}} \
+	"hazards in reorder mode"
+    ee_list_test "reorder-short-loops" {{}} "short loop padding"
+    ee_list_test "shifts" {{}} "shifts in expressions"
+    ee_list_test "vu0-all" {{}} "VU0 macro instructions"
+    ee_list_test "vu0-dest-suffix" {{}} "VU0 destination masks"
+    ee_list_test "vu0-errors" {{}} "VU0 operand errors"
+    ee_list_test "vu0-names" {{}} "VU0 register names in VU0 operands"
+    ee_list_test "vu0-operands" {{}} "VU0 operands"
+    ee_list_test "vu0-syntax" {{}} "VU0 operand syntax"
+
+    ee_object_test "32bitmode" {{-mips1} {-mips1 -mcpu=4000} {-mips2 -mcpu=5900} {-mips3 -mcpu=4000}} \
+	"header flags for an ISA below the CPU's"
+    ee_object_test "break5900" {{}} "R5900 break"
+    ee_object_test "frags" {{}} "frags of a long function"
+    ee_object_test "linkonce" {{}} \
+	"fixups against symbols in .linkonce sections"
+    ee_object_test "loop-align" {{}} "short loop after an alignment"
+    ee_object_test "r5900" {{}} "R5900 instructions, objects"
+    ee_object_test "reginfo-fpu" {{}} ".reginfo mask of sqrt.s and rsqrt.s"
+    ee_object_test "stabs" {{}} "stabs in .mdebug"
+    ee_object_test "vu0" {{}} "VU0 instructions, objects"
+}

@@ -1,0 +1,12 @@
+.word 1<<64
+.word 1<<257
+.word 1<<63
+.word 0x80000000>>64
+.word 16>>258
+.word -8>>70
+.word 3<<-1
+.word sa>>70;sa=-8
+.word sb>>66;sb=0x40000000
+.word sc<<257;sc=1
+.word sd>>2;sd=-8
+.word se<<64;se=1

@@ -1,0 +1,15 @@
+pmthi $2                                 => 70400229
+pmtlo $2                                 => 70400269
+pmthl.lw $2                              => 70400031
+pmfhi $2                                 => 70001209
+pmfhl.lw $2                              => 70001030
+mthi $2                                  => 00400011
+mthi                                     =>   {Error: illegal operands `mthi'}
+mtlo                                     =>   {Error: illegal operands `mtlo'}
+mfhi                                     =>   {Error: illegal operands `mfhi'}
+jr                                       =>   {Error: illegal operands `jr'}
+addu                                     =>   {Error: illegal operands `addu'}
+addu $2                                  =>   {Error: illegal operands `addu'}
+addu $2,$3                               => 00431021
+pmthl $2                                 =>   {Error: unrecognized opcode `pmthl $2'}
+pmthl.uw $2                              =>   {Error: unrecognized opcode `pmthl'}

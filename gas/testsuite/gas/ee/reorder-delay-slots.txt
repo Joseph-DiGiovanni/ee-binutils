@@ -1,0 +1,17 @@
+ei;b 1f;1:
+di;b 1f;1:
+ei;beq $2,$3,1f;1:
+lqc2 $vf1,0($4);b 1f;1:
+sqc2 $vf1,0($4);b 1f;1:
+lqc2 $vf1,0($4);beq $4,$5,1f;1:
+sqrt.s $f2,$f4;b 1f;1:
+rsqrt.s $f2,$f4,$f6;b 1f;1:
+sqrt.s $f2,$f4;bc1t 1f;1:
+lw $2,0($4);b 1f;1:
+lw $2,0($4);beq $2,$3,1f;1:
+lw $2,0($4);addu $5,$6,$7;beq $2,$3,1f;1:
+lw $2,0($4);jr $31
+lb $3,0($4);jr $31
+lw $2,0($4);addu $3,$2,$2;jr $31
+lwc1 $f0,0($4);b 1f;1:
+mfc1 $2,$f0;b 1f;1:
