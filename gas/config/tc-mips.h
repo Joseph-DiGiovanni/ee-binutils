@@ -40,7 +40,6 @@ struct expressionS;
 #define ONLY_STANDARD_ESCAPES
 #define WORKING_DOT_WORD	1
 #define OLD_FLOAT_READS
-#define REPEAT_CONS_EXPRESSIONS
 #define RELOC_EXPANSION_POSSIBLE
 #define MAX_RELOC_EXPANSION 3
 #define LOCAL_LABELS_FB 1
@@ -71,12 +70,7 @@ struct mips_cl_insn
 {
   unsigned long insn_opcode;
   const struct mips_opcode *insn_mo;
-  /* The next two fields are used when generating mips16 code.  */
-  boolean use_extend;
-  unsigned short extend;
 };
-
-extern int tc_get_register PARAMS ((int frame));
 
 #define tc_init_after_args() mips_init_after_args()
 extern void mips_init_after_args PARAMS ((void));
@@ -92,8 +86,6 @@ extern void mips_define_label PARAMS ((struct symbol *));
 extern void mips_frob_file PARAMS ((void));
 
 #if defined (OBJ_ELF) || defined (OBJ_MAYBE_ELF)
-#define tc_frob_file_after_relocs mips_frob_file_after_relocs
-extern void mips_frob_file_after_relocs PARAMS ((void));
 #endif
 
 #define TC_CONS_FIX_NEW cons_fix_new_mips
@@ -159,5 +151,14 @@ extern int mips_sn_gp_size PARAMS ((void));
 /* Whether an .extern gave the symbol a size small enough for it to be
    addressed from $gp (sn-mdebug.c).  */
 extern int mips_sn_extern_small PARAMS ((struct symbol *));
+
+/* Warn if a symbol an .extern gave a size is defined in another section
+   than the size made it assume (read.c).  */
+extern void mips_sn_check_extern PARAMS ((struct symbol *, const char *));
+
+/* .p2align and .balign move the last label to the aligned address, as
+   .align does (read.c).  */
+extern void mips_sn_before_align PARAMS ((void));
+extern void mips_sn_align_label PARAMS ((void));
 
 #endif /* TC_MIPS */

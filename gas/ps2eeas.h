@@ -36,7 +36,11 @@ extern int sn_stmt_dead;
 extern int sn_statements;
 extern void sn_note_statement PARAMS ((const char *));
 extern void sn_end_statement PARAMS ((void));
+extern void sn_end_line PARAMS ((void));
+extern int sn_joins_ahead PARAMS ((void));
+extern void sn_line_lower PARAMS ((const char *, const char *));
 extern void sn_cut_line PARAMS ((const char *));
+extern void sn_abort PARAMS ((void));
 extern int sn_after_comma PARAMS ((const char *));
 extern int sn_blank_after PARAMS ((const char *));
 extern void sn_progress PARAMS ((const char *));
@@ -92,6 +96,7 @@ extern unsigned long sn_string PARAMS ((struct sn_buf *, const char *));
 extern int sn_rank PARAMS ((const char *));
 extern unsigned long sn_shndx PARAMS ((asection *, struct sn_section *,
 				       int));
+extern int sn_usual_section PARAMS ((const char *));
 extern int sn_kept_section_name PARAMS ((const char *));
 extern void sn_keep_section PARAMS ((segT));
 extern int sn_kept_constant PARAMS ((symbolS *));
@@ -138,10 +143,14 @@ extern long sn_label_offset PARAMS ((symbolS *));
 
 /* In read.c.  */
 
+extern int sn_joined_lines;
+extern size_t *sn_join_at;
+extern char *sn_join_backslash;
 
 /* In expr.c.  */
 
 extern int sn_float_wanted;
+extern int sn_equating;
 extern int sn_float_seen;
 extern double sn_float_last;
 extern void sn_expr_missing PARAMS ((expressionS *));

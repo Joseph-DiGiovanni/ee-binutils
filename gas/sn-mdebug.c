@@ -186,6 +186,7 @@ sn_dline_statement ()
     return;
   /* The line's last line.  */
   as_where (&file, &sn_dstmt.at.line);
+  sn_dstmt.at.line += sn_joins_ahead ();
   sn_dstmt.at.frag = frag_now;
   sn_dstmt.at.off = frag_now_fix ();
   sn_dstmt.at.seg = now_seg;

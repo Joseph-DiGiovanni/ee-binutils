@@ -103,9 +103,9 @@ do_scrub_begin (m68k_mri)
     {
       lex['"'] = LEX_IS_STRINGQUOTE;
 
-#ifndef TC_HPPA
-      lex['\''] = LEX_IS_ONECHAR_QUOTE;
-#endif
+      /* ps2eeas: a string in single quotes ends at its quote or the end
+	 of the line (see sn_string_constant in expr.c).  */
+      lex['\''] = LEX_IS_STRINGQUOTE;
 
 #ifdef SINGLE_QUOTE_STRINGS
       lex['\''] = LEX_IS_STRINGQUOTE;
@@ -189,6 +189,7 @@ static int old_state;
 static char *out_string;
 static char out_buf[20];
 static int add_newlines;
+static int quote_char;
 static char *saved_input;
 static int saved_input_len;
 static const char *mri_state;
@@ -206,6 +207,7 @@ struct app_save
     char *       out_string;
     char         out_buf[sizeof (out_buf)];
     int          add_newlines;
+    int          quote_char;
     char *       saved_input;
     int          saved_input_len;
     int          scrub_m68k_mri;
@@ -227,6 +229,7 @@ app_push ()
   saved->out_string = out_string;
   memcpy (saved->out_buf, out_buf, sizeof (out_buf));
   saved->add_newlines = add_newlines;
+  saved->quote_char = quote_char;
   saved->saved_input = saved_input;
   saved->saved_input_len = saved_input_len;
   saved->scrub_m68k_mri = scrub_m68k_mri;
@@ -256,6 +259,7 @@ app_pop (arg)
   out_string = saved->out_string;
   memcpy (out_buf, saved->out_buf, sizeof (out_buf));
   add_newlines = saved->add_newlines;
+  quote_char = saved->quote_char;
   saved_input = saved->saved_input;
   saved_input_len = saved->saved_input_len;
   scrub_m68k_mri = saved->scrub_m68k_mri;
@@ -525,15 +529,20 @@ do_scrub_chars (get, tostart, tolen)
 	  ch = GET ();
 	  if (ch == EOF)
 	    {
-	      as_warn (_("end of file in string: inserted '\"'"));
+	      /* ps2eeas says nothing here: the string ends with the
+		 input (see sn_join_lines in read.c).  */
 	      state = old_state;
 	      UNGET ('\n');
-	      PUT ('"');
 	    }
-	  else if (lex[ch] == LEX_IS_STRINGQUOTE)
+	  else if (ch == quote_char)
 	    {
 	      state = old_state;
 	      PUT (ch);
+	    }
+	  else if (ch == '\n' && quote_char == '\'')
+	    {
+	      state = old_state;
+	      UNGET (ch);
 	    }
 #ifndef NO_STRING_ESCAPES
 	  else if (ch == '\\')
@@ -562,12 +571,11 @@ do_scrub_chars (get, tostart, tolen)
 	  ch = GET ();
 	  switch (ch)
 	    {
-	      /* Handle strings broken across lines, by turning '\n' into
-		 '\\' and 'n'.  */
+	      /* ps2eeas joins the lines of a string broken across them,
+		 the backslash staying (see sn_join_lines in read.c); one
+		 in single quotes ends there.  */
 	    case '\n':
-	      UNGET ('n');
-	      add_newlines++;
-	      PUT ('\\');
+	      UNGET ('\n');
 	      continue;
 
 	    case '"':
@@ -589,15 +597,10 @@ do_scrub_chars (get, tostart, tolen)
 	    case '6':
 	    case '7':
 	      break;
-#if defined(IGNORE_NONSTANDARD_ESCAPES) | defined(ONLY_STANDARD_ESCAPES)
 	    default:
-	      as_warn (_("Unknown escape '\\%c' in string: Ignored"), ch);
+	      /* Accept \x as x for any x; ps2eeas says nothing of it
+		 here.  */
 	      break;
-#else  /* ONLY_STANDARD_ESCAPES */
-	    default:
-	      /* Accept \x as x for any x */
-	      break;
-#endif /* ONLY_STANDARD_ESCAPES */
 
 	    case EOF:
 	      as_warn (_("End of file in string: '\"' inserted"));
@@ -611,6 +614,7 @@ do_scrub_chars (get, tostart, tolen)
 	  ch = GET ();
 	  state = 5;
 	  old_state = 8;
+	  quote_char = '"';
 	  if (ch == EOF)
 	    goto fromeof;
 	  PUT (ch);
@@ -720,11 +724,29 @@ do_scrub_chars (get, tostart, tolen)
 	{
 	  if (state != 0)
 	    {
-	      as_warn (_("end of file not at end of a line; newline inserted"));
 	      state = 0;
 	      PUT ('\n');
 	    }
 	  goto fromeof;
+	}
+
+      /* ps2eeas joins a line ending in a backslash (the last character
+	 of the line) to the next: the backslash becomes a \001 before the
+	 end of line, for sn_join_lines in read.c, and the state stays.  */
+      if (ch == '\\')
+	{
+	  int ch2 = GET ();
+
+	  if (ch2 == '\n')
+	    {
+	      old_state = state;
+	      state = -1;
+	      out_string = "\001\n";
+	      PUT (*out_string++);
+	      continue;
+	    }
+	  if (ch2 != EOF)
+	    UNGET (ch2);
 	}
 
       switch (lex[ch])
@@ -903,6 +925,7 @@ do_scrub_chars (get, tostart, tolen)
 	  else
 	    old_state = state;
 	  state = 5;
+	  quote_char = ch;
 	  PUT (ch);
 	  break;
 
@@ -1159,8 +1182,10 @@ do_scrub_chars (get, tostart, tolen)
 
 		  ch2 = * (unsigned char *) s;
 		  type = lex[ch2];
-		  if (type != 0
-		      && type != LEX_IS_SYMBOL_COMPONENT)
+		  /* A backslash may end the line (see above).  */
+		  if ((type != 0
+		       && type != LEX_IS_SYMBOL_COMPONENT)
+		      || ch2 == '\\')
 		    break;
 		}
 	      if (s > from)

@@ -40,6 +40,7 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA
 
 /* for isdigit() */
 #include <ctype.h>
+#include <sys/stat.h>
 
 #include "as.h"
 #include "ps2eeas.h"
@@ -209,9 +210,13 @@ static int dwarf_file_string;
 #endif
 
 static void cons_worker PARAMS ((int, int));
+static void sn_equ_register PARAMS ((symbolS *));
 static int scrub_from_string PARAMS ((char **));
 static void do_align PARAMS ((int, char *, int, int));
 static void s_align PARAMS ((int, int));
+static int sn_unknown_directive PARAMS ((const char *));
+static void s_sn_linkonce PARAMS ((int));
+static void s_sn_leb128 PARAMS ((int));
 static int hex_float PARAMS ((int, char *));
 static void do_org PARAMS ((segT, expressionS *, int));
 char *demand_copy_string PARAMS ((int *lenP));
@@ -292,12 +297,14 @@ static const pseudo_typeS potable[] =
 /* dim */
   {"double", float_cons, 'd'},
 /* dsect */
-  {"eject", listing_eject, 0},	/* Formfeed listing */
+  /* ps2eeas ignores the listing directives, and .lsym, .struct,
+     .offset, .rva, .func and .endfunc, with anything after them.  */
+  {"eject", s_ignore, 0},
   {"else", s_else, 0},
   {"elsec", s_else, 0},
   {"end", s_end, 0},
   {"endc", s_endif, 0},
-  {"endfunc", s_func, 1},
+  {"endfunc", s_ignore, 0},
   {"endif", s_endif, 0},
 /* endef */
   {"equ", s_set, 0},
@@ -313,7 +320,7 @@ static const pseudo_typeS potable[] =
   {"fill", s_fill, 0},
   {"float", float_cons, 'f'},
   {"format", s_ignore, 0},
-  {"func", s_func, 0},
+  {"func", s_ignore, 0},
   {"global", s_globl, 0},
   {"globl", s_globl, 0},
   {"hword", cons, 2},
@@ -338,36 +345,36 @@ static const pseudo_typeS potable[] =
   {"irpc", s_irp, 1},
   {"irepc", s_irp, 1},
   {"lcomm", s_lcomm, 0},
-  {"lflags", listing_flags, 0},	/* Listing flags */
-  {"linkonce", s_linkonce, 0},
-  {"list", listing_list, 1},	/* Turn listing on */
-  {"llen", listing_psize, 1},
+  {"lflags", s_ignore, 0},
+  {"linkonce", s_sn_linkonce, 0},
+  {"list", s_ignore, 0},
+  {"llen", s_ignore, 0},
   {"long", cons, 4},
-  {"lsym", s_lsym, 0},
+  {"lsym", s_ignore, 0},
   {"macro", s_macro, 0},
   {"mexit", s_mexit, 0},
   {"mri", s_mri, 0},
   {".mri", s_mri, 0},	/* Special case so .mri works in MRI mode.  */
   {"name", s_ignore, 0},
   {"noformat", s_ignore, 0},
-  {"nolist", listing_list, 0},	/* Turn listing off */
-  {"nopage", listing_nopage, 0},
+  {"nolist", s_ignore, 0},
+  {"nopage", s_ignore, 0},
   {"octa", cons, 16},
-  {"offset", s_struct, 0},
-  {"org", s_org, 0},
+  {"offset", s_ignore, 0},
+  {"org", s_ignore, 0},		/* ps2eeas ignores .org.  */
   {"p2align", s_align_ptwo, 0},
   {"p2alignw", s_align_ptwo, -2},
   {"p2alignl", s_align_ptwo, -4},
-  {"page", listing_eject, 0},
-  {"plen", listing_psize, 0},
+  {"page", s_ignore, 0},
+  {"plen", s_ignore, 0},
   {"print", s_print, 0},
-  {"psize", listing_psize, 0},	/* set paper size */
+  {"psize", s_ignore, 0},
   {"purgem", s_purgem, 0},
   {"quad", cons, 8},
   {"rep", s_rept, 0},
   {"rept", s_rept, 0},
-  {"rva", s_rva, 4},
-  {"sbttl", listing_title, 1},	/* Subtitle of listing */
+  {"rva", s_ignore, 0},
+  {"sbttl", s_ignore, 0},
 /* scl */
 /* sect */
   {"set", s_set, 0},
@@ -376,13 +383,13 @@ static const pseudo_typeS potable[] =
 /* size */
   {"space", s_space, 0},
   {"skip", s_space, 0},
-  {"sleb128", s_leb128, 1},
+  {"sleb128", s_sn_leb128, 0},
   {"spc", s_ignore, 0},
   {"stabd", s_stab, 'd'},
   {"stabn", s_stab, 'n'},
   {"stabs", s_stab, 's'},
-  {"string", stringer, 1},
-  {"struct", s_struct, 0},
+  {"string", stringer, 0},	/* ps2eeas: no NUL.  */
+  {"struct", s_ignore, 0},
 /* tag */
   {"text", s_text, 0},
 
@@ -396,10 +403,10 @@ static const pseudo_typeS potable[] =
      this one.  Match it either way...  */
   {"this_gcc_requires_the_gnu_assembler", s_ignore, 0},
 
-  {"title", listing_title, 0},	/* Listing title */
-  {"ttl", listing_title, 0},
+  {"title", s_ignore, 0},
+  {"ttl", s_ignore, 0},
 /* type */
-  {"uleb128", s_leb128, 0},
+  {"uleb128", s_sn_leb128, 0},
 /* use */
 /* val */
   {"xcom", s_comm, 0},
@@ -455,7 +462,7 @@ pobegin ()
   pop_table_name = "standard";
   pop_insert (potable);
 }
-
+
 #define HANDLE_CONDITIONAL_ASSEMBLY()					\
   if (ignore_input ())							\
     {									\
@@ -465,6 +472,7 @@ pobegin ()
       continue;								\
     }
 
+
 
 /* This function is used when scrubbing the characters between #APP
    and #NO_APP.  */
@@ -489,6 +497,122 @@ scrub_from_string (from)
  * We read the file, putting things into a web that
  * represents what we have been reading.
  */
+static void sn_join_lines PARAMS ((void));
+
+/* ps2eeas reads a line that ends inside a string in double quotes, or
+   in a backslash outside one (a \001 from the scrubber, see app.c),
+   together with the lines after it, up to the one where the string
+   ends (or the end of the input), or the next one, without their ends
+   of line (nor that backslash); its messages give the number of the
+   last of them.  Remove those ends of line, moving the text of the line
+   forward over each, and count them.  A string in single quotes ends
+   at the end of its line.  Where the text of each joined line starts
+   in the line read, and whether a backslash joined it, go to
+   sn_join_at and sn_join_backslash: the line counters move on to the
+   line where each statement ends (sn_note_statement in sn-msg.c).  */
+
+int sn_joined_lines;
+size_t *sn_join_at;
+char *sn_join_backslash;
+static int sn_join_max;
+
+/* Note a joined line, its text starting at P (before the end of line
+   is removed); BACKSLASH if a backslash joined it.  */
+
+static void
+sn_note_join (p, backslash)
+     const char *p;
+     int backslash;
+{
+  if (sn_joined_lines == sn_join_max)
+    {
+      sn_join_max = sn_join_max * 2 + 8;
+      sn_join_at = (size_t *) xrealloc (sn_join_at,
+					sn_join_max * sizeof *sn_join_at);
+      sn_join_backslash = xrealloc (sn_join_backslash, sn_join_max);
+    }
+  sn_join_at[sn_joined_lines] = p - input_line_pointer;
+  sn_join_backslash[sn_joined_lines] = backslash;
+  sn_joined_lines++;
+}
+
+static void
+sn_join_lines ()
+{
+  char *p;
+  int in_string = 0;
+
+  sn_joined_lines = 0;
+  /* The end of line at the end of the buffer stays.  */
+  for (p = input_line_pointer; p < buffer_limit - 1; p++)
+    {
+      if (in_string && *p == '\\' && p[1] != '\n')
+	p++;
+      else if (! in_string && *p == '\001' && p[1] == '\n')
+	{
+	  /* At the end of the buffer, only the \001 goes.  */
+	  int last = p + 2 == buffer_limit;
+
+	  if (! last)
+	    sn_note_join (p, 1);
+	  memmove (input_line_pointer + 2 - last, input_line_pointer,
+		   p - input_line_pointer);
+	  *input_line_pointer++ = '\n';
+	  if (last)
+	    break;
+	  *input_line_pointer++ = '\n';
+	  p++;
+	}
+      else if (! in_string && *p == '\'')
+	{
+	  for (p++; *p != '\'' && *p != '\n'; p++)
+	    if (*p == '\\' && p[1] != '\n')
+	      p++;
+	  if (*p == '\n')
+	    p--;
+	}
+      else if (*p == '"')
+	in_string = ! in_string;
+      else if (*p == '\n')
+	{
+	  if (! in_string)
+	    break;
+	  sn_note_join (p, 0);
+	  memmove (input_line_pointer + 1, input_line_pointer,
+		   p - input_line_pointer);
+	  *input_line_pointer++ = '\n';
+	}
+    }
+}
+
+/* Whether NAME (without its '.') is a directive of GAS that ps2eeas
+   does not have.  */
+
+static int
+sn_unknown_directive (name)
+     const char *name;
+{
+  static const char *const unknown[] =
+  {
+    "32", "64", "eb", "el", "kpic", "alias", "appfile", "appline",
+    "begin", "bend", "bgnb", "break", "call_shared", "common", "dc",
+    "dcb", "debug", "def", "desc", "dim", "ds", "endb", "endef", "esize",
+    "etype", "lab", "line", "loc", "local", "m3900", "m4010", "m4100",
+    "m4650", "m5400", "m5900", "mabi", "mcpu", "mips0", "mips1",
+    "mips16", "mips2", "mips3", "mips4", "mri", "noalias", "non_shared",
+    "scl", "sect", "subsection", "symver", "tag",
+    "this_gcc_requires_the_gnu_assembler", "trap", "val", "version",
+    "verstamp", "vreg", "vtable_entry", "vtable_inherit", "xgot",
+    "xstabs", NULL
+  };
+  int i;
+
+  for (i = 0; unknown[i] != NULL; i++)
+    if (strcasecmp (name, unknown[i]) == 0)
+      return 1;
+  return 0;
+}
+
 void 
 read_a_source_file (name)
      char *name;
@@ -532,7 +656,9 @@ read_a_source_file (name)
 
 	      if (input_line_pointer[-1] == '\n')
 		{
+		  sn_end_line ();
 		  bump_line_counters ();
+		  sn_join_lines ();
 		  sn_note_line (input_line_pointer);
 		}
 	      sn_note_statement (input_line_pointer);
@@ -676,7 +802,9 @@ read_a_source_file (name)
 	       *   [In case of pseudo-op, s->'.'.]
 	       * Input_line_pointer->'\0' where c was.
 	       */
-	      if (TC_START_LABEL(c, input_line_pointer))
+	      /* ps2eeas takes one label at the start of a line; after it
+		 "g:" is a mnemonic.  */
+	      if (TC_START_LABEL(c, input_line_pointer) && line_label == NULL)
 		{
 		  if (flag_m68k_mri)
 		    {
@@ -715,6 +843,9 @@ read_a_source_file (name)
 #endif
 			       )))
 		{
+		  /* Step to the '=' after a blank; equals steps over it.  */
+		  if (c != '=')
+		    input_line_pointer++;
 		  equals (s, 1);
 		  demand_empty_rest_of_line ();
 		}
@@ -722,10 +853,31 @@ read_a_source_file (name)
 		{		/* expect pseudo-op or machine instruction */
 		  pop = NULL;
 
+		  /* ps2eeas reads the name of a directive up to a '.'
+		     after its first; the rest is its operands
+		     (".section.s" is ".section .s", ".dc.b" the unknown
+		     ".dc").  */
+		  if (*s == '.' && strchr (s + 1, '.') != NULL)
+		    {
+		      char *dot = strchr (s + 1, '.');
+
+		      *input_line_pointer = c;
+		      input_line_pointer = dot;
+		      c = '.';
+		      *dot = '\0';
+		    }
+
 #define IGNORE_OPCODE_CASE
 #ifdef IGNORE_OPCODE_CASE
 		  {
 		    char *s2 = s;
+		    /* ps2eeas lowercases a directive, or a mnemonic up to
+		       its first '.', where it is (messages quote it
+		       so).  */
+		    {
+		      sn_line_lower (s, *s == '.' ? s + strlen (s)
+					     : s + strcspn (s, "."));
+		    }
 		    while (*s2)
 		      {
 			if (isupper ((unsigned char) *s2))
@@ -761,6 +913,8 @@ read_a_source_file (name)
 
 		      if (pop == NULL)
 			pop = (pseudo_typeS *) hash_find (po_hash, s + 1);
+		      if (pop != NULL && sn_unknown_directive (s + 1))
+			pop = NULL;
 
 		      /* In MRI mode, we may need to insert an
                          automatic alignment directive.  What a hack
@@ -826,15 +980,29 @@ read_a_source_file (name)
 		      /* WARNING: c has char, which may be end-of-line. */
 		      /* Also: input_line_pointer->`\0` where c was. */
 		      *input_line_pointer = c;
+		      /* For ps2eeas a ';' in a string, in double quotes or
+			 single quotes (which end at the end of the line,
+			 and have no escapes here), does not end the
+			 instruction ("li $2,'a;b'").  */
 		      while (!is_end_of_line[(unsigned char) *input_line_pointer]
-			     || inquote
+			     || (inquote
+				 && *input_line_pointer != '\n'
+				 && *input_line_pointer != '\0')
 #ifdef TC_EOL_IN_INSN
 			     || TC_EOL_IN_INSN (input_line_pointer)
 #endif
 			     )
 			{
-			  if (flag_m68k_mri && *input_line_pointer == '\'')
-			    inquote = ! inquote;
+			  if (inquote == '"' && *input_line_pointer == '\\'
+			      && input_line_pointer[1] != '\n'
+			      && input_line_pointer[1] != '\0')
+			    input_line_pointer++;
+			  else if (*input_line_pointer == inquote)
+			    inquote = 0;
+			  else if (! inquote
+				   && (*input_line_pointer == '"'
+				       || *input_line_pointer == '\''))
+			    inquote = *input_line_pointer;
 			  input_line_pointer++;
 			}
 
@@ -890,7 +1058,7 @@ read_a_source_file (name)
 	    continue;
 
 	  if ((LOCAL_LABELS_DOLLAR || LOCAL_LABELS_FB)
-	      && isdigit ((unsigned char) c))
+	      && isdigit ((unsigned char) c) && line_label == NULL)
 	    {
 	      /* local label  ("4:") */
 	      char *backup = input_line_pointer;
@@ -905,19 +1073,14 @@ read_a_source_file (name)
 		  ++input_line_pointer;
 		}		/* read the whole number */
 
+	      /* ps2eeas has no "4$" labels.  */
 	      if (LOCAL_LABELS_DOLLAR
 		  && *input_line_pointer == '$'
 		  && *(input_line_pointer + 1) == ':')
 		{
-		  input_line_pointer += 2;
-
-		  if (dollar_label_defined (temp))
-		    {
-		      as_fatal (_("label \"%d$\" redefined"), temp);
-		    }
-
-		  define_dollar_label (temp);
-		  colon (dollar_label_name (temp, 0));
+		  as_bad (_("Illegal local label name"));
+		  while (! is_end_of_line[(unsigned char) *input_line_pointer])
+		    input_line_pointer++;
 		  continue;
 		}
 
@@ -925,7 +1088,7 @@ read_a_source_file (name)
 		  && *input_line_pointer++ == ':')
 		{
 		  fb_label_instance_inc (temp);
-		  colon (fb_label_name (temp, 0));
+		  line_label = colon (fb_label_name (temp, 0));
 		  continue;
 		}
 
@@ -1034,9 +1197,20 @@ read_a_source_file (name)
 	    continue;
 #endif
 
-	  /* as_warn("Junk character %d.",c);  Now done by ignore_rest */
-	  input_line_pointer--;	/* Report unknown char as ignored. */
-	  ignore_rest_of_line ();
+	  /* ps2eeas: a statement starting with anything but a name ("'",
+	     "("), but after a label; one starting with '*' (not after a
+	     blank) is a comment.  */
+	  input_line_pointer--;
+	  if (line_label != NULL)
+	    ignore_rest_of_line ();
+	  else if (c == '*'
+		   && is_end_of_line[(unsigned char) input_line_pointer[-1]])
+	    discard_rest_of_line ();
+	  else
+	    {
+	      as_bad (_("Syntax Error"));
+	      discard_rest_of_line ();
+	    }
 	}			/* while (input_line_pointer<buffer_limit) */
 
 #ifdef md_after_pass_hook
@@ -1130,7 +1304,38 @@ void
 s_abort (ignore)
      int ignore;
 {
-  as_fatal (_(".abort detected.  Abandoning ship."));
+  /* ps2eeas stops there, writing nothing.  */
+  as_bad (_("ABORT directive"));
+  sn_abort ();
+}
+
+/* ps2eeas does not support .linkonce.  */
+
+static void
+s_sn_linkonce (ignore)
+     int ignore;
+{
+  as_bad (_(".linkonce not supported"));
+  discard_rest_of_line ();
+}
+
+/* ps2eeas reads the expressions of .sleb128 and .uleb128 but makes
+   nothing of them.  */
+
+static void
+s_sn_leb128 (ignore)
+     int ignore;
+{
+  expressionS exp;
+
+  do
+    {
+      expression (&exp);
+      sn_expr_missing (&exp);
+    }
+  while (*input_line_pointer++ == ',');
+  input_line_pointer--;
+  demand_empty_rest_of_line ();
 }
 
 /* Guts of .align directive.  N is the power of two to which to align.
@@ -1221,30 +1426,37 @@ s_align (arg, bytes_p)
     }
   else
     {
+      int errors = had_errors ();
+
       align = get_absolute_expression ();
+      /* ps2eeas stops at an error there.  */
+      if (had_errors () != errors)
+	{
+	  discard_rest_of_line ();
+	  return;
+	}
       SKIP_WHITESPACE ();
     }
 
-  if (bytes_p)
-    {
-      /* Convert to a power of 2.  */
-      if (align != 0)
-	{
-	  unsigned int i;
+  /* ps2eeas takes a power of 2 as its 32-bit boundary (1 for
+     ".p2align 32"), at most 0x8000.  */
+  {
+    unsigned long boundary;
 
-	  for (i = 0; (align & 1) == 0; align >>= 1, ++i)
-	    ;
-	  if (align != 1)
-	    as_bad (_("Alignment not a power of 2"));
-	  align = i;
-	}
-    }
-
-  if (align > 15)
-    {
-      align = 15;
-      as_bad (_("Alignment too large: %u assumed"), align);
-    }
+    if (bytes_p)
+      {
+	boundary = align & 0xffffffff;
+	if ((boundary & (boundary - 1)) != 0)
+	  as_bad (_("Alignment boundary (%ld) must be a power of 2"),
+		  (long) (int) boundary);
+      }
+    else
+      boundary = 1UL << (align & 31);
+    if ((boundary & (boundary - 1)) == 0 && boundary > 0x8000)
+      as_bad (_("Alignment boundary %ld too large"), (long) (int) boundary);
+    for (align = 0; (1UL << align) < boundary && align < 15; align++)
+      ;
+  }
 
   if (*input_line_pointer != ',')
     {
@@ -1272,12 +1484,9 @@ s_align (arg, bytes_p)
 	}
     }
 
+  mips_sn_before_align ();
   if (! fill_p)
-    {
-      if (arg < 0)
-	as_warn (_("expected fill pattern missing"));
-      do_align (align, (char *) NULL, 0, max);
-    }
+    do_align (align, (char *) NULL, 0, max);
   else
     {
       int fill_len;
@@ -1303,6 +1512,9 @@ s_align (arg, bytes_p)
 	  do_align (align, ab, fill_len, max);
 	}
     }
+
+  /* The last label moves to the aligned address, as for .align.  */
+  mips_sn_align_label ();
 
   demand_empty_rest_of_line ();
 
@@ -1516,7 +1728,8 @@ s_data (ignore)
   segT section;
   register int temp;
 
-  temp = get_absolute_expression ();
+  /* ps2eeas takes no subsection (".data 1" has text after it).  */
+  temp = 0;
   if (flag_readonly_data_in_text)
     {
       section = text_section;
@@ -1631,8 +1844,8 @@ void
 s_err (ignore)
      int ignore;
 {
-  as_bad (_(".err encountered"));
-  demand_empty_rest_of_line ();
+  as_bad (_(".err directive"));
+  discard_rest_of_line ();
 }
 
 /* Handle the MRI fail pseudo-op.  */
@@ -1641,23 +1854,30 @@ void
 s_fail (ignore)
      int ignore;
 {
-  offsetT temp;
-  char *stop = NULL;
-  char stopc;
+  expressionS exp;
+  long temp;
 
-  if (flag_mri)
-    stop = mri_comment_field (&stopc);
-
-  temp = get_absolute_expression ();
+  /* ps2eeas reports its 32-bit value, if it has one, and ignores
+     anything after it.  */
+  expression (&exp);
+  sn_expr_missing (&exp);
+  if (sn_expr_error)
+    {
+      discard_rest_of_line ();
+      return;
+    }
+  if (exp.X_op != O_constant || sn_float_seen)
+    {
+      as_bad (_("Constant integer expression required"));
+      discard_rest_of_line ();
+      return;
+    }
+  temp = (long) (int) exp.X_add_number;
   if (temp >= 500)
-    as_warn (_(".fail %ld encountered"), (long) temp);
+    as_warn (_(".fail %ld"), temp);
   else
-    as_bad (_(".fail %ld encountered"), (long) temp);
-
-  demand_empty_rest_of_line ();
-
-  if (flag_mri)
-    mri_comment_end (stop, stopc);
+    as_bad (_(".fail %ld"), temp);
+  discard_rest_of_line ();
 }
 
 void 
@@ -1922,32 +2142,46 @@ s_lcomm_internal (needs_align, bytes_p)
   int align = 0;
   segT bss_seg = bss_section;
 
+  /* ps2eeas wants a name, a comma, then the size.  */
   name = input_line_pointer;
+  if (! is_name_beginner ((unsigned char) *name))
+    {
+      as_bad (_("Illegal name specified"));
+      discard_rest_of_line ();
+      return;
+    }
   c = get_symbol_end ();
   p = input_line_pointer;
   *p = c;
   SKIP_WHITESPACE ();
 
-  /* Accept an optional comma after the name.  The comma used to be
-     required, but Irix 5 cc does not generate it.  */
-  if (*input_line_pointer == ',')
+  if (*input_line_pointer != ',')
     {
-      ++input_line_pointer;
-      SKIP_WHITESPACE ();
-    }
-
-  if (*input_line_pointer == '\n')
-    {
-      as_bad (_("Missing size expression"));
+      as_bad (_("Missing / misplaced comma"));
+      discard_rest_of_line ();
       return;
     }
+  ++input_line_pointer;
+  SKIP_WHITESPACE ();
 
-  if ((temp = get_absolute_expression ()) < 0)
-    {
-      as_warn (_("BSS length (%d.) <0! Ignored."), temp);
-      ignore_rest_of_line ();
-      return;
-    }
+  {
+    expressionS e;
+
+    expression (&e);
+    sn_expr_missing (&e);
+    if (sn_expr_error)
+      {
+	discard_rest_of_line ();
+	return;
+      }
+    if (e.X_op != O_constant || sn_float_seen)
+      {
+	as_bad (_("Constant integer expression required"));
+	discard_rest_of_line ();
+	return;
+      }
+    temp = e.X_add_number;
+  }
 
 #if defined (TC_MIPS) || defined (TC_ALPHA)
   if (OUTPUT_FLAVOR == bfd_target_ecoff_flavour
@@ -1968,8 +2202,9 @@ s_lcomm_internal (needs_align, bytes_p)
 #endif
    if (!needs_align)
      {
-       /* FIXME. This needs to be machine independent. */
-       if (temp >= 8)
+       /* FIXME. This needs to be machine independent.  ps2eeas takes
+	  a negative size as a large one.  */
+       if (temp >= 8 || temp < 0)
 	 align = 3;
        else if (temp >= 4)
 	 align = 2;
@@ -1982,6 +2217,32 @@ s_lcomm_internal (needs_align, bytes_p)
        /* FIXME: This needs to be done in a more general fashion.  */
        align = 3;
 #endif
+
+       /* ps2eeas takes an alignment in bytes after the size.  */
+       SKIP_WHITESPACE ();
+       if (*input_line_pointer == ',')
+	 {
+	   expressionS e;
+
+	   ++input_line_pointer;
+	   expression (&e);
+	   if (e.X_op != O_constant)
+	     {
+	       as_bad (_("Constant integer expression required"));
+	       ignore_rest_of_line ();
+	       return;
+	     }
+	   if (e.X_add_number < 0
+	       || (e.X_add_number & (e.X_add_number - 1)) != 0)
+	     {
+	       as_bad (_("Alignment boundary (%ld) must be a power of 2"),
+		       (long) e.X_add_number);
+	       ignore_rest_of_line ();
+	       return;
+	     }
+	   for (align = 0; ((offsetT) 1 << align) < e.X_add_number; align++)
+	     ;
+	 }
 
        record_alignment(bss_seg, align);
      }
@@ -2052,8 +2313,10 @@ s_lcomm_internal (needs_align, bytes_p)
        S_GET_OTHER (symbolP) == 0 &&
        S_GET_DESC (symbolP) == 0 &&
 #endif /* OBJ_AOUT or OBJ_BOUT */
-       /* ps2eeas: not for a symbol defined or made common before.  */
-       !S_IS_DEFINED (symbolP) && S_GET_VALUE (symbolP) == 0)
+       /* ps2eeas: not for a symbol defined, set with "=" or made
+	  common before.  */
+       !S_IS_DEFINED (symbolP) && S_GET_VALUE (symbolP) == 0
+       && ! symbolP->sn_equated)
     {
       char *pfrag;
 
@@ -2068,11 +2331,25 @@ s_lcomm_internal (needs_align, bytes_p)
 	symbolP->sy_frag->fr_symbol = NULL;
 
       symbolP->sy_frag = frag_now;
-      pfrag = frag_var (rs_org, 1, 1, (relax_substateT)0, symbolP,
-			(offsetT) temp, (char *) 0);
-      *pfrag = 0;
+      /* Space after the symbol's place, even if it is set later; a
+	 negative size is a 32-bit one (the addresses after it wrap
+	 round), too large for the frags: its part that is a multiple
+	 of the largest alignment moves what follows (fr_sn_wrap).  */
+      {
+	fragS *f = frag_now;
+
+	pfrag = frag_var (rs_org, 1, 1, (relax_substateT)0,
+			  symbol_new (FAKE_LABEL_NAME, bss_seg,
+				      (valueT) frag_now_fix (), frag_now),
+			  (offsetT) (temp < 0 ? temp & 0xffff : temp),
+			  (char *) 0);
+	*pfrag = 0;
+	if (temp < 0)
+	  f->fr_sn_wrap = (unsigned int) temp & ~0xffffUL;
+      }
 
       S_SET_SEGMENT (symbolP, bss_seg);
+      mips_sn_check_extern (symbolP, segment_name (bss_seg));
 
 #ifdef OBJ_COFF
       /* The symbol may already have been created with a preceding
@@ -2085,7 +2362,7 @@ s_lcomm_internal (needs_align, bytes_p)
 #endif /* OBJ_COFF */
 
 #ifdef S_SET_SIZE
-      S_SET_SIZE (symbolP, temp);
+      S_SET_SIZE (symbolP, (valueT) (unsigned int) temp);
 #endif
     }
   else
@@ -2585,11 +2862,30 @@ void
 s_print (ignore)
      int ignore;
 {
-  char *s;
-  int len;
+  char *s, *end;
 
-  s = demand_copy_C_string (&len);
-  printf ("%s\n", s);
+  /* ps2eeas prints the characters between the quotes as they are,
+     escapes and all; messages quote the line only up to the closing
+     quote.  */
+  SKIP_WHITESPACE ();
+  if (*input_line_pointer != '"')
+    {
+      as_bad (_("Expecting quoted string"));
+      discard_rest_of_line ();
+      return;
+    }
+  s = input_line_pointer + 1;
+  for (end = s; *end != '"' && *end != '\n'; end++)
+    ;
+  if (*end != '"')
+    {
+      as_bad (_("Unterminated string"));
+      discard_rest_of_line ();
+      return;
+    }
+  printf ("%.*s\n", (int) (end - s), s);
+  sn_cut_line (end);
+  input_line_pointer = end + 1;
   demand_empty_rest_of_line ();
 }
 
@@ -2672,6 +2968,13 @@ s_set (equiv)
    * Dean in haste.
    */
   name = input_line_pointer;
+  /* ps2eeas: a name, then a comma.  */
+  if (! is_name_beginner ((unsigned char) *name))
+    {
+      as_bad (_("Illegal name specified"));
+      discard_rest_of_line ();
+      return;
+    }
   delim = get_symbol_end ();
   end_name = input_line_pointer;
   *end_name = delim;
@@ -2679,28 +2982,23 @@ s_set (equiv)
 
   if (*input_line_pointer != ',')
     {
-      *end_name = 0;
-      as_bad (_("Expected comma after name \"%s\""), name);
-      *end_name = delim;
-      ignore_rest_of_line ();
+      as_bad (_("Missing / misplaced comma"));
+      discard_rest_of_line ();
       return;
     }
 
   input_line_pointer++;
   *end_name = 0;
 
+  /* ps2eeas: ".equ .,8" sets nothing.  */
   if (name[0] == '.' && name[1] == '\0')
     {
-      /* Turn '. = mumble' into a .org mumble */
-      register segT segment;
       expressionS exp;
 
-      segment = get_known_segmented_expression (&exp);
-
-      if (!need_pass_2)
-	do_org (segment, &exp, 0);
-
       *end_name = delim;
+      expression (&exp);
+      sn_expr_missing (&exp);
+      demand_empty_rest_of_line ();
       return;
     }
 
@@ -2736,14 +3034,51 @@ s_set (equiv)
 
   *end_name = delim;
 
+  /* ps2eeas: .equiv of a symbol already defined, set (even to one
+     undefined), named by .extern or common reads the value, then is an
+     error, the rest of the line left.  */
   if (equiv
-      && S_IS_DEFINED (symbolP)
-      && S_GET_SEGMENT (symbolP) != reg_section)
-    as_bad (_("symbol `%s' already defined"), S_GET_NAME (symbolP));
+      && (S_IS_DEFINED (symbolP) || symbolP->sn_equated
+	  || symbolP->sn_extern_seen || S_IS_COMMON (symbolP)))
+    {
+      expressionS exp;
 
-  pseudo_set (symbolP);
+      sn_float_wanted = 1;
+      expression (&exp);
+      sn_float_wanted = 0;
+      sn_expr_missing (&exp);
+      if (sn_expr_error)
+	return;
+      if (exp.X_op == O_symbol && exp.X_add_number == 0 && ! exp.X_sn_add
+	  && S_GET_SEGMENT (exp.X_add_symbol) == reg_section)
+	sn_equ_register (symbolP);
+      as_bad (_("Cannot redefine symbol %s"), S_GET_NAME (symbolP));
+      discard_rest_of_line ();
+      return;
+    }
+
+  {
+    int errors = had_errors ();
+
+    pseudo_set (symbolP);
+    if (had_errors () == errors && S_GET_SEGMENT (symbolP) == reg_section)
+      sn_equ_register (symbolP);
+  }
   demand_empty_rest_of_line ();
 }				/* s_set() */
+
+/* ps2eeas: .equ and .equiv of a register (SYMBOLP's value) are for
+   .equr.  */
+
+static void
+sn_equ_register (symbolP)
+     symbolS *symbolP;
+{
+  as_warn (_("Setting %s to a register is normally only supported by \
+directive .equr."),
+	   S_GET_NAME (symbolP));
+  as_warn (_("    .equr is available when -sn is used on the command line."));
+}
 
 void 
 s_space (mult)
@@ -2843,6 +3178,13 @@ s_space (mult)
 	  if (mult == 0)
 	    mult = 1;
 	  bytes = mult * exp.X_add_number;
+	  /* ps2eeas: a byte value out of range is one error, whatever
+	     the count (0 too).  */
+	  if (val.X_op == O_constant && mult == 1)
+	    {
+	      as_bad (_("Value out of range"));
+	      val.X_add_number = 0;
+	    }
 	  for (i = 0; i < exp.X_add_number; i++)
 	    emit_expr (&val, mult);
 	}
@@ -2859,7 +3201,8 @@ s_space (mult)
 	  bytes = repeat;
 	  if (repeat <= 0)
 	    {
-	      if (! flag_mri)
+	      /* ps2eeas says nothing of .space 0.  */
+	      if (! flag_mri && repeat < 0)
 		as_warn (_(".space repeat count is zero, ignored"));
 	      else if (repeat < 0)
 		as_warn (_(".space repeat count is negative, ignored"));
@@ -3029,7 +3372,8 @@ s_text (ignore)
 {
   register int temp;
 
-  temp = get_absolute_expression ();
+  /* ps2eeas takes no subsection (".text 1" has text after it).  */
+  temp = 0;
   subseg_set (text_section, (subsegT) temp);
   demand_empty_rest_of_line ();
 #ifdef OBJ_VMS
@@ -3058,12 +3402,7 @@ ignore_rest_of_line ()		/* For suspect lines: gives warning. */
 {
   if (!is_end_of_line[(unsigned char) *input_line_pointer])
     {
-      if (isprint ((unsigned char) *input_line_pointer))
-	as_bad (_("Rest of line ignored. First ignored character is `%c'."),
-		*input_line_pointer);
-      else
-	as_bad (_("Rest of line ignored. First ignored character valued 0x%x."),
-		*input_line_pointer);
+      as_bad (_("Unexpected text at end of line"));
       while (input_line_pointer < buffer_limit
 	     && !is_end_of_line[(unsigned char) *input_line_pointer])
 	{
@@ -3101,6 +3440,9 @@ pseudo_set (symbolP)
      symbolS *symbolP;
 {
   expressionS exp;
+  symbolS before;
+  flagword flags_before;
+  int errors = had_errors ();
 #if (defined (OBJ_AOUT) || defined (OBJ_BOUT)) && ! defined (BFD_ASSEMBLER)
   int ext;
 #endif /* OBJ_AOUT or OBJ_BOUT */
@@ -3110,7 +3452,39 @@ pseudo_set (symbolP)
   ext = S_IS_EXTERNAL (symbolP);
 #endif /* OBJ_AOUT or OBJ_BOUT */
 
+  /* ps2eeas leaves the symbol as it was if the expression has an
+     error ("x = 1 +; x:" is no error).  */
+  before = *symbolP;
+  flags_before = symbolP->bsym->flags;
+  symbolP->sn_equated = 1;
+  symbolP->sn_alias = NULL;
+  symbolP->sn_alias_add = 0;
+  symbolP->sn_reloc_op = 0;
+  symbolP->sn_def = NULL;
+  /* It is no longer common (but still global after .globl).  */
+  if (S_IS_COMMON (symbolP))
+    {
+      symbolP->bsym->flags &= ~BSF_OBJECT;
+      if (! symbolP->sn_globl_seen)
+	S_CLEAR_EXTERNAL (symbolP);
+    }
+  /* A symbol may be set to a floating point value.  */
+  sn_float_wanted = 1;
+  sn_equating = 1;
   (void) expression (&exp);
+  sn_equating = 0;
+  sn_float_wanted = 0;
+  sn_expr_missing (&exp);
+  if (had_errors () != errors)
+    {
+      symbolP->sn_equated = before.sn_equated;
+      symbolP->sn_alias = before.sn_alias;
+      symbolP->sn_alias_add = before.sn_alias_add;
+      symbolP->sn_reloc_op = before.sn_reloc_op;
+      symbolP->sn_def = before.sn_def;
+      symbolP->bsym->flags = flags_before;
+      return;
+    }
 
   if (exp.X_op == O_illegal)
     as_bad (_("illegal expression; zero assumed"));
@@ -4521,16 +4895,18 @@ stringer (append_zero)		/* Worker to do .ascii etc statements. */
    * a 1st, expression. We keep demanding expressions for each
    * ','.
    */
-  if (is_it_end_of_statement ())
+  /* ps2eeas wants strings, separated by commas (".ascii" alone, or
+     ".ascii ,"a"", is an error; ".ascii "a""b"" has text after the
+     first).  */
+  SKIP_WHITESPACE ();
+  if (*input_line_pointer != '\"')
     {
-      c = 0;			/* Skip loop. */
-      ++input_line_pointer;	/* Compensate for end of loop. */
+      as_bad (_("Expecting string literal"));
+      discard_rest_of_line ();
+      return;
     }
-  else
-    {
-      c = ',';			/* Do loop. */
-    }
-  while (c == ',' || c == '<' || c == '"')
+  c = ',';			/* Do loop. */
+  while (c == ',')
     {
       SKIP_WHITESPACE ();
       switch (*input_line_pointer)
@@ -4569,19 +4945,22 @@ stringer (append_zero)		/* Worker to do .ascii etc statements. */
 #endif
 
 	  break;
-	case '<':
-	  input_line_pointer++;
-	  c = get_single_number ();
-	  FRAG_APPEND_1_CHAR (c);
-	  if (*input_line_pointer != '>')
-	    {
-	      as_bad (_("Expected <nn>"));
-	    }
-	  input_line_pointer++;
-	  break;
+	default:
+	  /* ps2eeas takes only string constants ("<nn>" too is an
+	     error).  */
+	  as_bad (_("Expecting string literal"));
+	  discard_rest_of_line ();
+	  return;
 	case ',':
 	  input_line_pointer++;
-	  break;
+	  SKIP_WHITESPACE ();
+	  if (*input_line_pointer != '\"')
+	    {
+	      as_bad (_("Expecting string literal"));
+	      discard_rest_of_line ();
+	      return;
+	    }
+	  continue;
 	}
       SKIP_WHITESPACE ();
       c = *input_line_pointer;
@@ -4608,8 +4987,10 @@ next_char_of_string ()
       break;
 
     case '\n':
-      as_warn (_("Unterminated string: Newline inserted."));
-      bump_line_counters ();
+      /* Only at the end of the input (see sn_join_lines).  */
+      as_bad (_("Unterminated string literal"));
+      --input_line_pointer;
+      c = NOT_A_CHAR;
       break;
 
 #ifndef NO_STRING_ESCAPES
@@ -4640,8 +5021,17 @@ next_char_of_string ()
 	  c = '\013';
 	  break;
 
+	case 'a':
+	  c = 7;
+	  break;
+
+	case 'e':
+	  c = 27;
+	  break;
+
 	case '\\':
 	case '"':
+	case '\'':
 	  break;		/* As itself. */
 
 	case '0':
@@ -4671,10 +5061,12 @@ next_char_of_string ()
 	case 'X':
 	  {
 	    long number;
+	    int i;
 
+	    /* ps2eeas takes up to two hex digits.  */
 	    number = 0;
 	    c = *input_line_pointer++;
-	    while (isxdigit (c))
+	    for (i = 0; i < 2 && isxdigit (c); i++)
 	      {
 		if (isdigit (c))
 		  number = number * 16 + c - '0';
@@ -4683,6 +5075,11 @@ next_char_of_string ()
 		else
 		  number = number * 16 + c - 'a' + 10;
 		c = *input_line_pointer++;
+	      }
+	    if (i == 0)
+	      {
+		as_bad (_("Missing hex digits in escape sequence in string"));
+		sn_end_statement ();
 	      }
 	    c = number & 0xff;
 	    --input_line_pointer;
@@ -4697,12 +5094,8 @@ next_char_of_string ()
 	  break;
 
 	default:
-
-#ifdef ONLY_STANDARD_ESCAPES
-	  as_bad (_("Bad escaped character in string, '?' assumed"));
-	  c = '?';
-#endif /* ONLY_STANDARD_ESCAPES */
-
+	  /* ps2eeas takes the character as it is.  */
+	  as_warn (_("Unknown escape sequence in string"));
 	  break;
 	}			/* switch on escaped char */
       break;
@@ -4882,8 +5275,9 @@ equals (sym_name, reassign)
   char *stop = NULL;
   char stopc;
 
+  /* ps2eeas: "x==4" and "x == 4" are "x = (=4)", an error.  */
   input_line_pointer++;
-  if (*input_line_pointer == '=')
+  if (flag_m68k_mri && *input_line_pointer == '=')
     input_line_pointer++;
 
   while (*input_line_pointer == ' ' || *input_line_pointer == '\t')
@@ -4911,6 +5305,9 @@ equals (sym_name, reassign)
 	  && S_GET_SEGMENT (symbolP) != reg_section)
 	as_bad (_("symbol `%s' already defined"), S_GET_NAME (symbolP));
       pseudo_set (symbolP);
+      /* ps2eeas ignores what follows the expression ("x = 4 y").  */
+      while (! is_end_of_line[(unsigned char) *input_line_pointer])
+	input_line_pointer++;
     }
 
   if (flag_mri)
@@ -4919,6 +5316,24 @@ equals (sym_name, reassign)
        mri_comment_end (stop, stopc);
      }
 }				/* equals() */
+
+/* Whether PATH names a file that can be read (not a directory).  */
+
+static int
+sn_readable_file (path)
+     const char *path;
+{
+  struct stat st;
+  FILE *try;
+
+  if (stat (path, &st) != 0 || S_ISDIR (st.st_mode))
+    return 0;
+  try = fopen (path, "r");
+  if (try == NULL)
+    return 0;
+  fclose (try);
+  return 1;
+}
 
 /* .include -- include a file at this point. */
 
@@ -4930,18 +5345,42 @@ s_include (arg)
   char *newbuf;
   char *filename;
   int i;
-  FILE *try;
   char *path;
 
   if (! flag_m68k_mri)
     {
-      filename = demand_copy_string (&i);
-      if (filename == NULL)
+      /* ps2eeas takes the name as written between the quotes (a
+	 backslash keeps the character after it in the name), and opens
+	 the file before it looks at the rest of the line.  */
+      char *start;
+
+      SKIP_WHITESPACE ();
+      if (*input_line_pointer != '"')
 	{
-	  /* demand_copy_string has already printed an error and
-             called ignore_rest_of_line.  */
+	  as_bad (_("Include file name must be a quoted string"));
+	  discard_rest_of_line ();
 	  return;
 	}
+      start = ++input_line_pointer;
+      while (*input_line_pointer != '"')
+	{
+	  if (*input_line_pointer == '\n' || *input_line_pointer == '\0')
+	    {
+	      as_bad (_("Missing closing quote"));
+	      discard_rest_of_line ();
+	      return;
+	    }
+	  if (*input_line_pointer == '\\'
+	      && input_line_pointer[1] != '\n'
+	      && input_line_pointer[1] != '\0')
+	    input_line_pointer++;
+	  input_line_pointer++;
+	}
+      i = input_line_pointer - start;
+      filename = xmalloc (i + 1);
+      memcpy (filename, start, i);
+      filename[i] = '\0';
+      input_line_pointer++;
     }
   else
     {
@@ -4960,22 +5399,32 @@ s_include (arg)
       while (! is_end_of_line[(unsigned char) *input_line_pointer])
 	++input_line_pointer;
     }
-  demand_empty_rest_of_line ();
   path = xmalloc ((unsigned long) i + include_dir_maxlen + 5 /* slop */ );
   for (i = 0; i < include_dir_count; i++)
     {
       strcpy (path, include_dirs[i]);
       strcat (path, "/");
       strcat (path, filename);
-      if (0 != (try = fopen (path, "r")))
-	{
-	  fclose (try);
-	  goto gotit;
-	}
+      if (sn_readable_file (path))
+	goto gotit;
     }
   free (path);
   path = filename;
+  /* ps2eeas stops there.  */
+  if (! sn_readable_file (path))
+    {
+      as_bad (_("Could not open file %s"), filename);
+      sn_abort ();
+    }
 gotit:
+  /* ps2eeas looks at the rest of the line once in the file: text there
+     is reported at its first line.  */
+  SKIP_WHITESPACE ();
+  if (! is_end_of_line[(unsigned char) *input_line_pointer])
+    as_bad_where (path, 1, _("Unexpected text at end of line"));
+  while (! is_end_of_line[(unsigned char) *input_line_pointer])
+    input_line_pointer++;
+  input_line_pointer++;
   /* malloc Storage leak when file is found on path.  FIXME-SOMEDAY. */
   register_dependency (path);
   newbuf = input_scrub_include_file (path, input_line_pointer);

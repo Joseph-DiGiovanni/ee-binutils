@@ -81,7 +81,6 @@ static char *mips_regmask_frag;
 
 #define AT  1
 #define TREG 24
-#define PIC_CALL_REG 25
 #define KT0 26
 #define KT1 27
 #define GP  28
@@ -144,11 +143,6 @@ struct mips_set_options
      if it has not been initialized.  Changed by `.set mipsN', and the
      -mipsN command line option, and the default CPU.  */
   int isa;
-  /* Whether we are assembling for the mips16 processor.  0 if we are
-     not, 1 if we are, and -1 if the value has not been initialized.
-     Changed by `.set mips16' and `.set nomips16', and the -mips16 and
-     -nomips16 command line options, and the default CPU.  */
-  int mips16;
   /* Non-zero if we should not reorder instructions.  Changed by `.set
      reorder' and `.set noreorder'.  */
   int noreorder;
@@ -167,16 +161,13 @@ struct mips_set_options
      this optimization anyhow.  Changed by `.set bopt' and `.set
      nobopt'.  */
   int nobopt;
-  /* Non-zero if we should not autoextend mips16 instructions.
-     Changed by `.set autoextend' and `.set noautoextend'.  */
-  int noautoextend;
 };
 
 /* This is the struct we use to hold the current set of options.  Note
-   that we must set the isa and mips16 fields to -1 to indicate that
-   they have not been initialized.  */
+   that we must set the isa field to -1 to indicate that it has not
+   been initialized.  */
 
-static struct mips_set_options mips_opts = { -1, -1 };
+static struct mips_set_options mips_opts = { -1 };
 
 /* These variables are filled in with the masks of registers used.
    The object format code reads them and puts them in the appropriate
@@ -256,27 +247,6 @@ static int mips_cpu = -1;
 #define HILO_WRITE_INTERLOCKED \
   (! prev_insn_unreordered \
    && ! (mips_cpu == 3900 && (prev_insn.insn_mo->pinfo & INSN_MULT)))
-
-/* MIPS PIC level.  */
-
-enum mips_pic_level
-{
-  /* Do not generate PIC code.  */
-  NO_PIC,
-
-  /* Generate PIC code as in Irix 4.  This is not implemented, and I'm
-     not sure what it is supposed to do.  */
-  IRIX4_PIC,
-
-  /* Generate PIC code as in the SVR4 MIPS ABI.  */
-  SVR4_PIC
-};
-
-static enum mips_pic_level mips_pic;
-
-/* 1 if we should generate 32 bit offsets from the GP register in
-   SVR4_PIC mode.  Currently has no meaning in other modes.  */
-static int mips_big_got;
 
 /* 1 if trap instructions should used for overflow rather than break
    instructions.  */
@@ -364,7 +334,7 @@ mips_sn_extern_small (sym)
    SEGNAME: warn if that is not the section the size made it assume,
    .sbss or .bss.  */
 
-static void
+void
 mips_sn_check_extern (sym, segname)
      symbolS *sym;
      const char *segname;
@@ -389,17 +359,12 @@ mips_sn_check_extern (sym, segname)
 
    This function can only provide a guess, but it seems to work for
    gcc output.  If it guesses wrong, the only loss should be in
-   efficiency; it shouldn't introduce any bugs.
-
-   I don't know if a fix is needed for the SVR4_PIC mode.  I've only
-   fixed it for the non-PIC mode.  KR 95/04/07  */
+   efficiency; it shouldn't introduce any bugs.  */
 static int nopic_need_relax PARAMS ((symbolS *, int));
 
 /* handle of the OPCODE hash table */
 static struct hash_control *op_hash = NULL;
 
-/* The opcode hash table we use for the mips16.  */
-static struct hash_control *mips16_op_hash = NULL;
 
 /* This array holds the chars that always start a comment.  If the
     pre-processor is disabled, these aren't very useful */
@@ -433,16 +398,6 @@ const char FLT_CHARS[] = "rRsSfFdDxXpP";
 char *insn_error;
 
 static int auto_align = 1;
-
-/* When outputting SVR4 PIC code, the assembler needs to know the
-   offset in the stack frame from which to restore the $gp register.
-   This is set by the .cprestore pseudo-op, and saved in this
-   variable.  */
-static offsetT mips_cprestore_offset = -1;
-
-/* This is the register which holds the stack frame, as set by the
-   .frame pseudo-op.  This is needed to implement .cprestore.  */
-static int mips_frame_reg = SP;
 
 /* To output NOP instructions correctly, we need to keep information
    about the previous two instructions.  */
@@ -484,9 +439,6 @@ static int prev_insn_is_delay_slot;
 /* Non-zero if the previous instruction was in a .set noreorder.  */
 static int prev_insn_unreordered;
 
-/* Non-zero if the previous instruction uses an extend opcode (if
-   mips16).  */
-static int prev_insn_extended;
 
 /* Non-zero if the previous previous instruction was in a .set
    noreorder.  */
@@ -533,24 +485,6 @@ struct mips_hi_fixup
 
 static struct mips_hi_fixup *mips_hi_fixup_list;
 
-/* Map normal MIPS register numbers to mips16 register numbers.  */
-
-#define X ILLEGAL_REG
-static const int mips32_to_16_reg_map[] =
-{
-  X, X, 2, 3, 4, 5, 6, 7,
-  X, X, X, X, X, X, X, X,
-  0, 1, X, X, X, X, X, X,
-  X, X, X, X, X, X, X, X
-};
-#undef X
-
-/* Map mips16 register numbers to normal MIPS register numbers.  */
-
-static const int mips16_to_32_reg_map[] =
-{
-  16, 17, 2, 3, 4, 5, 6, 7
-};
 
 /* Since the MIPS does not have multiple forms of PC relative
    instructions, we do not have to do relaxing as is done on other
@@ -628,45 +562,6 @@ static const int mips16_to_32_reg_map[] =
 #define RELAX_RELOC3(i) (((i) >> 1) & 1)
 #define RELAX_WARN(i) ((i) & 1)
 
-/* For mips16 code, we use an entirely different form of relaxation.
-   mips16 supports two versions of most instructions which take
-   immediate values: a small one which takes some small value, and a
-   larger one which takes a 16 bit value.  Since branches also follow
-   this pattern, relaxing these values is required.
-
-   We can assemble both mips16 and normal MIPS code in a single
-   object.  Therefore, we need to support this type of relaxation at
-   the same time that we support the relaxation described above.  We
-   use the high bit of the subtype field to distinguish these cases.
-
-   The information we store for this type of relaxation is the
-   argument code found in the opcode file for this relocation, whether
-   the user explicitly requested a small or extended form, and whether
-   the relocation is in a jump or jal delay slot.  That tells us the
-   size of the value, and how it should be stored.  We also store
-   whether the fragment is considered to be extended or not.  We also
-   store whether this is known to be a branch to a different section,
-   whether we have tried to relax this frag yet, and whether we have
-   ever extended a PC relative fragment because of a shift count.  */
-#define RELAX_MIPS16_ENCODE(type, small, ext, dslot, jal_dslot)	\
-  (0x80000000							\
-   | ((type) & 0xff)						\
-   | ((small) ? 0x100 : 0)					\
-   | ((ext) ? 0x200 : 0)					\
-   | ((dslot) ? 0x400 : 0)					\
-   | ((jal_dslot) ? 0x800 : 0))
-#define RELAX_MIPS16_P(i) (((i) & 0x80000000) != 0)
-#define RELAX_MIPS16_TYPE(i) ((i) & 0xff)
-#define RELAX_MIPS16_USER_SMALL(i) (((i) & 0x100) != 0)
-#define RELAX_MIPS16_USER_EXT(i) (((i) & 0x200) != 0)
-#define RELAX_MIPS16_DSLOT(i) (((i) & 0x400) != 0)
-#define RELAX_MIPS16_JAL_DSLOT(i) (((i) & 0x800) != 0)
-#define RELAX_MIPS16_EXTENDED(i) (((i) & 0x1000) != 0)
-#define RELAX_MIPS16_MARK_EXTENDED(i) ((i) | 0x1000)
-#define RELAX_MIPS16_CLEAR_EXTENDED(i) ((i) &~ 0x1000)
-#define RELAX_MIPS16_LONG_BRANCH(i) (((i) & 0x2000) != 0)
-#define RELAX_MIPS16_MARK_LONG_BRANCH(i) ((i) | 0x2000)
-#define RELAX_MIPS16_CLEAR_LONG_BRANCH(i) ((i) &~ 0x2000)
 
 /* Prototypes for static functions.  */
 
@@ -692,12 +587,10 @@ static const int mips16_to_32_reg_map[] =
        || (mips_opts.isa >= 2 \
 	   && ((insn)->mask == M_LDC1_AB || (insn)->mask == M_SDC1_AB))))
 
-enum mips_regclass { MIPS_GR_REG, MIPS_FP_REG, MIPS16_REG };
+enum mips_regclass { MIPS_GR_REG, MIPS_FP_REG };
 
 static int insn_uses_reg PARAMS ((struct mips_cl_insn *ip,
 				  unsigned int reg, enum mips_regclass class));
-static int reg_needs_delay PARAMS ((int));
-static void mips16_mark_labels PARAMS ((void));
 static void append_insn PARAMS ((char *place,
 				 struct mips_cl_insn * ip,
 				 expressionS * p,
@@ -712,9 +605,6 @@ static void macro_build PARAMS ((char *place, int *counter, expressionS * ep,
 #else
 static void macro_build ();
 #endif
-static void mips16_macro_build PARAMS ((char *, int *, expressionS *,
-					const char *, const char *,
-					va_list));
 static void macro_build_lui PARAMS ((char *place, int *counter,
 				     expressionS * ep, int regnum));
 static void set_at PARAMS ((int *counter, int reg, int unsignedp));
@@ -723,15 +613,10 @@ static void check_absolute_expr PARAMS ((struct mips_cl_insn * ip,
 static void load_register PARAMS ((int *, int, expressionS *, int));
 static void load_address PARAMS ((int *counter, int reg, expressionS *ep));
 static void macro PARAMS ((struct mips_cl_insn * ip));
-static void mips16_macro PARAMS ((struct mips_cl_insn * ip));
 #ifdef LOSING_COMPILER
 static void macro2 PARAMS ((struct mips_cl_insn * ip));
 #endif
 static void mips_ip PARAMS ((char *str, struct mips_cl_insn * ip));
-static void mips16_ip PARAMS ((char *str, struct mips_cl_insn * ip));
-static void mips16_immed PARAMS ((char *, unsigned int, int, offsetT, boolean,
-				  boolean, boolean, unsigned long *,
-				  boolean *, unsigned short *));
 static int my_getSmallExpression PARAMS ((expressionS * ep, char *str));
 static int sn_reloc_char PARAMS ((expressionS *));
 static void mips_align PARAMS ((int to, int fill, symbolS *label));
@@ -747,17 +632,12 @@ static void s_sn_ent PARAMS ((int));
 static void s_sn_end PARAMS ((int));
 static void s_sn_frame PARAMS ((int));
 static void s_sn_mask PARAMS ((int));
-static void s_abicalls PARAMS ((int));
-static void s_cpload PARAMS ((int));
-static void s_cprestore PARAMS ((int));
-static void s_gpword PARAMS ((int));
-static void s_cpadd PARAMS ((int));
-static void s_insn PARAMS ((int));
+static void s_sn_pic PARAMS ((int));
+static void s_sn_xdef PARAMS ((int));
 static void md_obj_begin PARAMS ((void));
 static long get_number PARAMS ((void));
 static void s_mips_weakext PARAMS ((int));
 static void s_file PARAMS ((int));
-static int mips16_extended_frag PARAMS ((fragS *, asection *, long));
 
 
 static int validate_mips_insn PARAMS ((const struct mips_opcode *));
@@ -790,12 +670,12 @@ static const pseudo_typeS mips_pseudo_table[] =
   {"lit4", s_change_sec, '4'},
   {"lit8", s_change_sec, '8'},
   {"livereg", s_ignore, 0},
-  {"abicalls", s_abicalls, 0},
-  {"cpload", s_cpload, 0},
-  {"cprestore", s_cprestore, 0},
-  {"gpword", s_gpword, 0},
-  {"cpadd", s_cpadd, 0},
-  {"insn", s_insn, 0},
+  {"abicalls", s_sn_pic, 4},
+  {"cpload", s_sn_pic, 0},
+  {"cprestore", s_sn_pic, 1},
+  {"gpword", s_sn_pic, 2},
+  {"cpadd", s_sn_pic, 3},
+  {"insn", s_ignore, 0},
 
  /* Relatively generic pseudo-ops that happen to be used on MIPS
      chips.  */
@@ -807,6 +687,7 @@ static const pseudo_typeS mips_pseudo_table[] =
   {"weakext", s_mips_weakext, 0},
   {"extern", s_sn_extern, 0},
   {"xref", s_sn_extern, 0},
+  {"xdef", s_sn_xdef, 0},
   {"rodata", s_change_sec, 'r'},
   {"sbss", s_change_sec, 'S'},
   {"stabs", s_sn_stab, 's'},
@@ -896,9 +777,6 @@ static bfd_reloc_code_real_type offset_reloc;
 
 static boolean imm_unmatched_hi;
 
-/* These are set by mips16_ip if an explicit extension is used.  */
-
-static boolean mips16_small, mips16_ext;
 
 #ifdef MIPS_STABS_ELF
 /* The pdr segment for per procedure frame/regmask info */
@@ -1010,9 +888,6 @@ md_begin ()
       else if (strcmp (cpu, "r10000") == 0)
         mips_cpu = 10000;
 
-      else if (strcmp (cpu, "mips16") == 0)
-        mips_cpu = 0; /* FIXME */
-
       else
         mips_cpu = 3000;
     }
@@ -1050,14 +925,6 @@ md_begin ()
 	mips_opts.isa = mips_isa_from_cpu;
       else
 	mips_opts.isa = 1;
-    }
-
-  if (mips_opts.mips16 < 0)
-    {
-      if (strncmp (TARGET_CPU, "mips16", sizeof "mips16" - 1) == 0)
-	mips_opts.mips16 = 1;
-      else
-	mips_opts.mips16 = 0;
     }
 
   /* End of TARGET_CPU processing, get rid of malloced memory
@@ -1124,33 +991,6 @@ md_begin ()
 	  ++i;
 	}
       while ((i < NUMOPCODES) && !strcmp (mips_opcodes[i].name, name));
-    }
-
-  mips16_op_hash = hash_new ();
-
-  i = 0;
-  while (i < bfd_mips16_num_opcodes)
-    {
-      const char *name = mips16_opcodes[i].name;
-
-      retval = hash_insert (mips16_op_hash, name, (PTR) &mips16_opcodes[i]);
-      if (retval != NULL)
-	as_fatal (_("internal: can't hash `%s': %s"),
-		  mips16_opcodes[i].name, retval);
-      do
-	{
-	  if (mips16_opcodes[i].pinfo != INSN_MACRO
-	      && ((mips16_opcodes[i].match & mips16_opcodes[i].mask)
-		  != mips16_opcodes[i].match))
-	    {
-	      fprintf (stderr, _("internal error: bad mips16 opcode: %s %s\n"),
-		       mips16_opcodes[i].name, mips16_opcodes[i].args);
-	      broken = 1;
-	    }
-	  ++i;
-	}
-      while (i < bfd_mips16_num_opcodes
-	     && strcmp (mips16_opcodes[i].name, name) == 0);
     }
 
   if (broken)
@@ -1264,14 +1104,9 @@ md_assemble (str)
   offset_expr.X_op = O_absent;
   offset_reloc = BFD_RELOC_UNUSED;
 
-  if (mips_opts.mips16)
-    mips16_ip (str, &insn);
-  else
-    {
-      mips_ip (str, &insn);
-      DBG((_("returned from mips_ip(%s) insn_opcode = 0x%x\n"), 
-		str, insn.insn_opcode));
-    }
+  mips_ip (str, &insn);
+  DBG((_("returned from mips_ip(%s) insn_opcode = 0x%x\n"), 
+	str, insn.insn_opcode));
 
   if (insn_error)
     {
@@ -1280,12 +1115,7 @@ md_assemble (str)
     }
 
   if (insn.insn_mo->pinfo == INSN_MACRO)
-    {
-      if (mips_opts.mips16)
-	mips16_macro (&insn);
-      else
-	macro (&insn);
-    }
+    macro (&insn);
   else
     {
       if (imm_expr.X_op != O_absent)
@@ -1321,20 +1151,12 @@ insn_uses_reg (ip, reg, class)
      unsigned int reg;
      enum mips_regclass class;
 {
-  if (class == MIPS16_REG)
-    {
-      assert (mips_opts.mips16);
-      reg = mips16_to_32_reg_map[reg];
-      class = MIPS_GR_REG;
-    }
-
   /* Don't report on general register 0, since it never changes.  */
   if (class == MIPS_GR_REG && reg == 0)
     return 0;
 
   if (class == MIPS_FP_REG)
     {
-      assert (! mips_opts.mips16);
       /* If we are called with either $f0 or $f1, we must check $f0.
 	 This is not optimal, because it will introduce an unnecessary
 	 NOP between "lwc1 $f0" and "swc1 $f1".  To fix this we would
@@ -1351,7 +1173,7 @@ insn_uses_reg (ip, reg, class)
 	      == (reg &~ (unsigned) 1)))
 	return 1;
     }
-  else if (! mips_opts.mips16)
+  else
     {
       if ((ip->insn_mo->pinfo & INSN_READ_GPR_S)
 	  && ((ip->insn_opcode >> OP_SH_RS) & OP_MASK_RS) == reg)
@@ -1360,92 +1182,8 @@ insn_uses_reg (ip, reg, class)
 	  && ((ip->insn_opcode >> OP_SH_RT) & OP_MASK_RT) == reg)
 	return 1;
     }
-  else
-    {
-      if ((ip->insn_mo->pinfo & MIPS16_INSN_READ_X)
-	  && (mips16_to_32_reg_map[((ip->insn_opcode >> MIPS16OP_SH_RX)
-				    & MIPS16OP_MASK_RX)]
-	      == reg))
-	return 1;
-      if ((ip->insn_mo->pinfo & MIPS16_INSN_READ_Y)
-	  && (mips16_to_32_reg_map[((ip->insn_opcode >> MIPS16OP_SH_RY)
-				    & MIPS16OP_MASK_RY)]
-	      == reg))
-	return 1;
-      if ((ip->insn_mo->pinfo & MIPS16_INSN_READ_Z)
-	  && (mips16_to_32_reg_map[((ip->insn_opcode >> MIPS16OP_SH_MOVE32Z)
-				    & MIPS16OP_MASK_MOVE32Z)]
-	      == reg))
-	return 1;
-      if ((ip->insn_mo->pinfo & MIPS16_INSN_READ_T) && reg == TREG)
-	return 1;
-      if ((ip->insn_mo->pinfo & MIPS16_INSN_READ_SP) && reg == SP)
-	return 1;
-      if ((ip->insn_mo->pinfo & MIPS16_INSN_READ_31) && reg == RA)
-	return 1;
-      if ((ip->insn_mo->pinfo & MIPS16_INSN_READ_GPR_X)
-	  && ((ip->insn_opcode >> MIPS16OP_SH_REGR32)
-	      & MIPS16OP_MASK_REGR32) == reg)
-	return 1;
-    }
 
   return 0;
-}
-
-/* This function returns true if modifying a register requires a
-   delay.  */
-
-static int
-reg_needs_delay (reg)
-     int reg;
-{
-  unsigned long prev_pinfo;
-
-  prev_pinfo = prev_insn.insn_mo->pinfo;
-  if (! mips_opts.noreorder
-      && mips_opts.isa < 4
-      && ((prev_pinfo & INSN_LOAD_COPROC_DELAY)
-	  || (! gpr_interlocks
-	      && (prev_pinfo & INSN_LOAD_MEMORY_DELAY))))
-    {
-      /* A load from a coprocessor or from memory.  All load
-	 delays delay the use of general register rt for one
-	 instruction on the r3000.  The r6000 and r4000 use
-	 interlocks.  */
-      /* Itbl support may require additional care here. */
-      know (prev_pinfo & INSN_WRITE_GPR_T);
-      if (reg == ((prev_insn.insn_opcode >> OP_SH_RT) & OP_MASK_RT))
-	return 1;
-    }
-
-  return 0;
-}
-
-/* Mark instruction labels in mips16 mode.  This permits the linker to
-   handle them specially, such as generating jalx instructions when
-   needed.  We also make them odd for the duration of the assembly, in
-   order to generate the right sort of code.  We will make them even
-   in the adjust_symtab routine, while leaving them marked.  This is
-   convenient for the debugger and the disassembler.  The linker knows
-   to make them odd again.  */
-
-static void
-mips16_mark_labels ()
-{
-  if (mips_opts.mips16)
-    {
-      struct insn_label_list *l;
-
-      for (l = insn_labels; l != NULL; l = l->next)
-	{
-#ifdef OBJ_ELF
-	  if (OUTPUT_FLAVOR == bfd_target_elf_flavour)
-	    S_SET_OTHER (l->label, STO_MIPS16);
-#endif
-	  if ((l->label->sy_value.X_add_number & 1) == 0)
-	    ++l->label->sy_value.X_add_number;
-	}
-    }
 }
 
 /* ps2eeas's names of the general registers (after the '$').  */
@@ -1883,9 +1621,6 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
   fixS *fixp;
   int nops = 0;
 
-  /* Mark instruction labels in mips16 mode.  */
-  if (mips_opts.mips16)
-    mips16_mark_labels ();
 
   /* On the R5900 a backward branch closing a loop of fewer than
      R5900_SHORT_LOOP instructions, counting the branch and its delay
@@ -1894,7 +1629,6 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
      previous instructions.  */
   if (place == NULL
       && mips_cpu == 5900
-      && ! mips_opts.mips16
       && address_expr != NULL
       && (reloc_type == BFD_RELOC_16_PCREL_S2
 	  || (reloc_type == BFD_RELOC_MIPS_JMP
@@ -1934,7 +1668,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	}
     }
 
-  if (place == NULL && ! mips_opts.mips16)
+  if (place == NULL)
     {
       int n = sn_hazard_nops (ip);
 
@@ -1978,15 +1712,11 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	 it.  */
 
       /* This is how a NOP is emitted.  */
-#define emit_nop()					\
-  (mips_opts.mips16					\
-   ? md_number_to_chars (frag_more (2), 0x6500, 2)	\
-   : md_number_to_chars (frag_more (4), 0, 4))
+#define emit_nop() md_number_to_chars (frag_more (4), 0, 4)
 
       /* The previous insn might require a delay slot, depending upon
 	 the contents of the current insn.  */
-      if (! mips_opts.mips16
-	  && mips_opts.isa < 4
+      if (mips_opts.isa < 4
 	  && (((prev_pinfo & INSN_LOAD_COPROC_DELAY)
                && ! cop_interlocks_seq)
 	      || (! gpr_interlocks_seq
@@ -2005,8 +1735,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 				MIPS_GR_REG))
 	    ++nops;
 	}
-      else if (! mips_opts.mips16
-	       && mips_opts.isa < 4
+      else if (mips_opts.isa < 4
 	       && (((prev_pinfo & INSN_COPROC_MOVE_DELAY)
                     && ! cop_interlocks_seq)
 		   || (mips_opts.isa < 2
@@ -2065,8 +1794,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 		++nops;
 	    }
 	}
-      else if (! mips_opts.mips16
-	       && mips_opts.isa < 4
+      else if (mips_opts.isa < 4
 	       && (prev_pinfo & INSN_WRITE_COND_CODE)
                && ! cop_interlocks_seq)
 	{
@@ -2094,16 +1822,6 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	      && (mips_optimize == 0
 		  || (pinfo & INSN_WRITE_LO)))
 	    nops += 2;
-	  /* Most mips16 branch insns don't have a delay slot.
-	     If a read from LO is immediately followed by a branch
-	     to a write to LO we have a read followed by a write
-	     less than 2 insns away.  We assume the target of
-	     a branch might be a write to LO, and insert a nop
-	     between a read and an immediately following branch. */
-	  else if (mips_opts.mips16
-		   && (mips_optimize == 0
-		       || (pinfo & MIPS16_INSN_BRANCH)))
-	    nops += 1;
 	}
       else if (prev_insn.insn_mo->pinfo & INSN_READ_HI)
 	{
@@ -2116,16 +1834,6 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	      && (mips_optimize == 0
 		  || (pinfo & INSN_WRITE_HI)))
 	    nops += 2;
-	  /* Most mips16 branch insns don't have a delay slot.
-	     If a read from HI is immediately followed by a branch
-	     to a write to HI we have a read followed by a write
-	     less than 2 insns away.  We assume the target of
-	     a branch might be a write to HI, and insert a nop
-	     between a read and an immediately following branch. */
-	  else if (mips_opts.mips16
-		   && (mips_optimize == 0
-		       || (pinfo & MIPS16_INSN_BRANCH)))
-	    nops += 1;
 	}
 
       /* If the previous instruction was in a noreorder section, then
@@ -2142,8 +1850,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	 which have interlocks).  If we are not already emitting a NOP
 	 instruction, we must check for these cases compared to the
 	 instruction previous to the previous instruction.  */
-      if ((! mips_opts.mips16
-	   && mips_opts.isa < 4
+      if ((mips_opts.isa < 4
 	   && (prev_prev_insn.insn_mo->pinfo & INSN_COPROC_MOVE_DELAY)
 	   && (prev_prev_insn.insn_mo->pinfo & INSN_WRITE_COND_CODE)
 	   && (pinfo & INSN_READ_COND_CODE)
@@ -2175,7 +1882,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	 to 0.  */
       if (nops > 0
 	  && ! mips_opts.noreorder
-	  && ip->insn_opcode == (mips_opts.mips16 ? 0x6500 : 0))
+	  && ip->insn_opcode == 0)
 	--nops;
 
       /* Now emit the right number of NOP instructions.  */
@@ -2206,9 +1913,6 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	      assert (S_GET_SEGMENT (l->label) == now_seg);
 	      l->label->sy_frag = frag_now;
 	      S_SET_VALUE (l->label, (valueT) frag_now_fix ());
-	      /* mips16 text labels are stored as odd.  */
-	      if (mips_opts.mips16)
-		++l->label->sy_value.X_add_number;
 	    }
 	}
       else if (prev_nop_frag != NULL)
@@ -2221,7 +1925,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	    {
 	      if (nops == 0)
 		{
-		  prev_nop_frag->fr_fix -= mips_opts.mips16 ? 2 : 4;
+		  prev_nop_frag->fr_fix -= 4;
 		  --prev_nop_frag_holds;
 		}
 	      else
@@ -2231,7 +1935,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	    {
 	      if (prev_prev_nop == 0)
 		{
-		  prev_nop_frag->fr_fix -= mips_opts.mips16 ? 2 : 4;
+		  prev_nop_frag->fr_fix -= 4;
 		  --prev_nop_frag_holds;
 		}
 	      else
@@ -2250,40 +1954,10 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	}
     }
 
-  if (reloc_type > BFD_RELOC_UNUSED)
-    {
-      /* We need to set up a variant frag.  */
-      assert (mips_opts.mips16 && address_expr != NULL);
-      f = frag_var (rs_machine_dependent, 4, 0,
-		    RELAX_MIPS16_ENCODE (reloc_type - BFD_RELOC_UNUSED,
-					 mips16_small, mips16_ext,
-					 (prev_pinfo
-					  & INSN_UNCOND_BRANCH_DELAY),
-					 (prev_insn_reloc_type
-					  == BFD_RELOC_MIPS16_JMP)),
-		    make_expr_symbol (address_expr), (offsetT) 0,
-		    (char *) NULL);
-    }
-  else if (place != NULL)
+  if (place != NULL)
     f = place;
-  else if (mips_opts.mips16
-	   && ! ip->use_extend
-	   && reloc_type != BFD_RELOC_MIPS16_JMP)
-    {
-      /* Make sure there is enough room to swap this instruction with
-         a following jump instruction.  */
-      frag_grow (6);
-      f = frag_more (2);
-    }
   else
-    {
-      if (mips_opts.mips16
-	  && mips_opts.noreorder
-	  && (prev_pinfo & INSN_UNCOND_BRANCH_DELAY) != 0)
-	as_warn (_("extended instruction in delay slot"));
-
-      f = frag_more (4);
-    }
+    f = frag_more (4);
 
   fixp = NULL;
   if (address_expr != NULL && reloc_type < BFD_RELOC_UNUSED)
@@ -2314,16 +1988,6 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 		  ip->insn_opcode |= (unsigned long) (c < 0 && c >= -4
 						      ? -2 : c >> 2);
 	      }
-	      break;
-
-	    case BFD_RELOC_MIPS16_JMP:
-	      if ((address_expr->X_add_number & 3) != 0)
-		as_bad (_("jump to misaligned address (0x%lx)"),
-			(unsigned long) address_expr->X_add_number);
-	      ip->insn_opcode |=
-		(((address_expr->X_add_number & 0x7c0000) << 3)
-		 | ((address_expr->X_add_number & 0xf800000) >> 7)
-		 | ((address_expr->X_add_number & 0x3fffc) >> 2));
 	      break;
 
 
@@ -2364,82 +2028,37 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	}
     }
 
-  if (! mips_opts.mips16)
-    {
-      md_number_to_chars (f, ip->insn_opcode, 4);
-      if (place == NULL)
-	sn_note_insn (ip->insn_opcode, ip->insn_mo->pinfo);
-    }
-  else if (reloc_type == BFD_RELOC_MIPS16_JMP)
-    {
-      md_number_to_chars (f, ip->insn_opcode >> 16, 2);
-      md_number_to_chars (f + 2, ip->insn_opcode & 0xffff, 2);
-    }
-  else
-    {
-      if (ip->use_extend)
-	{
-	  md_number_to_chars (f, 0xf000 | ip->extend, 2);
-	  f += 2;
-	}
-      md_number_to_chars (f, ip->insn_opcode, 2);
-    }
+  md_number_to_chars (f, ip->insn_opcode, 4);
+  if (place == NULL)
+    sn_note_insn (ip->insn_opcode, ip->insn_mo->pinfo);
 
   /* Update the register mask information.  */
-  if (! mips_opts.mips16)
+  if (pinfo & INSN_WRITE_GPR_D)
+    mips_gprmask |= 1 << ((ip->insn_opcode >> OP_SH_RD) & OP_MASK_RD);
+  if ((pinfo & (INSN_WRITE_GPR_T | INSN_READ_GPR_T)) != 0)
+    mips_gprmask |= 1 << ((ip->insn_opcode >> OP_SH_RT) & OP_MASK_RT);
+  if (pinfo & INSN_READ_GPR_S)
+    mips_gprmask |= 1 << ((ip->insn_opcode >> OP_SH_RS) & OP_MASK_RS);
+  if (pinfo & INSN_WRITE_GPR_31)
+    mips_gprmask |= 1 << 31;
+  if (pinfo & INSN_WRITE_FPR_D)
+    mips_cprmask[1] |= 1 << ((ip->insn_opcode >> OP_SH_FD) & OP_MASK_FD);
+  if ((pinfo & (INSN_WRITE_FPR_S | INSN_READ_FPR_S)) != 0)
+    mips_cprmask[1] |= 1 << ((ip->insn_opcode >> OP_SH_FS) & OP_MASK_FS);
+  if ((pinfo & (INSN_WRITE_FPR_T | INSN_READ_FPR_T)) != 0)
+    mips_cprmask[1] |= 1 << ((ip->insn_opcode >> OP_SH_FT) & OP_MASK_FT);
+  if ((pinfo & INSN_READ_FPR_R) != 0)
+    mips_cprmask[1] |= 1 << ((ip->insn_opcode >> OP_SH_FR) & OP_MASK_FR);
+  if (pinfo & INSN_COP)
     {
-      if (pinfo & INSN_WRITE_GPR_D)
-	mips_gprmask |= 1 << ((ip->insn_opcode >> OP_SH_RD) & OP_MASK_RD);
-      if ((pinfo & (INSN_WRITE_GPR_T | INSN_READ_GPR_T)) != 0)
-	mips_gprmask |= 1 << ((ip->insn_opcode >> OP_SH_RT) & OP_MASK_RT);
-      if (pinfo & INSN_READ_GPR_S)
-	mips_gprmask |= 1 << ((ip->insn_opcode >> OP_SH_RS) & OP_MASK_RS);
-      if (pinfo & INSN_WRITE_GPR_31)
-	mips_gprmask |= 1 << 31;
-      if (pinfo & INSN_WRITE_FPR_D)
-	mips_cprmask[1] |= 1 << ((ip->insn_opcode >> OP_SH_FD) & OP_MASK_FD);
-      if ((pinfo & (INSN_WRITE_FPR_S | INSN_READ_FPR_S)) != 0)
-	mips_cprmask[1] |= 1 << ((ip->insn_opcode >> OP_SH_FS) & OP_MASK_FS);
-      if ((pinfo & (INSN_WRITE_FPR_T | INSN_READ_FPR_T)) != 0)
-	mips_cprmask[1] |= 1 << ((ip->insn_opcode >> OP_SH_FT) & OP_MASK_FT);
-      if ((pinfo & INSN_READ_FPR_R) != 0)
-	mips_cprmask[1] |= 1 << ((ip->insn_opcode >> OP_SH_FR) & OP_MASK_FR);
-      if (pinfo & INSN_COP)
-	{
-	  /* We don't keep enough information to sort these cases out. 
-	     The itbl support does keep this information however, although 
-	     we currently don't support itbl fprmats as part of the cop 
-	     instruction.  May want to add this support in the future. */
-	}
-      /* Never set the bit for $0, which is always zero.  */
-      mips_gprmask &=~ 1 << 0;
+      /* We don't keep enough information to sort these cases out. 
+	 The itbl support does keep this information however, although 
+	 we currently don't support itbl fprmats as part of the cop 
+	 instruction.  May want to add this support in the future. */
     }
-  else
-    {
-      if (pinfo & (MIPS16_INSN_WRITE_X | MIPS16_INSN_READ_X))
-	mips_gprmask |= 1 << ((ip->insn_opcode >> MIPS16OP_SH_RX)
-			      & MIPS16OP_MASK_RX);
-      if (pinfo & (MIPS16_INSN_WRITE_Y | MIPS16_INSN_READ_Y))
-	mips_gprmask |= 1 << ((ip->insn_opcode >> MIPS16OP_SH_RY)
-			      & MIPS16OP_MASK_RY);
-      if (pinfo & MIPS16_INSN_WRITE_Z)
-	mips_gprmask |= 1 << ((ip->insn_opcode >> MIPS16OP_SH_RZ)
-			      & MIPS16OP_MASK_RZ);
-      if (pinfo & (MIPS16_INSN_WRITE_T | MIPS16_INSN_READ_T))
-	mips_gprmask |= 1 << TREG;
-      if (pinfo & (MIPS16_INSN_WRITE_SP | MIPS16_INSN_READ_SP))
-	mips_gprmask |= 1 << SP;
-      if (pinfo & (MIPS16_INSN_WRITE_31 | MIPS16_INSN_READ_31))
-	mips_gprmask |= 1 << RA;
-      if (pinfo & MIPS16_INSN_WRITE_GPR_Y)
-	mips_gprmask |= 1 << MIPS16OP_EXTRACT_REG32R (ip->insn_opcode);
-      if (pinfo & MIPS16_INSN_READ_Z)
-	mips_gprmask |= 1 << ((ip->insn_opcode >> MIPS16OP_SH_MOVE32Z)
-			      & MIPS16OP_MASK_MOVE32Z);
-      if (pinfo & MIPS16_INSN_READ_GPR_X)
-	mips_gprmask |= 1 << ((ip->insn_opcode >> MIPS16OP_SH_REGR32)
-			      & MIPS16OP_MASK_REGR32);
-    }
+  /* Never set the bit for $0, which is always zero.  */
+  mips_gprmask &=~ 1 << 0;
+
 
   if (place == NULL && ! mips_opts.noreorder)
     {
@@ -2469,7 +2088,6 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 
 	  prev_insn_fixp = NULL;
 	  prev_insn_reloc_type = BFD_RELOC_UNUSED;
-	  prev_insn_extended = 0;
 	}
       else if (pinfo & INSN_COND_BRANCH_LIKELY)
 	{
@@ -2484,7 +2102,6 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	  prev_insn.insn_mo = &dummy_opcode;
 	  prev_insn_fixp = NULL;
 	  prev_insn_reloc_type = BFD_RELOC_UNUSED;
-	  prev_insn_extended = 0;
 	}
       else
 	{
@@ -2502,9 +2119,6 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 
 	  prev_insn_fixp = fixp;
 	  prev_insn_reloc_type = reloc_type;
-	  if (mips_opts.mips16)
-	    prev_insn_extended = (ip->use_extend
-				  || reloc_type > BFD_RELOC_UNUSED);
 	}
 
       prev_prev_insn_unreordered = prev_insn_unreordered;
@@ -2516,8 +2130,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
   else if (place == NULL)
     {
       /* We need to record a bit of information even when we are not
-         reordering, in order to determine the base address for mips16
-         PC relative relocs.  */
+         reordering.  */
       prev_prev_insn = prev_insn;
       prev_insn = *ip;
       prev_insn_reloc_type = reloc_type;
@@ -2559,7 +2172,6 @@ mips_no_prev_insn (preserve)
   prev_insn_valid = 0;
   prev_insn_is_delay_slot = 0;
   prev_insn_unreordered = 0;
-  prev_insn_extended = 0;
   prev_insn_reloc_type = BFD_RELOC_UNUSED;
   prev_prev_insn_unreordered = 0;
   mips_clear_insn_labels ();
@@ -2579,9 +2191,6 @@ mips_emit_delays (insns)
      emitted here.  */
 
 
-  /* Mark instruction labels in mips16 mode.  */
-  if (mips_opts.mips16 && insns)
-    mips16_mark_labels ();
 
   mips_no_prev_insn (insns);
 }
@@ -2631,13 +2240,6 @@ macro_build (place, counter, ep, name, fmt, va_alist)
 
   if (place == NULL)
     *counter += 1;		/* bump instruction counter */
-
-  if (mips_opts.mips16)
-    {
-      mips16_macro_build (place, counter, ep, name, fmt, args);
-      va_end (args);
-      return;
-    }
 
   r = BFD_RELOC_UNUSED;
   insn.insn_mo = (struct mips_opcode *) hash_find (op_hash, name);
@@ -2826,132 +2428,6 @@ macro_build (place, counter, ep, name, fmt, va_alist)
 	       sn_macro_hi && r == BFD_RELOC_HI16_S && place == NULL);
 }
 
-static void
-mips16_macro_build (place, counter, ep, name, fmt, args)
-     char *place;
-     int *counter;
-     expressionS *ep;
-     const char *name;
-     const char *fmt;
-     va_list args;
-{
-  struct mips_cl_insn insn;
-  bfd_reloc_code_real_type r;
-
-  r = BFD_RELOC_UNUSED;
-  insn.insn_mo = (struct mips_opcode *) hash_find (mips16_op_hash, name);
-  assert (insn.insn_mo);
-  assert (strcmp (name, insn.insn_mo->name) == 0);
-
-  while (strcmp (fmt, insn.insn_mo->args) != 0
-	 || insn.insn_mo->pinfo == INSN_MACRO)
-    {
-      ++insn.insn_mo;
-      assert (insn.insn_mo->name);
-      assert (strcmp (name, insn.insn_mo->name) == 0);
-    }
-
-  insn.insn_opcode = insn.insn_mo->match;
-  insn.use_extend = false;
-
-  for (;;)
-    {
-      int c;
-
-      c = *fmt++;
-      switch (c)
-	{
-	case '\0':
-	  break;
-
-	case ',':
-	case '(':
-	case ')':
-	  continue;
-
-	case 'y':
-	case 'w':
-	  insn.insn_opcode |= va_arg (args, int) << MIPS16OP_SH_RY;
-	  continue;
-
-	case 'x':
-	case 'v':
-	  insn.insn_opcode |= va_arg (args, int) << MIPS16OP_SH_RX;
-	  continue;
-
-	case 'z':
-	  insn.insn_opcode |= va_arg (args, int) << MIPS16OP_SH_RZ;
-	  continue;
-
-	case 'Z':
-	  insn.insn_opcode |= va_arg (args, int) << MIPS16OP_SH_MOVE32Z;
-	  continue;
-
-	case '0':
-	case 'S':
-	case 'P':
-	case 'R':
-	  continue;
-
-	case 'X':
-	  insn.insn_opcode |= va_arg (args, int) << MIPS16OP_SH_REGR32;
-	  continue;
-
-	case 'Y':
-	  {
-	    int regno;
-
-	    regno = va_arg (args, int);
-	    regno = ((regno & 7) << 2) | ((regno & 0x18) >> 3);
-	    insn.insn_opcode |= regno << MIPS16OP_SH_REG32R;
-	  }
-	  continue;
-
-	case '<':
-	case '>':
-	case '4':
-	case '5':
-	case 'H':
-	case 'W':
-	case 'D':
-	case 'j':
-	case '8':
-	case 'V':
-	case 'C':
-	case 'U':
-	case 'k':
-	case 'K':
-	case 'p':
-	case 'q':
-	  {
-	    assert (ep != NULL);
-
-	    if (ep->X_op != O_constant)
-	      r = BFD_RELOC_UNUSED + c;
-	    else
-	      {
-		mips16_immed ((char *) NULL, 0, c, ep->X_add_number, false,
-			      false, false, &insn.insn_opcode,
-			      &insn.use_extend, &insn.extend);
-		ep = NULL;
-		r = BFD_RELOC_UNUSED;
-	      }
-	  }
-	  continue;
-
-	case '6':
-	  insn.insn_opcode |= va_arg (args, int) << MIPS16OP_SH_IMM6;
-	  continue;
-	}
-
-      break;
-    }
-
-  assert (r == BFD_RELOC_UNUSED ? ep == NULL : ep != NULL);
-
-  append_insn (place, &insn, ep, r, false);
-}
-
 /*
  * Generate a "lui" instruction.
  */
@@ -2968,7 +2444,6 @@ macro_build_lui (place, counter, ep, regnum)
   CONST char *name = "lui";
   CONST char *fmt = "t,u";
 
-  assert (! mips_opts.mips16);
 
   if (place == NULL)
     high_expr = *ep;
@@ -2990,9 +2465,6 @@ macro_build_lui (place, counter, ep, regnum)
   else
     {
       assert (ep->X_op == O_symbol);
-      /* _gp_disp is a special case, used from s_cpload.  */
-      assert (mips_pic == NO_PIC
-	      || strcmp (S_GET_NAME (ep->X_add_symbol), "_gp_disp") == 0);
       r = BFD_RELOC_HI16_S;
     }
 
@@ -3568,153 +3040,36 @@ load_address (counter, reg, ep)
       return;
     }
 
-  if (mips_pic == NO_PIC)
+  /* If this is a reference to a GP relative symbol, we want
+       addiu	$reg,$gp,<sym>		(BFD_RELOC_MIPS_GPREL)
+     Otherwise we want
+       lui		$reg,<sym>		(BFD_RELOC_HI16_S)
+       addiu	$reg,$reg,<sym>		(BFD_RELOC_LO16)
+     If we have an addend, we always use the latter form.  */
+  if ((valueT) ep->X_add_number >= MAX_GPREL_OFFSET
+      || nopic_need_relax (ep->X_add_symbol, 1))
+    p = NULL;
+  else
     {
-      /* If this is a reference to a GP relative symbol, we want
-	   addiu	$reg,$gp,<sym>		(BFD_RELOC_MIPS_GPREL)
-	 Otherwise we want
-	   lui		$reg,<sym>		(BFD_RELOC_HI16_S)
-	   addiu	$reg,$reg,<sym>		(BFD_RELOC_LO16)
-	 If we have an addend, we always use the latter form.  */
-      if ((valueT) ep->X_add_number >= MAX_GPREL_OFFSET
-          || nopic_need_relax (ep->X_add_symbol, 1))
-	p = NULL;
-      else
-	{
-	  frag_grow (20);
-	  macro_build ((char *) NULL, counter, ep,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa < 3)
-		        ? "addiu" : "daddiu"),
-		       "t,r,j", reg, GP, (int) BFD_RELOC_MIPS_GPREL);
-	  p = frag_var (rs_machine_dependent, 8, 0,
-			RELAX_ENCODE (4, 8, 0, 4, 0,
-				      mips_opts.warn_about_macros),
-			ep->X_add_symbol, (offsetT) 0, (char *) NULL);
-	}
-      macro_build_lui (p, counter, ep, reg);
-      if (p != NULL)
-	p += 4;
-      macro_build (p, counter, ep,
-		   ((bfd_arch_bits_per_address (stdoutput) == 32
-		     || mips_opts.isa < 3)
-		    ? "addiu" : "daddiu"),
-		   "t,r,j", reg, reg, (int) BFD_RELOC_LO16);
-    }
-  else if (mips_pic == SVR4_PIC && ! mips_big_got)
-    {
-      expressionS ex;
-
-      /* If this is a reference to an external symbol, we want
-	   lw		$reg,<sym>($gp)		(BFD_RELOC_MIPS_GOT16)
-	 Otherwise we want
-	   lw		$reg,<sym>($gp)		(BFD_RELOC_MIPS_GOT16)
-	   nop
-	   addiu	$reg,$reg,<sym>		(BFD_RELOC_LO16)
-	 If there is a constant, it must be added in after.  */
-      ex.X_add_number = ep->X_add_number;
-      ep->X_add_number = 0;
       frag_grow (20);
       macro_build ((char *) NULL, counter, ep,
 		   ((bfd_arch_bits_per_address (stdoutput) == 32
-		     || mips_opts.isa  < 3)
-		    ? "lw" : "ld"),
-		   "t,o(b)", reg, (int) BFD_RELOC_MIPS_GOT16, GP);
-      macro_build ((char *) NULL, counter, (expressionS *) NULL, "nop", "");
-      p = frag_var (rs_machine_dependent, 4, 0,
-		    RELAX_ENCODE (0, 4, -8, 0, 0, mips_opts.warn_about_macros),
-		    ep->X_add_symbol, (offsetT) 0, (char *) NULL);
-      macro_build (p, counter, ep,
-		   ((bfd_arch_bits_per_address (stdoutput) == 32
-		     || mips_opts.isa  < 3)
+		     || mips_opts.isa < 3)
 		    ? "addiu" : "daddiu"),
-		   "t,r,j", reg, reg, (int) BFD_RELOC_LO16);
-      if (ex.X_add_number != 0)
-	{
-	  if (ex.X_add_number < -0x8000 || ex.X_add_number >= 0x8000)
-	    as_bad (_("PIC code offset overflow (max 16 signed bits)"));
-	  ex.X_op = O_constant;
-	  macro_build ((char *) NULL, counter, &ex,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa  < 3)
-			? "addiu" : "daddiu"),
-		       "t,r,j", reg, reg, (int) BFD_RELOC_LO16);
-	}
-    }
-  else if (mips_pic == SVR4_PIC)
-    {
-      expressionS ex;
-      int off;
-
-      /* This is the large GOT case.  If this is a reference to an
-	 external symbol, we want
-	   lui		$reg,<sym>		(BFD_RELOC_MIPS_GOT_HI16)
-	   addu		$reg,$reg,$gp
-	   lw		$reg,<sym>($reg)	(BFD_RELOC_MIPS_GOT_LO16)
-	 Otherwise, for a reference to a local symbol, we want
-	   lw		$reg,<sym>($gp)		(BFD_RELOC_MIPS_GOT16)
-	   nop
-	   addiu	$reg,$reg,<sym>		(BFD_RELOC_LO16)
-	 If there is a constant, it must be added in after.  */
-      ex.X_add_number = ep->X_add_number;
-      ep->X_add_number = 0;
-      if (reg_needs_delay (GP))
-	off = 4;
-      else
-	off = 0;
-      frag_grow (32);
-      macro_build ((char *) NULL, counter, ep, "lui", "t,u", reg,
-		   (int) BFD_RELOC_MIPS_GOT_HI16);
-      macro_build ((char *) NULL, counter, (expressionS *) NULL,
-		   ((bfd_arch_bits_per_address (stdoutput) == 32
-		     || mips_opts.isa  < 3)
-		    ? "addu" : "daddu"),
-		   "d,v,t", reg, reg, GP);
-      macro_build ((char *) NULL, counter, ep,
-		   ((bfd_arch_bits_per_address (stdoutput) == 32
-		     || mips_opts.isa  < 3)
-		    ? "lw" : "ld"),
-		   "t,o(b)", reg, (int) BFD_RELOC_MIPS_GOT_LO16, reg);
-      p = frag_var (rs_machine_dependent, 12 + off, 0,
-		    RELAX_ENCODE (12, 12 + off, off, 8 + off, 0,
+		   "t,r,j", reg, GP, (int) BFD_RELOC_MIPS_GPREL);
+      p = frag_var (rs_machine_dependent, 8, 0,
+		    RELAX_ENCODE (4, 8, 0, 4, 0,
 				  mips_opts.warn_about_macros),
 		    ep->X_add_symbol, (offsetT) 0, (char *) NULL);
-      if (off > 0)
-	{
-	  /* We need a nop before loading from $gp.  This special
-             check is required because the lui which starts the main
-             instruction stream does not refer to $gp, and so will not
-             insert the nop which may be required.  */
-	  macro_build (p, counter, (expressionS *) NULL, "nop", "");
-	  p += 4;
-	}
-      macro_build (p, counter, ep,
-		   ((bfd_arch_bits_per_address (stdoutput) == 32
-		     || mips_opts.isa  < 3)
-		    ? "lw" : "ld"),
-		   "t,o(b)", reg, (int) BFD_RELOC_MIPS_GOT16, GP);
-      p += 4;
-      macro_build (p, counter, (expressionS *) NULL, "nop", "");
-      p += 4;
-      macro_build (p, counter, ep,
-		   ((bfd_arch_bits_per_address (stdoutput) == 32
-		     || mips_opts.isa  < 3)
-		    ? "addiu" : "daddiu"),
-		   "t,r,j", reg, reg, (int) BFD_RELOC_LO16);
-      if (ex.X_add_number != 0)
-	{
-	  if (ex.X_add_number < -0x8000 || ex.X_add_number >= 0x8000)
-	    as_bad (_("PIC code offset overflow (max 16 signed bits)"));
-	  ex.X_op = O_constant;
-	  macro_build ((char *) NULL, counter, &ex,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-		         || mips_opts.isa  < 3)
-			? "addiu" : "daddiu"),
-		       "t,r,j", reg, reg, (int) BFD_RELOC_LO16);
-	}
     }
-  else
-    abort ();
+  macro_build_lui (p, counter, ep, reg);
+  if (p != NULL)
+    p += 4;
+  macro_build (p, counter, ep,
+	       ((bfd_arch_bits_per_address (stdoutput) == 32
+		 || mips_opts.isa < 3)
+		? "addiu" : "daddiu"),
+	       "t,r,j", reg, reg, (int) BFD_RELOC_LO16);
 }
 
 /* The rest of an immediate macro "INSN DREG,SREG,imm_expr" whose
@@ -3985,7 +3340,6 @@ macro (ip)
   char *p;
   int hold_mips_optimize;
 
-  assert (! mips_opts.mips16);
 
   treg = (ip->insn_opcode >> 16) & 0x1f;
   dreg = (ip->insn_opcode >> 11) & 0x1f;
@@ -4748,7 +4102,7 @@ Contact support@snsys.com"));
 
       if (offset_expr.X_op == O_constant)
 	load_register (&icnt, tempreg, &offset_expr, dbl);
-      else if (mips_pic == NO_PIC)
+      else
 	{
 	  /* If this is a reference to an GP relative symbol, we want
 	       addiu	$tempreg,$gp,<sym>	(BFD_RELOC_MIPS_GPREL)
@@ -4783,370 +4137,6 @@ Contact support@snsys.com"));
 			? "addiu" : "daddiu"),
 		       "t,r,j", tempreg, tempreg, (int) BFD_RELOC_LO16);
 	}
-      else if (mips_pic == SVR4_PIC && ! mips_big_got)
-	{
-	  /* If this is a reference to an external symbol, and there
-	     is no constant, we want
-	       lw	$tempreg,<sym>($gp)	(BFD_RELOC_MIPS_GOT16)
-	     For a local symbol, we want
-	       lw	$tempreg,<sym>($gp)	(BFD_RELOC_MIPS_GOT16)
-	       nop
-	       addiu	$tempreg,$tempreg,<sym>	(BFD_RELOC_LO16)
-
-	     If we have a small constant, and this is a reference to
-	     an external symbol, we want
-	       lw	$tempreg,<sym>($gp)	(BFD_RELOC_MIPS_GOT16)
-	       nop
-	       addiu	$tempreg,$tempreg,<constant>
-	     For a local symbol, we want the same instruction
-	     sequence, but we output a BFD_RELOC_LO16 reloc on the
-	     addiu instruction.
-
-	     If we have a large constant, and this is a reference to
-	     an external symbol, we want
-	       lw	$tempreg,<sym>($gp)	(BFD_RELOC_MIPS_GOT16)
-	       lui	$at,<hiconstant>
-	       addiu	$at,$at,<loconstant>
-	       addu	$tempreg,$tempreg,$at
-	     For a local symbol, we want the same instruction
-	     sequence, but we output a BFD_RELOC_LO16 reloc on the
-	     addiu instruction.  */
-	  expr1.X_add_number = offset_expr.X_add_number;
-	  offset_expr.X_add_number = 0;
-	  frag_grow (32);
-	  macro_build ((char *) NULL, &icnt, &offset_expr,
-		       dbl ? "ld" : "lw",
-		       "t,o(b)", tempreg, (int) BFD_RELOC_MIPS_GOT16, GP);
-	  if (expr1.X_add_number == 0)
-	    {
-	      int off;
-
-	      if (breg == 0)
-		off = 0;
-	      else
-		{
-		  /* We're going to put in an addu instruction using
-		     tempreg, so we may as well insert the nop right
-		     now.  */
-		  macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			       "nop", "");
-		  off = 4;
-		}
-	      p = frag_var (rs_machine_dependent, 8 - off, 0,
-			    RELAX_ENCODE (0, 8 - off, -4 - off, 4 - off, 0,
-					  (breg == 0
-					   ? mips_opts.warn_about_macros
-					   : 0)),
-			    offset_expr.X_add_symbol, (offsetT) 0,
-			    (char *) NULL);
-	      if (breg == 0)
-		{
-		  macro_build (p, &icnt, (expressionS *) NULL, "nop", "");
-		  p += 4;
-		}
-	      macro_build (p, &icnt, &expr1,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "addiu" : "daddiu"),
-			   "t,r,j", tempreg, tempreg, (int) BFD_RELOC_LO16);
-	      /* FIXME: If breg == 0, and the next instruction uses
-		 $tempreg, then if this variant case is used an extra
-		 nop will be generated.  */
-	    }
-	  else if (expr1.X_add_number >= -0x8000
-		   && expr1.X_add_number < 0x8000)
-	    {
-	      macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			   "nop", "");
-	      macro_build ((char *) NULL, &icnt, &expr1,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "addiu" : "daddiu"),
-			   "t,r,j", tempreg, tempreg, (int) BFD_RELOC_LO16);
-	      (void) frag_var (rs_machine_dependent, 0, 0,
-			       RELAX_ENCODE (0, 0, -12, -4, 0, 0),
-			       offset_expr.X_add_symbol, (offsetT) 0,
-			       (char *) NULL);
-	    }
-	  else
-	    {
-	      int off1;
-
-	      /* If we are going to add in a base register, and the
-		 target register and the base register are the same,
-		 then we are using AT as a temporary register.  Since
-		 we want to load the constant into AT, we add our
-		 current AT (from the global offset table) and the
-		 register into the register now, and pretend we were
-		 not using a base register.  */
-	      if (breg != treg)
-		off1 = 0;
-	      else
-		{
-		  macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			       "nop", "");
-		  macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			       ((bfd_arch_bits_per_address (stdoutput) == 32
-				 || mips_opts.isa < 3)
-				? "addu" : "daddu"),
-			       "d,v,t", treg, AT, breg);
-		  breg = 0;
-		  tempreg = treg;
-		  off1 = -8;
-		}
-
-	      /* Set mips_optimize around the lui instruction to avoid
-		 inserting an unnecessary nop after the lw.  */
-	      hold_mips_optimize = mips_optimize;
-	      mips_optimize = 2;
-	      macro_build_lui ((char *) NULL, &icnt, &expr1, AT);
-	      mips_optimize = hold_mips_optimize;
-
-	      macro_build ((char *) NULL, &icnt, &expr1,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "addiu" : "daddiu"),
-			   "t,r,j", AT, AT, (int) BFD_RELOC_LO16);
-	      macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "addu" : "daddu"),
-			   "d,v,t", tempreg, tempreg, AT);
-	      (void) frag_var (rs_machine_dependent, 0, 0,
-			       RELAX_ENCODE (0, 0, -16 + off1, -8, 0, 0),
-			       offset_expr.X_add_symbol, (offsetT) 0,
-			       (char *) NULL);
-	      used_at = 1;
-	    }
-	}
-      else if (mips_pic == SVR4_PIC)
-	{
-	  int gpdel;
-
-	  /* This is the large GOT case.  If this is a reference to an
-	     external symbol, and there is no constant, we want
-	       lui	$tempreg,<sym>		(BFD_RELOC_MIPS_GOT_HI16)
-	       addu	$tempreg,$tempreg,$gp
-	       lw	$tempreg,<sym>($tempreg) (BFD_RELOC_MIPS_GOT_LO16)
-	     For a local symbol, we want
-	       lw	$tempreg,<sym>($gp)	(BFD_RELOC_MIPS_GOT16)
-	       nop
-	       addiu	$tempreg,$tempreg,<sym>	(BFD_RELOC_LO16)
-
-	     If we have a small constant, and this is a reference to
-	     an external symbol, we want
-	       lui	$tempreg,<sym>		(BFD_RELOC_MIPS_GOT_HI16)
-	       addu	$tempreg,$tempreg,$gp
-	       lw	$tempreg,<sym>($tempreg) (BFD_RELOC_MIPS_GOT_LO16)
-	       nop
-	       addiu	$tempreg,$tempreg,<constant>
-	     For a local symbol, we want
-	       lw	$tempreg,<sym>($gp)	(BFD_RELOC_MIPS_GOT16)
-	       nop
-	       addiu	$tempreg,$tempreg,<constant> (BFD_RELOC_LO16)
-
-	     If we have a large constant, and this is a reference to
-	     an external symbol, we want
-	       lui	$tempreg,<sym>		(BFD_RELOC_MIPS_GOT_HI16)
-	       addu	$tempreg,$tempreg,$gp
-	       lw	$tempreg,<sym>($tempreg) (BFD_RELOC_MIPS_GOT_LO16)
-	       lui	$at,<hiconstant>
-	       addiu	$at,$at,<loconstant>
-	       addu	$tempreg,$tempreg,$at
-	     For a local symbol, we want
-	       lw	$tempreg,<sym>($gp)	(BFD_RELOC_MIPS_GOT16)
-	       lui	$at,<hiconstant>
-	       addiu	$at,$at,<loconstant>	(BFD_RELOC_LO16)
-	       addu	$tempreg,$tempreg,$at
-	     */
-	  expr1.X_add_number = offset_expr.X_add_number;
-	  offset_expr.X_add_number = 0;
-	  frag_grow (52);
-	  if (reg_needs_delay (GP))
-	    gpdel = 4;
-	  else
-	    gpdel = 0;
-	  macro_build ((char *) NULL, &icnt, &offset_expr, "lui", "t,u",
-		       tempreg, (int) BFD_RELOC_MIPS_GOT_HI16);
-	  macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa < 3)
-			? "addu" : "daddu"),
-		       "d,v,t", tempreg, tempreg, GP);
-	  macro_build ((char *) NULL, &icnt, &offset_expr,
-		       dbl ? "ld" : "lw",
-		       "t,o(b)", tempreg, (int) BFD_RELOC_MIPS_GOT_LO16,
-		       tempreg);
-	  if (expr1.X_add_number == 0)
-	    {
-	      int off;
-
-	      if (breg == 0)
-		off = 0;
-	      else
-		{
-		  /* We're going to put in an addu instruction using
-		     tempreg, so we may as well insert the nop right
-		     now.  */
-		  macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			       "nop", "");
-		  off = 4;
-		}
-
-	      p = frag_var (rs_machine_dependent, 12 + gpdel, 0,
-			    RELAX_ENCODE (12 + off, 12 + gpdel, gpdel,
-					  8 + gpdel, 0,
-					  (breg == 0
-					   ? mips_opts.warn_about_macros
-					   : 0)),
-			    offset_expr.X_add_symbol, (offsetT) 0,
-			    (char *) NULL);
-	    }
-	  else if (expr1.X_add_number >= -0x8000
-		   && expr1.X_add_number < 0x8000)
-	    {
-	      macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			   "nop", "");
-	      macro_build ((char *) NULL, &icnt, &expr1,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "addiu" : "daddiu"),
-			   "t,r,j", tempreg, tempreg, (int) BFD_RELOC_LO16);
-
-	      p = frag_var (rs_machine_dependent, 12 + gpdel, 0,
-			    RELAX_ENCODE (20, 12 + gpdel, gpdel, 8 + gpdel, 0,
-					  (breg == 0
-					   ? mips_opts.warn_about_macros
-					   : 0)),
-			    offset_expr.X_add_symbol, (offsetT) 0,
-			    (char *) NULL);
-	    }
-	  else
-	    {
-	      int adj, dreg;
-
-	      /* If we are going to add in a base register, and the
-		 target register and the base register are the same,
-		 then we are using AT as a temporary register.  Since
-		 we want to load the constant into AT, we add our
-		 current AT (from the global offset table) and the
-		 register into the register now, and pretend we were
-		 not using a base register.  */
-	      if (breg != treg)
-		{
-		  adj = 0;
-		  dreg = tempreg;
-		}
-	      else
-		{
-		  assert (tempreg == AT);
-		  macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			       "nop", "");
-		  macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			       ((bfd_arch_bits_per_address (stdoutput) == 32
-				 || mips_opts.isa < 3)
-				? "addu" : "daddu"),
-			       "d,v,t", treg, AT, breg);
-		  dreg = treg;
-		  adj = 8;
-		}
-
-	      /* Set mips_optimize around the lui instruction to avoid
-		 inserting an unnecessary nop after the lw.  */
-	      hold_mips_optimize = mips_optimize;
-	      mips_optimize = 2;
-	      macro_build_lui ((char *) NULL, &icnt, &expr1, AT);
-	      mips_optimize = hold_mips_optimize;
-
-	      macro_build ((char *) NULL, &icnt, &expr1,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "addiu" : "daddiu"),
-			   "t,r,j", AT, AT, (int) BFD_RELOC_LO16);
-	      macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "addu" : "daddu"),
-			   "d,v,t", dreg, dreg, AT);
-
-	      p = frag_var (rs_machine_dependent, 16 + gpdel + adj, 0,
-			    RELAX_ENCODE (24 + adj, 16 + gpdel + adj, gpdel,
-					  8 + gpdel, 0,
-					  (breg == 0
-					   ? mips_opts.warn_about_macros
-					   : 0)),
-			    offset_expr.X_add_symbol, (offsetT) 0,
-			    (char *) NULL);
-
-	      used_at = 1;
-	    }
-
-	  if (gpdel > 0)
-	    {
-	      /* This is needed because this instruction uses $gp, but
-                 the first instruction on the main stream does not.  */
-	      macro_build (p, &icnt, (expressionS *) NULL, "nop", "");
-	      p += 4;
-	    }
-	  macro_build (p, &icnt, &offset_expr,
-		       dbl ? "ld" : "lw",
-		       "t,o(b)", tempreg, (int) BFD_RELOC_MIPS_GOT16, GP);
-	  p += 4;
-	  if (expr1.X_add_number >= -0x8000
-	      && expr1.X_add_number < 0x8000)
-	    {
-	      macro_build (p, &icnt, (expressionS *) NULL, "nop", "");
-	      p += 4;
-	      macro_build (p, &icnt, &expr1,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "addiu" : "daddiu"),
-			   "t,r,j", tempreg, tempreg, (int) BFD_RELOC_LO16);
-	      /* FIXME: If add_number is 0, and there was no base
-                 register, the external symbol case ended with a load,
-                 so if the symbol turns out to not be external, and
-                 the next instruction uses tempreg, an unnecessary nop
-                 will be inserted.  */
-	    }
-	  else
-	    {
-	      if (breg == treg)
-		{
-		  /* We must add in the base register now, as in the
-                     external symbol case.  */
-		  assert (tempreg == AT);
-		  macro_build (p, &icnt, (expressionS *) NULL, "nop", "");
-		  p += 4;
-		  macro_build (p, &icnt, (expressionS *) NULL,
-			       ((bfd_arch_bits_per_address (stdoutput) == 32
-				 || mips_opts.isa < 3)
-				? "addu" : "daddu"),
-			       "d,v,t", treg, AT, breg);
-		  p += 4;
-		  tempreg = treg;
-		  /* We set breg to 0 because we have arranged to add
-                     it in in both cases.  */
-		  breg = 0;
-		}
-
-	      macro_build_lui (p, &icnt, &expr1, AT);
-	      p += 4;
-	      macro_build (p, &icnt, &expr1,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "addiu" : "daddiu"),
-			   "t,r,j", AT, AT, (int) BFD_RELOC_LO16);
-	      p += 4;
-	      macro_build (p, &icnt, (expressionS *) NULL,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "addu" : "daddu"),
-			   "d,v,t", tempreg, tempreg, AT);
-	      p += 4;
-	    }
-	}
-      else
-	abort ();
 
       /* ps2eeas adds the base register first (daddu for dla).  */
       if (breg != 0)
@@ -5162,10 +4152,7 @@ Contact support@snsys.com"));
       /* The j instruction may not be used in PIC code, since it
 	 requires an absolute address.  We convert it to a b
 	 instruction.  */
-      if (mips_pic == NO_PIC)
-	macro_build ((char *) NULL, &icnt, &offset_expr, "j", "a");
-      else
-	macro_build ((char *) NULL, &icnt, &offset_expr, "b", "p");
+      macro_build ((char *) NULL, &icnt, &offset_expr, "j", "a");
       return;
 
       /* The jal instructions must be handled as macros because when
@@ -5175,146 +4162,13 @@ Contact support@snsys.com"));
       dreg = RA;
       /* Fall through.  */
     case M_JAL_2:
-      if (mips_pic == NO_PIC)
-	macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "jalr",
-		     "d,s", dreg, sreg);
-      else if (mips_pic == SVR4_PIC)
-	{
-	  if (sreg != PIC_CALL_REG)
-	    as_warn (_("MIPS PIC call to register other than $25"));
-      
-	  macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "jalr",
-		       "d,s", dreg, sreg);
-	  if (mips_cprestore_offset < 0)
-	    as_warn (_("No .cprestore pseudo-op used in PIC code"));
-	  else
-	    {
-	      expr1.X_add_number = mips_cprestore_offset;
-	      macro_build ((char *) NULL, &icnt, &expr1,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "lw" : "ld"),
-			   "t,o(b)", GP, (int) BFD_RELOC_LO16, mips_frame_reg);
-	    }
-	}
-      else
-	abort ();
+      macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "jalr",
+		   "d,s", dreg, sreg);
 
       return;
 
     case M_JAL_A:
-      if (mips_pic == NO_PIC)
-	macro_build ((char *) NULL, &icnt, &offset_expr, "jal", "a");
-      else if (mips_pic == SVR4_PIC)
-	{
-	  /* If this is a reference to an external symbol, and we are
-	     using a small GOT, we want
-	       lw	$25,<sym>($gp)		(BFD_RELOC_MIPS_CALL16)
-	       nop
-	       jalr	$25
-	       nop
-	       lw	$gp,cprestore($sp)
-	     The cprestore value is set using the .cprestore
-	     pseudo-op.  If we are using a big GOT, we want
-	       lui	$25,<sym>		(BFD_RELOC_MIPS_CALL_HI16)
-	       addu	$25,$25,$gp
-	       lw	$25,<sym>($25)		(BFD_RELOC_MIPS_CALL_LO16)
-	       nop
-	       jalr	$25
-	       nop
-	       lw	$gp,cprestore($sp)
-	     If the symbol is not external, we want
-	       lw	$25,<sym>($gp)		(BFD_RELOC_MIPS_GOT16)
-	       nop
-	       addiu	$25,$25,<sym>		(BFD_RELOC_LO16)
-	       jalr	$25
-	       nop
-	       lw $gp,cprestore($sp) */
-	  frag_grow (40);
-	  if (! mips_big_got)
-	    {
-	      macro_build ((char *) NULL, &icnt, &offset_expr,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "lw" : "ld"),
-			   "t,o(b)", PIC_CALL_REG,
-			   (int) BFD_RELOC_MIPS_CALL16, GP);
-	      macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			   "nop", "");
-	      p = frag_var (rs_machine_dependent, 4, 0,
-			    RELAX_ENCODE (0, 4, -8, 0, 0, 0),
-			    offset_expr.X_add_symbol, (offsetT) 0,
-			    (char *) NULL);
-	    }
-	  else
-	    {
-	      int gpdel;
-
-	      if (reg_needs_delay (GP))
-		gpdel = 4;
-	      else
-		gpdel = 0;
-	      macro_build ((char *) NULL, &icnt, &offset_expr, "lui", "t,u",
-			   PIC_CALL_REG, (int) BFD_RELOC_MIPS_CALL_HI16);
-	      macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "addu" : "daddu"),
-			   "d,v,t", PIC_CALL_REG, PIC_CALL_REG, GP);
-	      macro_build ((char *) NULL, &icnt, &offset_expr,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "lw" : "ld"),
-			   "t,o(b)", PIC_CALL_REG,
-			   (int) BFD_RELOC_MIPS_CALL_LO16, PIC_CALL_REG);
-	      macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			   "nop", "");
-	      p = frag_var (rs_machine_dependent, 12 + gpdel, 0,
-			    RELAX_ENCODE (16, 12 + gpdel, gpdel, 8 + gpdel,
-					  0, 0),
-			    offset_expr.X_add_symbol, (offsetT) 0,
-			    (char *) NULL);
-	      if (gpdel > 0)
-		{
-		  macro_build (p, &icnt, (expressionS *) NULL, "nop", "");
-		  p += 4;
-		}
-	      macro_build (p, &icnt, &offset_expr,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "lw" : "ld"),
-			   "t,o(b)", PIC_CALL_REG,
-			   (int) BFD_RELOC_MIPS_GOT16, GP);
-	      p += 4;
-	      macro_build (p, &icnt, (expressionS *) NULL, "nop", "");
-	      p += 4;
-	    }			   
-	  macro_build (p, &icnt, &offset_expr,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa < 3)
-			? "addiu" : "daddiu"),
-		       "t,r,j", PIC_CALL_REG, PIC_CALL_REG,
-		       (int) BFD_RELOC_LO16);
-	  macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-		       "jalr", "s", PIC_CALL_REG);
-	  if (mips_cprestore_offset < 0)
-	    as_warn (_("No .cprestore pseudo-op used in PIC code"));
-	  else
-	    {
-	      if (mips_opts.noreorder)
-		macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			     "nop", "");
-	      expr1.X_add_number = mips_cprestore_offset;
-	      macro_build ((char *) NULL, &icnt, &expr1,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "lw" : "ld"),
-			   "t,o(b)", GP, (int) BFD_RELOC_LO16,
-			   mips_frame_reg);
-	    }
-	}
-      else
-	abort ();
+      macro_build ((char *) NULL, &icnt, &offset_expr, "jal", "a");
 
       return;
 
@@ -5549,198 +4403,71 @@ Contact support@snsys.com"));
 
       /* A constant expression in PIC code can be handled just as it
 	 is in non PIC code.  */
-      if (mips_pic == NO_PIC
-	  || offset_expr.X_op == O_constant)
-	{
-	  /* If this is a reference to a GP relative symbol, and there
-	     is no base register, we want
-	       <op>	$treg,<sym>($gp)	(BFD_RELOC_MIPS_GPREL)
-	     Otherwise, if there is no base register, we want
-	       lui	$tempreg,<sym>		(BFD_RELOC_HI16_S)
-	       <op>	$treg,<sym>($tempreg)	(BFD_RELOC_LO16)
-	     If we have a constant, we need two instructions anyhow,
-	     so we always use the latter form.
+      /* If this is a reference to a GP relative symbol, and there
+	 is no base register, we want
+	   <op>	$treg,<sym>($gp)	(BFD_RELOC_MIPS_GPREL)
+	 Otherwise, if there is no base register, we want
+	   lui	$tempreg,<sym>		(BFD_RELOC_HI16_S)
+	   <op>	$treg,<sym>($tempreg)	(BFD_RELOC_LO16)
+	 If we have a constant, we need two instructions anyhow,
+	 so we always use the latter form.
 
-	     If we have a base register, and this is a reference to a
-	     GP relative symbol, we want
-	       addu	$tempreg,$breg,$gp
-	       <op>	$treg,<sym>($tempreg)	(BFD_RELOC_MIPS_GPREL)
-	     Otherwise we want
-	       lui	$tempreg,<sym>		(BFD_RELOC_HI16_S)
-	       addu	$tempreg,$tempreg,$breg
-	       <op>	$treg,<sym>($tempreg)	(BFD_RELOC_LO16)
-	     With a constant we always use the latter case.  */
-	  if (breg == 0)
-	    {
-	      /* A big constant address may be rounded to 0 (see
-		 above).  */
-	      if (offset_expr.X_op == O_constant
-		  || (valueT) offset_expr.X_add_number >= MAX_GPREL_OFFSET
-		  || nopic_need_relax (offset_expr.X_add_symbol, 1))
-		p = NULL;
-	      else
-		{
-		  frag_grow (20);
-		  macro_build ((char *) NULL, &icnt, &offset_expr, s, fmt,
-			       treg, (int) BFD_RELOC_MIPS_GPREL, GP);
-		  p = frag_var (rs_machine_dependent, 8, 0,
-				RELAX_ENCODE (4, 8, 0, 4, 0,
-					      (mips_opts.warn_about_macros
-					       || (used_at
-						   && mips_opts.noat))),
-				offset_expr.X_add_symbol, (offsetT) 0,
-				(char *) NULL);
-		  used_at = 0;
-		}
-	      macro_build_lui (p, &icnt, &offset_expr, tempreg);
-	      if (p != NULL)
-		p += 4;
-	      macro_build (p, &icnt, &offset_expr, s, fmt, treg,
-			   (int) BFD_RELOC_LO16, tempreg);
-	    }
+	 If we have a base register, and this is a reference to a
+	 GP relative symbol, we want
+	   addu	$tempreg,$breg,$gp
+	   <op>	$treg,<sym>($tempreg)	(BFD_RELOC_MIPS_GPREL)
+	 Otherwise we want
+	   lui	$tempreg,<sym>		(BFD_RELOC_HI16_S)
+	   addu	$tempreg,$tempreg,$breg
+	   <op>	$treg,<sym>($tempreg)	(BFD_RELOC_LO16)
+	 With a constant we always use the latter case.  */
+      if (breg == 0)
+	{
+	  /* A big constant address may be rounded to 0 (see
+	     above).  */
+	  if (offset_expr.X_op == O_constant
+	      || (valueT) offset_expr.X_add_number >= MAX_GPREL_OFFSET
+	      || nopic_need_relax (offset_expr.X_add_symbol, 1))
+	    p = NULL;
 	  else
 	    {
-	      /* ps2eeas loads and stores with a base register never use
-		 $gp.  */
-	      p = NULL;
-	      macro_build_lui (p, &icnt, &offset_expr, tempreg);
-	      if (p != NULL)
-		p += 4;
-	      macro_build (p, &icnt, (expressionS *) NULL,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "addu" : "daddu"),
-			   "d,v,t", tempreg, tempreg, breg);
-	      if (p != NULL)
-		p += 4;
-	      macro_build (p, &icnt, &offset_expr, s, fmt, treg,
-			   (int) BFD_RELOC_LO16, tempreg);
+	      frag_grow (20);
+	      macro_build ((char *) NULL, &icnt, &offset_expr, s, fmt,
+			   treg, (int) BFD_RELOC_MIPS_GPREL, GP);
+	      p = frag_var (rs_machine_dependent, 8, 0,
+			    RELAX_ENCODE (4, 8, 0, 4, 0,
+					  (mips_opts.warn_about_macros
+					   || (used_at
+					       && mips_opts.noat))),
+			    offset_expr.X_add_symbol, (offsetT) 0,
+			    (char *) NULL);
+	      used_at = 0;
 	    }
-	}
-      else if (mips_pic == SVR4_PIC && ! mips_big_got)
-	{
-	  /* If this is a reference to an external symbol, we want
-	       lw	$tempreg,<sym>($gp)	(BFD_RELOC_MIPS_GOT16)
-	       nop
-	       <op>	$treg,0($tempreg)
-	     Otherwise we want
-	       lw	$tempreg,<sym>($gp)	(BFD_RELOC_MIPS_GOT16)
-	       nop
-	       addiu	$tempreg,$tempreg,<sym>	(BFD_RELOC_LO16)
-	       <op>	$treg,0($tempreg)
-	     If there is a base register, we add it to $tempreg before
-	     the <op>.  If there is a constant, we stick it in the
-	     <op> instruction.  We don't handle constants larger than
-	     16 bits, because we have no way to load the upper 16 bits
-	     (actually, we could handle them for the subset of cases
-	     in which we are not using $at).  */
-	  assert (offset_expr.X_op == O_symbol);
-	  expr1.X_add_number = offset_expr.X_add_number;
-	  offset_expr.X_add_number = 0;
-	  if (expr1.X_add_number < -0x8000
-	      || expr1.X_add_number >= 0x8000)
-	    as_bad (_("PIC code offset overflow (max 16 signed bits)"));
-	  frag_grow (20);
-	  macro_build ((char *) NULL, &icnt, &offset_expr,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa < 3)
-		        ? "lw" : "ld"),
-		       "t,o(b)", tempreg, (int) BFD_RELOC_MIPS_GOT16, GP);
-	  macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "nop", "");
-	  p = frag_var (rs_machine_dependent, 4, 0, 
-			RELAX_ENCODE (0, 4, -8, 0, 0, 0),
-			offset_expr.X_add_symbol, (offsetT) 0,
-			(char *) NULL);
-	  macro_build (p, &icnt, &offset_expr,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa < 3)
-		        ? "addiu" : "daddiu"),
-		       "t,r,j", tempreg, tempreg, (int) BFD_RELOC_LO16);
-	  if (breg != 0)
-	    macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			 ((bfd_arch_bits_per_address (stdoutput) == 32
-			   || mips_opts.isa < 3)
-			  ? "addu" : "daddu"),
-			 "d,v,t", tempreg, tempreg, breg);
-	  macro_build ((char *) NULL, &icnt, &expr1, s, fmt, treg,
-		       (int) BFD_RELOC_LO16, tempreg);
-	}
-      else if (mips_pic == SVR4_PIC)
-	{
-	  int gpdel;
-
-	  /* If this is a reference to an external symbol, we want
-	       lui	$tempreg,<sym>		(BFD_RELOC_MIPS_GOT_HI16)
-	       addu	$tempreg,$tempreg,$gp
-	       lw	$tempreg,<sym>($tempreg) (BFD_RELOC_MIPS_GOT_LO16)
-	       <op>	$treg,0($tempreg)
-	     Otherwise we want
-	       lw	$tempreg,<sym>($gp)	(BFD_RELOC_MIPS_GOT16)
-	       nop
-	       addiu	$tempreg,$tempreg,<sym>	(BFD_RELOC_LO16)
-	       <op>	$treg,0($tempreg)
-	     If there is a base register, we add it to $tempreg before
-	     the <op>.  If there is a constant, we stick it in the
-	     <op> instruction.  We don't handle constants larger than
-	     16 bits, because we have no way to load the upper 16 bits
-	     (actually, we could handle them for the subset of cases
-	     in which we are not using $at).  */
-	  assert (offset_expr.X_op == O_symbol);
-	  expr1.X_add_number = offset_expr.X_add_number;
-	  offset_expr.X_add_number = 0;
-	  if (expr1.X_add_number < -0x8000
-	      || expr1.X_add_number >= 0x8000)
-	    as_bad (_("PIC code offset overflow (max 16 signed bits)"));
-	  if (reg_needs_delay (GP))
-	    gpdel = 4;
-	  else
-	    gpdel = 0;
-	  frag_grow (36);
-	  macro_build ((char *) NULL, &icnt, &offset_expr, "lui", "t,u",
-		       tempreg, (int) BFD_RELOC_MIPS_GOT_HI16);
-	  macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa < 3)
-		        ? "addu" : "daddu"),
-		       "d,v,t", tempreg, tempreg, GP);
-	  macro_build ((char *) NULL, &icnt, &offset_expr,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa < 3)
-		        ? "lw" : "ld"),
-		       "t,o(b)", tempreg, (int) BFD_RELOC_MIPS_GOT_LO16,
-		       tempreg);
-	  p = frag_var (rs_machine_dependent, 12 + gpdel, 0,
-			RELAX_ENCODE (12, 12 + gpdel, gpdel, 8 + gpdel, 0, 0),
-			offset_expr.X_add_symbol, (offsetT) 0, (char *) NULL);
-	  if (gpdel > 0)
-	    {
-	      macro_build (p, &icnt, (expressionS *) NULL, "nop", "");
-	      p += 4;
-	    }
-	  macro_build (p, &icnt, &offset_expr,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa < 3)
-		        ? "lw" : "ld"),
-		       "t,o(b)", tempreg, (int) BFD_RELOC_MIPS_GOT16, GP);
-	  p += 4;
-	  macro_build (p, &icnt, (expressionS *) NULL, "nop", "");
-	  p += 4;
-	  macro_build (p, &icnt, &offset_expr,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa < 3)
-		        ? "addiu" : "daddiu"),
-		       "t,r,j", tempreg, tempreg, (int) BFD_RELOC_LO16);
-	  if (breg != 0)
-	    macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			 ((bfd_arch_bits_per_address (stdoutput) == 32
-			   || mips_opts.isa < 3)
-			  ? "addu" : "daddu"),
-			 "d,v,t", tempreg, tempreg, breg);
-	  macro_build ((char *) NULL, &icnt, &expr1, s, fmt, treg,
+	  macro_build_lui (p, &icnt, &offset_expr, tempreg);
+	  if (p != NULL)
+	    p += 4;
+	  macro_build (p, &icnt, &offset_expr, s, fmt, treg,
 		       (int) BFD_RELOC_LO16, tempreg);
 	}
       else
-	abort ();
+	{
+	  /* ps2eeas loads and stores with a base register never use
+	     $gp.  */
+	  p = NULL;
+	  macro_build_lui (p, &icnt, &offset_expr, tempreg);
+	  if (p != NULL)
+	    p += 4;
+	  macro_build (p, &icnt, (expressionS *) NULL,
+		       ((bfd_arch_bits_per_address (stdoutput) == 32
+			 || mips_opts.isa < 3)
+			? "addu" : "daddu"),
+		       "d,v,t", tempreg, tempreg, breg);
+	  if (p != NULL)
+	    p += 4;
+	  macro_build (p, &icnt, &offset_expr, s, fmt, treg,
+		       (int) BFD_RELOC_LO16, tempreg);
+	}
+
 
       if (! used_at)
 	return;
@@ -5826,21 +4553,9 @@ Contact support@snsys.com"));
 
       /* We know that sym is in the .rdata section.  First we get the
 	 upper 16 bits of the address.  */
-      if (mips_pic == NO_PIC)
-	{
-	  /* FIXME: This won't work for a 64 bit address.  */
-	  macro_build_lui ((char *) NULL, &icnt, &offset_expr, AT);
-	}
-      else if (mips_pic == SVR4_PIC)
-	{
-	  macro_build ((char *) NULL, &icnt, &offset_expr,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa < 3)
-		        ? "lw" : "ld"),
-		       "t,o(b)", AT, (int) BFD_RELOC_MIPS_GOT16, GP);
-	}
-      else
-	abort ();
+      /* FIXME: This won't work for a 64 bit address.  */
+      macro_build_lui ((char *) NULL, &icnt, &offset_expr, AT);
+
 	
       /* Now we load the register(s).  */
       if (mips_opts.isa >= 3)
@@ -5943,17 +4658,9 @@ Contact support@snsys.com"));
       else
 	{
 	  assert (strcmp (s, RDATA_SECTION_NAME) == 0);
-	  if (mips_pic == SVR4_PIC)
-	    macro_build ((char *) NULL, &icnt, &offset_expr,
-			 ((bfd_arch_bits_per_address (stdoutput) == 32
-			   || mips_opts.isa < 3)
-			  ? "lw" : "ld"),
-			 "t,o(b)", AT, (int) BFD_RELOC_MIPS_GOT16, GP);
-	  else
-	    {
-	      /* FIXME: This won't work for a 64 bit address.  */
-	      macro_build_lui ((char *) NULL, &icnt, &offset_expr, AT);
-	    }
+	  /* FIXME: This won't work for a 64 bit address.  */
+	  macro_build_lui ((char *) NULL, &icnt, &offset_expr, AT);
+
 	      
 	  if (mips_opts.isa >= 2)
 	    {
@@ -6087,299 +4794,119 @@ Contact support@snsys.com"));
       if (! target_big_endian)
 	coproc = 0;
 
-      if (mips_pic == NO_PIC
-	  || offset_expr.X_op == O_constant)
+      /* If this is a reference to a GP relative symbol, we want
+	   <op>	$treg,<sym>($gp)	(BFD_RELOC_MIPS_GPREL)
+	   <op>	$treg+1,<sym>+4($gp)	(BFD_RELOC_MIPS_GPREL)
+	 If we have a base register, we use this
+	   addu	$at,$breg,$gp
+	   <op>	$treg,<sym>($at)	(BFD_RELOC_MIPS_GPREL)
+	   <op>	$treg+1,<sym>+4($at)	(BFD_RELOC_MIPS_GPREL)
+	 If this is not a GP relative symbol, we want
+	   lui	$at,<sym>		(BFD_RELOC_HI16_S)
+	   <op>	$treg,<sym>($at)	(BFD_RELOC_LO16)
+	   <op>	$treg+1,<sym>+4($at)	(BFD_RELOC_LO16)
+	 If there is a base register, we add it to $at after the
+	 lui instruction.  If there is a constant, we always use
+	 the last case.  */
+      if ((valueT) offset_expr.X_add_number >= MAX_GPREL_OFFSET
+	  || nopic_need_relax (offset_expr.X_add_symbol, 1))
 	{
-	  /* If this is a reference to a GP relative symbol, we want
-	       <op>	$treg,<sym>($gp)	(BFD_RELOC_MIPS_GPREL)
-	       <op>	$treg+1,<sym>+4($gp)	(BFD_RELOC_MIPS_GPREL)
-	     If we have a base register, we use this
-	       addu	$at,$breg,$gp
-	       <op>	$treg,<sym>($at)	(BFD_RELOC_MIPS_GPREL)
-	       <op>	$treg+1,<sym>+4($at)	(BFD_RELOC_MIPS_GPREL)
-	     If this is not a GP relative symbol, we want
-	       lui	$at,<sym>		(BFD_RELOC_HI16_S)
-	       <op>	$treg,<sym>($at)	(BFD_RELOC_LO16)
-	       <op>	$treg+1,<sym>+4($at)	(BFD_RELOC_LO16)
-	     If there is a base register, we add it to $at after the
-	     lui instruction.  If there is a constant, we always use
-	     the last case.  */
-	  if ((valueT) offset_expr.X_add_number >= MAX_GPREL_OFFSET
-	      || nopic_need_relax (offset_expr.X_add_symbol, 1))
-	    {
-	      p = NULL;
-	      used_at = 1;
-	    }
-	  else
-	    {
-	      int off;
-
-	      if (breg == 0)
-		{
-		  frag_grow (28);
-		  tempreg = GP;
-		  off = 0;
-		  used_at = 0;
-		}
-	      else
-		{
-		  frag_grow (36);
-		  macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			       ((bfd_arch_bits_per_address (stdoutput) == 32
-				 || mips_opts.isa < 3)
-				? "addu" : "daddu"),
-			       "d,v,t", AT, breg, GP);
-		  tempreg = AT;
-		  off = 4;
-		  used_at = 1;
-		}
-
-              /* Itbl support may require additional care here. */
-	      macro_build ((char *) NULL, &icnt, &offset_expr, s, fmt,
-			   coproc ? treg + 1 : treg,
-			   (int) BFD_RELOC_MIPS_GPREL, tempreg);
-	      offset_expr.X_add_number += 4;
-
-	      /* Set mips_optimize to 2 to avoid inserting an
-                 undesired nop.  */
-	      hold_mips_optimize = mips_optimize;
-	      mips_optimize = 2;
-              /* Itbl support may require additional care here. */
-	      macro_build ((char *) NULL, &icnt, &offset_expr, s, fmt,
-			   coproc ? treg : treg + 1,
-			   (int) BFD_RELOC_MIPS_GPREL, tempreg);
-	      mips_optimize = hold_mips_optimize;
-
-	      p = frag_var (rs_machine_dependent, 12 + off, 0,
-			    RELAX_ENCODE (8 + off, 12 + off, 0, 4 + off, 1,
-					  used_at && mips_opts.noat),
-			    offset_expr.X_add_symbol, (offsetT) 0,
-			    (char *) NULL);
-
-	      /* We just generated two relocs.  When tc_gen_reloc
-		 handles this case, it will skip the first reloc and
-		 handle the second.  The second reloc already has an
-		 extra addend of 4, which we added above.  We must
-		 subtract it out, and then subtract another 4 to make
-		 the first reloc come out right.  The second reloc
-		 will come out right because we are going to add 4 to
-		 offset_expr when we build its instruction below.
-
-		 If we have a symbol, then we don't want to include
-		 the offset, because it will wind up being included
-		 when we generate the reloc.  */
-
-	      if (offset_expr.X_op == O_constant)
-		offset_expr.X_add_number -= 8;
-	      else
-		{
-		  offset_expr.X_add_number = -4;
-		  offset_expr.X_op = O_constant;
-		}
-	    }
-	  macro_build_lui (p, &icnt, &offset_expr, AT);
-	  if (p != NULL)
-	    p += 4;
-	  if (breg != 0)
-	    {
-	      macro_build (p, &icnt, (expressionS *) NULL,
-			   ((bfd_arch_bits_per_address (stdoutput) == 32
-			     || mips_opts.isa < 3)
-			    ? "addu" : "daddu"),
-			   "d,v,t", AT, breg, AT);
-	      if (p != NULL)
-		p += 4;
-	    }
-          /* Itbl support may require additional care here. */
-	  macro_build (p, &icnt, &offset_expr, s, fmt,
-		       coproc ? treg + 1 : treg,
-		       (int) BFD_RELOC_LO16, AT);
-	  if (p != NULL)
-	    p += 4;
-	  /* FIXME: How do we handle overflow here?  */
-	  offset_expr.X_add_number += 4;
-          /* Itbl support may require additional care here. */
-	  macro_build (p, &icnt, &offset_expr, s, fmt,
-		       coproc ? treg : treg + 1,
-		       (int) BFD_RELOC_LO16, AT);
-	}	  
-      else if (mips_pic == SVR4_PIC && ! mips_big_got)
+	  p = NULL;
+	  used_at = 1;
+	}
+      else
 	{
 	  int off;
 
-	  /* If this is a reference to an external symbol, we want
-	       lw	$at,<sym>($gp)		(BFD_RELOC_MIPS_GOT16)
-	       nop
-	       <op>	$treg,0($at)
-	       <op>	$treg+1,4($at)
-	     Otherwise we want
-	       lw	$at,<sym>($gp)		(BFD_RELOC_MIPS_GOT16)
-	       nop
-	       <op>	$treg,<sym>($at)	(BFD_RELOC_LO16)
-	       <op>	$treg+1,<sym>+4($at)	(BFD_RELOC_LO16)
-	     If there is a base register we add it to $at before the
-	     lwc1 instructions.  If there is a constant we include it
-	     in the lwc1 instructions.  */
-	  used_at = 1;
-	  expr1.X_add_number = offset_expr.X_add_number;
-	  offset_expr.X_add_number = 0;
-	  if (expr1.X_add_number < -0x8000
-	      || expr1.X_add_number >= 0x8000 - 4)
-	    as_bad (_("PIC code offset overflow (max 16 signed bits)"));
 	  if (breg == 0)
-	    off = 0;
-	  else
-	    off = 4;
-	  frag_grow (24 + off);
-	  macro_build ((char *) NULL, &icnt, &offset_expr,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa < 3)
-		        ? "lw" : "ld"),
-		       "t,o(b)", AT, (int) BFD_RELOC_MIPS_GOT16, GP);
-	  macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "nop", "");
-	  if (breg != 0)
-	    macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			 ((bfd_arch_bits_per_address (stdoutput) == 32
-			   || mips_opts.isa < 3)
-			  ? "addu" : "daddu"),
-			 "d,v,t", AT, breg, AT);
-          /* Itbl support may require additional care here. */
-	  macro_build ((char *) NULL, &icnt, &expr1, s, fmt,
-		       coproc ? treg + 1 : treg,
-		       (int) BFD_RELOC_LO16, AT);
-	  expr1.X_add_number += 4;
-
-	  /* Set mips_optimize to 2 to avoid inserting an undesired
-             nop.  */
-	  hold_mips_optimize = mips_optimize;
-	  mips_optimize = 2;
-          /* Itbl support may require additional care here. */
-	  macro_build ((char *) NULL, &icnt, &expr1, s, fmt,
-		       coproc ? treg : treg + 1,
-		       (int) BFD_RELOC_LO16, AT);
-	  mips_optimize = hold_mips_optimize;
-
-	  (void) frag_var (rs_machine_dependent, 0, 0,
-			   RELAX_ENCODE (0, 0, -16 - off, -8, 1, 0),
-			   offset_expr.X_add_symbol, (offsetT) 0,
-			   (char *) NULL);
-	}
-      else if (mips_pic == SVR4_PIC)
-	{
-	  int gpdel, off;
-
-	  /* If this is a reference to an external symbol, we want
-	       lui	$at,<sym>		(BFD_RELOC_MIPS_GOT_HI16)
-	       addu	$at,$at,$gp
-	       lw	$at,<sym>($at)		(BFD_RELOC_MIPS_GOT_LO16)
-	       nop
-	       <op>	$treg,0($at)
-	       <op>	$treg+1,4($at)
-	     Otherwise we want
-	       lw	$at,<sym>($gp)		(BFD_RELOC_MIPS_GOT16)
-	       nop
-	       <op>	$treg,<sym>($at)	(BFD_RELOC_LO16)
-	       <op>	$treg+1,<sym>+4($at)	(BFD_RELOC_LO16)
-	     If there is a base register we add it to $at before the
-	     lwc1 instructions.  If there is a constant we include it
-	     in the lwc1 instructions.  */
-	  used_at = 1;
-	  expr1.X_add_number = offset_expr.X_add_number;
-	  offset_expr.X_add_number = 0;
-	  if (expr1.X_add_number < -0x8000
-	      || expr1.X_add_number >= 0x8000 - 4)
-	    as_bad (_("PIC code offset overflow (max 16 signed bits)"));
-	  if (reg_needs_delay (GP))
-	    gpdel = 4;
-	  else
-	    gpdel = 0;
-	  if (breg == 0)
-	    off = 0;
-	  else
-	    off = 4;
-	  frag_grow (56);
-	  macro_build ((char *) NULL, &icnt, &offset_expr, "lui", "t,u",
-		       AT, (int) BFD_RELOC_MIPS_GOT_HI16);
-	  macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa < 3)
-		        ? "addu" : "daddu"),
-		       "d,v,t", AT, AT, GP);
-	  macro_build ((char *) NULL, &icnt, &offset_expr,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa < 3)
-		        ? "lw" : "ld"),
-		       "t,o(b)", AT, (int) BFD_RELOC_MIPS_GOT_LO16, AT);
-	  macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "nop", "");
-	  if (breg != 0)
-	    macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-			 ((bfd_arch_bits_per_address (stdoutput) == 32
-			   || mips_opts.isa < 3)
-			  ? "addu" : "daddu"),
-			 "d,v,t", AT, breg, AT);
-          /* Itbl support may require additional care here. */
-	  macro_build ((char *) NULL, &icnt, &expr1, s, fmt,
-		       coproc ? treg + 1 : treg,
-		       (int) BFD_RELOC_LO16, AT);
-	  expr1.X_add_number += 4;
-
-	  /* Set mips_optimize to 2 to avoid inserting an undesired
-             nop.  */
-	  hold_mips_optimize = mips_optimize;
-	  mips_optimize = 2;
-          /* Itbl support may require additional care here. */
-	  macro_build ((char *) NULL, &icnt, &expr1, s, fmt,
-		       coproc ? treg : treg + 1,
-		       (int) BFD_RELOC_LO16, AT);
-	  mips_optimize = hold_mips_optimize;
-	  expr1.X_add_number -= 4;
-
-	  p = frag_var (rs_machine_dependent, 16 + gpdel + off, 0,
-			RELAX_ENCODE (24 + off, 16 + gpdel + off, gpdel,
-				      8 + gpdel + off, 1, 0),
-			offset_expr.X_add_symbol, (offsetT) 0,
-			(char *) NULL);
-	  if (gpdel > 0)
 	    {
-	      macro_build (p, &icnt, (expressionS *) NULL, "nop", "");
-	      p += 4;
+	      frag_grow (28);
+	      tempreg = GP;
+	      off = 0;
+	      used_at = 0;
 	    }
-	  macro_build (p, &icnt, &offset_expr,
-		       ((bfd_arch_bits_per_address (stdoutput) == 32
-			 || mips_opts.isa < 3)
-		        ? "lw" : "ld"),
-		       "t,o(b)", AT, (int) BFD_RELOC_MIPS_GOT16, GP);
-	  p += 4;
-	  macro_build (p, &icnt, (expressionS *) NULL, "nop", "");
-	  p += 4;
-	  if (breg != 0)
+	  else
 	    {
-	      macro_build (p, &icnt, (expressionS *) NULL,
+	      frag_grow (36);
+	      macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
 			   ((bfd_arch_bits_per_address (stdoutput) == 32
 			     || mips_opts.isa < 3)
 			    ? "addu" : "daddu"),
-			   "d,v,t", AT, breg, AT);
-	      p += 4;
+			   "d,v,t", AT, breg, GP);
+	      tempreg = AT;
+	      off = 4;
+	      used_at = 1;
 	    }
-          /* Itbl support may require additional care here. */
-	  macro_build (p, &icnt, &expr1, s, fmt,
-		       coproc ? treg + 1 : treg,
-		       (int) BFD_RELOC_LO16, AT);
-	  p += 4;
-	  expr1.X_add_number += 4;
 
-	  /* Set mips_optimize to 2 to avoid inserting an undesired
-             nop.  */
+	  /* Itbl support may require additional care here. */
+	  macro_build ((char *) NULL, &icnt, &offset_expr, s, fmt,
+		       coproc ? treg + 1 : treg,
+		       (int) BFD_RELOC_MIPS_GPREL, tempreg);
+	  offset_expr.X_add_number += 4;
+
+	  /* Set mips_optimize to 2 to avoid inserting an
+	     undesired nop.  */
 	  hold_mips_optimize = mips_optimize;
 	  mips_optimize = 2;
-          /* Itbl support may require additional care here. */
-	  macro_build (p, &icnt, &expr1, s, fmt,
+	  /* Itbl support may require additional care here. */
+	  macro_build ((char *) NULL, &icnt, &offset_expr, s, fmt,
 		       coproc ? treg : treg + 1,
-		       (int) BFD_RELOC_LO16, AT);
+		       (int) BFD_RELOC_MIPS_GPREL, tempreg);
 	  mips_optimize = hold_mips_optimize;
+
+	  p = frag_var (rs_machine_dependent, 12 + off, 0,
+			RELAX_ENCODE (8 + off, 12 + off, 0, 4 + off, 1,
+				      used_at && mips_opts.noat),
+			offset_expr.X_add_symbol, (offsetT) 0,
+			(char *) NULL);
+
+	  /* We just generated two relocs.  When tc_gen_reloc
+	     handles this case, it will skip the first reloc and
+	     handle the second.  The second reloc already has an
+	     extra addend of 4, which we added above.  We must
+	     subtract it out, and then subtract another 4 to make
+	     the first reloc come out right.  The second reloc
+	     will come out right because we are going to add 4 to
+	     offset_expr when we build its instruction below.
+
+	     If we have a symbol, then we don't want to include
+	     the offset, because it will wind up being included
+	     when we generate the reloc.  */
+
+	  if (offset_expr.X_op == O_constant)
+	    offset_expr.X_add_number -= 8;
+	  else
+	    {
+	      offset_expr.X_add_number = -4;
+	      offset_expr.X_op = O_constant;
+	    }
 	}
-      else
-	abort ();
+      macro_build_lui (p, &icnt, &offset_expr, AT);
+      if (p != NULL)
+	p += 4;
+      if (breg != 0)
+	{
+	  macro_build (p, &icnt, (expressionS *) NULL,
+		       ((bfd_arch_bits_per_address (stdoutput) == 32
+			 || mips_opts.isa < 3)
+			? "addu" : "daddu"),
+		       "d,v,t", AT, breg, AT);
+	  if (p != NULL)
+	    p += 4;
+	}
+      /* Itbl support may require additional care here. */
+      macro_build (p, &icnt, &offset_expr, s, fmt,
+		   coproc ? treg + 1 : treg,
+		   (int) BFD_RELOC_LO16, AT);
+      if (p != NULL)
+	p += 4;
+      /* FIXME: How do we handle overflow here?  */
+      offset_expr.X_add_number += 4;
+      /* Itbl support may require additional care here. */
+      macro_build (p, &icnt, &offset_expr, s, fmt,
+		   coproc ? treg : treg + 1,
+		   (int) BFD_RELOC_LO16, AT);
+
 
       if (! used_at)
 	return;
@@ -7096,256 +5623,6 @@ macro2 (ip)
     }
   if (mips_opts.noat)
     as_warn (_("Macro used $at after \".set noat\""));
-}
-
-/* Implement macros in mips16 mode.  */
-
-static void
-mips16_macro (ip)
-     struct mips_cl_insn *ip;
-{
-  int mask;
-  int xreg, yreg, zreg, tmp;
-  int icnt;
-  expressionS expr1;
-  int dbl;
-  const char *s, *s2, *s3;
-
-  mask = ip->insn_mo->mask;
-
-  xreg = (ip->insn_opcode >> MIPS16OP_SH_RX) & MIPS16OP_MASK_RX;
-  yreg = (ip->insn_opcode >> MIPS16OP_SH_RY) & MIPS16OP_MASK_RY;
-  zreg = (ip->insn_opcode >> MIPS16OP_SH_RZ) & MIPS16OP_MASK_RZ;
-
-  icnt = 0;
-
-  expr1.X_op = O_constant;
-  expr1.X_op_symbol = NULL;
-  expr1.X_add_symbol = NULL;
-  expr1.X_add_number = 1;
-
-  dbl = 0;
-
-  switch (mask)
-    {
-    default:
-      internalError ();
-
-    case M_DDIV_3:
-      dbl = 1;
-    case M_DIV_3:
-      s = "mflo";
-      goto do_div3;
-    case M_DREM_3:
-      dbl = 1;
-    case M_REM_3:
-      s = "mfhi";
-    do_div3:
-      mips_emit_delays (true);
-      ++mips_opts.noreorder;
-      mips_any_noreorder = 1;
-      macro_build ((char *) NULL, &icnt, NULL,
-		   dbl ? "ddiv" : "div",
-		   "0,x,y", xreg, yreg);
-      expr1.X_add_number = 2;
-      macro_build ((char *) NULL, &icnt, &expr1, "bnez", "x,p", yreg);
-	macro_build ((char *) NULL, &icnt, NULL, "break", "6", 7);
-      
-      /* FIXME: The normal code checks for of -1 / -0x80000000 here,
-         since that causes an overflow.  We should do that as well,
-         but I don't see how to do the comparisons without a temporary
-         register.  */
-      --mips_opts.noreorder;
-      macro_build ((char *) NULL, &icnt, NULL, s, "x", zreg);
-      break;
-
-    case M_DIVU_3:
-      s = "divu";
-      s2 = "mflo";
-      goto do_divu3;
-    case M_REMU_3:
-      s = "divu";
-      s2 = "mfhi";
-      goto do_divu3;
-    case M_DDIVU_3:
-      s = "ddivu";
-      s2 = "mflo";
-      goto do_divu3;
-    case M_DREMU_3:
-      s = "ddivu";
-      s2 = "mfhi";
-    do_divu3:
-      mips_emit_delays (true);
-      ++mips_opts.noreorder;
-      mips_any_noreorder = 1;
-      macro_build ((char *) NULL, &icnt, NULL, s, "0,x,y", xreg, yreg);
-      expr1.X_add_number = 2;
-      macro_build ((char *) NULL, &icnt, &expr1, "bnez", "x,p", yreg);
-	macro_build ((char *) NULL, &icnt, NULL, "break", "6", 7);
-      --mips_opts.noreorder;
-      macro_build ((char *) NULL, &icnt, NULL, s2, "x", zreg);
-      break;
-
-    case M_DMUL:
-      dbl = 1;
-    case M_MUL:
-      macro_build ((char *) NULL, &icnt, NULL,
-		   dbl ? "dmultu" : "multu",
-		   "x,y", xreg, yreg);
-      macro_build ((char *) NULL, &icnt, NULL, "mflo", "x", zreg);
-      return;
-
-    case M_DSUBU_I:
-      dbl = 1;
-      goto do_subu;
-    case M_SUBU_I:
-    do_subu:
-      if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
-      imm_expr.X_add_number = -imm_expr.X_add_number;
-      macro_build ((char *) NULL, &icnt, &imm_expr,
-		   dbl ? "daddiu" : "addiu",
-		   "y,x,4", yreg, xreg);
-      break;
-
-    case M_SUBU_I_2:
-      if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
-      imm_expr.X_add_number = -imm_expr.X_add_number;
-      macro_build ((char *) NULL, &icnt, &imm_expr, "addiu",
-		   "x,k", xreg);
-      break;
-
-    case M_DSUBU_I_2:
-      if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
-      imm_expr.X_add_number = -imm_expr.X_add_number;
-      macro_build ((char *) NULL, &icnt, &imm_expr, "daddiu",
-		   "y,j", yreg);
-      break;
-
-    case M_BEQ:
-      s = "cmp";
-      s2 = "bteqz";
-      goto do_branch;
-    case M_BNE:
-      s = "cmp";
-      s2 = "btnez";
-      goto do_branch;
-    case M_BLT:
-      s = "slt";
-      s2 = "btnez";
-      goto do_branch;
-    case M_BLTU:
-      s = "sltu";
-      s2 = "btnez";
-      goto do_branch;
-    case M_BLE:
-      s = "slt";
-      s2 = "bteqz";
-      goto do_reverse_branch;
-    case M_BLEU:
-      s = "sltu";
-      s2 = "bteqz";
-      goto do_reverse_branch;
-    case M_BGE:
-      s = "slt";
-      s2 = "bteqz";
-      goto do_branch;
-    case M_BGEU:
-      s = "sltu";
-      s2 = "bteqz";
-      goto do_branch;
-    case M_BGT:
-      s = "slt";
-      s2 = "btnez";
-      goto do_reverse_branch;
-    case M_BGTU:
-      s = "sltu";
-      s2 = "btnez";
-
-    do_reverse_branch:
-      tmp = xreg;
-      xreg = yreg;
-      yreg = tmp;
-
-    do_branch:
-      macro_build ((char *) NULL, &icnt, (expressionS *) NULL, s, "x,y",
-		   xreg, yreg);
-      macro_build ((char *) NULL, &icnt, &offset_expr, s2, "p");
-      break;
-
-    case M_BEQ_I:
-      s = "cmpi";
-      s2 = "bteqz";
-      s3 = "x,U";
-      goto do_branch_i;
-    case M_BNE_I:
-      s = "cmpi";
-      s2 = "btnez";
-      s3 = "x,U";
-      goto do_branch_i;
-    case M_BLT_I:
-      s = "slti";
-      s2 = "btnez";
-      s3 = "x,8";
-      goto do_branch_i;
-    case M_BLTU_I:
-      s = "sltiu";
-      s2 = "btnez";
-      s3 = "x,8";
-      goto do_branch_i;
-    case M_BLE_I:
-      s = "slti";
-      s2 = "btnez";
-      s3 = "x,8";
-      goto do_addone_branch_i;
-    case M_BLEU_I:
-      s = "sltiu";
-      s2 = "btnez";
-      s3 = "x,8";
-      goto do_addone_branch_i;
-    case M_BGE_I:
-      s = "slti";
-      s2 = "bteqz";
-      s3 = "x,8";
-      goto do_branch_i;
-    case M_BGEU_I:
-      s = "sltiu";
-      s2 = "bteqz";
-      s3 = "x,8";
-      goto do_branch_i;
-    case M_BGT_I:
-      s = "slti";
-      s2 = "bteqz";
-      s3 = "x,8";
-      goto do_addone_branch_i;
-    case M_BGTU_I:
-      s = "sltiu";
-      s2 = "bteqz";
-      s3 = "x,8";
-
-    do_addone_branch_i:
-      if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
-      ++imm_expr.X_add_number;
-
-    do_branch_i:
-      macro_build ((char *) NULL, &icnt, &imm_expr, s, s3, xreg);
-      macro_build ((char *) NULL, &icnt, &offset_expr, s2, "p");
-      break;
-
-    case M_ABS:
-      expr1.X_add_number = 0;
-      macro_build ((char *) NULL, &icnt, &expr1, "slti", "x,8",  yreg);
-      if (xreg != yreg)
-	macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-		     "move", "y,X", xreg, yreg);
-      expr1.X_add_number = 2;
-      macro_build ((char *) NULL, &icnt, &expr1, "bteqz", "p");
-      macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-		   "neg", "x,w", xreg, xreg);
-    }
 }
 
 /* For consistency checking, verify that all bits are specified either
@@ -8658,717 +6935,6 @@ mips_ip (str, ip)
     }
 }
 
-/* This routine assembles an instruction into its binary format when
-   assembling for the mips16.  As a side effect, it sets one of the
-   global variables imm_reloc or offset_reloc to the type of
-   relocation to do if one of the operands is an address expression.
-   It also sets mips16_small and mips16_ext if the user explicitly
-   requested a small or extended instruction.  */
-
-static void
-mips16_ip (str, ip)
-     char *str;
-     struct mips_cl_insn *ip;
-{
-  char *s;
-  const char *args;
-  struct mips_opcode *insn;
-  char *argsstart;
-  unsigned int regno;
-  unsigned int lastregno = 0;
-  char *s_reset;
-
-  insn_error = NULL;
-
-  mips16_small = false;
-  mips16_ext = false;
-
-  for (s = str; islower (*s); ++s)
-    ;
-  switch (*s)
-    {
-    case '\0':
-      break;
-
-    case ' ':
-      *s++ = '\0';
-      break;
-
-    case '.':
-      if (s[1] == 't' && s[2] == ' ')
-	{
-	  *s = '\0';
-	  mips16_small = true;
-	  s += 3;
-	  break;
-	}
-      else if (s[1] == 'e' && s[2] == ' ')
-	{
-	  *s = '\0';
-	  mips16_ext = true;
-	  s += 3;
-	  break;
-	}
-      /* Fall through.  */
-    default:
-      insn_error = _("unknown opcode");
-      return;
-    }
-
-  if (mips_opts.noautoextend && ! mips16_ext)
-    mips16_small = true;
-
-  if ((insn = (struct mips_opcode *) hash_find (mips16_op_hash, str)) == NULL)
-    {
-      insn_error = _("unrecognized opcode");
-      return;
-    }
-
-  argsstart = s;
-  for (;;)
-    {
-      assert (strcmp (insn->name, str) == 0);
-
-      ip->insn_mo = insn;
-      ip->insn_opcode = insn->match;
-      ip->use_extend = false;
-      imm_expr.X_op = O_absent;
-      imm_reloc = BFD_RELOC_UNUSED;
-      offset_expr.X_op = O_absent;
-      offset_reloc = BFD_RELOC_UNUSED;
-      for (args = insn->args; 1; ++args)
-	{
-	  int c;
-
-	  if (*s == ' ')
-	    ++s;
-
-	  /* In this switch statement we call break if we did not find
-             a match, continue if we did find a match, or return if we
-             are done.  */
-
-	  c = *args;
-	  switch (c)
-	    {
-	    case '\0':
-	      if (*s == '\0')
-		{
-		  /* Stuff the immediate value in now, if we can.  */
-		  if (imm_expr.X_op == O_constant
-		      && imm_reloc > BFD_RELOC_UNUSED
-		      && insn->pinfo != INSN_MACRO)
-		    {
-		      mips16_immed ((char *) NULL, 0,
-				    imm_reloc - BFD_RELOC_UNUSED,
-				    imm_expr.X_add_number, true, mips16_small,
-				    mips16_ext, &ip->insn_opcode,
-				    &ip->use_extend, &ip->extend);
-		      imm_expr.X_op = O_absent;
-		      imm_reloc = BFD_RELOC_UNUSED;
-		    }
-
-		  return;
-		}
-	      break;
-
-	    case ',':
-	      if (*s++ == c)
-		continue;
-	      s--;
-	      switch (*++args)
-		{
-		case 'v':
-		  ip->insn_opcode |= lastregno << MIPS16OP_SH_RX;
-		  continue;
-		case 'w':
-		  ip->insn_opcode |= lastregno << MIPS16OP_SH_RY;
-		  continue;
-		}
-	      break;
-
-	    case '(':
-	    case ')':
-	      if (*s++ == c)
-		continue;
-	      break;
-
-	    case 'v':
-	    case 'w':
-	      if (s[0] != '$')
-		{
-		  if (c == 'v')
-		    ip->insn_opcode |= lastregno << MIPS16OP_SH_RX;
-		  else
-		    ip->insn_opcode |= lastregno << MIPS16OP_SH_RY;
-		  ++args;
-		  continue;
-		}
-	      /* Fall through.  */
-	    case 'x':
-	    case 'y':
-	    case 'z':
-	    case 'Z':
-	    case '0':
-	    case 'S':
-	    case 'R':
-	    case 'X':
-	    case 'Y':
-	      if (s[0] != '$')
-		break;
-	      s_reset = s;
-	      if (isdigit (s[1]))
-		{
-		  ++s;
-		  regno = 0;
-		  do
-		    {
-		      regno *= 10;
-		      regno += *s - '0';
-		      ++s;
-		    }
-		  while (isdigit (*s));
-		  if (regno > 31)
-		    {
-		      as_bad (_("invalid register number (%d)"), regno);
-		      regno = 2;
-		    }
-		}
-	      else
-		{
-		  if (s[1] == 'f' && s[2] == 'p')
-		    {
-		      s += 3;
-		      regno = FP;
-		    }
-		  else if (s[1] == 's' && s[2] == 'p')
-		    {
-		      s += 3;
-		      regno = SP;
-		    }
-		  else if (s[1] == 'g' && s[2] == 'p')
-		    {
-		      s += 3;
-		      regno = GP;
-		    }
-		  else if (s[1] == 'a' && s[2] == 't')
-		    {
-		      s += 3;
-		      regno = AT;
-		    }
-		  else if (s[1] == 'k' && s[2] == 't' && s[3] == '0')
-		    {
-		      s += 4;
-		      regno = KT0;
-		    }
-		  else if (s[1] == 'k' && s[2] == 't' && s[3] == '1')
-		    {
-		      s += 4;
-		      regno = KT1;
-		    }
-		  else
-		    break;
-		}
-
-	      if (*s == ' ')
-		++s;
-	      if (args[1] != *s)
-		{
-		  if (c == 'v' || c == 'w')
-		    {
-		      regno = mips16_to_32_reg_map[lastregno];
-		      s = s_reset;
-		      args++;
-		    }
-		}
-
-	      switch (c)
-		{
-		case 'x':
-		case 'y':
-		case 'z':
-		case 'v':
-		case 'w':
-		case 'Z':
-		  regno = mips32_to_16_reg_map[regno];
-		  break;
-
-		case '0':
-		  if (regno != 0)
-		    regno = ILLEGAL_REG;
-		  break;
-
-		case 'S':
-		  if (regno != SP)
-		    regno = ILLEGAL_REG;
-		  break;
-
-		case 'R':
-		  if (regno != RA)
-		    regno = ILLEGAL_REG;
-		  break;
-
-		case 'X':
-		case 'Y':
-		  if (regno == AT && ! mips_opts.noat)
-		    as_warn (_("used $at without \".set noat\""));
-		  break;
-
-		default:
-		  internalError ();
-		}
-
-	      if (regno == ILLEGAL_REG)
-		break;
-
-	      switch (c)
-		{
-		case 'x':
-		case 'v':
-		  ip->insn_opcode |= regno << MIPS16OP_SH_RX;
-		  break;
-		case 'y':
-		case 'w':
-		  ip->insn_opcode |= regno << MIPS16OP_SH_RY;
-		  break;
-		case 'z':
-		  ip->insn_opcode |= regno << MIPS16OP_SH_RZ;
-		  break;
-		case 'Z':
-		  ip->insn_opcode |= regno << MIPS16OP_SH_MOVE32Z;
-		case '0':
-		case 'S':
-		case 'R':
-		  break;
-		case 'X':
-		  ip->insn_opcode |= regno << MIPS16OP_SH_REGR32;
-		  break;
-		case 'Y':
-		  regno = ((regno & 7) << 2) | ((regno & 0x18) >> 3);
-		  ip->insn_opcode |= regno << MIPS16OP_SH_REG32R;
-		  break;
-		default:
-		  internalError ();
-		}
-
-	      lastregno = regno;
-	      continue;
-
-	    case 'P':
-	      if (strncmp (s, "$pc", 3) == 0)
-		{
-		  s += 3;
-		  continue;
-		}
-	      break;
-
-	    case '<':
-	    case '>':
-	    case '[':
-	    case ']':
-	    case '4':
-	    case '5':
-	    case 'H':
-	    case 'W':
-	    case 'D':
-	    case 'j':
-	    case '8':
-	    case 'V':
-	    case 'C':
-	    case 'U':
-	    case 'k':
-	    case 'K':
-	      if (s[0] == '%'
-		  && strncmp (s + 1, "gprel(", sizeof "gprel(" - 1) == 0)
-		{
-		  /* This is %gprel(SYMBOL).  We need to read SYMBOL,
-                     and generate the appropriate reloc.  If the text
-                     inside %gprel is not a symbol name with an
-                     optional offset, then we generate a normal reloc
-                     and will probably fail later.  */
-		  my_getExpression (&imm_expr, s + sizeof "%gprel" - 1);
-		  if (imm_expr.X_op == O_symbol)
-		    {
-		      mips16_ext = true;
-		      imm_reloc = BFD_RELOC_MIPS16_GPREL;
-		      s = expr_end;
-		      ip->use_extend = true;
-		      ip->extend = 0;
-		      continue;
-		    }
-		}
-	      else
-		{
-		  /* Just pick up a normal expression.  */
-		  my_getExpression (&imm_expr, s);
-		}
-
-	      if (imm_expr.X_op == O_register)
-		{
-		  /* What we thought was an expression turned out to
-                     be a register.  */
-
-		  if (s[0] == '(' && args[1] == '(')
-		    {
-		      /* It looks like the expression was omitted
-			 before a register indirection, which means
-			 that the expression is implicitly zero.  We
-			 still set up imm_expr, so that we handle
-			 explicit extensions correctly.  */
-		      imm_expr.X_op = O_constant;
-		      imm_expr.X_add_number = 0;
-		      imm_reloc = (int) BFD_RELOC_UNUSED + c;
-		      continue;
-		    }
-
-		  break;
-		}
-
-	      /* We need to relax this instruction.  */
-	      imm_reloc = (int) BFD_RELOC_UNUSED + c;
-	      s = expr_end;
-	      continue;
-
-	    case 'p':
-	    case 'q':
-	    case 'A':
-	    case 'B':
-	    case 'E':
-	      /* We use offset_reloc rather than imm_reloc for the PC
-                 relative operands.  This lets macros with both
-                 immediate and address operands work correctly.  */
-	      my_getExpression (&offset_expr, s);
-
-	      if (offset_expr.X_op == O_register)
-		break;
-
-	      /* We need to relax this instruction.  */
-	      offset_reloc = (int) BFD_RELOC_UNUSED + c;
-	      s = expr_end;
-	      continue;
-
-	    case '6':		/* break code */
-	      my_getExpression (&imm_expr, s);
-	      check_absolute_expr (ip, &imm_expr);
-	      if ((unsigned long) imm_expr.X_add_number > 63)
-		{
-		  as_warn (_("Invalid value for `%s' (%lu)"),
-			   ip->insn_mo->name,
-			   (unsigned long) imm_expr.X_add_number);
-		  imm_expr.X_add_number &= 0x3f;
-		}
-	      ip->insn_opcode |= imm_expr.X_add_number << MIPS16OP_SH_IMM6;
-	      imm_expr.X_op = O_absent;
-	      s = expr_end;
-	      continue;
-
-	    case 'a':		/* 26 bit address */
-	      my_getExpression (&offset_expr, s);
-	      s = expr_end;
-	      offset_reloc = BFD_RELOC_MIPS16_JMP;
-	      ip->insn_opcode <<= 16;
-	      continue;
-
-	    case 'l':		/* register list for entry macro */
-	    case 'L':		/* register list for exit macro */
-	      {
-		int mask;
-
-		if (c == 'l')
-		  mask = 0;
-		else
-		  mask = 7 << 3;
-		while (*s != '\0')
-		  {
-		    int freg, reg1, reg2;
-
-		    while (*s == ' ' || *s == ',')
-		      ++s;
-		    if (*s != '$')
-		      {
-			as_bad (_("can't parse register list"));
-			break;
-		      }
-		    ++s;
-		    if (*s != 'f')
-		      freg = 0;
-		    else
-		      {
-			freg = 1;
-			++s;
-		      }
-		    reg1 = 0;
-		    while (isdigit (*s))
-		      {
-			reg1 *= 10;
-			reg1 += *s - '0';
-			++s;
-		      }
-		    if (*s == ' ')
-		      ++s;
-		    if (*s != '-')
-		      reg2 = reg1;
-		    else
-		      {
-			++s;
-			if (*s != '$')
-			  break;
-			++s;
-			if (freg)
-			  {
-			    if (*s == 'f')
-			      ++s;
-			    else
-			      {
-				as_bad (_("invalid register list"));
-				break;
-			      }
-			  }
-			reg2 = 0;
-			while (isdigit (*s))
-			  {
-			    reg2 *= 10;
-			    reg2 += *s - '0';
-			    ++s;
-			  }
-		      }
-		    if (freg && reg1 == 0 && reg2 == 0 && c == 'L')
-		      {
-			mask &= ~ (7 << 3);
-			mask |= 5 << 3;
-		      }
-		    else if (freg && reg1 == 0 && reg2 == 1 && c == 'L')
-		      {
-			mask &= ~ (7 << 3);
-			mask |= 6 << 3;
-		      }
-		    else if (reg1 == 4 && reg2 >= 4 && reg2 <= 7 && c != 'L')
-		      mask |= (reg2 - 3) << 3;
-		    else if (reg1 == 16 && reg2 >= 16 && reg2 <= 17)
-		      mask |= (reg2 - 15) << 1;
-		    else if (reg1 == 31 && reg2 == 31)
-		      mask |= 1;
-		    else
-		      {
-			as_bad (_("invalid register list"));
-			break;
-		      }
-		  }
-		/* The mask is filled in in the opcode table for the
-                   benefit of the disassembler.  We remove it before
-                   applying the actual mask.  */
-		ip->insn_opcode &= ~ ((7 << 3) << MIPS16OP_SH_IMM6);
-		ip->insn_opcode |= mask << MIPS16OP_SH_IMM6;
-	      }
-	    continue;
-
-	    case 'e':		/* extend code */
-	      my_getExpression (&imm_expr, s);
-	      check_absolute_expr (ip, &imm_expr);
-	      if ((unsigned long) imm_expr.X_add_number > 0x7ff)
-		{
-		  as_warn (_("Invalid value for `%s' (%lu)"),
-			   ip->insn_mo->name,
-			   (unsigned long) imm_expr.X_add_number);
-		  imm_expr.X_add_number &= 0x7ff;
-		}
-	      ip->insn_opcode |= imm_expr.X_add_number;
-	      imm_expr.X_op = O_absent;
-	      s = expr_end;
-	      continue;
-
-	    default:
-	      internalError ();
-	    }
-	  break;
-	}
-
-      /* Args don't match.  */
-      if (insn + 1 < &mips16_opcodes[bfd_mips16_num_opcodes] &&
-	  strcmp (insn->name, insn[1].name) == 0)
-	{
-	  ++insn;
-	  s = argsstart;
-	  continue;
-	}
-
-      insn_error = _("illegal operands");
-
-      return;
-    }
-}
-
-/* This structure holds information we know about a mips16 immediate
-   argument type.  */
-
-struct mips16_immed_operand
-{
-  /* The type code used in the argument string in the opcode table.  */
-  int type;
-  /* The number of bits in the short form of the opcode.  */
-  int nbits;
-  /* The number of bits in the extended form of the opcode.  */
-  int extbits;
-  /* The amount by which the short form is shifted when it is used;
-     for example, the sw instruction has a shift count of 2.  */
-  int shift;
-  /* The amount by which the short form is shifted when it is stored
-     into the instruction code.  */
-  int op_shift;
-  /* Non-zero if the short form is unsigned.  */
-  int unsp;
-  /* Non-zero if the extended form is unsigned.  */
-  int extu;
-  /* Non-zero if the value is PC relative.  */
-  int pcrel;
-};
-
-/* The mips16 immediate operand types.  */
-
-static const struct mips16_immed_operand mips16_immed_operands[] =
-{
-  { '<',  3,  5, 0, MIPS16OP_SH_RZ,   1, 1, 0 },
-  { '>',  3,  5, 0, MIPS16OP_SH_RX,   1, 1, 0 },
-  { '[',  3,  6, 0, MIPS16OP_SH_RZ,   1, 1, 0 },
-  { ']',  3,  6, 0, MIPS16OP_SH_RX,   1, 1, 0 },
-  { '4',  4, 15, 0, MIPS16OP_SH_IMM4, 0, 0, 0 },
-  { '5',  5, 16, 0, MIPS16OP_SH_IMM5, 1, 0, 0 },
-  { 'H',  5, 16, 1, MIPS16OP_SH_IMM5, 1, 0, 0 },
-  { 'W',  5, 16, 2, MIPS16OP_SH_IMM5, 1, 0, 0 },
-  { 'D',  5, 16, 3, MIPS16OP_SH_IMM5, 1, 0, 0 },
-  { 'j',  5, 16, 0, MIPS16OP_SH_IMM5, 0, 0, 0 },
-  { '8',  8, 16, 0, MIPS16OP_SH_IMM8, 1, 0, 0 },
-  { 'V',  8, 16, 2, MIPS16OP_SH_IMM8, 1, 0, 0 },
-  { 'C',  8, 16, 3, MIPS16OP_SH_IMM8, 1, 0, 0 },
-  { 'U',  8, 16, 0, MIPS16OP_SH_IMM8, 1, 1, 0 },
-  { 'k',  8, 16, 0, MIPS16OP_SH_IMM8, 0, 0, 0 },
-  { 'K',  8, 16, 3, MIPS16OP_SH_IMM8, 0, 0, 0 },
-  { 'p',  8, 16, 0, MIPS16OP_SH_IMM8, 0, 0, 1 },
-  { 'q', 11, 16, 0, MIPS16OP_SH_IMM8, 0, 0, 1 },
-  { 'A',  8, 16, 2, MIPS16OP_SH_IMM8, 1, 0, 1 },
-  { 'B',  5, 16, 3, MIPS16OP_SH_IMM5, 1, 0, 1 },
-  { 'E',  5, 16, 2, MIPS16OP_SH_IMM5, 1, 0, 1 }
-};
-
-#define MIPS16_NUM_IMMED \
-  (sizeof mips16_immed_operands / sizeof mips16_immed_operands[0])
-
-/* Handle a mips16 instruction with an immediate value.  This or's the
-   small immediate value into *INSN.  It sets *USE_EXTEND to indicate
-   whether an extended value is needed; if one is needed, it sets
-   *EXTEND to the value.  The argument type is TYPE.  The value is VAL.
-   If SMALL is true, an unextended opcode was explicitly requested.
-   If EXT is true, an extended opcode was explicitly requested.  If
-   WARN is true, warn if EXT does not match reality.  */
-
-static void
-mips16_immed (file, line, type, val, warn, small, ext, insn, use_extend,
-	      extend)
-     char *file;
-     unsigned int line;
-     int type;
-     offsetT val;
-     boolean warn;
-     boolean small;
-     boolean ext;
-     unsigned long *insn;
-     boolean *use_extend;
-     unsigned short *extend;
-{
-  register const struct mips16_immed_operand *op;
-  int mintiny, maxtiny;
-  boolean needext;
-
-  op = mips16_immed_operands;
-  while (op->type != type)
-    {
-      ++op;
-      assert (op < mips16_immed_operands + MIPS16_NUM_IMMED);
-    }
-
-  if (op->unsp)
-    {
-      if (type == '<' || type == '>' || type == '[' || type == ']')
-	{
-	  mintiny = 1;
-	  maxtiny = 1 << op->nbits;
-	}
-      else
-	{
-	  mintiny = 0;
-	  maxtiny = (1 << op->nbits) - 1;
-	}
-    }
-  else
-    {
-      mintiny = - (1 << (op->nbits - 1));
-      maxtiny = (1 << (op->nbits - 1)) - 1;
-    }
-
-  /* Branch offsets have an implicit 0 in the lowest bit.  */
-  if (type == 'p' || type == 'q')
-    val /= 2;
-
-  if ((val & ((1 << op->shift) - 1)) != 0
-      || val < (mintiny << op->shift)
-      || val > (maxtiny << op->shift))
-    needext = true;
-  else
-    needext = false;
-
-  if (warn && ext && ! needext)
-    as_warn_where (file, line, _("extended operand requested but not required"));
-  if (small && needext)
-    as_bad_where (file, line, _("invalid unextended operand value"));
-
-  if (small || (! ext && ! needext))
-    {
-      int insnval;
-
-      *use_extend = false;
-      insnval = ((val >> op->shift) & ((1 << op->nbits) - 1));
-      insnval <<= op->op_shift;
-      *insn |= insnval;
-    }
-  else
-    {
-      long minext, maxext;
-      int extval;
-
-      if (op->extu)
-	{
-	  minext = 0;
-	  maxext = (1 << op->extbits) - 1;
-	}
-      else
-	{
-	  minext = - (1 << (op->extbits - 1));
-	  maxext = (1 << (op->extbits - 1)) - 1;
-	}
-      if (val < minext || val > maxext)
-	as_bad_where (file, line,
-		      _("operand value out of range for instruction"));
-
-      *use_extend = true;
-      if (op->extbits == 16)
-	{
-	  extval = ((val >> 11) & 0x1f) | (val & 0x7e0);
-	  val &= 0x1f;
-	}
-      else if (op->extbits == 15)
-	{
-	  extval = ((val >> 11) & 0xf) | (val & 0x7f0);
-	  val &= 0xf;
-	}
-      else
-	{
-	  extval = ((val & 0x1f) << 6) | (val & 0x20);
-	  val = 0;
-	}
-
-      *extend = (unsigned short) extval;
-      *insn |= val;
-    }
-}
 
 #define LP '('
 #define RP ')'
@@ -9476,19 +7042,6 @@ my_getExpression (ep, str)
   sn_expr_missing (ep);
   expr_end = input_line_pointer;
   input_line_pointer = save_in;
-
-  /* If we are in mips16 mode, and this is an expression based on `.',
-     then we bump the value of the symbol by 1 since that is how other
-     text symbols are handled.  We don't bother to handle complex
-     expressions, just `.' plus or minus a constant.  */
-  if (mips_opts.mips16
-      && ep->X_op == O_symbol
-      && strcmp (S_GET_NAME (ep->X_add_symbol), FAKE_LABEL_NAME) == 0
-      && S_GET_SEGMENT (ep->X_add_symbol) == now_seg
-      && ep->X_add_symbol->sy_frag == frag_now
-      && ep->X_add_symbol->sy_value.X_op == O_constant
-      && ep->X_add_symbol->sy_value.X_add_number == frag_now_fix ())
-    ++ep->X_add_symbol->sy_value.X_add_number;
 }
 
 /* Turn a string in input_line_pointer into a floating point constant
@@ -9806,8 +7359,7 @@ md_apply_fix (fixP, valueP)
      symbol, we need to adjust the value.  */
 #ifdef OBJ_ELF
   if (fixP->fx_addsy != NULL && OUTPUT_FLAVOR == bfd_target_elf_flavour)
-    if (S_GET_OTHER (fixP->fx_addsy) == STO_MIPS16 
-        || S_IS_WEAK (fixP->fx_addsy)
+    if (S_IS_WEAK (fixP->fx_addsy)
         || (fixP->fx_addsy->sy_used_in_reloc
             && (bfd_get_section_flags (stdoutput,
                                        S_GET_SEGMENT (fixP->fx_addsy))
@@ -9848,7 +7400,6 @@ md_apply_fix (fixP, valueP)
     case BFD_RELOC_MIPS_GOT_LO16:
     case BFD_RELOC_MIPS_CALL_HI16:
     case BFD_RELOC_MIPS_CALL_LO16:
-    case BFD_RELOC_MIPS16_GPREL:
       /* (A jump to a symbol less "." is left to tc_gen_reloc.)  */
       if (fixP->fx_pcrel && fixP->fx_r_type != BFD_RELOC_MIPS_JMP)
 	as_bad_where (fixP->fx_file, fixP->fx_line,
@@ -9893,13 +7444,6 @@ md_apply_fix (fixP, valueP)
 	  insn |= ((v >> 3) & OP_MASK_VCALLMS) << OP_SH_VCALLMS;
 	  bfd_putl32 ((bfd_vma) insn, buf);
 	}
-      break;
-
-    case BFD_RELOC_MIPS16_JMP:
-      /* We currently always generate a reloc against a symbol, which
-         means that we don't want an addend even if the symbol is
-         defined.  */
-      fixP->fx_addnumber = 0;
       break;
 
     case BFD_RELOC_PCREL_HI16_S:
@@ -10018,10 +7562,9 @@ md_apply_fix (fixP, valueP)
       else
 	{
 	  /* The branch offset is too large.  If this is an
-             unconditional branch, and we are not generating PIC code,
-             we can convert it to an absolute jump instruction.  */
-	  if (mips_pic == NO_PIC
-	      && fixP->fx_done
+             unconditional branch, we can convert it to an absolute
+             jump instruction.  */
+	  if (fixP->fx_done
 	      && fixP->fx_frag->fr_address >= text_section->vma
 	      && (fixP->fx_frag->fr_address
 		  < text_section->vma + text_section->_raw_size)
@@ -10174,11 +7717,54 @@ mips_align (to, fill, label)
   mips_emit_delays (false);
   frag_align (to, fill, 0);
   record_alignment (now_seg, to);
-  if (label != NULL)
+  /* Not a label set with "=" since ("x: x = 3").  */
+  if (label != NULL && S_GET_SEGMENT (label) == now_seg)
     {
-      assert (S_GET_SEGMENT (label) == now_seg);
       label->sy_frag = frag_now;
       S_SET_VALUE (label, (valueT) frag_now_fix ());
+    }
+}
+
+/* The last label defined (see mips_define_label).  */
+
+static symbolS *sn_last_label;
+
+/* The label .align moves to the aligned address: for ps2eeas the last
+   label defined, if it is in the current section and nothing has been
+   put after it (whatever directives came between, ".set noreorder" or
+   ".data" and ".text").  */
+
+static symbolS *
+sn_label_to_align ()
+{
+  symbolS *label = sn_last_label;
+
+  if (label != NULL && S_GET_SEGMENT (label) == now_seg
+      && label->sy_frag == frag_now
+      && S_GET_VALUE (label) == (valueT) frag_now_fix ())
+    return label;
+  return NULL;
+}
+
+/* .p2align and .balign move that label too: mips_sn_before_align
+   finds it, mips_sn_align_label moves it after the alignment.  */
+
+static symbolS *sn_align_label;
+
+void
+mips_sn_before_align ()
+{
+  sn_align_label = sn_label_to_align ();
+}
+
+void
+mips_sn_align_label ()
+{
+  if (sn_align_label != NULL)
+    {
+      sn_align_label->sy_frag = frag_now;
+      S_SET_VALUE (sn_align_label, (valueT) frag_now_fix ());
+      sn_note_label ();
     }
 }
 
@@ -10191,7 +7777,6 @@ s_align (x)
 {
   register int temp;
   register long temp_fill;
-  long max_alignment = 15;
 
   /*
 
@@ -10206,12 +7791,15 @@ s_align (x)
     */
 
   temp = get_absolute_expression ();
-  if (temp > max_alignment)
-    as_bad (_("Alignment too large: %d. assumed."), temp = max_alignment);
-  else if (temp < 0)
+  /* ps2eeas aligns to the 32-bit 1 << TEMP, the count taken modulo 32;
+     more than 32768 bytes (or a negative number) is an error.  */
+  temp &= 31;
+  if (temp >= 16)
     {
-      as_warn (_("Alignment negative: 0 assumed."));
-      temp = 0;
+      as_bad (_("Alignment boundary %d too large"),
+	      (int) ((unsigned int) 1 << temp));
+      discard_rest_of_line ();
+      return;
     }
   if (*input_line_pointer == ',')
     {
@@ -10223,8 +7811,7 @@ s_align (x)
   if (temp)
     {
       auto_align = 1;
-      mips_align (temp, (int) temp_fill,
-		  insn_labels != NULL ? insn_labels->label : NULL);
+      mips_align (temp, (int) temp_fill, sn_label_to_align ());
     }
   else
     {
@@ -10258,6 +7845,7 @@ s_change_sec (sec)
 #endif
 
   mips_emit_delays (false);
+  /* ps2eeas takes no subsection (".bss 1" has text after it).  */
   switch (sec)
     {
     case 't':
@@ -10267,7 +7855,7 @@ s_change_sec (sec)
       s_data (0);
       break;
     case 'b':
-      subseg_set (bss_section, (subsegT) get_absolute_expression ());
+      subseg_set (bss_section, (subsegT) 0);
       demand_empty_rest_of_line ();
       break;
 
@@ -10275,7 +7863,7 @@ s_change_sec (sec)
       if (USE_GLOBAL_POINTER_OPT)
 	{
 	  seg = subseg_new (RDATA_SECTION_NAME,
-			    (subsegT) get_absolute_expression ());
+			    (subsegT) 0);
 	  if (OUTPUT_FLAVOR == bfd_target_elf_flavour)
 	    {
 	      bfd_set_section_flags (stdoutput, seg,
@@ -10300,7 +7888,7 @@ s_change_sec (sec)
     case 's':
       if (USE_GLOBAL_POINTER_OPT)
 	{
-	  seg = subseg_new (".sdata", (subsegT) get_absolute_expression ());
+	  seg = subseg_new (".sdata", (subsegT) 0);
 	  if (OUTPUT_FLAVOR == bfd_target_elf_flavour)
 	    {
 	      bfd_set_section_flags (stdoutput, seg,
@@ -10397,26 +7985,39 @@ s_mips_globl (x)
   symbolS *symbolP;
 
   name = input_line_pointer;
+  if (! is_name_beginner ((unsigned char) *name))
+    {
+      as_bad (_("Illegal name specified"));
+      discard_rest_of_line ();
+      return;
+    }
   c = get_symbol_end ();
   symbolP = symbol_find_or_make (name);
   *input_line_pointer = c;
   SKIP_WHITESPACE ();
 
-  /* The symbol is not marked as an object or a function.  */
+  /* ps2eeas takes a second name after blanks, which is only made a
+     symbol (a section's name, or that of one of its usual sections,
+     names nothing new).  */
   if (! is_end_of_line[(unsigned char) *input_line_pointer])
     {
-      char *secname;
-      asection *sec;
+      char *second = input_line_pointer;
 
-      secname = input_line_pointer;
+      if (! is_name_beginner ((unsigned char) *second))
+	{
+	  as_bad (_("Illegal name specified"));
+	  discard_rest_of_line ();
+	  return;
+	}
       c = get_symbol_end ();
-      sec = bfd_get_section_by_name (stdoutput, secname);
-      if (sec == NULL)
-	as_bad (_("%s: no such section"), secname);
+      if (bfd_get_section_by_name (stdoutput, second) == NULL
+	  && ! sn_usual_section (second))
+	symbol_find_or_make (second);
       *input_line_pointer = c;
     }
 
   S_SET_EXTERNAL (symbolP);
+  symbolP->sn_globl_seen = 1;
   demand_empty_rest_of_line ();
 }
 
@@ -10424,41 +8025,13 @@ static void
 s_option (x)
      int x;
 {
-  char *opt;
-  char c;
-
-  opt = input_line_pointer;
-  c = get_symbol_end ();
-
-  if (*opt == 'O')
-    {
-      /* FIXME: What does this mean?  */
-    }
-  else if (strncmp (opt, "pic", 3) == 0)
-    {
-      int i;
-
-      i = atoi (opt + 3);
-      if (i == 0)
-	mips_pic = NO_PIC;
-      else if (i == 2)
-	mips_pic = SVR4_PIC;
-      else
-	as_bad (_(".option pic%d not supported"), i);
-
-      if (USE_GLOBAL_POINTER_OPT && mips_pic == SVR4_PIC)
-	{
-	  if (g_switch_seen && g_switch_value != 0)
-	    as_warn (_("-G may not be used with SVR4 PIC code"));
-	  g_switch_value = 0;
-	  bfd_set_gp_size (stdoutput, 0);
-	}
-    }
+  /* ps2eeas knows only the PIC options, which it does not support, and
+     ignores the rest of the line.  */
+  if (strncasecmp (input_line_pointer, "pic", 3) == 0)
+    as_bad (_("PIC mode not supported"));
   else
-    as_warn (_("Unrecognized option \"%s\""), opt);
-
-  *input_line_pointer = c;
-  demand_empty_rest_of_line ();
+    as_bad (_("Unrecognised option"));
+  discard_rest_of_line ();
 }
 
 /* This structure is used to hold a stack of .set values.  */
@@ -10492,7 +8065,7 @@ s_mipsset (x)
 	     usual nop handling will insert any that are still
 	     needed. */
 	  prev_nop_frag->fr_fix -= (prev_nop_frag_holds
-				    * (mips_opts.mips16 ? 2 : 4));
+				    * 4);
 	  prev_nop_frag = NULL;
 	}
       mips_opts.noreorder = 0;
@@ -10529,38 +8102,25 @@ s_mipsset (x)
     {
       mips_opts.nomove = 1;
     }
+  /* ps2eeas: no branch optimisation, nor a change of the ISA: "mips0"
+     to "mips4" are taken for a name with text after it.  */
   else if (strcmp (name, "bopt") == 0)
-    {
-      mips_opts.nobopt = 0;
-    }
+    as_bad (_("Branch optimisation not supportee"));
   else if (strcmp (name, "nobopt") == 0)
     {
       mips_opts.nobopt = 1;
     }
-  else if (strcmp (name, "mips16") == 0
-	   || strcmp (name, "MIPS-16") == 0)
-    mips_opts.mips16 = 1;
-  else if (strcmp (name, "nomips16") == 0
-	   || strcmp (name, "noMIPS-16") == 0)
-    mips_opts.mips16 = 0;
   else if (strncmp (name, "mips", 4) == 0)
     {
-      int isa;
-
-      /* Permit the user to change the ISA on the fly.  Needless to
-	 say, misuse can cause serious problems.  */
-      isa = atoi (name + 4);
-      if (isa == 0)
-	mips_opts.isa = file_mips_isa;
-      else if (isa < 1 || isa > 4)
-	as_bad (_("unknown ISA level"));
+      if (name[4] >= '0' && name[4] <= '4' && name[5] == '\0')
+	as_bad (_("Unexpected text at end of line"));
       else
-	mips_opts.isa = isa;
+	as_bad (_("Unrecognised mips version"));
     }
   else if (strcmp (name, "autoextend") == 0)
-    mips_opts.noautoextend = 0;
+    ;
   else if (strcmp (name, "noautoextend") == 0)
-    mips_opts.noautoextend = 1;
+    ;
   else if (strcmp (name, "push") == 0)
     {
       struct mips_option_stack *s;
@@ -10588,7 +8148,7 @@ s_mipsset (x)
 	      if (prev_nop_frag != NULL)
 		{
 		  prev_nop_frag->fr_fix -= (prev_nop_frag_holds
-					    * (mips_opts.mips16 ? 2 : 4));
+					    * 4);
 		  prev_nop_frag = NULL;
 		}
 	    }
@@ -10606,189 +8166,22 @@ s_mipsset (x)
   demand_empty_rest_of_line ();
 }
 
-/* Handle the .abicalls pseudo-op.  I believe this is equivalent to
-   .option pic2.  It means to generate SVR4 PIC calls.  */
+/* ps2eeas has the directives of SVR4 PIC code, .cpload, .cprestore,
+   .gpword, .cpadd and .abicalls (WHICH, from 0), but does not
+   implement them: it stops at one.  */
 
 static void
-s_abicalls (ignore)
-     int ignore;
+s_sn_pic (which)
+     int which;
 {
-  mips_pic = SVR4_PIC;
-  if (USE_GLOBAL_POINTER_OPT)
-    {
-      if (g_switch_seen && g_switch_value != 0)
-	as_warn (_("-G may not be used with SVR4 PIC code"));
-      g_switch_value = 0;
-    }
-  bfd_set_gp_size (stdoutput, 0);
-  demand_empty_rest_of_line ();
-}
+  static const char *const names[] =
+  {
+    "cpload", "cprestore", "gpword", "cpadd", "abicalls"
+  };
 
-/* Handle the .cpload pseudo-op.  This is used when generating SVR4
-   PIC code.  It sets the $gp register for the function based on the
-   function address, which is in the register named in the argument.
-   This uses a relocation against _gp_disp, which is handled specially
-   by the linker.  The result is:
-	lui	$gp,%hi(_gp_disp)
-	addiu	$gp,$gp,%lo(_gp_disp)
-	addu	$gp,$gp,.cpload argument
-   The .cpload argument is normally $25 == $t9.  */
-
-static void
-s_cpload (ignore)
-     int ignore;
-{
-  expressionS ex;
-  int icnt = 0;
-
-  /* If we are not generating SVR4 PIC code, .cpload is ignored.  */
-  if (mips_pic != SVR4_PIC)
-    {
-      s_ignore (0);
-      return;
-    }
-
-  /* .cpload should be a in .set noreorder section.  */
-  if (mips_opts.noreorder == 0)
-    as_warn (_(".cpload not in noreorder section"));
-
-  ex.X_op = O_symbol;
-  ex.X_add_symbol = symbol_find_or_make ("_gp_disp");
-  ex.X_op_symbol = NULL;
-  ex.X_add_number = 0;
-
-  /* In ELF, this symbol is implicitly an STT_OBJECT symbol.  */
-  ex.X_add_symbol->bsym->flags |= BSF_OBJECT;
-
-  macro_build_lui ((char *) NULL, &icnt, &ex, GP);
-  macro_build ((char *) NULL, &icnt, &ex, "addiu", "t,r,j", GP, GP,
-	       (int) BFD_RELOC_LO16);
-
-  macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "addu", "d,v,t",
-	       GP, GP, tc_get_register (0));
-
-  demand_empty_rest_of_line ();
-}
-
-/* Handle the .cprestore pseudo-op.  This stores $gp into a given
-   offset from $sp.  The offset is remembered, and after making a PIC
-   call $gp is restored from that location.  */
-
-static void
-s_cprestore (ignore)
-     int ignore;
-{
-  expressionS ex;
-  int icnt = 0;
-
-  /* If we are not generating SVR4 PIC code, .cprestore is ignored.  */
-  if (mips_pic != SVR4_PIC)
-    {
-      s_ignore (0);
-      return;
-    }
-
-  mips_cprestore_offset = get_absolute_expression ();
-
-  ex.X_op = O_constant;
-  ex.X_add_symbol = NULL;
-  ex.X_op_symbol = NULL;
-  ex.X_add_number = mips_cprestore_offset;
-
-  macro_build ((char *) NULL, &icnt, &ex,
-	       ((bfd_arch_bits_per_address (stdoutput) == 32
-		 || mips_opts.isa < 3)
-		? "sw" : "sd"),
-	       "t,o(b)", GP, (int) BFD_RELOC_LO16, SP);
-
-  demand_empty_rest_of_line ();
-}
-
-/* Handle the .gpword pseudo-op.  This is used when generating PIC
-   code.  It generates a 32 bit GP relative reloc.  */
-
-static void
-s_gpword (ignore)
-     int ignore;
-{
-  symbolS *label;
-  expressionS ex;
-  char *p;
-
-  /* When not generating PIC code, this is treated as .word.  */
-  if (mips_pic != SVR4_PIC)
-    {
-      s_cons (2);
-      return;
-    }
-
-  label = insn_labels != NULL ? insn_labels->label : NULL;
-  mips_emit_delays (true);
-  if (auto_align)
-    mips_align (2, 0, label);
-  mips_clear_insn_labels ();
-
-  expression (&ex);
-
-  if (ex.X_op != O_symbol || ex.X_add_number != 0)
-    {
-      as_bad (_("Unsupported use of .gpword"));
-      ignore_rest_of_line ();
-    }
-
-  p = frag_more (4);
-  md_number_to_chars (p, (valueT) 0, 4);
-  fix_new_exp (frag_now, p - frag_now->fr_literal, 4, &ex, 0,
-	       BFD_RELOC_MIPS_GPREL32);
-
-  demand_empty_rest_of_line ();
-}
-
-/* Handle the .cpadd pseudo-op.  This is used when dealing with switch
-   tables in SVR4 PIC code.  */
-
-static void
-s_cpadd (ignore)
-     int ignore;
-{
-  int icnt = 0;
-  int reg;
-
-  /* This is ignored when not generating SVR4 PIC code.  */
-  if (mips_pic != SVR4_PIC)
-    {
-      s_ignore (0);
-      return;
-    }
-
-  /* Add $gp to the register named as an argument.  */
-  reg = tc_get_register (0);
-  macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
-	       ((bfd_arch_bits_per_address (stdoutput) == 32
-		 || mips_opts.isa < 3)
-		? "addu" : "daddu"),
-	       "d,v,t", reg, reg, GP);
-
-  demand_empty_rest_of_line ();  
-}
-
-/* Handle the .insn pseudo-op.  This marks instruction labels in
-   mips16 mode.  This permits the linker to handle them specially,
-   such as generating jalx instructions when needed.  We also make
-   them odd for the duration of the assembly, in order to generate the
-   right sort of code.  We will make them even in the adjust_symtab
-   routine, while leaving them marked.  This is convenient for the
-   debugger and the disassembler.  The linker knows to make them odd
-   again.  */
-
-static void
-s_insn (ignore)
-     int ignore;
-{
-  if (mips_opts.mips16)
-    mips16_mark_labels ();
-
-  demand_empty_rest_of_line ();
+  /* It stops there, writing nothing.  */
+  as_bad (_(".%s not implemented"), names[which]);
+  sn_abort ();
 }
 
 /* Handle the .weakext pseudo-op as defined in Kane and Heinrich.
@@ -10803,40 +8196,90 @@ s_mips_weakext (ignore)
   symbolS *symbolP;
   expressionS exp;
 
+  /* ps2eeas wants a name, then possibly another after a comma or
+     blanks.  */
   name = input_line_pointer;
+  if (! is_name_beginner ((unsigned char) *name))
+    {
+      as_bad (_("Illegal name specified"));
+      discard_rest_of_line ();
+      return;
+    }
   c = get_symbol_end ();
   symbolP = symbol_find_or_make (name);
-  S_SET_WEAK (symbolP);
   *input_line_pointer = c;
 
   SKIP_WHITESPACE ();
 
   if (! is_end_of_line[(unsigned char) *input_line_pointer])
     {
-      if (S_IS_DEFINED (symbolP))
-	{
-	  as_bad ("Ignoring attempt to redefine symbol `%s'.",
-		  S_GET_NAME (symbolP));
-	  ignore_rest_of_line ();
-	  return;
-	}
-      
+      char *second;
+
       if (*input_line_pointer == ',')
 	{
 	  ++input_line_pointer;
 	  SKIP_WHITESPACE ();
 	}
-      
-      expression (&exp);
-      if (exp.X_op != O_symbol)
+      second = input_line_pointer;
+      if (! is_name_beginner ((unsigned char) *second))
 	{
-	  as_bad ("bad .weakext directive");
-	  ignore_rest_of_line();
+	  as_bad (_("Illegal name specified"));
+	  discard_rest_of_line ();
 	  return;
 	}
+      if (S_IS_DEFINED (symbolP))
+	{
+	  as_bad ("Ignoring attempt to redefine symbol `%s'.",
+		  S_GET_NAME (symbolP));
+	  discard_rest_of_line ();
+	  return;
+	}
+      c = get_symbol_end ();
+      memset (&exp, 0, sizeof exp);
+      exp.X_op = O_symbol;
+      exp.X_add_symbol = symbol_find_or_make (second);
+      *input_line_pointer = c;
       symbolP->sy_value = exp;
     }
+  /* It leaves a common symbol as it is.  */
+  if (! S_IS_COMMON (symbolP))
+    S_SET_WEAK (symbolP);
 
+  demand_empty_rest_of_line ();
+}
+
+/* ps2eeas's .xdef makes global each of the names after it, separated
+   by commas or blanks.  */
+
+static void
+s_sn_xdef (ignore)
+     int ignore;
+{
+  do
+    {
+      char *name = input_line_pointer;
+      symbolS *symbolP;
+      int c;
+
+      if (! is_name_beginner ((unsigned char) *name))
+	{
+	  as_bad (_("Illegal name specified"));
+	  discard_rest_of_line ();
+	  return;
+	}
+      c = get_symbol_end ();
+      symbolP = symbol_find_or_make (name);
+      *input_line_pointer = c;
+      S_SET_EXTERNAL (symbolP);
+      symbolP->sn_globl_seen = 1;
+      SKIP_WHITESPACE ();
+      if (*input_line_pointer == ',')
+	{
+	  input_line_pointer++;
+	  SKIP_WHITESPACE ();
+	}
+    }
+  while (! is_end_of_line[(unsigned char) *input_line_pointer]);
   demand_empty_rest_of_line ();
 }
 
@@ -11177,53 +8620,6 @@ s_sn_mask (kind)
     sn_mdebug_mask (kind, mask, offset);
 }
 
-/* Parse a register string into a number.  Called from the ECOFF code
-   to parse .frame.  The argument is non-zero if this is the frame
-   register, so that we can record it in mips_frame_reg.  */
-
-int
-tc_get_register (frame)
-     int frame;
-{
-  int reg;
-
-  SKIP_WHITESPACE ();
-  if (*input_line_pointer++ != '$')
-    {
-      as_warn (_("expected `$'"));
-      reg = 0;
-    }
-  else if (isdigit ((unsigned char) *input_line_pointer))
-    {
-      reg = get_absolute_expression ();
-      if (reg < 0 || reg >= 32)
-	{
-	  as_warn (_("Bad register number"));
-	  reg = 0;
-	}
-    }
-  else
-    {
-      if (strncmp (input_line_pointer, "fp", 2) == 0)
-	reg = FP;
-      else if (strncmp (input_line_pointer, "sp", 2) == 0)
-	reg = SP;
-      else if (strncmp (input_line_pointer, "gp", 2) == 0)
-	reg = GP;
-      else if (strncmp (input_line_pointer, "at", 2) == 0)
-	reg = AT;
-      else
-	{
-	  as_warn (_("Unrecognized register name"));
-	  reg = 0;
-	}
-      input_line_pointer += 2;
-    }
-  if (frame)
-    mips_frame_reg = reg != 0 ? reg : SP;
-  return reg;
-}
-
 valueT
 md_section_align (seg, addr)
      asection *seg;
@@ -11329,221 +8725,9 @@ nopic_need_relax (sym, before_relaxing)
     return 1;
 }
 
-/* Given a mips16 variant frag FRAGP, return non-zero if it needs an
-   extended opcode.  SEC is the section the frag is in.  */
-
-static int
-mips16_extended_frag (fragp, sec, stretch)
-     fragS *fragp;
-     asection *sec;
-     long stretch;
-{
-  int type;
-  register const struct mips16_immed_operand *op;
-  offsetT val;
-  int mintiny, maxtiny;
-  segT symsec;
-
-  if (RELAX_MIPS16_USER_SMALL (fragp->fr_subtype))
-    return 0;
-  if (RELAX_MIPS16_USER_EXT (fragp->fr_subtype))
-    return 1;
-
-  type = RELAX_MIPS16_TYPE (fragp->fr_subtype);
-  op = mips16_immed_operands;
-  while (op->type != type)
-    {
-      ++op;
-      assert (op < mips16_immed_operands + MIPS16_NUM_IMMED);
-    }
-
-  if (op->unsp)
-    {
-      if (type == '<' || type == '>' || type == '[' || type == ']')
-	{
-	  mintiny = 1;
-	  maxtiny = 1 << op->nbits;
-	}
-      else
-	{
-	  mintiny = 0;
-	  maxtiny = (1 << op->nbits) - 1;
-	}
-    }
-  else
-    {
-      mintiny = - (1 << (op->nbits - 1));
-      maxtiny = (1 << (op->nbits - 1)) - 1;
-    }
-
-  /* We can't call S_GET_VALUE here, because we don't want to lock in
-     a particular frag address.  */
-  if (fragp->fr_symbol->sy_value.X_op == O_constant)
-    {
-      val = (fragp->fr_symbol->sy_value.X_add_number
-	     + fragp->fr_symbol->sy_frag->fr_address);
-      symsec = S_GET_SEGMENT (fragp->fr_symbol);
-    }
-  else if (fragp->fr_symbol->sy_value.X_op == O_symbol
-	   && (fragp->fr_symbol->sy_value.X_add_symbol->sy_value.X_op
-	       == O_constant))
-    {
-      val = (fragp->fr_symbol->sy_value.X_add_symbol->sy_value.X_add_number
-	     + fragp->fr_symbol->sy_value.X_add_symbol->sy_frag->fr_address
-	     + fragp->fr_symbol->sy_value.X_add_number
-	     + fragp->fr_symbol->sy_frag->fr_address);
-      symsec = S_GET_SEGMENT (fragp->fr_symbol->sy_value.X_add_symbol);
-    }
-  else
-    return 1;
-
-  if (op->pcrel)
-    {
-      addressT addr;
-
-      /* We won't have the section when we are called from
-         mips_relax_frag.  However, we will always have been called
-         from md_estimate_size_before_relax first.  If this is a
-         branch to a different section, we mark it as such.  If SEC is
-         NULL, and the frag is not marked, then it must be a branch to
-         the same section.  */
-      if (sec == NULL)
-	{
-	  if (RELAX_MIPS16_LONG_BRANCH (fragp->fr_subtype))
-	    return 1;
-	}
-      else
-	{
-	  if (symsec != sec)
-	    {
-	      fragp->fr_subtype =
-		RELAX_MIPS16_MARK_LONG_BRANCH (fragp->fr_subtype);
-
-	      /* FIXME: We should support this, and let the linker
-                 catch branches and loads that are out of range.  */
-	      as_bad_where (fragp->fr_file, fragp->fr_line,
-			    _("unsupported PC relative reference to different section"));
-
-	      return 1;
-	    }
-	}
-
-      /* In this case, we know for sure that the symbol fragment is in
-	 the same section.  If the fr_address of the symbol fragment
-	 is greater then the address of this fragment we want to add
-	 in STRETCH in order to get a better estimate of the address.
-	 This particularly matters because of the shift bits.  */
-      if (stretch != 0
-	  && fragp->fr_symbol->sy_frag->fr_address >= fragp->fr_address)
-	{
-	  fragS *f;
-
-	  /* Adjust stretch for any alignment frag.  Note that if have
-             been expanding the earlier code, the symbol may be
-             defined in what appears to be an earlier frag.  FIXME:
-             This doesn't handle the fr_subtype field, which specifies
-             a maximum number of bytes to skip when doing an
-             alignment.  */
-	  for (f = fragp;
-	       f != NULL && f != fragp->fr_symbol->sy_frag;
-	       f = f->fr_next)
-	    {
-	      if (f->fr_type == rs_align || f->fr_type == rs_align_code)
-		{
-		  if (stretch < 0)
-		    stretch = - ((- stretch)
-				 & ~ ((1 << (int) f->fr_offset) - 1));
-		  else
-		    stretch &= ~ ((1 << (int) f->fr_offset) - 1);
-		  if (stretch == 0)
-		    break;
-		}
-	    }
-	  if (f != NULL)
-	    val += stretch;
-	}
-
-      addr = fragp->fr_address + fragp->fr_fix;
-
-      /* The base address rules are complicated.  The base address of
-         a branch is the following instruction.  The base address of a
-         PC relative load or add is the instruction itself, but if it
-         is in a delay slot (in which case it can not be extended) use
-         the address of the instruction whose delay slot it is in.  */
-      if (type == 'p' || type == 'q')
-	{
-	  addr += 2;
-
-	  /* If we are currently assuming that this frag should be
-	     extended, then, the current address is two bytes
-	     higher. */
-	  if (RELAX_MIPS16_EXTENDED (fragp->fr_subtype))
-	    addr += 2;
-
-	  /* Ignore the low bit in the target, since it will be set
-             for a text label.  */
-	  if ((val & 1) != 0)
-	    --val;
-	}
-      else if (RELAX_MIPS16_JAL_DSLOT (fragp->fr_subtype))
-	addr -= 4;
-      else if (RELAX_MIPS16_DSLOT (fragp->fr_subtype))
-	addr -= 2;
-
-      val -= addr & ~ ((1 << op->shift) - 1);
-
-      /* Branch offsets have an implicit 0 in the lowest bit.  */
-      if (type == 'p' || type == 'q')
-	val /= 2;
-
-      /* If any of the shifted bits are set, we must use an extended
-         opcode.  If the address depends on the size of this
-         instruction, this can lead to a loop, so we arrange to always
-         use an extended opcode.  We only check this when we are in
-         the main relaxation loop, when SEC is NULL.  */
-      if ((val & ((1 << op->shift) - 1)) != 0 && sec == NULL)
-	{
-	  fragp->fr_subtype =
-	    RELAX_MIPS16_MARK_LONG_BRANCH (fragp->fr_subtype);
-	  return 1;
-	}
-
-      /* If we are about to mark a frag as extended because the value
-         is precisely maxtiny + 1, then there is a chance of an
-         infinite loop as in the following code:
-	     la	$4,foo
-	     .skip	1020
-	     .align	2
-	   foo:
-	 In this case when the la is extended, foo is 0x3fc bytes
-	 away, so the la can be shrunk, but then foo is 0x400 away, so
-	 the la must be extended.  To avoid this loop, we mark the
-	 frag as extended if it was small, and is about to become
-	 extended with a value of maxtiny + 1.  */
-      if (val == ((maxtiny + 1) << op->shift)
-	  && ! RELAX_MIPS16_EXTENDED (fragp->fr_subtype)
-	  && sec == NULL)
-	{
-	  fragp->fr_subtype =
-	    RELAX_MIPS16_MARK_LONG_BRANCH (fragp->fr_subtype);
-	  return 1;
-	}
-    }
-  else if (symsec != absolute_section && sec != NULL)
-    as_bad_where (fragp->fr_file, fragp->fr_line, _("unsupported relocation"));
-
-  if ((val & ((1 << op->shift) - 1)) != 0
-      || val < (mintiny << op->shift)
-      || val > (maxtiny << op->shift))
-    return 1;
-  else
-    return 0;
-}
-
-/* Estimate the size of a frag before relaxing.  Unless this is the
-   mips16, we are not really relaxing here, and the final size is
-   encoded in the subtype information.  For the mips16, we have to
-   decide whether we are using an extended opcode or not.  */
+/* Estimate the size of a frag before relaxing.  We are not really
+   relaxing here, and the final size is encoded in the subtype
+   information.  */
 
 /*ARGSUSED*/
 int
@@ -11553,54 +8737,8 @@ md_estimate_size_before_relax (fragp, segtype)
 {
   int change;
 
-  if (RELAX_MIPS16_P (fragp->fr_subtype))
-    {
-      if (mips16_extended_frag (fragp, segtype, 0))
-	{
-	  fragp->fr_subtype = RELAX_MIPS16_MARK_EXTENDED (fragp->fr_subtype);
-	  return 4;
-	}
-      else
-	{
-	  fragp->fr_subtype = RELAX_MIPS16_CLEAR_EXTENDED (fragp->fr_subtype);
-	  return 2;
-	}
-    }
+  change = nopic_need_relax (fragp->fr_symbol, 0);
 
-  if (mips_pic == NO_PIC)
-    {
-      change = nopic_need_relax (fragp->fr_symbol, 0);
-    }
-  else if (mips_pic == SVR4_PIC)
-    {
-      symbolS *sym;
-      asection *symsec;
-
-      sym = fragp->fr_symbol;
-
-      /* Handle the case of a symbol equated to another symbol.  */
-      while (sym->sy_value.X_op == O_symbol
-	     && (! S_IS_DEFINED (sym) || S_IS_COMMON (sym)))
-	{
-	  symbolS *n;
-
-	  /* It's possible to get a loop here in a badly written
-             program.  */
-	  n = sym->sy_value.X_add_symbol;
-	  if (n == sym)
-	    break;
-	  sym = n;
-	}
-
-      symsec = S_GET_SEGMENT (sym);
-
-      /* This must duplicate the test in adjust_reloc_syms.  */
-      change = (symsec != &bfd_und_section
-		&& symsec != &bfd_abs_section
-		&& ! bfd_is_com_section (symsec));
-    }
-  else
-    abort ();
 
   if (change)
     {
@@ -11623,18 +8761,12 @@ md_estimate_size_before_relax (fragp, segtype)
 }
 
 /* This is called to see whether a reloc against a defined symbol
-   should be converted into a reloc against a section.  Don't adjust
-   MIPS16 jump relocations, so we don't have to worry about the format
-   of the offset in the .o file.  Don't adjust relocations against
-   mips16 symbols, so that the linker can find them if it needs to set
-   up a stub.  */
+   should be converted into a reloc against a section.  */
 
 int
 mips_fix_adjustable (fixp)
      fixS *fixp;
 {
-  if (fixp->fx_r_type == BFD_RELOC_MIPS16_JMP)
-    return 0;
   if (fixp->fx_r_type == BFD_RELOC_VTABLE_INHERIT
       || fixp->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
     return 0;
@@ -11648,12 +8780,6 @@ mips_fix_adjustable (fixp)
     return 1;
   if (! S_IS_LOCAL (fixp->fx_addsy))
     return 0;
-#ifdef OBJ_ELF
-  if (OUTPUT_FLAVOR == bfd_target_elf_flavour
-      && S_GET_OTHER (fixp->fx_addsy) == STO_MIPS16
-      && fixp->fx_subsy == NULL)
-    return 0;
-#endif
   return 1;
 }
 
@@ -11759,8 +8885,6 @@ tc_gen_reloc (section, fixp)
     {
       arelent *reloc2;
 
-      assert (! RELAX_MIPS16_P (fixp->fx_frag->fr_subtype));
-
       /* If this is not the last reloc in this frag, then we have two
 	 GPREL relocs, or a GOT_HI16/GOT_LO16 pair, or a
 	 CALL_HI16/CALL_LO16, both of which are being replaced.  Let
@@ -11802,28 +8926,9 @@ tc_gen_reloc (section, fixp)
 	  reloc3->address += 4;
 	}
 
-      if (mips_pic == NO_PIC)
-	{
-	  assert (fixp->fx_r_type == BFD_RELOC_MIPS_GPREL);
-	  fixp->fx_r_type = BFD_RELOC_HI16_S;
-	}
-      else if (mips_pic == SVR4_PIC)
-	{
-	  switch (fixp->fx_r_type)
-	    {
-	    default:
-	      abort ();
-	    case BFD_RELOC_MIPS_GOT16:
-	      break;
-	    case BFD_RELOC_MIPS_CALL16:
-	    case BFD_RELOC_MIPS_GOT_LO16:
-	    case BFD_RELOC_MIPS_CALL_LO16:
-	      fixp->fx_r_type = BFD_RELOC_MIPS_GOT16;
-	      break;
-	    }
-	}
-      else
-	abort ();
+      assert (fixp->fx_r_type == BFD_RELOC_MIPS_GPREL);
+      fixp->fx_r_type = BFD_RELOC_HI16_S;
+
     }
 
   /* Since MIPS ELF uses Rel instead of Rela, encode the vtable entry
@@ -11944,31 +9049,15 @@ tc_gen_reloc (section, fixp)
 }
 
 /* Relax a machine dependent frag.  This returns the amount by which
-   the current size of the frag should change.  */
+   the current size of the frag should change: none, since their
+   final size is known before relaxing (see
+   md_estimate_size_before_relax).  */
 
 int
 mips_relax_frag (fragp, stretch)
      fragS *fragp;
      long stretch;
 {
-  if (! RELAX_MIPS16_P (fragp->fr_subtype))
-    return 0;
-
-  if (mips16_extended_frag (fragp, (asection *) NULL, stretch))
-    {
-      if (RELAX_MIPS16_EXTENDED (fragp->fr_subtype))
-	return 0;
-      fragp->fr_subtype = RELAX_MIPS16_MARK_EXTENDED (fragp->fr_subtype);
-      return 2;
-    }
-  else
-    {
-      if (! RELAX_MIPS16_EXTENDED (fragp->fr_subtype))
-	return 0;
-      fragp->fr_subtype = RELAX_MIPS16_CLEAR_EXTENDED (fragp->fr_subtype);
-      return -2;
-    }
-
   return 0;
 }
 
@@ -11983,141 +9072,20 @@ md_convert_frag (abfd, asec, fragp)
   int old, new;
   char *fixptr;
 
-  if (RELAX_MIPS16_P (fragp->fr_subtype))
-    {
-      int type;
-      register const struct mips16_immed_operand *op;
-      boolean small, ext;
-      offsetT val;
-      bfd_byte *buf;
-      unsigned long insn;
-      boolean use_extend;
-      unsigned short extend;
+  if (fragp->fr_opcode == NULL)
+    return;
 
-      type = RELAX_MIPS16_TYPE (fragp->fr_subtype);
-      op = mips16_immed_operands;
-      while (op->type != type)
-	++op;
+  old = RELAX_OLD (fragp->fr_subtype);
+  new = RELAX_NEW (fragp->fr_subtype);
+  fixptr = fragp->fr_literal + fragp->fr_fix;
 
-      if (RELAX_MIPS16_EXTENDED (fragp->fr_subtype))
-	{
-	  small = false;
-	  ext = true;
-	}
-      else
-	{
-	  small = true;
-	  ext = false;
-	}
+  if (new > 0)
+    memmove (fixptr - old, fixptr, new);
 
-      resolve_symbol_value (fragp->fr_symbol, 1);
-      val = S_GET_VALUE (fragp->fr_symbol);
-      if (op->pcrel)
-	{
-	  addressT addr;
-
-	  addr = fragp->fr_address + fragp->fr_fix;
-
-	  /* The rules for the base address of a PC relative reloc are
-             complicated; see mips16_extended_frag.  */
-	  if (type == 'p' || type == 'q')
-	    {
-	      addr += 2;
-	      if (ext)
-		addr += 2;
-	      /* Ignore the low bit in the target, since it will be
-                 set for a text label.  */
-	      if ((val & 1) != 0)
-		--val;
-	    }
-	  else if (RELAX_MIPS16_JAL_DSLOT (fragp->fr_subtype))
-	    addr -= 4;
-	  else if (RELAX_MIPS16_DSLOT (fragp->fr_subtype))
-	    addr -= 2;
-
-	  addr &= ~ (addressT) ((1 << op->shift) - 1);
-	  val -= addr;
-
-	  /* Make sure the section winds up with the alignment we have
-             assumed.  */
-	  if (op->shift > 0)
-	    record_alignment (asec, op->shift);
-	}
-
-      if (ext
-	  && (RELAX_MIPS16_JAL_DSLOT (fragp->fr_subtype)
-	      || RELAX_MIPS16_DSLOT (fragp->fr_subtype)))
-	as_warn_where (fragp->fr_file, fragp->fr_line,
-		       _("extended instruction in delay slot"));
-
-      buf = (bfd_byte *) (fragp->fr_literal + fragp->fr_fix);
-
-      if (target_big_endian)
-	insn = bfd_getb16 (buf);
-      else
-	insn = bfd_getl16 (buf);
-
-      mips16_immed (fragp->fr_file, fragp->fr_line, type, val,
-		    RELAX_MIPS16_USER_EXT (fragp->fr_subtype),
-		    small, ext, &insn, &use_extend, &extend);
-
-      if (use_extend)
-	{
-	  md_number_to_chars (buf, 0xf000 | extend, 2);
-	  fragp->fr_fix += 2;
-	  buf += 2;
-	}
-
-      md_number_to_chars (buf, insn, 2);
-      fragp->fr_fix += 2;
-      buf += 2;
-    }
-  else
-    {
-      if (fragp->fr_opcode == NULL)
-	return;
-
-      old = RELAX_OLD (fragp->fr_subtype);
-      new = RELAX_NEW (fragp->fr_subtype);
-      fixptr = fragp->fr_literal + fragp->fr_fix;
-
-      if (new > 0)
-	memmove (fixptr - old, fixptr, new);
-
-      fragp->fr_fix += new - old;
-    }
+  fragp->fr_fix += new - old;
 }
 
 #ifdef OBJ_ELF
-
-/* This function is called after the relocs have been generated.
-   We've been storing mips16 text labels as odd.  Here we convert them
-   back to even for the convenience of the debugger.  */
-
-void
-mips_frob_file_after_relocs ()
-{
-  asymbol **syms;
-  unsigned int count, i;
-
-  if (OUTPUT_FLAVOR != bfd_target_elf_flavour)
-    return;
-
-  syms = bfd_get_outsymbols (stdoutput);
-  count = bfd_get_symcount (stdoutput);
-  for (i = 0; i < count; i++, syms++)
-    {
-      if (elf_symbol (*syms)->internal_elf_sym.st_other == STO_MIPS16
-	  && ((*syms)->value & 1) != 0)
-	{
-	  (*syms)->value &= ~1;
-	  /* If the symbol has an odd size, it was probably computed
-	     incorrectly, so adjust that as well.  */
-	  if ((elf_symbol (*syms)->internal_elf_sym.st_size & 1) != 0)
-	    ++elf_symbol (*syms)->internal_elf_sym.st_size;
-	}
-    }
-}
 
 #endif
 
@@ -12143,6 +9111,7 @@ mips_define_label (sym)
   l->next = insn_labels;
   insn_labels = l;
   sn_note_label ();
+  sn_last_label = sym;
   mips_sn_check_extern (sym, segment_name (now_seg));
 }
 
@@ -12192,8 +9161,6 @@ mips_elf_final_processing ()
      sort of BFD interface for this.  */
   if (mips_any_noreorder)
     elf_elfheader (stdoutput)->e_flags |= EF_MIPS_NOREORDER;
-  if (mips_pic != NO_PIC)
-    elf_elfheader (stdoutput)->e_flags |= EF_MIPS_PIC;
 }
 
 #endif /* OBJ_ELF || OBJ_MAYBE_ELF */
@@ -12262,25 +9229,54 @@ s_file (x)
      int x;
 {
   int line;
+  char *name;
+  int len;
 
+  /* ps2eeas wants the file number in decimal; the file name is a
+     string or, without the quotes, the rest of the line as it is.  */
+  if (! isdigit ((unsigned char) *input_line_pointer))
+    {
+      as_bad (_("Decimal number expected"));
+      while (! is_end_of_line[(unsigned char) *input_line_pointer])
+	++input_line_pointer;
+      demand_empty_rest_of_line ();
+      return;
+    }
   line = get_number ();
-  {
-    char *start = input_line_pointer;
-    char *name;
-    int len;
+  SKIP_WHITESPACE ();
+  if (*input_line_pointer == '"')
+    {
+      char *start = input_line_pointer;
 
-    /* Each .file starts a file descriptor of .mdebug.  */
-    name = demand_copy_string (&len);
-    if (name == NULL)
-      {
-	ignore_rest_of_line ();
-	return;
-      }
-    input_line_pointer = start;
-    s_app_file (0);
-    sn_file_seen = 1;
-    sn_mdebug_file (name);
-  }
+      name = demand_copy_string (&len);
+      if (name == NULL)
+	{
+	  ignore_rest_of_line ();
+	  return;
+	}
+      input_line_pointer = start;
+      s_app_file (0);
+    }
+  else
+    {
+      char *start = input_line_pointer;
+
+      while (! is_end_of_line[(unsigned char) *input_line_pointer])
+	++input_line_pointer;
+      len = input_line_pointer - start;
+      name = xmalloc (len + 1);
+      memcpy (name, start, len);
+      name[len] = 0;
+      new_logical_line (name, -1);
+      demand_empty_rest_of_line ();
+      register_dependency (name);
+#ifdef obj_app_file
+      obj_app_file (name);
+#endif
+    }
+  /* Each .file starts a file descriptor of .mdebug.  */
+  sn_file_seen = 1;
+  sn_mdebug_file (name);
 }
 
 

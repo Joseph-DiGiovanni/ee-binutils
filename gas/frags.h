@@ -93,6 +93,11 @@ struct frag
      with whole patterns and then with that byte.  */
   offsetT fr_sn_tail;
 
+  /* For ps2eeas, in a section of no contents: the space reserved after
+     the frag, beyond its size, by an .lcomm too large for the frags
+     (addresses are 32-bit there, and wrap round).  */
+  unsigned long fr_sn_wrap;
+
   /* Data begins here.  */
   char fr_literal[1];
 };

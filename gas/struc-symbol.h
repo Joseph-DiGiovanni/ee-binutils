@@ -109,11 +109,18 @@ struct symbol
      constant.  */
   unsigned int sn_reloc_op : 2;
 
+  /* ps2eeas: the symbol was set with "=" (or .set, .equ).  */
+  unsigned int sn_equated : 1;
+
   /* ps2eeas: the .mdebug file descriptor that was current when the
      symbol was made (-1 if none), and the index of its local .mdebug
      symbol in that file (-1 if none) once the section is built.  */
   int sn_dfile;
   long sn_dindex;
+
+  /* ps2eeas: a .globl named the symbol.  */
+  unsigned int sn_globl_seen : 1;
+
   /* ps2eeas: in reg_section, the symbol is a floating point register
      ("$f3", or a symbol set to it), not a general one.  */
   unsigned int sn_fpr : 1;

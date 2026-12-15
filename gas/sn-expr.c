@@ -855,9 +855,14 @@ sn_equate_target (s, e)
       last_add = add;
       t = sn_set_target (t, &add);
     }
-  /* Not an expression ("y = a * 2").  */
-  if (S_GET_SEGMENT (t) == undefined_section
-      && t->sy_value.X_op != O_constant)
+  /* Not an expression ("y = a * 2"); while a symbol is set, only one
+     set to another symbol ("z = x; x = y; y = a"), or to a label plus
+     a constant ("z = x; x = a + 4").  */
+  if ((S_GET_SEGMENT (t) == undefined_section
+       && t->sy_value.X_op != O_constant)
+      || (sn_equating && depth < 2
+	  && ! (s->sn_alias_add && S_IS_DEFINED (t)
+		&& SEG_NORMAL (S_GET_SEGMENT (t)))))
     return 0;
   e->X_op = O_symbol;
   e->X_add_symbol = t;
@@ -880,7 +885,7 @@ sn_equate_target (s, e)
 	}
     }
   /* What the last symbol set to a symbol stood for then.  */
-  else
+  else if (! sn_equating)
     {
       e->X_add_symbol = sn_def_node (last);
       e->X_add_number = last_add;

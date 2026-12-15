@@ -42,6 +42,9 @@ static int sn_float_syntax PARAMS ((const char *));
 static void sn_float_constant PARAMS ((expressionS *));
 static segT sn_expr PARAMS ((int, expressionS *));
 
+/* Set while the value of a symbol is read ("x = y").  */
+int sn_equating;
+
 static void current_location PARAMS ((expressionS *));
 static void clean_up_expression PARAMS ((expressionS * expressionP));
 static segT operand PARAMS ((expressionS *));
@@ -1586,7 +1589,7 @@ loop."));
 		  break;
 		}
 	      /* "x = y * 2" stands for y * 2 there (see sn_def).  */
-	      if (symbolP->sn_reloc_op == 0
+	      if (! sn_equating && symbolP->sn_reloc_op == 0
 		  && symbolP->sy_value.X_op != O_symbol
 		  && symbolP->sy_value.X_op != O_constant)
 		{

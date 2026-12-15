@@ -63,7 +63,6 @@ static void obj_elf_line PARAMS ((int));
 void obj_elf_version PARAMS ((int));
 static void obj_elf_size PARAMS ((int));
 static void obj_elf_type PARAMS ((int));
-static void obj_elf_ident PARAMS ((int));
 static void obj_elf_weak PARAMS ((int));
 static void obj_elf_local PARAMS ((int));
 static void obj_elf_common PARAMS ((int));
@@ -77,7 +76,9 @@ static void obj_elf_subsection PARAMS ((int));
 static const pseudo_typeS elf_pseudo_table[] =
 {
   {"comm", obj_elf_common, 0},
-  {"ident", obj_elf_ident, 0},
+  {"xcom", obj_elf_common, 0},
+  /* ps2eeas ignores .ident.  */
+  {"ident", s_ignore, 0},
   {"local", obj_elf_local, 0},
   {"previous", obj_elf_previous, 0},
   {"section", obj_elf_section, 0},
@@ -215,9 +216,18 @@ obj_elf_common (ignore)
   char *p;
   int temp, size;
   symbolS *symbolP;
-  int have_align;
+  int sn_common, sn_ignored;
+  int errors = had_errors ();
 
+  /* ps2eeas wants a name and a comma; it takes a negative size as a
+     large one.  */
   name = input_line_pointer;
+  if (! is_name_beginner ((unsigned char) *name))
+    {
+      as_bad (_("Illegal name specified"));
+      discard_rest_of_line ();
+      return;
+    }
   c = get_symbol_end ();
   /* just after name is now '\0' */
   p = input_line_pointer;
@@ -225,142 +235,108 @@ obj_elf_common (ignore)
   SKIP_WHITESPACE ();
   if (*input_line_pointer != ',')
     {
-      as_bad (_("Expected comma after symbol-name"));
-      ignore_rest_of_line ();
+      as_bad (_("Missing / misplaced comma"));
+      discard_rest_of_line ();
       return;
     }
   input_line_pointer++;		/* skip ',' */
-  if ((temp = get_absolute_expression ()) < 0)
+  temp = get_absolute_expression ();
+  if (had_errors () != errors)
     {
-      as_bad (_(".COMMon length (%d.) <0! Ignored."), temp);
-      ignore_rest_of_line ();
+      discard_rest_of_line ();
       return;
     }
   size = temp;
   *p = 0;
   symbolP = symbol_find_or_make (name);
   *p = c;
-  if (S_IS_DEFINED (symbolP) && ! S_IS_COMMON (symbolP))
+  /* ps2eeas ignores .comm for a symbol defined or set with "=", once
+     its operands are read.  */
+  sn_ignored = ((S_IS_DEFINED (symbolP) && ! S_IS_COMMON (symbolP))
+		|| symbolP->sn_equated);
+  /* The alignment is any constant (a string too), given to the
+     symbol as it is.  */
+  temp = 0;
+  if (*input_line_pointer == ',')
     {
-      as_bad (_("Ignoring attempt to re-define symbol"));
-      ignore_rest_of_line ();
+      input_line_pointer++;
+      temp = get_absolute_expression ();
+      if (had_errors () != errors)
+	{
+	  discard_rest_of_line ();
+	  return;
+	}
+    }
+  if (sn_ignored)
+    {
+      demand_empty_rest_of_line ();
       return;
     }
-  if (S_GET_VALUE (symbolP) != 0)
-    {
-      if (S_GET_VALUE (symbolP) != size)
-	{
-	  as_warn (_("Length of .comm \"%s\" is already %ld. Not changed to %d."),
-		   S_GET_NAME (symbolP), (long) S_GET_VALUE (symbolP), size);
-	}
-    }
+  /* It keeps the size and alignment a symbol was first made common
+     with.  */
+  sn_common = S_IS_COMMON (symbolP);
   know (symbolP->sy_frag == &zero_address_frag);
-  if (*input_line_pointer != ',')
-    have_align = 0;
-  else
+  /* For ps2eeas a weak symbol made common is a global common one
+     (".weak r; .comm r,4").  */
+  if (S_IS_WEAK (symbolP))
     {
-      have_align = 1;
-      input_line_pointer++;
-      SKIP_WHITESPACE ();
+      symbolP->bsym->flags &= ~BSF_WEAK;
+      symbolP->local = 0;
     }
-  if (! have_align || *input_line_pointer != '"')
+  if (symbolP->local)
     {
-      if (! have_align)
-	temp = 0;
-      else
-	{
-	  temp = get_absolute_expression ();
-	  if (temp < 0)
-	    {
-	      temp = 0;
-	      as_warn (_("Common alignment negative; 0 assumed"));
-	    }
-	}
-      if (symbolP->local)
-	{
-	  segT old_sec;
-	  int old_subsec;
-	  char *pfrag;
-	  int align;
+      segT old_sec;
+      int old_subsec;
+      char *pfrag;
+      int align;
 
-	/* allocate_bss: */
-	  old_sec = now_seg;
-	  old_subsec = now_subseg;
-	  if (temp)
+    /* allocate_bss: */
+      old_sec = now_seg;
+      old_subsec = now_subseg;
+      if (temp)
+	{
+	  /* convert to a power of 2 alignment */
+	  for (align = 0; (temp & 1) == 0; temp >>= 1, ++align);
+	  if (temp != 1)
 	    {
-	      /* convert to a power of 2 alignment */
-	      for (align = 0; (temp & 1) == 0; temp >>= 1, ++align);
-	      if (temp != 1)
-		{
-		  as_bad (_("Common alignment not a power of 2"));
-		  ignore_rest_of_line ();
-		  return;
-		}
+	      as_bad (_("Common alignment not a power of 2"));
+	      ignore_rest_of_line ();
+	      return;
 	    }
-	  else
-	    align = 0;
-	  record_alignment (bss_section, align);
-	  subseg_set (bss_section, 0);
-	  if (align)
-	    frag_align (align, 0, 0);
-	  if (S_GET_SEGMENT (symbolP) == bss_section)
-	    symbolP->sy_frag->fr_symbol = 0;
-	  symbolP->sy_frag = frag_now;
-	  pfrag = frag_var (rs_org, 1, 1, (relax_substateT) 0, symbolP,
-			    (offsetT) size, (char *) 0);
-	  *pfrag = 0;
-	  S_SET_SIZE (symbolP, size);
-	  S_SET_SEGMENT (symbolP, bss_section);
-	  S_CLEAR_EXTERNAL (symbolP);
-	  subseg_set (old_sec, old_subsec);
 	}
       else
-	{
-	allocate_common:
-	  S_SET_VALUE (symbolP, (valueT) size);
-	  S_SET_ALIGN (symbolP, temp);
-	  S_SET_EXTERNAL (symbolP);
-	  S_SET_SEGMENT (symbolP, bfd_com_section_ptr);
-	}
+	align = 0;
+      record_alignment (bss_section, align);
+      subseg_set (bss_section, 0);
+      if (align)
+	frag_align (align, 0, 0);
+      if (S_GET_SEGMENT (symbolP) == bss_section)
+	symbolP->sy_frag->fr_symbol = 0;
+      symbolP->sy_frag = frag_now;
+      pfrag = frag_var (rs_org, 1, 1, (relax_substateT) 0, symbolP,
+			(offsetT) size, (char *) 0);
+      *pfrag = 0;
+      S_SET_SIZE (symbolP, size);
+      S_SET_SEGMENT (symbolP, bss_section);
+      S_CLEAR_EXTERNAL (symbolP);
+      subseg_set (old_sec, old_subsec);
     }
   else
     {
-      input_line_pointer++;
-      /* @@ Some use the dot, some don't.  Can we get some consistency??  */
-      if (*input_line_pointer == '.')
-	input_line_pointer++;
-      /* @@ Some say data, some say bss.  */
-      if (strncmp (input_line_pointer, "bss\"", 4)
-	  && strncmp (input_line_pointer, "data\"", 5))
+      if (! sn_common)
 	{
-	  while (*--input_line_pointer != '"')
-	    ;
-	  input_line_pointer--;
-	  goto bad_common_segment;
+	  S_SET_VALUE (symbolP, (valueT) (unsigned int) size);
+	  S_SET_ALIGN (symbolP, temp);
+	  mips_sn_check_extern (symbolP, (size <= mips_sn_gp_size ()
+					  ? ".sbss" : ".bss"));
 	}
-      while (*input_line_pointer++ != '"')
-	;
-      goto allocate_common;
+      S_SET_EXTERNAL (symbolP);
+      S_SET_SEGMENT (symbolP, bfd_com_section_ptr);
     }
 
   symbolP->bsym->flags |= BSF_OBJECT;
 
   demand_empty_rest_of_line ();
-  return;
-
-  {
-  bad_common_segment:
-    p = input_line_pointer;
-    while (*p && *p != '\n')
-      p++;
-    c = *p;
-    *p = '\0';
-    as_bad (_("bad .common segment %s"), input_line_pointer + 1);
-    *p = c;
-    input_line_pointer = p;
-    ignore_rest_of_line ();
-    return;
-  }
 }
 
 static void
@@ -403,18 +379,27 @@ obj_elf_weak (ignore)
   do
     {
       name = input_line_pointer;
+      if (! is_name_beginner ((unsigned char) *name))
+	{
+	  as_bad (_("Illegal name specified"));
+	  discard_rest_of_line ();
+	  return;
+	}
       c = get_symbol_end ();
       symbolP = symbol_find_or_make (name);
       *input_line_pointer = c;
       SKIP_WHITESPACE ();
-      S_SET_WEAK (symbolP);
-      symbolP->local = 1;
+      /* ps2eeas leaves a common symbol as it is.  */
+      if (! S_IS_COMMON (symbolP))
+	{
+	  S_SET_WEAK (symbolP);
+	  symbolP->local = 1;
+	}
+      /* ps2eeas wants a name after a comma.  */
       if (c == ',')
 	{
 	  input_line_pointer++;
 	  SKIP_WHITESPACE ();
-	  if (*input_line_pointer == '\n')
-	    c = '\n';
 	}
     }
   while (c == ',');
@@ -522,9 +507,10 @@ obj_elf_section (xxx)
       return;
     }
 
-  /* Get name of section.  */
+  /* Get name of section: ps2eeas wants a name, or a nonempty
+     string.  */
   SKIP_WHITESPACE ();
-  if (*input_line_pointer == '"')
+  if (*input_line_pointer == '"' && input_line_pointer[1] != '"')
     {
       string = demand_copy_C_string (&xxx);
       if (string == NULL)
@@ -537,14 +523,14 @@ obj_elf_section (xxx)
     {
       char *p = input_line_pointer;
       char c;
-      while (0 == strchr ("\n\t,; ", *p))
-	p++;
-      if (p == input_line_pointer)
+      if (! is_name_beginner ((unsigned char) *p))
 	{
-	  as_warn (_("Missing section name"));
-	  ignore_rest_of_line ();
+	  as_bad (_("Missing / illegal section name specified"));
+	  discard_rest_of_line ();
 	  return;
 	}
+      while (is_part_of_name (*p))
+	p++;
       c = *p;
       *p = 0;
       string = xmalloc ((unsigned long) (p - input_line_pointer + 1));
@@ -619,20 +605,10 @@ obj_elf_section (xxx)
 		  attr |= SHF_EXECINSTR;
 		  break;
 		default:
-		  {
-		    char *bad_msg = _("Bad .section directive: want a,w,x in string");
-#ifdef md_elf_section_letter
-		    int md_attr = md_elf_section_letter (*input_line_pointer, &bad_msg);
-		    if (md_attr)
-		      attr |= md_attr;
-		    else
-#endif
-		      {
-			as_warn (bad_msg);
-			ignore_rest_of_line ();
-			return;
-		      }
-		  }
+		  as_bad (_("Unrecognised section attribute %c"),
+			  *input_line_pointer);
+		  discard_rest_of_line ();
+		  return;
 		}
 	      ++input_line_pointer;
 	    }
@@ -661,70 +637,12 @@ obj_elf_section (xxx)
 		      input_line_pointer += sizeof "nobits" - 1;
 		    }
 		  else
-		    {
-#ifdef md_elf_section_type
-		    int md_type = md_elf_section_type (&input_line_pointer);
-		    if (md_type)
-		      type = md_type;
-		    else
-#endif
-		      {
-			as_warn (_("Unrecognized section type"));
-			ignore_rest_of_line ();
-		      }
-		    }
+		    /* ps2eeas: another type is text left over.  */
+		    --input_line_pointer;
 		}
 	    }
 	}
-      else
-	{
-	  do
-	    {
-	      SKIP_WHITESPACE ();
-	      if (*input_line_pointer != '#')
-		{
-		  as_warn (_("Bad .section directive - character following name is not '#'"));
-		  ignore_rest_of_line ();
-		  return;
-		}
-	      ++input_line_pointer;
-	      if (strncmp (input_line_pointer, "write",
-			   sizeof "write" - 1) == 0)
-		{
-		  attr |= SHF_WRITE;
-		  input_line_pointer += sizeof "write" - 1;
-		}
-	      else if (strncmp (input_line_pointer, "alloc",
-				sizeof "alloc" - 1) == 0)
-		{
-		  attr |= SHF_ALLOC;
-		  input_line_pointer += sizeof "alloc" - 1;
-		}
-	      else if (strncmp (input_line_pointer, "execinstr",
-				sizeof "execinstr" - 1) == 0)
-		{
-		  attr |= SHF_EXECINSTR;
-		  input_line_pointer += sizeof "execinstr" - 1;
-		}
-	      else
-		{
-#ifdef md_elf_section_word
-		  int md_attr = md_elf_section_word (&input_line_pointer);
-		  if (md_attr)
-		    attr |= md_attr;
-		  else
-#endif
-		    {
-		      as_warn (_("Unrecognized section attribute"));
-		      ignore_rest_of_line ();
-		      return;
-		    }
-		}
-	      SKIP_WHITESPACE ();
-	    }
-	  while (*input_line_pointer++ == ',');
-	  --input_line_pointer;
-	}
+      /* ps2eeas: anything else after the comma is text left over.  */
     }
 
   /* See if this is one of the special sections.  */
@@ -888,9 +806,11 @@ void
 obj_elf_previous (ignore)
      int ignore;
 {
+  /* ps2eeas ignores anything after .previous.  */
+  discard_rest_of_line ();
   if (previous_section == 0)
     {
-      as_bad (_(".previous without corresponding .section; ignored"));
+      as_bad (_("No previous section to switch back to"));
       return;
     }
 
@@ -1185,20 +1105,26 @@ obj_elf_size (ignore)
      int ignore;
 {
   char *name = input_line_pointer;
-  char c = get_symbol_end ();
+  char c;
   char *p;
   expressionS exp;
   symbolS *sym;
 
+  /* ps2eeas wants a name and a comma.  */
+  if (! is_name_beginner ((unsigned char) *name))
+    {
+      as_bad (_("Illegal name specified"));
+      discard_rest_of_line ();
+      return;
+    }
+  c = get_symbol_end ();
   p = input_line_pointer;
   *p = c;
   SKIP_WHITESPACE ();
   if (*input_line_pointer != ',')
     {
-      *p = 0;
-      as_bad (_("expected comma after name `%s' in .size directive"), name);
-      *p = c;
-      ignore_rest_of_line ();
+      as_bad (_("Missing / misplaced comma"));
+      discard_rest_of_line ();
       return;
     }
   input_line_pointer++;
@@ -1252,62 +1178,56 @@ obj_elf_type (ignore)
   const char *typename;
   symbolS *sym;
 
+  /* ps2eeas wants "NAME,@function" or "NAME,@object", the type in any
+     case and nothing after it.  */
   name = input_line_pointer;
+  if (! is_name_beginner ((unsigned char) *name))
+    {
+      as_bad (_("Illegal name specified"));
+      goto skip;
+    }
   c = get_symbol_end ();
   sym = symbol_find_or_make (name);
   *input_line_pointer = c;
 
   SKIP_WHITESPACE ();
-  if (*input_line_pointer == ',')
-    ++input_line_pointer;
+  if (*input_line_pointer != ',')
+    {
+      as_bad (_("Missing / misplaced comma"));
+      goto skip;
+    }
+  ++input_line_pointer;
 
   SKIP_WHITESPACE ();
-  if (   *input_line_pointer == '#'
-      || *input_line_pointer == '@'
-      || *input_line_pointer == '%')
-    ++input_line_pointer;
-
-  typename = input_line_pointer;
-  c = get_symbol_end ();
-
   type = 0;
-  if (strcmp (typename, "function") == 0
-      || strcmp (typename, "STT_FUNC") == 0)
-    type = BSF_FUNCTION;
-  else if (strcmp (typename, "object") == 0
-	   || strcmp (typename, "STT_OBJECT") == 0)
-    type = BSF_OBJECT;
-  else
-    as_bad (_("ignoring unrecognized symbol type \"%s\""), typename);
-
-  *input_line_pointer = c;
+  if (*input_line_pointer == '@')
+    {
+      typename = ++input_line_pointer;
+      while (is_part_of_name (*input_line_pointer))
+	++input_line_pointer;
+      if (input_line_pointer - typename == 8
+	  && strncasecmp (typename, "function", 8) == 0)
+	type = BSF_FUNCTION;
+      else if (input_line_pointer - typename == 6
+	       && strncasecmp (typename, "object", 6) == 0)
+	type = BSF_OBJECT;
+      SKIP_WHITESPACE ();
+    }
+  if (type == 0 || ! is_end_of_line[(unsigned char) *input_line_pointer])
+    {
+      as_bad (_("Unrecognised type"));
+      goto skip;
+    }
 
   sym->bsym->flags |= type;
 
   demand_empty_rest_of_line ();
-}
+  return;
 
-static void
-obj_elf_ident (ignore)
-     int ignore;
-{
-  static segT comment_section;
-  segT old_section = now_seg;
-  int old_subsection = now_subseg;
-
-  if (!comment_section)
-    {
-      char *p;
-      comment_section = subseg_new (".comment", 0);
-      bfd_set_section_flags (stdoutput, comment_section,
-			     SEC_READONLY | SEC_HAS_CONTENTS);
-      p = frag_more (1);
-      *p = 0;
-    }
-  else
-    subseg_set (comment_section, 0);
-  stringer (1);
-  subseg_set (old_section, old_subsection);
+ skip:
+  while (! is_end_of_line[(unsigned char) *input_line_pointer])
+    ++input_line_pointer;
+  demand_empty_rest_of_line ();
 }
 
 #ifdef INIT_STAB_SECTION

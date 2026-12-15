@@ -1,5 +1,112 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* read.c (sn_join_at, sn_join_backslash, sn_joined_lines)
+	(sn_join_max): New variables.
+	(sn_join_lines, sn_note_join, sn_unknown_directive)
+	(sn_equ_register, sn_readable_file, s_sn_leb128)
+	(s_sn_linkonce): New functions.
+	(potable): Ignore the listing directives, .lsym, .struct,
+	.offset, .rva, .func, .endfunc and .org; .string appends no NUL;
+	use the new handlers.
+	(read_a_source_file): Join lines that end in a string; one label
+	per line; a statement must start with a name.
+	(s_abort): Report the directive and stop, leaving no object.
+	(s_align): Move the last label to the aligned address.
+	(s_data, s_text): Take no subsection.
+	(s_err): Ignore the rest of the line.
+	(s_fail): Take a constant integer expression.
+	(s_print): Print the characters between the quotes as they are.
+	(s_include): Take the name as written between the quotes.
+	(s_lcomm_internal): Require a name and a comma; take an
+	alignment operand.
+	(s_space): Report a byte value out of range once; say nothing of
+	.space 0.
+	(s_set): Require a name and a comma; .equ of "." sets nothing.
+	(pseudo_set): Leave the symbol as it was after an error in the
+	expression; it is no longer common.
+	(equals): "x == 4" is an error; ignore what follows the
+	expression.
+	(stringer, next_char_of_string): Take the strings and escapes of
+	ps2eeas.
+	(ignore_rest_of_line): Report the text left on the line.
+	* sn-msg.c (sn_joins_counted): New variable.
+	(sn_end_line, sn_joins_ahead, sn_line_lower, sn_abort): New
+	functions.
+	(sn_note_line, sn_note_statement, sn_written_line): Count the
+	joined lines.
+	* sn-mdebug.c (sn_dline_statement): Likewise.
+	* sn-elf.c (sn_usual_section): New function.
+	(sn_kept_section_name): Use it.
+	* sn-expr.c (sn_equate_target): While a symbol is set, take only
+	a symbol set to a symbol or to a label plus a constant.
+	* expr.c (sn_equating): New variable.
+	(operand): Set it while a symbol is set.
+	* ps2eeas.h: Declare the new functions and variables.
+	* struc-symbol.h (struct symbol): Add sn_globl_seen and
+	sn_equated.
+	* symbols.c (colon): Report a label for a symbol set with "=".
+	* frags.h (struct frag): Add fr_sn_wrap.
+	* write.c (relax_and_size_seg): Move what follows the space of a
+	large .lcomm.
+	(write_object_file): Keep a symbol an .extern named unless it
+	was set with "=".
+	* app.c (quote_char): New variable.
+	(struct app_save): Add it.
+	(do_scrub_begin, do_scrub_chars, app_push, app_pop): Strings in
+	single quotes end at their line; a backslash at the end of a
+	line joins the next.
+	* config/obj-elf.c (obj_elf_ident): Remove.
+	(elf_pseudo_table): Remove .ident.
+	(obj_elf_common): Require a name and a comma; ignore .comm of a
+	symbol defined or set with "="; make a weak symbol common.
+	(obj_elf_weak): Leave a common symbol alone; require a name
+	after a comma.
+	(obj_elf_size, obj_elf_type): Require a name and a comma.
+	(obj_elf_previous): Ignore anything after the directive.
+	(obj_elf_section): Take no subsection.
+	* config/tc-mips.c (PIC_CALL_REG, mips_pic, mips_pic_level)
+	(mips_big_got, mips_cprestore_offset, mips_frame_reg)
+	(s_cpload, s_cprestore, s_gpword, s_cpadd, s_abicalls, s_insn)
+	(reg_needs_delay, tc_get_register)
+	(mips_frob_file_after_relocs): Remove.
+	(mips16_op_hash, mips16_to_32_reg_map, mips32_to_16_reg_map)
+	(mips16_immed_operand, mips16_immed_operands, mips16_small)
+	(mips16_ext, prev_insn_extended, mips16_ip, mips16_macro)
+	(mips16_macro_build, mips16_immed, mips16_extended_frag)
+	(mips16_mark_labels): Remove.
+	(mips_set_options, mips_opts): Remove mips16 and noautoextend.
+	(mips_regclass): Remove MIPS16_REG.
+	(append_insn, insn_uses_reg, load_address, macro, macro_build)
+	(md_apply_fix, md_assemble, md_begin, md_convert_frag)
+	(md_estimate_size_before_relax, mips_elf_final_processing)
+	(mips_emit_delays, mips_fix_adjustable, mips_no_prev_insn)
+	(mips_relax_frag, my_getExpression, tc_gen_reloc): Remove the
+	SVR4 PIC and mips16 code.
+	(sn_last_label, sn_align_label): New variables.
+	(sn_label_to_align, mips_sn_before_align, mips_sn_align_label)
+	(s_sn_pic, s_sn_xdef): New functions.
+	(mips_pseudo_table): Use them; add .xdef.
+	(mips_define_label, mips_align, s_align): Move the last label to
+	an alignment that follows it.
+	(s_file): A decimal number, then a string or the rest of the
+	line.
+	(s_change_sec): Take no subsection.
+	(s_mips_globl, s_mips_weakext): Require a name; take a second
+	name.
+	(s_mipsset): Reject branch optimisation and a change of the ISA.
+	(s_option, macro_build_lui): Remove the PIC code.
+	(mips_sn_check_extern): Make global.
+	(nopic_need_relax): Update comment.
+	* config/tc-mips.h (mips_cl_insn): Remove use_extend and extend.
+	(tc_get_register, mips_frob_file_after_relocs)
+	(tc_frob_file_after_relocs): Remove.
+	(mips_sn_check_extern, mips_sn_before_align)
+	(mips_sn_align_label): Declare.
+	* Makefile.am: Update dependencies.
+	* Makefile.in: Regenerate.
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* sn-mdebug.c: New file.
 	* ps2eeas.h: Declare its functions.
 	* as.c (parse_args): -g writes .mdebug.

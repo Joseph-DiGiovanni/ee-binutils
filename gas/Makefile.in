@@ -2462,7 +2462,7 @@ sn-elf.o: sn-elf.c subsegs.h $(INCDIR)/obstack.h output-file.h \
 sn-expr.o: sn-expr.c $(INCDIR)/obstack.h ps2eeas.h
 sn-mdebug.o: sn-mdebug.c $(INCDIR)/coff/symconst.h \
   $(INCDIR)/aout/stab_gnu.h ps2eeas.h
-sn-msg.o: sn-msg.c ps2eeas.h
+sn-msg.o: sn-msg.c output-file.h ps2eeas.h
 stabs.o: stabs.c $(INCDIR)/obstack.h subsegs.h ecoff.h \
   $(INCDIR)/aout/stab_gnu.h $(INCDIR)/aout/stab.def
 subsegs.o: subsegs.c subsegs.h $(INCDIR)/obstack.h

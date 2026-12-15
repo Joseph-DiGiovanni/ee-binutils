@@ -20,6 +20,7 @@
 
 #include "as.h"
 #include "ps2eeas.h"
+#include "output-file.h"
 
 #ifdef _WIN32
 extern unsigned long __stdcall GetFullPathNameA (const char *, unsigned long,
@@ -41,8 +42,11 @@ static size_t sn_line_max;
 static const char *sn_line_src;
 
 /* The statement being assembled: where it starts and ends in the line
-   (a message quotes only the statement).  */
+   (a message quotes only the statement, and gives the number of the
+   line where it ends), and how many of the lines joined into the line
+   (see sn_join_lines in read.c) the line counters have moved over.  */
 static size_t sn_stmt_from, sn_stmt_to;
+static int sn_joins_counted;
 
 /* Set once an expression of the statement has an error after which its
    other operands are not checked (see expr.c): their reporters test
@@ -65,6 +69,7 @@ sn_note_line (p)
 {
   size_t n = 0;
 
+  sn_joins_counted = 0;
   sn_dline_statement ();
 
   while (p[n] && p[n] != '\n')
@@ -79,10 +84,21 @@ sn_note_line (p)
   sn_line_src = p;
 }
 
+/* The number of the lines joined into the current line (see
+   sn_join_lines in read.c) that the line counters have not moved over
+   yet.  */
+
+int
+sn_joins_ahead ()
+{
+  return sn_joined_lines - sn_joins_counted;
+}
+
 /* A statement starts at P, a pointer into the input buffer in the
    current line: it ends at the next ';' or the end of the line, but
    for one in a string ("..." with escapes, '...' without, which ends
-   at the end of the line).  */
+   at the end of the line).  Move the line counters on to the line
+   where it ends: a line joined at its ';' is where it ends.  */
 
 void
 sn_note_statement (p)
@@ -106,6 +122,38 @@ sn_note_statement (p)
   sn_statements++;
   sn_stmt_from = p - sn_line_src;
   sn_stmt_to = q - sn_line_src;
+  while (sn_joins_counted < sn_joined_lines
+	 && sn_join_at[sn_joins_counted] <= sn_stmt_to)
+    {
+      bump_line_counters ();
+      sn_joins_counted++;
+    }
+}
+
+/* The end of the current line: the line counters move on to its last
+   line.  */
+
+void
+sn_end_line ()
+{
+  for (; sn_joins_counted < sn_joined_lines; sn_joins_counted++)
+    bump_line_counters ();
+}
+
+/* The characters from FROM to TO, pointers into the input buffer, are
+   lowercased in the copy of the line too.  */
+
+void
+sn_line_lower (from, to)
+     const char *from;
+     const char *to;
+{
+  size_t n = sn_line_start != NULL ? strlen (sn_line_start) : 0;
+
+  for (; from < to; from++)
+    if (from >= sn_line_src && (size_t) (from - sn_line_src) < n)
+      sn_line_start[from - sn_line_src]
+	= tolower ((unsigned char) sn_line_start[from - sn_line_src]);
 }
 
 /* Messages about the current line quote it only up to P, a pointer into
@@ -325,13 +373,34 @@ static const char *
 sn_written_line (len)
      size_t *len;
 {
+  static char *joined;
   char *file;
   unsigned int line;
+  const char *raw;
+  size_t n, total = 0;
+  int i;
 
   as_where (&file, &line);
   if (file == NULL)
     return NULL;
-  return sn_source_line (file, line, len);
+  if (sn_joined_lines == 0)
+    return sn_source_line (file, line, len);
+  line -= sn_joins_counted;
+  for (i = 0; i <= sn_joined_lines; i++)
+    {
+      raw = sn_source_line (file, line + i, &n);
+      if (raw == NULL)
+	return NULL;
+      /* The backslash which joined the next line.  */
+      if (i < sn_joined_lines && sn_join_backslash[i]
+	  && n > 0 && raw[n - 1] == '\\')
+	n--;
+      joined = xrealloc (joined, total + n + 1);
+      memcpy (joined + total, raw, n);
+      total += n;
+    }
+  *len = total;
+  return joined;
 }
 
 /* Match the first N characters of the scrubbed copy SCRUBBED of the
@@ -520,6 +589,16 @@ sn_message (file, line, kind, text)
       fputc ('\n', f);
     }
   fflush (f);
+}
+
+/* Stop assembling (.abort): no object is left.  */
+
+void
+sn_abort ()
+{
+  output_file_close (out_file_name);
+  remove (out_file_name);
+  xexit (3);
 }
 
 /* The error just reported ends the current statement, if it is one of

@@ -236,9 +236,10 @@ colon (sym_name)		/* just seen "x:" - rattle symbols & frags */
       if (RESOLVE_SYMBOL_REDEFINITION (symbolP))
 	return symbolP;
 #endif
-      /* ps2eeas: a label for a symbol defined or made common
-	 before.  */
-      if (S_IS_DEFINED (symbolP) || S_IS_COMMON (symbolP))
+      /* ps2eeas: a label for a symbol defined, set with "=" or made
+	 common before.  */
+      if (S_IS_DEFINED (symbolP) || S_IS_COMMON (symbolP)
+	  || symbolP->sn_equated)
 	{
 	  as_bad (_("Label %s multiply defined"), sym_name);
 	  return symbolP;

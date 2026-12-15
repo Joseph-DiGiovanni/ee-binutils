@@ -604,6 +604,17 @@ relax_and_size_seg (abfd, sec, xxx)
       relax_segment (seginfo->frchainP->frch_root, sec);
       for (fragp = seginfo->frchainP->frch_root; fragp; fragp = fragp->fr_next)
 	cvt_frag_to_fill (sec, fragp);
+      /* ps2eeas: the space of a large .lcomm moves what follows.  */
+      {
+	addressT wrap = 0;
+
+	for (fragp = seginfo->frchainP->frch_root; fragp;
+	     fragp = fragp->fr_next)
+	  {
+	    fragp->fr_address = (fragp->fr_address + wrap) & 0xffffffff;
+	    wrap += fragp->fr_sn_wrap;
+	  }
+      }
       for (fragp = seginfo->frchainP->frch_root;
 	   fragp->fr_next;
 	   fragp = fragp->fr_next)
@@ -1775,8 +1786,9 @@ write_object_file ()
 		  /* ps2eeas keeps a constant made weak or given a size or
 		     a type.  */
 		  && ! sn_kept_constant (symp)
-		  /* It keeps a symbol an .extern named ("$x").  */
-		  && ! symp->sn_extern_seen
+		  /* It keeps a symbol an .extern named ("$x"), but not
+		     one set with "=" after.  */
+		  && ! (symp->sn_extern_seen && ! symp->sn_equated)
 		  /* and any undefined one ("$x" of .weak or .size), or
 		     an undefined local label wherever it was used ("x =
 		     1f").  */

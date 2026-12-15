@@ -177,6 +177,15 @@ sn_rank (name)
   return i;
 }
 
+/* Whether NAME is that of one of the usual sections.  */
+
+int
+sn_usual_section (name)
+     const char *name;
+{
+  return sn_rank (name) < sn_rank ("");
+}
+
 /* Whether a section of the name NAME is written even if it stays
    empty: the usual sections, and .rdata.  */
 
@@ -184,7 +193,7 @@ int
 sn_kept_section_name (name)
      const char *name;
 {
-  return sn_rank (name) < sn_rank ("") || strcmp (name, ".rdata") == 0;
+  return sn_usual_section (name) || strcmp (name, ".rdata") == 0;
 }
 
 /* Write the repeated fill of the frag FR to F, a block at a time; 0 if
