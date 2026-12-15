@@ -1,5 +1,10 @@
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* ecoff.c (mark_stabs): Follow the @stabs symbol with one named
+	"GNU as v" VERSION, value 2.
+
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	Backport of b77ad1d4c by Alan Modra:
 	* write.c (fixup_segment): Fix generic error check overflow test.
 

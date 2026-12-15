@@ -3389,6 +3389,12 @@ mark_stabs (ignore)
 			       (symbolS *) NULL,
 			       (bfd_vma) 0, (symint_t) -1,
 			       ECOFF_MARK_STAB (0));
+      /* Follow it with a symbol whose name is the version of the
+	 assembler, so that an object says what assembled it.  */
+      (void) add_ecoff_symbol ("GNU as v" VERSION, stNil, scInfo,
+			       (symbolS *) NULL,
+			       (bfd_vma) 0, (symint_t) 2,
+			       ECOFF_MARK_STAB (0));
     }
 }
 
