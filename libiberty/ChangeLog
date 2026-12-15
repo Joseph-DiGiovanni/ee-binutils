@@ -1,3 +1,13 @@
+2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* configure.in: Add --enable-win32-compat.  With it, define
+	OBSTACK_NO_ELIDE and GETOPT_NO_ELIDE.
+	* configure, config.in: Regenerate.
+	* obstack.c: Do not elide the code when OBSTACK_NO_ELIDE is
+	defined.
+	* getopt.c, getopt1.c: Do not elide the code when GETOPT_NO_ELIDE
+	is defined.
+
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* configure.in: Look for NAME.exe when linking programs for a

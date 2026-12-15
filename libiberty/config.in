@@ -106,6 +106,9 @@
 /* Define if you have the memset function.  */
 #undef HAVE_MEMSET
 
+/* Define if you have the mkstemps function.  */
+#undef HAVE_MKSTEMPS
+
 /* Define if you have the on_exit function.  */
 #undef HAVE_ON_EXIT
 
@@ -201,3 +204,10 @@
 
 /* Define if you have the <unistd.h> header file.  */
 #undef HAVE_UNISTD_H
+
+/* Define to use the obstack code here even with the GNU C library. */
+#undef OBSTACK_NO_ELIDE
+
+/* Define to use the getopt code here even with the GNU C library. */
+#undef GETOPT_NO_ELIDE
+
