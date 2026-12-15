@@ -49,7 +49,6 @@ char *md_atof PARAMS ((int what_statement_type, char *literalP, int *sizeP));
 int md_estimate_size_before_relax PARAMS ((fragS * fragP, segT segment));
 #endif
 int md_parse_option PARAMS ((int c, char *arg));
-void md_show_usage PARAMS ((FILE *));
 long md_pcrel_from PARAMS ((fixS * fixP));
 short tc_coff_fix2rtype PARAMS ((fixS * fixP));
 void md_assemble PARAMS ((char *str));

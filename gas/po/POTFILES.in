@@ -157,7 +157,6 @@ flonum-mult.c
 flonum.h
 frags.c
 frags.h
-gasp.c
 hash.c
 hash.h
 input-file.c
@@ -174,10 +173,12 @@ messages.c
 obj.h
 output-file.c
 output-file.h
+ps2eeas.h
 read.c
 read.h
 sb.c
 sb.h
+sn-msg.c
 stabs.c
 struc-symbol.h
 subsegs.c

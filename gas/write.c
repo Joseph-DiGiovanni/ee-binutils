@@ -22,6 +22,7 @@
 /* This thing should be set up to do byteordering correctly.  But... */
 
 #include "as.h"
+#include "ps2eeas.h"
 #include "subsegs.h"
 #include "obstack.h"
 #include "output-file.h"
@@ -1394,6 +1395,9 @@ write_object_file ()
 #if ! defined (BFD_ASSEMBLER) || ! defined (WORKING_DOT_WORD)
   fragS *fragP;			/* Track along all frags. */
 #endif
+
+  sn_progress ("Second pass... patching");
+  sn_second_pass = 1;
 
   /* Do we really want to write it?  */
   {

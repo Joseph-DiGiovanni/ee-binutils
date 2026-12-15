@@ -1,0 +1,456 @@
+/* sn-msg.c -- the messages of ps2eeas.
+   Copyright (C) 2026 Free Software Foundation, Inc.
+
+   This file is part of GAS, the GNU Assembler.
+
+   GAS is free software; you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation; either version 2, or (at your option)
+   any later version.
+
+   GAS is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with GAS; see the file COPYING.  If not, write to
+   the Free Software Foundation, 59 Temple Place - Suite 330, Boston, MA
+   02111-1307, USA.  */
+
+#include "as.h"
+#include "ps2eeas.h"
+
+#ifdef _WIN32
+extern unsigned long __stdcall GetFullPathNameA (const char *, unsigned long,
+						char *, char **);
+extern unsigned long __stdcall GetModuleFileNameA (void *, char *,
+						   unsigned long);
+#else
+#include <unistd.h>
+#endif
+
+/* The progress lines (the banner, "First pass...") are printed just
+   before the first message, if there is one.  */
+#define SN_MAX_PROGRESS 4
+
+/* A copy of the source line being assembled, for messages, and where
+   that line is in the input buffer.  */
+static char *sn_line_start;
+static size_t sn_line_max;
+static const char *sn_line_src;
+
+/* The statement being assembled: where it starts and ends in the line
+   (a message quotes only the statement).  */
+static size_t sn_stmt_from, sn_stmt_to;
+
+/* A line starts at P, a pointer into the input buffer: keep a copy of
+   it for messages.  */
+
+void
+sn_note_line (p)
+     const char *p;
+{
+  size_t n = 0;
+
+  while (p[n] && p[n] != '\n')
+    n++;
+  if (n + 1 > sn_line_max)
+    {
+      sn_line_max = n + 64;
+      sn_line_start = xrealloc (sn_line_start, sn_line_max);
+    }
+  memcpy (sn_line_start, p, n);
+  sn_line_start[n] = 0;
+  sn_line_src = p;
+}
+
+/* A statement starts at P, a pointer into the input buffer in the
+   current line: it ends at the next ';' or the end of the line, but
+   for one in a string ("..." with escapes, '...' without, which ends
+   at the end of the line).  */
+
+void
+sn_note_statement (p)
+     const char *p;
+{
+  const char *q = p;
+  char quote = 0;
+
+  if (sn_line_src == NULL || p < sn_line_src
+      || (size_t) (p - sn_line_src) > strlen (sn_line_start))
+    return;
+  for (; *q != '\n' && (quote || *q != ';'); q++)
+    if (quote == '"' && *q == '\\' && q[1] != '\n')
+      q++;
+    else if (*q == quote)
+      quote = 0;
+    else if (! quote && (*q == '"' || *q == '\''))
+      quote = *q;
+  sn_stmt_from = p - sn_line_src;
+  sn_stmt_to = q - sn_line_src;
+}
+
+/* Nonzero once the first pass is over: messages then carry no source
+   line.  */
+int sn_second_pass;
+
+static const char *sn_progress_lines[SN_MAX_PROGRESS];
+static int sn_progress_count;
+
+void
+sn_progress (line)
+     const char *line;
+{
+  /* A stage line replaces the one of the stage before if no message
+     came in that stage: only the banner stays.  */
+  if (sn_progress_count >= 2)
+    sn_progress_count = 1;
+  if (sn_progress_count < SN_MAX_PROGRESS)
+    sn_progress_lines[sn_progress_count++] = line;
+}
+
+static FILE *
+sn_message_stream ()
+{
+  return sn_stdout ? stdout : stderr;
+}
+
+static void
+sn_flush_progress ()
+{
+  FILE *f = sn_message_stream ();
+  int i;
+
+  for (i = 0; i < sn_progress_count; i++)
+    fprintf (f, "%s\n", sn_progress_lines[i]);
+  sn_progress_count = 0;
+}
+
+/* The full path of the file NAME, as messages give it: on a Windows
+   host as GetFullPathName makes it, elsewhere absolute, without "."
+   and ".." components.  */
+
+char *
+sn_full_path (name)
+     const char *name;
+{
+  char *buf;
+  size_t n;
+
+#ifdef _WIN32
+  n = GetFullPathNameA (name, 0, NULL, NULL);
+  buf = xmalloc (n + 1);
+  GetFullPathNameA (name, n + 1, buf, NULL);
+  return buf;
+#else
+  char cwd[4096];
+  char *p;
+
+  if (name[0] == '/')
+    cwd[0] = 0;
+  else if (getcwd (cwd, sizeof cwd) == NULL)
+    strcpy (cwd, ".");
+  n = strlen (cwd) + strlen (name) + 2;
+  buf = xmalloc (n);
+  if (name[0] == '/')
+    strcpy (buf, name);
+  else
+    sprintf (buf, "%s/%s", cwd, name);
+  /* Drop "." components and fold ".." ones.  */
+  p = buf;
+  while (*p)
+    {
+      char *next = strchr (p + 1, '/');
+      size_t len = next ? (size_t) (next - p) : strlen (p);
+
+      if (len == 2 && p[1] == '.')
+	memmove (p, p + len, strlen (p + len) + 1);
+      else if (len == 3 && p[1] == '.' && p[2] == '.')
+	{
+	  char *prev = p;
+
+	  while (prev > buf && *--prev != '/')
+	    ;
+	  memmove (prev, p + len, strlen (p + len) + 1);
+	  p = prev;
+	}
+      else
+	p += len;
+    }
+  if (buf[0] == 0)
+    strcpy (buf, "/");
+  return buf;
+#endif
+}
+
+/* The banner: the version and the program's own path.  */
+
+const char *
+sn_banner ()
+{
+  static char *banner;
+
+  if (banner == NULL)
+    {
+      char *self;
+#ifdef _WIN32
+      char path[1024];
+
+      GetModuleFileNameA (NULL, path, sizeof path);
+      self = xstrdup (path);
+#else
+      char path[4096];
+      ssize_t n = readlink ("/proc/self/exe", path, sizeof path - 1);
+
+      if (n < 0)
+	n = 0;
+      path[n] = 0;
+      self = sn_full_path (path);
+#endif
+      banner = xmalloc (strlen (self) + 64);
+      sprintf (banner, "ps2eeas version  1.9.25.758 @ \"%s\"", self);
+      free (self);
+    }
+  return banner;
+}
+
+/* The text of line LINE of the source file NAME, up to its end of line
+   (a CR before the LF excluded), or NULL.  The last file asked for is
+   kept in memory.  */
+
+static const char *
+sn_source_line (name, line, len)
+     const char *name;
+     unsigned int line;
+     size_t *len;
+{
+  static char *cached_name;
+  static char *text;
+  static size_t size;
+  const char *p, *end;
+
+  if (cached_name == NULL || strcmp (cached_name, name) != 0)
+    {
+      FILE *f = fopen (name, "rb");
+      size_t got;
+
+      free (cached_name);
+      free (text);
+      cached_name = xstrdup (name);
+      text = NULL;
+      size = 0;
+      if (f == NULL)
+	return NULL;
+      for (;;)
+	{
+	  text = xrealloc (text, size + 4096);
+	  got = fread (text + size, 1, 4096, f);
+	  size += got;
+	  if (got == 0)
+	    break;
+	}
+      fclose (f);
+    }
+  if (text == NULL)
+    return NULL;
+  p = text;
+  end = text + size;
+  while (--line > 0)
+    {
+      p = memchr (p, '\n', end - p);
+      if (p == NULL)
+	return NULL;
+      p++;
+    }
+  *len = 0;
+  while (p + *len < end && p[*len] != '\n')
+    ++*len;
+  if (*len > 0 && p[*len - 1] == '\r')
+    --*len;
+  return p;
+}
+
+/* The current line as written, and its length in *LEN; NULL if the
+   source cannot be read.  */
+
+static const char *
+sn_written_line (len)
+     size_t *len;
+{
+  char *file;
+  unsigned int line;
+
+  as_where (&file, &line);
+  if (file == NULL)
+    return NULL;
+  return sn_source_line (file, line, len);
+}
+
+/* Match the first N characters of the scrubbed copy SCRUBBED of the
+   current line (cut short, lowercased in places), which drops blanks
+   after a label and around operands ("f: nop" is "f:nop" there), with
+   the line as written.  The line as a message quotes it from the
+   character FROM of the copy on, the line as written with each run of
+   blanks one space, goes to OUT if it is not NULL; the rest of the
+   line as written is left in *RAW, its end in *END; a blank of the
+   copy after the end of the line as written is left out.  A string
+   ("..." with escapes, '...' up to the next quote) is as written.
+   Returns 0 if the source line does not match the copy.  */
+
+static int
+sn_match_line (scrubbed, n, from, out, rawp, endp)
+     const char *scrubbed;
+     size_t n;
+     size_t from;
+     char *out;
+     const char **rawp;
+     const char **endp;
+{
+  const char *raw, *end, *stop = scrubbed + n, *start = scrubbed + from;
+  size_t len;
+  int verbatim;
+  char quote = 0;
+
+  if ((raw = sn_written_line (&len)) == NULL)
+    return 0;
+  end = raw + len;
+  verbatim = 0;
+  while (scrubbed < stop)
+    {
+      if (quote != 0 && raw < end && (*raw == ' ' || *raw == '\t'))
+	{
+	  /* (The scrubber may have made blanks in '...' one.)  */
+	  while (raw < end && (*raw == ' ' || *raw == '\t'))
+	    {
+	      if (out != NULL && scrubbed >= start)
+		*out++ = *raw;
+	      raw++;
+	    }
+	  while (scrubbed < stop && (*scrubbed == ' ' || *scrubbed == '\t'))
+	    scrubbed++;
+	}
+      else if (quote != 0)
+	{
+	  if (raw >= end || *raw != *scrubbed)
+	    return 0;
+	  if (out != NULL && scrubbed >= start)
+	    *out++ = *scrubbed;
+	  if (quote == '"' && *raw == '\\' && raw + 1 < end
+	      && scrubbed + 1 < stop && raw[1] == scrubbed[1])
+	    {
+	      if (out != NULL && scrubbed >= start)
+		*out++ = scrubbed[1];
+	      raw++;
+	      scrubbed++;
+	    }
+	  else if (*raw == quote)
+	    quote = 0;
+	  raw++;
+	  scrubbed++;
+	}
+      else if (raw < end && (*raw == ' ' || *raw == '\t'))
+	{
+	  const char *run = raw;
+
+	  while (raw < end && (*raw == ' ' || *raw == '\t'))
+	    raw++;
+	  if (out != NULL && scrubbed >= start)
+	    {
+	      if (verbatim)
+		while (run < raw)
+		  *out++ = *run++;
+	      else
+		*out++ = ' ';
+	    }
+	  if (*scrubbed == ' ')
+	    scrubbed++;
+	}
+      else if (raw >= end && *scrubbed == ' ')
+	scrubbed++;
+      else if (raw < end
+	       && tolower ((unsigned char) *raw)
+		  == tolower ((unsigned char) *scrubbed))
+	{
+	  if (*raw == '"' || *raw == '\'')
+	    quote = *raw;
+	  if (out != NULL && scrubbed >= start)
+	    *out++ = *scrubbed;
+	  scrubbed++;
+	  raw++;
+	}
+      else
+	return 0;
+    }
+  if (out != NULL)
+    *out = 0;
+  *rawp = raw;
+  *endp = end;
+  return 1;
+}
+
+/* The current statement as a message quotes it, from the source line
+   as far as the scrubbed copy SCRUBBED goes, without blanks at its end
+   ("j " is quoted "j"); the copy itself if the source line does not
+   match it.  */
+
+static char *
+sn_quoted_line (scrubbed)
+     const char *scrubbed;
+{
+  size_t len = strlen (scrubbed), wlen = 0;
+  char *out;
+  const char *raw, *end;
+  size_t n, from = sn_stmt_from, to = sn_stmt_to;
+
+  if (sn_written_line (&wlen) == NULL)
+    wlen = 0;
+  out = xmalloc (len + wlen + 2);
+  if (to > len)
+    to = len;
+  if (from > to)
+    from = to;
+  if (! sn_match_line (scrubbed, to, from, out, &raw, &end))
+    {
+      memcpy (out, scrubbed + from, to - from);
+      out[to - from] = '\0';
+      return out;
+    }
+  n = strlen (out);
+  while (n > 0 && out[n - 1] == ' ')
+    out[--n] = '\0';
+  return out;
+}
+
+/* Print a message: KIND is "error" or "warning".  FILE is NULL for the
+   command line.  */
+
+void
+sn_message (file, line, kind, text)
+     const char *file;
+     unsigned int line;
+     const char *kind;
+     const char *text;
+{
+  FILE *f = sn_message_stream ();
+
+  sn_flush_progress ();
+  if (file == NULL)
+    fprintf (f, "(COMMAND LINE) : %s: %s\n", kind, text);
+  else
+    {
+      char *path = sn_full_path (file);
+
+      fprintf (f, "%s(%u) : %s: %s", path, line, kind, text);
+      free (path);
+      if (! sn_second_pass && sn_line_start != NULL)
+	{
+	  char *quoted = sn_quoted_line (sn_line_start);
+
+	  fprintf (f, ", \"%s\"", quoted);
+	  free (quoted);
+	}
+      fputc ('\n', f);
+    }
+  fflush (f);
+}

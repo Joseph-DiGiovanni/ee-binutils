@@ -1,3 +1,49 @@
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* sn-msg.c: New file.
+	* ps2eeas.h: New file.
+	* as.c: Include ps2eeas.h.
+	(sn_stdout): New variable.
+	(sn_usage, sn_help): New strings.
+	(sn_digits, sn_command_line_error, sn_read_args_file): New
+	functions.
+	(parse_args): Read the command line of ps2eeas; accept and
+	ignore the options that change nothing.
+	(show_usage, print_version_id, itbl_files, itbl_file_list):
+	Remove.
+	(main): Print the banner; exit with status 3 after an error.
+	* messages.c: Include ps2eeas.h.
+	(as_warn_internal, as_bad_internal, as_fatal): Report through
+	sn_message.
+	* read.c: Include ps2eeas.h.
+	(read_a_source_file): Note each line and statement for the
+	messages.
+	* write.c: Include ps2eeas.h.
+	(write_object_file): Print the progress line of the second pass;
+	set sn_second_pass.
+	* tc.h (md_show_usage): Remove prototype.
+	* config/tc-mips.c (md_show_usage, show, md_shortopts)
+	(md_longopts, md_longopts_size, mips_abi_string, mips_eabi64):
+	Remove.
+	(md_parse_option): Handle only -G.
+	(mips_pic_level): Remove EMBEDDED_PIC.
+	(append_insn, load_address, macro, md_apply_fix, md_begin)
+	(mips_elf_final_processing, mips_force_relocation, mips_ip)
+	(s_change_sec, tc_gen_reloc): Remove the embedded PIC and -mabi
+	code.
+	* Makefile.am (SUBDIRS): Remove doc, the manual of the options
+	of GNU as.
+	(GAS_CFILES, GENERIC_OBJS): Add sn-msg.
+	(HFILES): Add ps2eeas.h.
+	(CFILES, noinst_PROGRAMS): Remove gasp.
+	(gasp_new_SOURCES, gasp_new_LDADD, gasp_new_DEPENDENCIES)
+	(install-exec-bindir, install-exec-tooldir): Remove.
+	(install-exec-ps2eeas): New target: install as-new as ps2eeas.
+	(install-exec-local): Use it.
+	* Makefile.am: Update dependencies.
+	* Makefile.in: Regenerate.
+	* po/POTFILES.in: Regenerate.
+
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* config/tc-mips.c (validate_mips_insn, mips_ip): Handle "m".

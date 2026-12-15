@@ -19,6 +19,7 @@
    02111-1307, USA. */
 
 #include "as.h"
+#include "ps2eeas.h"
 
 #include <stdio.h>
 #ifdef HAVE_ERRNO_H
@@ -216,15 +217,7 @@ as_warn_internal (file, line, buffer)
   if (file == NULL)
     as_where (&file, &line);
 
-  identify (file);
-  if (file)
-    fprintf (stderr, "%s:%u: ", file, line);
-  fprintf (stderr, _("Warning: "));
-  fputs (buffer, stderr);
-  (void) putc ('\n', stderr);
-#ifndef NO_LISTING
-  listing_warning (buffer);
-#endif
+  sn_message (file, line, "warning", buffer);
 }
 
 /*
@@ -325,15 +318,7 @@ as_bad_internal (file, line, buffer)
   if (file == NULL)
     as_where (&file, &line);
 
-  identify (file);
-  if (file)
-    fprintf (stderr, "%s:%u: ", file, line);
-  fprintf (stderr, _("Error: "));
-  fputs (buffer, stderr);
-  (void) putc ('\n', stderr);
-#ifndef NO_LISTING
-  listing_error (buffer);
-#endif
+  sn_message (file, line, "error", buffer);
 }
 
 /*
@@ -429,14 +414,16 @@ void
 as_fatal (const char *format,...)
 {
   va_list args;
+  char buffer[2000];
+  char *file;
+  unsigned int line;
 
-  as_show_where ();
   va_start (args, format);
-  fprintf (stderr, _("Fatal error: "));
-  vfprintf (stderr, format, args);
-  (void) putc ('\n', stderr);
+  vsprintf (buffer, format, args);
   va_end (args);
-  xexit (EXIT_FAILURE);
+  as_where (&file, &line);
+  sn_message (file, line, "error", buffer);
+  xexit (3);
 }				/* as_fatal() */
 #else
 /*VARARGS1*/

@@ -42,6 +42,7 @@
 #define COMMON
 
 #include "as.h"
+#include "ps2eeas.h"
 #include "subsegs.h"
 #include "output-file.h"
 #include "sb.h"
@@ -221,8 +222,6 @@ extern PTR sbrk ();
 #endif
 #endif
 
-static void show_usage PARAMS ((FILE *));
-static void parse_args PARAMS ((int *, char ***));
 static void dump_statistics PARAMS ((void));
 static void perform_an_assembly_pass PARAMS ((int argc, char **argv));
 static int macro_expr PARAMS ((const char *, int, sb *, int *));
@@ -265,96 +264,8 @@ struct defsym_list
 
 static struct defsym_list *defsyms;
 
-/* Keep a record of the itbl files we read in. */
-
-struct itbl_file_list
-{
-  struct itbl_file_list *next;
-  char *name;
-};
-
-static struct itbl_file_list *itbl_files;
+static void parse_args PARAMS ((int *, char ***));
 
-void
-print_version_id ()
-{
-  static int printed;
-  if (printed)
-    return;
-  printed = 1;
-
-#ifdef BFD_ASSEMBLER
-  fprintf (stderr, _("GNU assembler version %s (%s) using BFD version %s"),
-	   VERSION, TARGET_ALIAS, BFD_VERSION);
-#else
-  fprintf (stderr, _("GNU assembler version %s (%s)"), VERSION, TARGET_ALIAS);
-#endif
-  fprintf (stderr, "\n");
-}
-
-static void
-show_usage (stream)
-     FILE *stream;
-{
-  fprintf (stream, _("Usage: %s [option...] [asmfile...]\n"), myname);
-
-  fprintf (stream, _("\
-Options:\n\
-  -a[sub-option...]	turn on listings\n\
-    Sub-options [default hls]:\n\
-    c   omit false conditionals\n\
-    d   omit debugging directives\n\
-    h   include high-level source\n\
-    l   include assembly\n\
-    m   include macro expansions\n\
-    n   omit forms processing\n\
-    s   include symbols\n\
-    =file set listing file name (must be last sub-option)\n"));
-  
-  fprintf (stream, _("\
-  -D		          produce assembler debugging messages\n\
-  --defsym SYM=VAL        define symbol SYM to given value\n\
-  -f		          skip whitespace and comment preprocessing\n\
-  --gstabs	          generate stabs debugging information\n\
-  --help		  show this message and exit\n\
-  -I DIR		  add DIR to search list for .include directives\n\
-  -J		          don't warn about signed overflow\n\
-  -K		          warn when differences altered for long displacements\n\
-  -L,--keep-locals        keep local symbols (e.g. starting with `L')\n"));
-  
-  fprintf (stream, _("\
-  -M,--mri	          assemble in MRI compatibility mode\n\
-  --MD FILE	          write dependency information in FILE (default none)\n\
-  -nocpp		  ignored\n\
-  -o OBJFILE	          name the object-file output OBJFILE (default a.out)\n\
-  -R		          fold data section into text section\n\
-  --statistics	          print various measured statistics from execution\n\
-  --strip-local-absolute  strip local absolute symbols\n\
-  --traditional-format	  Use same format as native assembler when possible\n\
-  --version		  print assembler version number and exit\n\
-  -W			  suppress warnings\n\
-  --itbl INSTTBL	  extend instruction set to include instructions\n\
-			  matching the specifications defined in file INSTTBL\n\
-  -w			  ignored\n\
-  -X			  ignored\n\
-  -Z			  generate object file even after errors\n"));
-  
-  fprintf (stream, _("\
-  --listing-lhs-width	  set the width in words of the output data column of\n\
-			  the listing\n\
-  --listing-lhs-width2	  set the width in words of the continuation lines\n\
-			  of the output data column; ignored if smaller than\n\
-			  the width of the first line\n\
-  --listing-rhs-width	  set the max width in characters of the lines from\n\
-			  the source file\n\
-  --listing-cont-lines	  set the maximum number of continuation lines used\n\
-			  for the output data column of the listing\n"));
-
-  md_show_usage (stream);
-
-  fprintf (stream, _("\nReport bugs to bug-gnu-utils@gnu.org\n"));
-}
-
 #ifdef USE_EMULATIONS
 #define EMULATION_ENVIRON "AS_EMULATION"
 
@@ -442,409 +353,341 @@ common_emul_init ()
 }
 #endif
 
-/*
- * Since it is easy to do here we interpret the special arg "-"
- * to mean "use stdin" and we set that argv[] pointing to "".
- * After we have munged argv[], the only things left are source file
- * name(s) and ""(s) denoting stdin. These file names are used
- * (perhaps more than once) later.
- *
- * check for new machine-dep cmdline options in
- * md_parse_option definitions in config/tc-*.c
- */
+static long start_time;
+
+
+/* The command line: options and exactly one input file, whose name
+   with .o in place of its extension is the default output file.
+   Errors are reported as "(COMMAND LINE) : error:
+   ..." and end the program with status 3.  */
+
+static void sn_command_line_error PARAMS ((const char *));
+
+/* Nonzero if messages go to the standard output (--stdout).  */
+int sn_stdout;
+
+static void
+sn_command_line_error (text)
+     const char *text;
+{
+  sn_message (NULL, 0, "error", text);
+  xexit (3);
+}
+
+static const char sn_usage[] = "Usage ps2eeas <options> <input file>\n";
+
+static const char sn_help[] = "\
+Common options are :\n\
+-a[list-options]     produce listing (not implemented)\n\
+--defsym sym=value   define integer symbol\n\
+-G<size>             set size of data items placed in.sdata/.sbss\n\
+-g                   produce debug info\n\
+--help               print help\n\
+-I directory         specify directory to search for include files\n\
+-L                   output local symbol information\n\
+-MD <filename>       produce GNU Make dependency file\n\
+--keep-locals        same as -L\n\
+--keep-constants     output constants in symbol table\n\
+-o <output file>     specify output file name\n\
+-sn                  activate SN Systems' extensions\n\
+--version            print version information\n\
+--stdout             print error messages on stdout rather than stderr\n\
+-W                   disable warnings\n\
+-Wdivbug-on          enable warnings about auto-padding of illegal div \
+instructions\n\
+-no-align            disable data auto-alignment\n\
+-no-align-warn       disable data auto-alignment, but warn about \
+mis-aligned data\n\
+\n\
+@<file name>         include text of file as it it was on the command line\n";
+
+/* Whether S is empty or all decimal digits.  */
+
+static int
+sn_digits (s)
+     const char *s;
+{
+  for (; *s; s++)
+    if (! isdigit ((unsigned char) *s))
+      return 0;
+  return 1;
+}
+
+/* Append the words of the file NAME (an @file argument) to ARGS.  */
+
+static void
+sn_read_args_file (name, args, nargs, maxargs)
+     const char *name;
+     char ***args;
+     int *nargs;
+     int *maxargs;
+{
+  FILE *f = fopen (name, "r");
+  char word[4096];
+  int c, n;
+
+  if (f == NULL)
+    {
+      char *m = xmalloc (strlen (name) + 32);
+
+      sprintf (m, "Could not open file %s", name);
+      sn_command_line_error (m);
+    }
+  n = 0;
+  do
+    {
+      c = getc (f);
+      if (c == EOF || isspace (c))
+	{
+	  if (n > 0)
+	    {
+	      if (*nargs == *maxargs)
+		{
+		  *maxargs = *maxargs * 2 + 8;
+		  *args = (char **) xrealloc (*args,
+					      *maxargs * sizeof (char *));
+		}
+	      word[n] = 0;
+	      (*args)[(*nargs)++] = xstrdup (word);
+	      n = 0;
+	    }
+	}
+      else if (n < (int) sizeof word - 1)
+	word[n++] = c;
+    }
+  while (c != EOF);
+  fclose (f);
+}
 
 static void
 parse_args (pargc, pargv)
      int *pargc;
      char ***pargv;
 {
-  int old_argc, new_argc;
-  char **old_argv, **new_argv;
+  char **args;
+  int nargs, maxargs, i;
+  char *input = NULL;
+  char *output = NULL;
+  int verbose = 0;
 
-  /* Starting the short option string with '-' is for programs that
-     expect options and other ARGV-elements in any order and that care about
-     the ordering of the two.  We describe each non-option ARGV-element
-     as if it were the argument of an option with character code 1.  */
-
-  char *shortopts;
-  extern CONST char *md_shortopts;
-  static const char std_shortopts[] =
+  /* The arguments, with @files expanded.  */
+  maxargs = *pargc + 8;
+  args = (char **) xmalloc (maxargs * sizeof (char *));
+  nargs = 0;
+  for (i = 1; i < *pargc; i++)
     {
-      '-', 'J',
-#ifndef WORKING_DOT_WORD
-      /* -K is not meaningful if .word is not being hacked.  */
-      'K',
-#endif
-      'L', 'M', 'R', 'W', 'Z', 'f', 'a', ':', ':', 'D', 'I', ':', 'o', ':',
-#ifndef VMS
-      /* -v takes an argument on VMS, so we don't make it a generic
-         option.  */
-      'v',
-#endif
-      'w', 'X',
-      /* New option for extending instruction set (see also --itbl below) */
-      't', ':',
-      '\0'
-    };
-  struct option *longopts;
-  extern struct option md_longopts[];
-  extern size_t md_longopts_size;
-  static const struct option std_longopts[] = {
-#define OPTION_HELP (OPTION_STD_BASE)
-    {"help", no_argument, NULL, OPTION_HELP},
-    {"keep-locals", no_argument, NULL, 'L'},
-    {"mri", no_argument, NULL, 'M'},
-#define OPTION_NOCPP (OPTION_STD_BASE + 1)
-    {"nocpp", no_argument, NULL, OPTION_NOCPP},
-#define OPTION_STATISTICS (OPTION_STD_BASE + 2)
-    {"statistics", no_argument, NULL, OPTION_STATISTICS},
-#define OPTION_VERSION (OPTION_STD_BASE + 3)
-    {"version", no_argument, NULL, OPTION_VERSION},
-#define OPTION_DUMPCONFIG (OPTION_STD_BASE + 4)
-    {"dump-config", no_argument, NULL, OPTION_DUMPCONFIG},
-#define OPTION_VERBOSE (OPTION_STD_BASE + 5)
-    {"verbose", no_argument, NULL, OPTION_VERBOSE},
-#define OPTION_EMULATION (OPTION_STD_BASE + 6)
-    {"emulation", required_argument, NULL, OPTION_EMULATION},
-#define OPTION_DEFSYM (OPTION_STD_BASE + 7)
-    {"defsym", required_argument, NULL, OPTION_DEFSYM},
-#define OPTION_INSTTBL (OPTION_STD_BASE + 8)
-    /* New option for extending instruction set (see also -t above).
-       The "-t file" or "--itbl file" option extends the basic set of
-       valid instructions by reading "file", a text file containing a
-       list of instruction formats.  The additional opcodes and their
-       formats are added to the built-in set of instructions, and
-       mnemonics for new registers may also be defined.  */
-    {"itbl", required_argument, NULL, OPTION_INSTTBL},
-#define OPTION_LISTING_LHS_WIDTH (OPTION_STD_BASE + 9)
-    {"listing-lhs-width", required_argument, NULL, OPTION_LISTING_LHS_WIDTH},
-#define OPTION_LISTING_LHS_WIDTH2 (OPTION_STD_BASE + 10)
-    {"listing-lhs-width", required_argument, NULL, OPTION_LISTING_LHS_WIDTH2},
-#define OPTION_LISTING_RHS_WIDTH (OPTION_STD_BASE + 11)
-    {"listing-rhs-width", required_argument, NULL, OPTION_LISTING_RHS_WIDTH},
-#define OPTION_LISTING_CONT_LINES (OPTION_STD_BASE + 12)
-    {"listing-cont-lines", required_argument, NULL, OPTION_LISTING_CONT_LINES},
-#define OPTION_DEPFILE (OPTION_STD_BASE + 13)
-    {"MD", required_argument, NULL, OPTION_DEPFILE},
-#define OPTION_GSTABS (OPTION_STD_BASE + 14)
-    {"gstabs", no_argument, NULL, OPTION_GSTABS},
-#define OPTION_STRIP_LOCAL_ABSOLUTE (OPTION_STD_BASE + 15)
-    {"strip-local-absolute", no_argument, NULL, OPTION_STRIP_LOCAL_ABSOLUTE},
-#define OPTION_TRADITIONAL_FORMAT (OPTION_STD_BASE + 16)
-    {"traditional-format", no_argument, NULL, OPTION_TRADITIONAL_FORMAT}
-  };
+      char *a = (*pargv)[i];
 
-  /* Construct the option lists from the standard list and the
-     target dependent list.  */
-  shortopts = concat (std_shortopts, md_shortopts, (char *) NULL);
-  longopts = (struct option *) xmalloc (sizeof (std_longopts) + md_longopts_size);
-  memcpy (longopts, std_longopts, sizeof (std_longopts));
-  memcpy ((char *) longopts + sizeof (std_longopts),
-	  md_longopts, md_longopts_size);
-
-  /* Make a local copy of the old argv.  */
-  old_argc = *pargc;
-  old_argv = *pargv;
-
-  /* Initialize a new argv that contains no options.  */
-  new_argv = (char **) xmalloc (sizeof (char *) * (old_argc + 1));
-  new_argv[0] = old_argv[0];
-  new_argc = 1;
-  new_argv[new_argc] = NULL;
-
-  while (1)
-    {
-      /* getopt_long_only is like getopt_long, but '-' as well as '--' can
-	 indicate a long option.  */
-      int longind;
-      int optc = getopt_long_only (old_argc, old_argv, shortopts, longopts,
-				   &longind);
-
-      if (optc == -1)
-	break;
-
-      switch (optc)
+      if (a[0] == '@')
+	sn_read_args_file (a + 1, &args, &nargs, &maxargs);
+      else
 	{
-	default:
-	  /* md_parse_option should return 1 if it recognizes optc,
-	     0 if not.  */
-	  if (md_parse_option (optc, optarg) != 0)
-	    break;
-	  /* `-v' isn't included in the general short_opts list, so check for
-	     it explicity here before deciding we've gotten a bad argument.  */
-	  if (optc == 'v')
+	  if (nargs == maxargs)
 	    {
-#ifdef VMS
-	      /* Telling getopt to treat -v's value as optional can result
-		 in it picking up a following filename argument here.  The
-		 VMS code in md_parse_option can return 0 in that case,
-		 but it has no way of pushing the filename argument back.  */
-	      if (optarg && *optarg)
-		new_argv[new_argc++] = optarg,  new_argv[new_argc] = NULL;
-	      else
-#else
-	      case 'v':
-#endif
-	      case OPTION_VERBOSE:
-		print_version_id ();
-	      break;
+	      maxargs = maxargs * 2 + 8;
+	      args = (char **) xrealloc (args, maxargs * sizeof (char *));
 	    }
-	  /*FALLTHRU*/
-
-	case '?':
-	  exit (EXIT_FAILURE);
-
-	case 1:			/* File name.  */
-	  if (!strcmp (optarg, "-"))
-	    optarg = "";
-	  new_argv[new_argc++] = optarg;
-	  new_argv[new_argc] = NULL;
-	  break;
-
-	case OPTION_HELP:
-	  show_usage (stdout);
-	  exit (EXIT_SUCCESS);
-
-	case OPTION_NOCPP:
-	  break;
-
-	case OPTION_STATISTICS:
-	  flag_print_statistics = 1;
-	  break;
-
-	case OPTION_STRIP_LOCAL_ABSOLUTE:
-	  flag_strip_local_absolute = 1;
-	  break;
-
-	case OPTION_TRADITIONAL_FORMAT:
-	  flag_traditional_format = 1;
-	  break;
-
-	case OPTION_VERSION:
-	  /* This output is intended to follow the GNU standards document.  */
-	  printf (_("GNU assembler %s\n"), VERSION);
-	  printf (_("Copyright 1997 Free Software Foundation, Inc.\n"));
-	  printf (_("\
-This program is free software; you may redistribute it under the terms of\n\
-the GNU General Public License.  This program has absolutely no warranty.\n"));
-	  printf (_("This assembler was configured for a target of `%s'.\n"),
-		  TARGET_ALIAS);
-	  exit (EXIT_SUCCESS);
-
-	case OPTION_EMULATION:
-#ifdef USE_EMULATIONS
-	  if (strcmp (optarg, this_emulation->name))
-	    as_fatal (_("multiple emulation names specified"));
-#else
-	  as_fatal (_("emulations not handled in this configuration"));
-#endif
-	  break;
-
-	case OPTION_DUMPCONFIG:
-	  fprintf (stderr, _("alias = %s\n"), TARGET_ALIAS);
-	  fprintf (stderr, _("canonical = %s\n"), TARGET_CANONICAL);
-	  fprintf (stderr, _("cpu-type = %s\n"), TARGET_CPU);
-#ifdef TARGET_OBJ_FORMAT
-	  fprintf (stderr, _("format = %s\n"), TARGET_OBJ_FORMAT);
-#endif
-#ifdef TARGET_FORMAT
-	  fprintf (stderr, _("bfd-target = %s\n"), TARGET_FORMAT);
-#endif
-	  exit (EXIT_SUCCESS);
-
-	case OPTION_DEFSYM:
-	  {
-	    char *s;
-	    long i;
-	    struct defsym_list *n;
-
-	    for (s = optarg; *s != '\0' && *s != '='; s++)
-	      ;
-	    if (*s == '\0')
-	      as_fatal (_("bad defsym; format is --defsym name=value"));
-	    *s++ = '\0';
-	    i = strtol (s, (char **) NULL, 0);
-	    n = (struct defsym_list *) xmalloc (sizeof *n);
-	    n->next = defsyms;
-	    n->name = optarg;
-	    n->value = i;
-	    defsyms = n;
-	  }
-	  break;
-
-	case OPTION_INSTTBL:
-	case 't':
-	  {
-	    /* optarg is the name of the file containing the instruction 
-	       formats, opcodes, register names, etc. */
-	    struct itbl_file_list *n;
-
-	    if (optarg == NULL)
-	      {
-		as_warn ( _("No file name following -t option\n") );
-		break;
-	      }
-	    
-	    n = (struct itbl_file_list *) xmalloc (sizeof *n);
-	    n->next = itbl_files;
-	    n->name = optarg;
-	    itbl_files = n;
-
-	    /* Parse the file and add the new instructions to our internal
-	       table.  If multiple instruction tables are specified, the 
-	       information from this table gets appended onto the existing 
-	       internal table. */
-	    itbl_files->name = xstrdup (optarg);
-	    if (itbl_parse (itbl_files->name) != 0)
-	      {
-		fprintf (stderr, _("Failed to read instruction table %s\n"), 
-			 itbl_files->name);
-		exit (EXIT_SUCCESS);
-	      }
-	  }
-	  break;
-
-	case OPTION_DEPFILE:
-	  start_dependencies (optarg);
-	  break;
-
-	case OPTION_GSTABS:
-	  debug_type = DEBUG_STABS;
-	  break;
- 
-	case 'J':
-	  flag_signed_overflow_ok = 1;
-	  break;
-
-#ifndef WORKING_DOT_WORD
-	case 'K':
-	  flag_warn_displacement = 1;
-	  break;
-#endif
-
-	case 'L':
-	  flag_keep_locals = 1;
-	  break;
-
-	case OPTION_LISTING_LHS_WIDTH:
-	  listing_lhs_width = atoi(optarg);
-	  if (listing_lhs_width_second < listing_lhs_width)
-	    listing_lhs_width_second = listing_lhs_width;
-	  break;
-	case OPTION_LISTING_LHS_WIDTH2:
-	  {
-	    int tmp = atoi(optarg);
-	    if (tmp > listing_lhs_width)
-	      listing_lhs_width_second = tmp;
-	  }
-	  break;
-	case OPTION_LISTING_RHS_WIDTH:
-	  listing_rhs_width = atoi(optarg);
-	  break;
-	case OPTION_LISTING_CONT_LINES:
-	  listing_lhs_cont_lines = atoi(optarg);
-	  break;
-
-	case 'M':
-	  flag_mri = 1;
-#ifdef TC_M68K
-	  flag_m68k_mri = 1;
-#endif
-	  break;
-
-	case 'R':
-	  flag_readonly_data_in_text = 1;
-	  break;
-
-	case 'W':
-	  flag_no_warnings = 1;
-	  break;
-
-	case 'Z':
-	  flag_always_generate_output = 1;
-	  break;
-
-	case 'a':
-	  if (optarg)
-	    {
-	      while (*optarg)
-		{
-		  switch (*optarg)
-		    {
-		    case 'c':
-		      listing |= LISTING_NOCOND;
-		      break;
-		    case 'd':
-		      listing |= LISTING_NODEBUG;
-		      break;
-		    case 'h':
-		      listing |= LISTING_HLL;
-		      break;
-		    case 'l':
-		      listing |= LISTING_LISTING;
-		      break;
-		    case 'm':
-		      listing |= LISTING_MACEXP;
-		      break;
-		    case 'n':
-		      listing |= LISTING_NOFORM;
-		      break;
-		    case 's':
-		      listing |= LISTING_SYMBOLS;
-		      break;
-		    case '=':
-		      listing_filename = xstrdup (optarg + 1);
-		      optarg += strlen (listing_filename);
-		      break;
-		    default:
-		      as_fatal (_("invalid listing option `%c'"), *optarg);
-		      break;
-		    }
-		  optarg++;
-		}
-	    }
-	  if (!listing)
-	    listing = LISTING_DEFAULT;
-	  break;
-
-	case 'D':
-	  /* DEBUG is implemented: it debugs different */
-	  /* things from other people's assemblers. */
-	  flag_debug = 1;
-	  break;
-
-	case 'f':
-	  flag_no_comments = 1;
-	  break;
-
-	case 'I':
-	  {			/* Include file directory */
-	    char *temp = xstrdup (optarg);
-	    add_include_dir (temp);
-	    break;
-	  }
-
-	case 'o':
-	  out_file_name = xstrdup (optarg);
-	  break;
-
-	case 'w':
-	  break;
-
-	case 'X':
-	  /* -X means treat warnings as errors */
-	  break;
+	  args[nargs++] = a;
 	}
     }
 
-  free (shortopts);
-  free (longopts);
+  if (nargs == 0 || strcmp (args[0], "--") == 0)
+    {
+      printf ("%s\n", sn_banner ());
+      fputs (sn_usage, stdout);
+      xexit (1);
+    }
 
-  *pargc = new_argc;
-  *pargv = new_argv;
+  sn_progress (sn_banner ());
+  sn_progress ("First pass...");
+
+  for (i = 0; i < nargs; i++)
+    {
+      char *a = args[i];
+      char *arg = NULL;
+      int bad = 0;
+      int start = i;
+
+      if (a[0] != '-')
+	{
+	  if (input != NULL)
+	    sn_command_line_error ("Multiple input files specified");
+	  input = a;
+	  continue;
+	}
+
+      /* Options with an operand: joined or the next argument.  */
+      if (a[1] == 'o' || a[1] == 'I' || (a[1] == 'M' && a[2] == 'D')
+	  || (a[1] == 'G' && a[2] == 0))
+	{
+	  int skip = a[1] == 'M' ? 3 : 2;
+
+	  if (a[skip] != 0)
+	    arg = a + skip;
+	  else if (i + 1 < nargs)
+	    arg = args[++i];
+	  else
+	    {
+	      char m[64];
+
+	      sprintf (m, "Missing operand for command line option -%c",
+		       a[1]);
+	      if (a[1] == 'G')
+		bad = 1;
+	      else
+		sn_command_line_error (m);
+	    }
+	}
+
+      if (bad)
+	;
+      else if (a[1] == 'o')
+	output = arg;
+      else if (a[1] == 'I')
+	add_include_dir (arg);
+      else if (a[1] == 'M' && a[2] == 'D')
+	start_dependencies (arg);
+      else if (a[1] == 'G')
+	{
+	  if (a[2] != 0 && ! sn_digits (a + 2))
+	    bad = 1;
+	  else if (arg != NULL && ! sn_digits (arg))
+	    bad = 1;
+	  else
+	    md_parse_option ('G', a[2] != 0 ? a + 2 : arg);
+	}
+      else if (strcmp (a, "--help") == 0)
+	{
+	  printf ("%s\n", sn_banner ());
+	  fputs (sn_usage, stdout);
+	  fputs (sn_help, stdout);
+	}
+      else if (strcmp (a, "--version") == 0
+	       || strcmp (a, "-v") == 0 || strcmp (a, "-V") == 0)
+	{
+	  if (! verbose)
+	    printf ("%s\n", sn_banner ());
+	  verbose = 1;
+	}
+      else if (strcmp (a, "--stdout") == 0)
+	sn_stdout = 1;
+      else if (strcmp (a, "-L") == 0 || strcmp (a, "--keep-locals") == 0)
+	flag_keep_locals = 1;
+      else if (strcmp (a, "-W") == 0)
+	flag_no_warnings = 1;
+      else if (strcmp (a, "--defsym") == 0 && i + 1 < nargs
+	       && strchr (args[i + 1], '=') != NULL)
+	{
+	  char *s = xstrdup (args[++i]);
+	  char *e = strchr (s, '=');
+	  struct defsym_list *n;
+
+	  *e++ = 0;
+	  n = (struct defsym_list *) xmalloc (sizeof *n);
+	  n->next = defsyms;
+	  n->name = s;
+	  n->value = strtol (e, (char **) NULL, 0);
+	  defsyms = n;
+	}
+      else if (strcmp (a, "-R") == 0)
+	sn_command_line_error ("Option -R not supported");
+      else if ((a[1] == 'O' || a[1] == 'g') && sn_digits (a + 2))
+	{
+	  const char *level = a + 2;
+
+	  /* A level of its own takes the next argument if that starts
+	     with a digit: "-g 9x.s" is an error.  */
+	  if (a[2] == 0 && i + 1 < nargs
+	      && isdigit ((unsigned char) args[i + 1][0]))
+	    {
+	      level = args[++i];
+	      if (! sn_digits (level))
+		bad = 1;
+	    }
+	}
+      else if (a[1] == 'a' && strspn (a + 2, "cdhlmns=") == strlen (a + 2))
+	;
+      else if (strcmp (a, "-mabi=eabi") == 0 || strcmp (a, "-mabi=32") == 0
+	       || strcmp (a, "-mabi=o64") == 0
+	       || strcmp (a, "-mabi=n32") == 0
+	       || strcmp (a, "-mabi=64") == 0
+	       || strcmp (a, "-sn") == 0 || strcmp (a, "-nocpp") == 0
+	       || strcmp (a, "--keep-constants") == 0
+	       || strcmp (a, "-Wdivbug-on") == 0
+	       || strcmp (a, "-no-align") == 0
+	       || strcmp (a, "-no-align-warn") == 0
+	       || (a[1] != 0 && a[2] == 0 && strchr ("wXZDJKMf", a[1])))
+	/* Accepted; they change nothing in the output.  */
+	;
+      else
+	bad = 1;
+
+      if (bad)
+	{
+	  /* The message quotes the command line from this option on.  */
+	  size_t len = 64;
+	  int j;
+	  char *m;
+
+	  for (j = start; j < nargs; j++)
+	    len += strlen (args[j]) + 1;
+	  m = xmalloc (len);
+	  strcpy (m, "Error in command line option \"");
+	  for (j = start; j < nargs; j++)
+	    {
+	      if (j > start)
+		strcat (m, " ");
+	      strcat (m, args[j]);
+	    }
+	  strcat (m, "\"");
+	  sn_command_line_error (m);
+	}
+    }
+
+  if (input == NULL)
+    sn_command_line_error ("No input file specified");
+  {
+    FILE *f = fopen (input, "r");
+
+    if (f == NULL)
+      {
+	char *m = xmalloc (strlen (input) + 32);
+
+	sprintf (m, "Could not open file %s", input);
+	sn_command_line_error (m);
+      }
+    fclose (f);
+  }
+
+  if (output == NULL)
+    {
+      /* The input's name with .o for its extension.  */
+      char *base = input + strlen (input);
+      char *dot = NULL;
+
+      while (base > input && base[-1] != '/' && base[-1] != '\\')
+	{
+	  base--;
+	  if (*base == '.' && dot == NULL)
+	    dot = base;
+	}
+      if (dot == NULL)
+	dot = input + strlen (input);
+      output = xmalloc (dot - input + 3);
+      memcpy (output, input, dot - input);
+      strcpy (output + (dot - input), ".o");
+    }
+  out_file_name = output;
+
+  /* The remaining argument is the input file.  */
+  args = (char **) xmalloc (3 * sizeof (char *));
+  args[0] = (*pargv)[0];
+  args[1] = input;
+  args[2] = NULL;
+  *pargc = 2;
+  *pargv = args;
 }
 
-static long start_time;
 
 int 
 main (argc, argv)
@@ -901,7 +744,7 @@ main (argc, argv)
   symbol_begin ();
   frag_init ();
   subsegs_begin ();
-  parse_args (&argc, &argv); 
+  parse_args (&argc, &argv);
   read_begin ();
   input_scrub_begin ();
   expr_begin ();
@@ -1003,7 +846,7 @@ main (argc, argv)
   /* Use xexit instead of return, because under VMS environments they
      may not place the same interpretation on the value given.  */
   if (had_errors () > 0)
-    xexit (EXIT_FAILURE);
+    xexit (3);
 
   /* Only generate dependency file if assembler was successful.  */
   print_dependencies ();

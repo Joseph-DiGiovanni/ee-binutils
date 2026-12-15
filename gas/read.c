@@ -42,6 +42,7 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA
 #include <ctype.h>
 
 #include "as.h"
+#include "ps2eeas.h"
 #include "subsegs.h"
 #include "sb.h"
 #include "macro.h"
@@ -530,7 +531,11 @@ read_a_source_file (name)
 #endif
 
 	      if (input_line_pointer[-1] == '\n')
-		bump_line_counters ();
+		{
+		  bump_line_counters ();
+		  sn_note_line (input_line_pointer);
+		}
+	      sn_note_statement (input_line_pointer);
 
 	      line_label = NULL;
 
