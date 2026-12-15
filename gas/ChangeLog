@@ -1,5 +1,48 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* sn-mdebug.c: New file.
+	* ps2eeas.h: Declare its functions.
+	* as.c (parse_args): -g writes .mdebug.
+	* read.h (demand_copy_string): Declare.
+	* read.c (generate_lineno_debug): Generate no ECOFF line
+	numbers.
+	* frags.c (sn_bytes, sn_fill_frags): New variables.
+	(frag_more): Count the bytes.
+	(frag_var): Count the fill frags.
+	* struc-symbol.h (struct symbol): Add sn_dfile and sn_dindex.
+	* sn-elf.c (sn_write_object): Write .mdebug.
+	* sn-msg.c (sn_cut_line): New function.
+	(sn_note_line): Note the line for .mdebug.
+	* config/obj-elf.c (ecoff_debug_pseudo_table): Remove.
+	(elf_pop_insert): Do not insert it.
+	(obj_symbol_new_hook): Clear the .mdebug members.
+	* config/obj-elf.h: Update comment.
+	* config/tc-mips.c (procS, cur_proc, cur_proc_ptr, numprocs)
+	(mips_debug, get_symbol, md_obj_end)
+	(mips_frob_file_before_adjust, s_mips_ent, s_mips_end)
+	(s_mips_frame, s_mips_mask, s_mips_stab): Remove.
+	(sn_proc_name, sn_constant, sn_comma, sn_line_end)
+	(sn_frame_reg, s_sn_ent, s_sn_end, s_sn_frame, s_sn_mask): New
+	functions.
+	(mips_pseudo_table, mips_nonecoff_pseudo_table): Use them, and
+	s_sn_stab; remove .aent, .bgnb, .endb, .loc and .verstamp.
+	* config/tc-mips.c: Do not include ecoff.h.
+	(NO_ECOFF_DEBUGGING, ECOFF_DEBUGGING): Do not define.
+	(md_begin, append_insn, nopic_need_relax, mips_pop_insert):
+	Remove the ECOFF code.
+	(mips_sn_extern_small): Make global.
+	(md_mips_end): Call sn_mdebug_finish.
+	(s_file): Start a file descriptor.
+	* config/tc-mips.h (mips_frob_file_before_adjust): Remove.
+	(mips_sn_extern_small): Declare.
+	* Makefile.am (GAS_CFILES, GENERIC_OBJS): Add sn-mdebug.
+	(GENERIC_OBJS): Remove ecoff.o.
+	* Makefile.am: Update dependencies.
+	* Makefile.in: Regenerate.
+	* po/POTFILES.in: Regenerate.
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* sn-expr.c: New file.
 	* ps2eeas.h: Declare its functions.
 	* expr.c: Include ps2eeas.h.

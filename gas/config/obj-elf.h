@@ -141,10 +141,10 @@ extern void obj_elf_init_stab_section PARAMS ((segT));
 extern int alpha_flag_mdebug;
 #endif
 
-/* The object file is written by sn-elf.c, without the ECOFF
-   debugging of gas.  */
+/* For MIPS the object file is written by sn-elf.c, and its .mdebug
+   section, with the stabs, by sn-mdebug.c: no ECOFF debugging.  */
 #ifdef TC_MIPS
-#define ECOFF_DEBUGGING 0
+#define OBJ_PROCESS_STAB(seg, what, string, type, other, desc)
 #endif /* TC_MIPS */
 
 #ifdef ECOFF_DEBUGGING

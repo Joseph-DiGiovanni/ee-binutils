@@ -5022,28 +5022,14 @@ generate_file_debug ()
 void
 generate_lineno_debug ()
 {
-#ifdef ECOFF_DEBUGGING
-  /* ECOFF assemblers automatically generate debugging information. 
-     FIXME: This should probably be handled elsewhere.  */
-  if (debug_type == DEBUG_UNSPECIFIED)
-    {
-      if (ECOFF_DEBUGGING && ecoff_no_current_file ())
-        debug_type = DEBUG_ECOFF;
-      else
-	debug_type = DEBUG_NONE;
-    }
-#endif
-
   switch (debug_type)
     {
     case DEBUG_UNSPECIFIED:
     case DEBUG_NONE:
+    case DEBUG_ECOFF:
       break;
     case DEBUG_STABS:
       stabs_generate_asm_lineno ();
-      break;
-    case DEBUG_ECOFF:
-      ecoff_generate_asm_lineno ();
       break;
     case DEBUG_DWARF:
     case DEBUG_DWARF2:

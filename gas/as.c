@@ -613,6 +613,9 @@ parse_args (pargc, pargv)
 	      if (! sn_digits (level))
 		bad = 1;
 	    }
+	  /* -g (but -g0) writes .mdebug.  */
+	  if (a[1] == 'g')
+	    sn_debug = *level == 0 || atoi (level) != 0;
 	}
       else if (a[1] == 'a' && strspn (a + 2, "cdhlmns=") == strlen (a + 2))
 	;

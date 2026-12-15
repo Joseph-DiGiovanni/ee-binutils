@@ -26,6 +26,15 @@
 
 extern fragS zero_address_frag;
 extern fragS bss_address_frag;
+
+/* The bytes emitted by frag_more in all sections: a source line that
+   emits none is no line of its procedure in .mdebug (see
+   sn_dline_statement).  */
+unsigned long sn_bytes;
+
+/* The fill frags made (.space and the like): the .mdebug line numbers
+   count them as code or data.  */
+unsigned long sn_fill_frags;
 
 /* Initialization for frag routines.  */
 void
@@ -181,6 +190,7 @@ frag_more (nchars)
   frag_grow (nchars);
   retval = obstack_next_free (&frchain_now->frch_obstack);
   obstack_blank_fast (&frchain_now->frch_obstack, nchars);
+  sn_bytes += nchars;
   return (retval);
 }				/* frag_more() */
 
@@ -224,11 +234,13 @@ frag_var (type, max_chars, var, subtype, symbol, offset, opcode)
 #ifdef TC_FRAG_INIT
   TC_FRAG_INIT (frag_now);
 #endif
+  if (type == rs_fill)
+    sn_fill_frags++;
   as_where (&frag_now->fr_file, &frag_now->fr_line);
   frag_new (max_chars);
   return (retval);
 }
-
+
 /*
  *			frag_variant()
  *

@@ -65,6 +65,8 @@ sn_note_line (p)
 {
   size_t n = 0;
 
+  sn_dline_statement ();
+
   while (p[n] && p[n] != '\n')
     n++;
   if (n + 1 > sn_line_max)
@@ -104,6 +106,18 @@ sn_note_statement (p)
   sn_statements++;
   sn_stmt_from = p - sn_line_src;
   sn_stmt_to = q - sn_line_src;
+}
+
+/* Messages about the current line quote it only up to P, a pointer into
+   the input buffer (the string of a .stabs ends the line).  */
+
+void
+sn_cut_line (p)
+     const char *p;
+{
+  if (sn_line_start != NULL && p >= sn_line_src
+      && (size_t) (p - sn_line_src) < strlen (sn_line_start))
+    sn_line_start[p - sn_line_src] = 0;
 }
 
 /* Whether, in the current line, a comma comes before P (a pointer into

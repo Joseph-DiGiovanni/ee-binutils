@@ -451,8 +451,16 @@ sn_write_object ()
   unsigned long nlocal, nsyms;
   unsigned long symtab_off, strtab_off, reginfo_off, shstrtab_off, sh_off;
   unsigned long name_symtab, name_strtab, name_shstrtab, name_reginfo;
+  unsigned long name_mdebug = 0, mdebug_off = 0, mdebug_size = 0;
   int nrelsecs;
   int i, j;
+  struct sn_mdebug md;
+  int mdebug = sn_mdebug_wanted ();
+
+  memset (&md, 0, sizeof md);
+  if (mdebug)
+    sn_mdebug_locals (&md);
+
   /* The sections that hold something, in header order.  */
   nsecs = 0;
   secs = (struct sn_section *) xmalloc ((stdoutput->section_count + 1)
@@ -517,6 +525,8 @@ sn_write_object ()
   name_strtab = sn_string (&shstrtab, ".strtab");
   name_shstrtab = sn_string (&shstrtab, ".shstrtab");
   name_reginfo = sn_string (&shstrtab, ".reginfo");
+  if (mdebug)
+    name_mdebug = sn_string (&shstrtab, ".mdebug");
   nrelsecs = 0;
   for (i = 0; i < nsecs; i++)
     if (secs[i].nrelocs)
@@ -540,9 +550,15 @@ sn_write_object ()
       sn_sym (&symtab, 0, 0, 0, ELF_ST_INFO (STB_LOCAL, STT_SECTION), i + 1);
       secs[i].sec->symbol->udata.i = nsyms++;
     }
-  sn_sym (&symtab, sn_string (&strtab, sn_input_file ? sn_input_file : ""),
-	  0, 0, ELF_ST_INFO (STB_LOCAL, STT_FILE), SHN_ABS);
-  nsyms++;
+  if (! sn_file_seen)
+    {
+      sn_sym (&symtab, sn_string (&strtab, sn_input_file ? sn_input_file : ""),
+	      0, 0, ELF_ST_INFO (STB_LOCAL, STT_FILE), SHN_ABS);
+      nsyms++;
+      if (mdebug)
+	sn_mdebug_ext (&md, (symbolS *) NULL,
+		       sn_input_file ? sn_input_file : "");
+    }
   nlocal = nsyms;
   for (symp = symbol_rootP; symp != NULL; symp = symbol_next (symp))
     {
@@ -594,6 +610,8 @@ sn_write_object ()
       sn_sym (&symtab, sn_string (&strtab, S_GET_NAME (symp)), value, size,
 	      ELF_ST_INFO (bind, type), shndx);
       bsym->udata.i = nsyms++;
+      if (mdebug)
+	sn_mdebug_ext (&md, symp, S_GET_NAME (symp));
     }
 
   /* The file: header, symbols, strings, then the sections.  */
@@ -643,6 +661,12 @@ sn_write_object ()
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0x40, 0, 0 };
     sn_put (&out, reginfo, sizeof reginfo);
   }
+  if (mdebug)
+    {
+      mdebug_off = sn_pos (&out);
+      sn_mdebug_write (&md, &out, mdebug_off);
+      mdebug_size = sn_pos (&out) - mdebug_off;
+    }
   shstrtab_off = sn_pos (&out);
   sn_put (&out, shstrtab.p, shstrtab.len);
   sn_align (&out, 4);
@@ -666,12 +690,14 @@ sn_write_object ()
   SH (name_strtab, SHT_STRTAB, 0, strtab_off, strtab.len, 0, 0, 1, 0);
   SH (name_shstrtab, SHT_STRTAB, 0, shstrtab_off, shstrtab.len, 0, 0, 1, 0);
   SH (name_reginfo, SHT_MIPS_REGINFO, 0, reginfo_off, 24, 0, 0, 4, 1);
+  if (mdebug)
+    SH (name_mdebug, SHT_MIPS_DEBUG, 0, mdebug_off, mdebug_size, 0, 0, 4, 1);
   for (i = 0; i < nsecs; i++)
     if (secs[i].nrelocs)
       SH (secs[i].rel_name, SHT_REL, 0, secs[i].rel_offset,
 	  secs[i].nrelocs * 8, nsecs + 1, i + 1, 4, 8);
 #undef SH
 
-  sn_header (&out, sh_off, nsecs + 5 + nrelsecs, nsecs + 3);
+  sn_header (&out, sh_off, nsecs + 5 + (mdebug != 0) + nrelsecs, nsecs + 3);
   sn_output (&out);
 }

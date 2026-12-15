@@ -74,12 +74,6 @@ static int mips_output_flavor () { return OUTPUT_FLAVOR; }
 #include "elf/mips.h"
 #endif
 
-#ifndef ECOFF_DEBUGGING
-#define NO_ECOFF_DEBUGGING
-#define ECOFF_DEBUGGING 0
-#endif
-
-#include "ecoff.h"
 
 #if defined (OBJ_ELF) || defined (OBJ_MAYBE_ELF)
 static char *mips_regmask_frag;
@@ -358,7 +352,7 @@ mips_sn_gp_size ()
    first .extern: a size (a signed 32-bit number) of at most the -G
    value, even -G 0.  */
 
-static int
+int
 mips_sn_extern_small (sym)
      symbolS *sym;
 {
@@ -458,10 +452,6 @@ static int mips_frame_reg = SP;
    of 1 means to not swap branches.  A value of 0 means to always
    insert NOPs.  */
 static int mips_optimize = 2;
-
-/* Debugging level.  -g sets this to 2.  -gN sets this to N.  -g0 is
-   equivalent to seeing no -g option at all.  */
-static int mips_debug = 0;
 
 /* The previous instruction.  */
 static struct mips_cl_insn prev_insn;
@@ -744,7 +734,6 @@ static void mips16_immed PARAMS ((char *, unsigned int, int, offsetT, boolean,
 				  boolean *, unsigned short *));
 static int my_getSmallExpression PARAMS ((expressionS * ep, char *str));
 static int sn_reloc_char PARAMS ((expressionS *));
-static symbolS *get_symbol PARAMS ((void));
 static void mips_align PARAMS ((int to, int fill, symbolS *label));
 static void s_align PARAMS ((int));
 static void s_change_sec PARAMS ((int));
@@ -754,6 +743,10 @@ static void s_mips_globl PARAMS ((int));
 static void s_option PARAMS ((int));
 static void s_mipsset PARAMS ((int));
 static void s_sn_extern PARAMS ((int));
+static void s_sn_ent PARAMS ((int));
+static void s_sn_end PARAMS ((int));
+static void s_sn_frame PARAMS ((int));
+static void s_sn_mask PARAMS ((int));
 static void s_abicalls PARAMS ((int));
 static void s_cpload PARAMS ((int));
 static void s_cprestore PARAMS ((int));
@@ -761,13 +754,7 @@ static void s_gpword PARAMS ((int));
 static void s_cpadd PARAMS ((int));
 static void s_insn PARAMS ((int));
 static void md_obj_begin PARAMS ((void));
-static void md_obj_end PARAMS ((void));
 static long get_number PARAMS ((void));
-static void s_mips_ent PARAMS ((int));
-static void s_mips_end PARAMS ((int));
-static void s_mips_frame PARAMS ((int));
-static void s_mips_mask PARAMS ((int));
-static void s_mips_stab PARAMS ((int));
 static void s_mips_weakext PARAMS ((int));
 static void s_file PARAMS ((int));
 static int mips16_extended_frag PARAMS ((fragS *, asection *, long));
@@ -822,6 +809,13 @@ static const pseudo_typeS mips_pseudo_table[] =
   {"xref", s_sn_extern, 0},
   {"rodata", s_change_sec, 'r'},
   {"sbss", s_change_sec, 'S'},
+  {"stabs", s_sn_stab, 's'},
+  {"stabd", s_sn_stab, 'd'},
+  {"ent", s_sn_ent, 0},
+  {"end", s_sn_end, 0},
+  {"frame", s_sn_frame, 0},
+  {"mask", s_sn_mask, 'R'},
+  {"fmask", s_sn_mask, 'F'},
 
  /* These pseudo-ops are defined in read.c, but must be overridden
      here for one reason or another.  */
@@ -839,7 +833,7 @@ static const pseudo_typeS mips_pseudo_table[] =
   {"quad", s_cons, 3},
   {"short", s_cons, 1},
   {"single", s_float_cons, 'f'},
-  {"stabn", s_mips_stab, 'n'},
+  {"stabn", s_sn_stab, 'n'},
   {"text", s_change_sec, 't'},
   {"word", s_cons, 2},
   { 0 },
@@ -848,17 +842,7 @@ static const pseudo_typeS mips_pseudo_table[] =
 static const pseudo_typeS mips_nonecoff_pseudo_table[] = {
  /* These pseudo-ops should be defined by the object file format.
     However, a.out doesn't support them, so we have versions here.  */
-  {"aent", s_mips_ent, 1},
-  {"bgnb", s_ignore, 0},
-  {"end", s_mips_end, 0},
-  {"endb", s_ignore, 0},
-  {"ent", s_mips_ent, 0},
   {"file", s_file, 0},
-  {"fmask", s_mips_mask, 'F'},
-  {"frame", s_mips_frame, 0},
-  {"loc", s_ignore, 0},
-  {"mask", s_mips_mask, 'R'},
-  {"verstamp", s_ignore, 0},
   { 0 },
 };
 
@@ -868,8 +852,7 @@ void
 mips_pop_insert ()
 {
   pop_insert (mips_pseudo_table);
-  if (! ECOFF_DEBUGGING)
-    pop_insert (mips_nonecoff_pseudo_table);
+  pop_insert (mips_nonecoff_pseudo_table);
 }
 
 /* Symbols labelling the current insn.  */
@@ -1249,14 +1232,6 @@ md_begin ()
 #endif
 	  }
 
-	if (ECOFF_DEBUGGING)
-	  {
-	    sec = subseg_new (".mdebug", (subsegT) 0);
-	    (void) bfd_set_section_flags (stdoutput, sec,
-					  SEC_HAS_CONTENTS | SEC_READONLY);
-	    (void) bfd_set_section_alignment (stdoutput, sec, 2);
-	  }
-
 #ifdef MIPS_STABS_ELF
 	pdr_seg = subseg_new (".pdr", (subsegT) 0);
 	(void) bfd_set_section_flags (stdoutput, pdr_seg,
@@ -1268,15 +1243,13 @@ md_begin ()
       }
     }
 
-  if (! ECOFF_DEBUGGING)
-    md_obj_begin ();
+  md_obj_begin ();
 }
 
 void
 md_mips_end ()
 {
-  if (! ECOFF_DEBUGGING)
-    md_obj_end ();
+  sn_mdebug_finish ();
 }
 
 void
@@ -2208,13 +2181,8 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
       /* Now emit the right number of NOP instructions.  */
       if (nops > 0 && ! mips_opts.noreorder)
 	{
-	  fragS *old_frag;
-	  unsigned long old_frag_offset;
 	  int i;
 	  struct insn_label_list *l;
-
-	  old_frag = frag_now;
-	  old_frag_offset = frag_now_fix ();
 
 	  for (i = 0; i < nops; i++)
 	    emit_nop ();
@@ -2242,11 +2210,6 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	      if (mips_opts.mips16)
 		++l->label->sy_value.X_add_number;
 	    }
-
-#ifndef NO_ECOFF_DEBUGGING
-	  if (ECOFF_DEBUGGING)
-	    ecoff_fix_loc (old_frag, old_frag_offset);
-#endif
 	}
       else if (prev_nop_frag != NULL)
 	{
@@ -9689,24 +9652,6 @@ cons_fix_new_mips (frag, where, nbytes, exp)
 		: (nbytes == 4 ? BFD_RELOC_32 : BFD_RELOC_64)));
 }
 
-/* This is called before the symbol table is processed.  In order to
-   work with gcc when using mips-tfile, we must keep all local labels.
-   However, in other cases, we want to discard them.  If we were
-   called with -g, but we didn't see any debugging information, it may
-   mean that gcc is smuggling debugging information through to
-   mips-tfile, in which case we must generate all local labels.  */
-
-void
-mips_frob_file_before_adjust ()
-{
-#ifndef NO_ECOFF_DEBUGGING
-  if (ECOFF_DEBUGGING
-      && mips_debug != 0
-      && ! ecoff_debugging_seen)
-    flag_keep_locals = 1;
-#endif
-}
-
 /* Sort any unmatched HI16_S relocs so that they immediately precede
    the corresponding LO reloc.  This is called before md_apply_fix and
    tc_gen_reloc.  Unmatched HI16_S relocs can only be generated by
@@ -10216,20 +10161,6 @@ printInsn (oc)
   printf (_("%08lx  UNDEFINED\n"), oc);
 }
 #endif
-
-static symbolS *
-get_symbol ()
-{
-  int c;
-  char *name;
-  symbolS *p;
-
-  name = input_line_pointer;
-  c = get_symbol_end ();
-  p = (symbolS *) symbol_find_or_make (name);
-  *input_line_pointer = c;
-  return p;
-}
 
 /* Align the current frag to a given power of two.  The MIPS assembler
    also automatically adjusts any preceding label.  */
@@ -10860,22 +10791,6 @@ s_insn (ignore)
   demand_empty_rest_of_line ();
 }
 
-/* Handle a .stabn directive.  We need these in order to mark a label
-   as being a mips16 text label correctly.  Sometimes the compiler
-   will emit a label, followed by a .stabn, and then switch sections.
-   If the label and .stabn are in mips16 mode, then the label is
-   really a mips16 text label.  */
-
-static void
-s_mips_stab (type)
-     int type;
-{
-  if (type == 'n' && mips_opts.mips16)
-    mips16_mark_labels ();
-
-  s_stab (type);
-}
-
 /* Handle the .weakext pseudo-op as defined in Kane and Heinrich.
  */
 
@@ -11008,6 +10923,260 @@ s_sn_extern (ignore)
   demand_empty_rest_of_line ();
 }
 
+/* Read the name of .ent or .end; NULL after an error.  The rest of the
+   line must be empty, else the name is read with an error, but if
+   IGNORE_REST (.end with no .ent, whose error is the only one).  */
+
+static symbolS *
+sn_proc_name (ignore_rest)
+     int ignore_rest;
+{
+  char *name;
+  int c;
+  symbolS *sym;
+
+  SKIP_WHITESPACE ();
+  if (! is_name_beginner ((unsigned char) *input_line_pointer))
+    {
+      as_bad (_("Illegal name specified"));
+      sn_discard_line ();
+      return NULL;
+    }
+  name = input_line_pointer;
+  c = get_symbol_end ();
+  sym = symbol_find_or_make (name);
+  *input_line_pointer = c;
+  SKIP_WHITESPACE ();
+  if (! is_end_of_line[(unsigned char) *input_line_pointer])
+    {
+      if (! ignore_rest)
+	as_bad (_("Unexpected text at end of line"));
+      sn_discard_line ();
+    }
+  else
+    input_line_pointer++;
+  return sym;
+}
+
+/* ps2eeas's .ent NAME: the procedure is a function, described in
+   .mdebug.  A procedure still open is the error, whatever the operand
+   (".ent x; .ent 1").  */
+
+static void
+s_sn_ent (ignore)
+     int ignore;
+{
+  symbolS *sym;
+
+  if (sn_mdebug_proc () != NULL)
+    {
+      as_bad (_("Missing .end directive for previous .ent"));
+      sn_discard_line ();
+      return;
+    }
+  sym = sn_proc_name (0);
+  if (sym == NULL)
+    return;
+  sym->bsym->flags |= BSF_FUNCTION;
+  sn_mdebug_ent (sym);
+}
+
+/* .end NAME.  */
+
+static void
+s_sn_end (ignore)
+     int ignore;
+{
+  symbolS *cur = sn_mdebug_proc ();
+  symbolS *sym = sn_proc_name (cur == NULL);
+
+  if (sym == NULL)
+    return;
+  if (cur == NULL)
+    as_bad (_(".end with no corresponding .ent"));
+  else if (sym != cur)
+    as_bad (_(".end name does not match preceding .ent name"));
+  else
+    sn_mdebug_end ();
+}
+
+/* Read the frame register (the return register if RET) of .frame ($N
+   or $NAME) into *REG and the character after it.  Anything else is
+   read as an expression, whose errors come first.  Returns 0 after an
+   error.  */
+
+static int
+sn_frame_reg (reg, ret)
+     int *reg;
+     int ret;
+{
+  char *s;
+  expressionS exp;
+
+  SKIP_WHITESPACE ();
+  s = input_line_pointer;
+  if (*s == '$' && isdigit ((unsigned char) s[1]))
+    {
+      *reg = 0;
+      for (s++; isdigit ((unsigned char) *s); s++)
+	*reg = *reg * 10 + *s - '0';
+      if (*reg > 31 || isalpha ((unsigned char) *s) || *s == '_'
+	  || ! sn_regnum_ok (input_line_pointer + 1,
+			     s - (input_line_pointer + 1), 0))
+	*reg = -1;
+    }
+  else if (*s == '$')
+    *reg = sn_gpr_name (&s);
+  else
+    *reg = -1;
+  if (*reg >= 0)
+    {
+      input_line_pointer = s;
+      SKIP_WHITESPACE ();
+      return 1;
+    }
+
+  /* A floating point register ("$f2").  */
+  s = input_line_pointer;
+  if (s[0] == '$' && s[1] == 'f' && isdigit ((unsigned char) s[2]))
+    {
+      int n = 0;
+
+      for (s += 2; isdigit ((unsigned char) *s); s++)
+	n = n * 10 + *s - '0';
+      if (n <= 31 && ! is_part_of_name (*s)
+	  && sn_regnum_ok (input_line_pointer + 2,
+			   s - (input_line_pointer + 2), 1))
+	{
+	  as_bad (ret ? _("Illegal return register specified")
+		  : _("Illegal frame register specified"));
+	  sn_discard_line ();
+	  return 0;
+	}
+    }
+
+  if (is_end_of_line[(unsigned char) *input_line_pointer])
+    as_bad (_("Unexpected end of line in expression"));
+  else
+    {
+      expression (&exp);
+      sn_expr_missing (&exp);
+      if (! sn_expr_error)
+	as_bad (_("Register required"));
+    }
+  sn_discard_line ();
+  return 0;
+}
+
+/* Read a constant into *V.  Returns 0 after an error.  */
+
+static int
+sn_constant (v)
+     long *v;
+{
+  expressionS exp;
+
+  SKIP_WHITESPACE ();
+  if (is_end_of_line[(unsigned char) *input_line_pointer])
+    {
+      as_bad (_("Unexpected end of line in expression"));
+      sn_discard_line ();
+      return 0;
+    }
+  expression (&exp);
+  sn_expr_missing (&exp);
+  if (sn_expr_error)
+    {
+      sn_discard_line ();
+      return 0;
+    }
+  if (exp.X_op != O_constant || sn_float_seen)
+    {
+      as_bad (_("Constant integer expression required"));
+      sn_discard_line ();
+      return 0;
+    }
+  *v = exp.X_add_number;
+  SKIP_WHITESPACE ();
+  return 1;
+}
+
+/* Skip the comma after a field.  Returns 0 after an error.  */
+
+static int
+sn_comma ()
+{
+  if (*input_line_pointer != ',')
+    {
+      as_bad (_("Missing / misplaced comma"));
+      sn_discard_line ();
+      return 0;
+    }
+  input_line_pointer++;
+  return 1;
+}
+
+/* The rest of the line must be empty.  */
+
+static int
+sn_line_end ()
+{
+  if (! is_end_of_line[(unsigned char) *input_line_pointer])
+    {
+      as_bad (_("Unexpected text at end of line"));
+      sn_discard_line ();
+      return 0;
+    }
+  input_line_pointer++;
+  return 1;
+}
+
+/* .frame REG,OFFSET,PCREG.  */
+
+static void
+s_sn_frame (ignore)
+     int ignore;
+{
+  int reg, pcreg;
+  long offset;
+
+  /* The operands are read first, the text after them checked last.  */
+  if (! (sn_frame_reg (&reg, 0) && sn_comma () && sn_constant (&offset)
+	 && sn_comma () && sn_frame_reg (&pcreg, 1)))
+    return;
+  if (sn_mdebug_proc () == NULL)
+    {
+      as_bad (_(".frame without no corresponding .ent directive"));
+      sn_discard_line ();
+      return;
+    }
+  if (sn_line_end ())
+    sn_mdebug_frame (reg, offset, pcreg);
+}
+
+/* .mask (KIND 'R') and .fmask ('F') MASK,OFFSET.  */
+
+static void
+s_sn_mask (kind)
+     int kind;
+{
+  long mask, offset;
+
+  /* The operands are read first, the text after them checked last.  */
+  if (! (sn_constant (&mask) && sn_comma () && sn_constant (&offset)))
+    return;
+  if (sn_mdebug_proc () == NULL)
+    {
+      as_bad (kind == 'F'
+	      ? _(".fmask without no corresponding .ent directive")
+	      : _(".mask without no corresponding .ent directive"));
+      sn_discard_line ();
+      return;
+    }
+  if (sn_line_end ())
+    sn_mdebug_mask (kind, mask, offset);
+}
+
 /* Parse a register string into a number.  Called from the ECOFF code
    to parse .frame.  The argument is non-zero if this is the frame
    register, so that we can record it in mips_frame_reg.  */
@@ -11135,17 +11304,10 @@ nopic_need_relax (sym, before_relaxing)
 	change = 1;
       else if ((! S_IS_DEFINED (sym) || S_IS_COMMON (sym))
 	       && (0
-#ifndef NO_ECOFF_DEBUGGING
-		   || (sym->ecoff_extern_size != 0
-		       && sym->ecoff_extern_size <= g_switch_value)
-#endif
 		   /* We must defer this decision until after the whole
 		      file has been read, since there might be a .extern
 		      after the first use of this symbol.  */
 		   || (before_relaxing
-#ifndef NO_ECOFF_DEBUGGING
-		       && sym->ecoff_extern_size == 0
-#endif
 		       && S_GET_VALUE (sym) == 0)
 		   || (S_GET_VALUE (sym) != 0
 		       && S_GET_VALUE (sym) <= g_switch_value)))
@@ -12036,34 +12198,9 @@ mips_elf_final_processing ()
 
 #endif /* OBJ_ELF || OBJ_MAYBE_ELF */
 
-typedef struct proc
-  {
-    struct symbol *isym;
-    unsigned long reg_mask;
-    unsigned long reg_offset;
-    unsigned long fpreg_mask;
-    unsigned long fpreg_offset;
-    unsigned long frame_offset;
-    unsigned long frame_reg;
-    unsigned long pc_reg;
-  }
-procS;
-
-static procS cur_proc;
-static procS *cur_proc_ptr;
-static int numprocs;
-
 static void
 md_obj_begin ()
 {
-}
-
-static void
-md_obj_end ()
-{
-  /* check for premature end, nesting errors, etc */
-  if (cur_proc_ptr)
-    as_warn (_("missing `.end' at end of assembly"));
 }
 
 static long
@@ -12127,238 +12264,25 @@ s_file (x)
   int line;
 
   line = get_number ();
-  s_app_file (0);
-}
-
-
-/* The .end directive.  */
-
-static void
-s_mips_end (x)
-     int x;
-{
-  symbolS *p;
-  int maybe_text;
-
-  if (!is_end_of_line[(unsigned char) *input_line_pointer])
-    {
-      p = get_symbol ();
-      demand_empty_rest_of_line ();
-    }
-  else
-    p = NULL;
-
-#ifdef BFD_ASSEMBLER
-  if ((bfd_get_section_flags (stdoutput, now_seg) & SEC_CODE) != 0)
-    maybe_text = 1;
-  else
-    maybe_text = 0;
-#else
-  if (now_seg != data_section && now_seg != bss_section)
-    maybe_text = 1;
-  else
-    maybe_text = 0;
-#endif
-
-  if (!maybe_text)
-    as_warn (_(".end not in text section"));
-
-  if (!cur_proc_ptr)
-    {
-      as_warn (_(".end directive without a preceding .ent directive."));
-      demand_empty_rest_of_line ();
-      return;
-    }
-
-  if (p != NULL)
-    {
-      assert (S_GET_NAME (p));
-      if (strcmp (S_GET_NAME (p), S_GET_NAME (cur_proc_ptr->isym)))
-	as_warn (_(".end symbol does not match .ent symbol."));
-    }
-  else
-    as_warn (_(".end directive missing or unknown symbol"));
-
-#ifdef MIPS_STABS_ELF
   {
-    segT saved_seg = now_seg;
-    subsegT saved_subseg = now_subseg;
-    fragS *saved_frag = frag_now;
-    valueT dot;
-    segT seg;
-    expressionS exp;
-    char *fragp;
+    char *start = input_line_pointer;
+    char *name;
+    int len;
 
-    dot = frag_now_fix ();
-
-#ifdef md_flush_pending_output
-    md_flush_pending_output ();
-#endif
-
-    assert (pdr_seg);
-    subseg_set (pdr_seg, 0);
-
-    /* Write the symbol */
-    exp.X_op = O_symbol;
-    exp.X_add_symbol = p;
-    exp.X_add_number = 0;
-    emit_expr (&exp, 4);
-
-    fragp = frag_more (7*4);
-
-    md_number_to_chars (fragp,     (valueT) cur_proc_ptr->reg_mask, 4);
-    md_number_to_chars (fragp + 4, (valueT) cur_proc_ptr->reg_offset, 4);
-    md_number_to_chars (fragp + 8, (valueT) cur_proc_ptr->fpreg_mask, 4);
-    md_number_to_chars (fragp +12, (valueT) cur_proc_ptr->fpreg_offset, 4);
-    md_number_to_chars (fragp +16, (valueT) cur_proc_ptr->frame_offset, 4);
-    md_number_to_chars (fragp +20, (valueT) cur_proc_ptr->frame_reg, 4);
-    md_number_to_chars (fragp +24, (valueT) cur_proc_ptr->pc_reg, 4);
-
-    subseg_set (saved_seg, saved_subseg);
+    /* Each .file starts a file descriptor of .mdebug.  */
+    name = demand_copy_string (&len);
+    if (name == NULL)
+      {
+	ignore_rest_of_line ();
+	return;
+      }
+    input_line_pointer = start;
+    s_app_file (0);
+    sn_file_seen = 1;
+    sn_mdebug_file (name);
   }
-#endif
-
-  cur_proc_ptr = NULL;
 }
 
-/* The .aent and .ent directives.  */
-
-static void
-s_mips_ent (aent)
-     int aent;
-{
-  int number = 0;
-  symbolS *symbolP;
-  int maybe_text;
-
-  symbolP = get_symbol ();
-  if (*input_line_pointer == ',')
-    input_line_pointer++;
-  SKIP_WHITESPACE ();
-  if (isdigit (*input_line_pointer) || *input_line_pointer == '-')
-    number = get_number ();
-
-#ifdef BFD_ASSEMBLER
-  if ((bfd_get_section_flags (stdoutput, now_seg) & SEC_CODE) != 0)
-    maybe_text = 1;
-  else
-    maybe_text = 0;
-#else
-  if (now_seg != data_section && now_seg != bss_section)
-    maybe_text = 1;
-  else
-    maybe_text = 0;
-#endif
-
-  if (!maybe_text)
-    as_warn (_(".ent or .aent not in text section."));
-
-  if (!aent && cur_proc_ptr)
-    as_warn (_("missing `.end'"));
-
-  if (!aent)
-    {
-      cur_proc_ptr = &cur_proc;
-      memset (cur_proc_ptr, '\0', sizeof (procS));
-
-      cur_proc_ptr->isym = symbolP;
-
-      symbolP->bsym->flags |= BSF_FUNCTION;
-
-      numprocs++;
-    }
-
-  demand_empty_rest_of_line ();
-}
-
-/* The .frame directive. If the mdebug section is present (IRIX 5 native)
-   then ecoff.c (ecoff_directive_frame) is used. For embedded targets, 
-   s_mips_frame is used so that we can set the PDR information correctly.
-   We can't use the ecoff routines because they make reference to the ecoff 
-   symbol table (in the mdebug section).  */
-
-static void
-s_mips_frame (ignore)
-     int ignore;
-{
-#ifdef MIPS_STABS_ELF
-
-  long val;
-
-  if (cur_proc_ptr ==  (procS *) NULL)
-    {
-      as_warn (_(".frame outside of .ent"));
-      demand_empty_rest_of_line ();
-      return;
-    }
-
-  cur_proc_ptr->frame_reg = tc_get_register (1);
-
-  SKIP_WHITESPACE ();
-  if (*input_line_pointer++ != ','
-      || get_absolute_expression_and_terminator (&val) != ',')
-    {
-      as_warn (_("Bad .frame directive"));
-      --input_line_pointer;
-      demand_empty_rest_of_line ();
-      return;
-    }
-
-  cur_proc_ptr->frame_offset = val;
-  cur_proc_ptr->pc_reg = tc_get_register (0);
-
-  demand_empty_rest_of_line ();
-#else
-  s_ignore (ignore);
-#endif /* MIPS_STABS_ELF */
-}
-
-/* The .fmask and .mask directives. If the mdebug section is present 
-   (IRIX 5 native) then ecoff.c (ecoff_directive_mask) is used. For 
-   embedded targets, s_mips_mask is used so that we can set the PDR
-   information correctly. We can't use the ecoff routines because they 
-   make reference to the ecoff symbol table (in the mdebug section).  */
-
-static void
-s_mips_mask (reg_type)
-     char reg_type;
-{
-#ifdef MIPS_STABS_ELF
-  long mask, off;
-  
-  if (cur_proc_ptr == (procS *) NULL)
-    {
-      as_warn (_(".mask/.fmask outside of .ent"));
-      demand_empty_rest_of_line ();
-      return;
-    }
-
-  if (get_absolute_expression_and_terminator (&mask) != ',')
-    {
-      as_warn (_("Bad .mask/.fmask directive"));
-      --input_line_pointer;
-      demand_empty_rest_of_line ();
-      return;
-    }
-
-  off = get_absolute_expression ();
-
-  if (reg_type == 'F')
-    {
-      cur_proc_ptr->fpreg_mask = mask;
-      cur_proc_ptr->fpreg_offset = off;
-    }
-  else
-    {
-      cur_proc_ptr->reg_mask = mask;
-      cur_proc_ptr->reg_offset = off;
-    }
-
-  demand_empty_rest_of_line ();
-#else
-  s_ignore (reg_type);
-#endif /* MIPS_STABS_ELF */
-}
 
 /* The .loc directive.  */
 

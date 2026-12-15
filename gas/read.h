@@ -87,6 +87,7 @@ extern void pop_insert PARAMS ((const pseudo_typeS *));
 extern unsigned int get_stab_string_offset
   PARAMS ((const char *string, const char *stabstr_secname));
 extern char *demand_copy_C_string PARAMS ((int *len_pointer));
+extern char *demand_copy_string PARAMS ((int *lenP));
 extern char get_absolute_expression_and_terminator
   PARAMS ((long *val_pointer));
 extern offsetT get_absolute_expression PARAMS ((void));

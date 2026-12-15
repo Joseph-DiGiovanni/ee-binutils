@@ -87,8 +87,6 @@ extern int mips_parse_long_option PARAMS ((const char *));
 #define tc_frob_label(sym) mips_define_label (sym)
 extern void mips_define_label PARAMS ((struct symbol *));
 
-#define tc_frob_file_before_adjust() mips_frob_file_before_adjust ()
-extern void mips_frob_file_before_adjust PARAMS ((void));
 
 #define tc_frob_file() mips_frob_file ()
 extern void mips_frob_file PARAMS ((void));
@@ -157,5 +155,9 @@ extern unsigned long mips_sn_elf_flags PARAMS ((void));
 
 /* The largest size of the data addressed from $gp (sn-elf.c).  */
 extern int mips_sn_gp_size PARAMS ((void));
+
+/* Whether an .extern gave the symbol a size small enough for it to be
+   addressed from $gp (sn-mdebug.c).  */
+extern int mips_sn_extern_small PARAMS ((struct symbol *));
 
 #endif /* TC_MIPS */

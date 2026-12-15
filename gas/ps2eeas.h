@@ -36,6 +36,7 @@ extern int sn_stmt_dead;
 extern int sn_statements;
 extern void sn_note_statement PARAMS ((const char *));
 extern void sn_end_statement PARAMS ((void));
+extern void sn_cut_line PARAMS ((const char *));
 extern int sn_after_comma PARAMS ((const char *));
 extern int sn_blank_after PARAMS ((const char *));
 extern void sn_progress PARAMS ((const char *));
@@ -97,8 +98,39 @@ extern int sn_kept_constant PARAMS ((symbolS *));
 extern void sn_note_table_values PARAMS ((void));
 extern void sn_write_object PARAMS ((void));
 
+/* In sn-mdebug.c: .mdebug and the stabs.  */
+
+/* The tables of .mdebug, made by sn_mdebug_locals and sn_mdebug_ext,
+   placed in the object by sn_write_object.  */
+struct sn_mdebug
+{
+  struct sn_buf line, pdr, sym, aux, fdr, ss, ext, ssext;
+  unsigned long npdr, nsym, naux, nfdr, next;
+};
+
+extern int sn_debug;
+extern int sn_dcur;
+extern int sn_file_seen;
+extern void sn_dline_statement PARAMS ((void));
+extern void sn_mdebug_file PARAMS ((const char *));
+extern void sn_mdebug_ent PARAMS ((symbolS *));
+extern symbolS *sn_mdebug_proc PARAMS ((void));
+extern void sn_mdebug_end PARAMS ((void));
+extern void sn_mdebug_frame PARAMS ((int, long, int));
+extern void sn_mdebug_mask PARAMS ((int, long, long));
+extern void sn_mdebug_finish PARAMS ((void));
+extern void s_sn_stab PARAMS ((int));
+extern int sn_mdebug_wanted PARAMS ((void));
+extern void sn_mdebug_locals PARAMS ((struct sn_mdebug *));
+extern void sn_mdebug_ext PARAMS ((struct sn_mdebug *, symbolS *,
+				   const char *));
+extern void sn_mdebug_write PARAMS ((struct sn_mdebug *, struct sn_buf *,
+				     unsigned long));
+
 /* In frags.c.  */
 
+extern unsigned long sn_bytes;
+extern unsigned long sn_fill_frags;
 struct frchain;
 extern long sn_frag_offset_in PARAMS ((struct frchain *, fragS *));
 extern long sn_frag_offset_from PARAMS ((fragS *, long, fragS *));

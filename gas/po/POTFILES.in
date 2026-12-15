@@ -146,7 +146,6 @@ cgen.h
 cond.c
 debug.c
 depend.c
-ecoff.c
 ecoff.h
 ehopt.c
 emul-target.h
@@ -182,6 +181,7 @@ sb.c
 sb.h
 sn-elf.c
 sn-expr.c
+sn-mdebug.c
 sn-msg.c
 stabs.c
 struc-symbol.h

@@ -134,7 +134,6 @@ GAS_CFILES = \
 	bignum-copy.c \
 	cond.c \
 	depend.c \
-	ecoff.c \
 	ehopt.c \
 	expr.c \
 	flonum-copy.c \
@@ -153,6 +152,7 @@ GAS_CFILES = \
 	sb.c \
 	sn-elf.c \
 	sn-expr.c \
+	sn-mdebug.c \
 	sn-msg.c \
 	stabs.c \
 	subsegs.c \
@@ -352,12 +352,12 @@ GENERIC_OBJS = \
 	read.o \
 	sn-elf.o \
 	sn-expr.o \
+	sn-mdebug.o \
 	sn-msg.o \
 	subsegs.o \
 	symbols.o \
 	write.o \
 	listing.o \
-	ecoff.o \
 	stabs.o \
 	sb.o \
 	macro.o
@@ -895,6 +895,8 @@ sb.o: sb.c sb.h
 sn-elf.o: sn-elf.c subsegs.h $(INCDIR)/obstack.h output-file.h \
   $(INCDIR)/elf/mips.h ps2eeas.h
 sn-expr.o: sn-expr.c $(INCDIR)/obstack.h ps2eeas.h
+sn-mdebug.o: sn-mdebug.c $(INCDIR)/coff/symconst.h \
+  $(INCDIR)/aout/stab_gnu.h ps2eeas.h
 sn-msg.o: sn-msg.c ps2eeas.h
 stabs.o: stabs.c $(INCDIR)/obstack.h subsegs.h ecoff.h \
   $(INCDIR)/aout/stab_gnu.h $(INCDIR)/aout/stab.def
