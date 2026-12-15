@@ -1,0 +1,56 @@
+## header: \t.set noreorder
+.frame $sp,8,$31
+.frame
+.frame 8
+.frame x
+.frame $sp
+.frame $sp,
+.frame $sp,8
+.frame $sp,8,
+.frame $sp,8,$31,4
+.frame sp,8,$31
+.frame $29,8,$31
+.frame $sp,x,$31
+.frame $sp,8,31
+.frame $sp,8,ra
+.frame $f0,8,$31
+.frame $vf1,8,$31
+.frame 1,2,3
+.frame $sp 8 $31
+.frame $sp,8,$31 x
+.frame $sp,1/0,$31
+.frame ,8,$31
+.frame $32,8,$31
+.frame $sp,8,$32
+.frame $fp,8,$31
+.frame $sp,8,$0
+.frame $sp,-8,$31
+.frame $sp,0x12345678,$31
+.mask 0,0
+.mask
+.mask x,y
+.mask 0x80000000,-4
+.mask 0x80000000
+.mask 0x80000000,-4,5
+.fmask 0,0
+.fmask
+.fmask x
+.ent f;f:.frame;.end f
+.ent f;f:.frame 8;.end f
+.ent f;f:.frame x;.end f
+.ent f;f:.frame $sp;.end f
+.ent f;f:.frame $sp,8;.end f
+.ent f;f:.frame sp,8,$31;.end f
+.ent f;f:.frame $sp,8,31;.end f
+.ent f;f:.frame $f0,8,$31;.end f
+.ent f;f:.frame $sp,8,$31,4;.end f
+.ent f;f:.frame $sp,x,$31;.end f
+.ent f;f:.frame $sp 8 $31;.end f
+.ent f;f:.frame ,8,$31;.end f
+.ent f;f:.mask;.end f
+.ent f;f:.mask 0x80000000;.end f
+.ent f;f:.fmask;.end f
+.end f;.frame $sp,8,$31
+.ent f;f:.end f;.frame $sp,8,$31
+.ent f;f:.end f;.frame
+.ent f;f:.end f;.frame 8

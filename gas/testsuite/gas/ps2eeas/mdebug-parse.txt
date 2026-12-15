@@ -1,0 +1,29 @@
+## header: \t.file 1 "x.c"\n\t.text
+## opt: -g
+.stabs "s",255,0,0
+.stabs "s",255,0,0,L
+.stabs "s", 128,0,0,0
+.stabs "s",128,0,0, 0
+.stabs  "s",128,0,0,0
+.stabs "s",128,0,0,0 # c
+.stabs "s",128,0,0,0   
+.stabs "s",128,0,0,0;nop
+.stabs "s",x,0,0,0
+.stabs "s",128,x,0,0
+.stabs "s",128,0,x,0
+.stabs "s",128,0,0,
+.stabs "s",128,0,0,x+
+.stabs "s",36,0,0,x+
+.stabs "s",36,0,0,(L)
+.stabs "s",36,0,0,L;L:
+.stabn 68,0,5,L;L:
+L: .stabn 68 ,0,5,L
+L: .stabn 68,0,5,L 
+L: .stabn 68,0,5,(L)
+L: .stabn 68,0,5,$L
+.stabn "s",68,0,5,L
+.stabs "s
+.stabs "s\"t",128,0,0,0
+.stabs "ab\\",128,0,0,0
+.stabs "",128,0,0,0
+.stabs "s",68,0,0,0;.stabs "t",128,0,0,0

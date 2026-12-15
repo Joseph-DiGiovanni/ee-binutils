@@ -1,0 +1,22 @@
+## header: \t.set noreorder
+lwc1 $vf1,4($3)
+add.s $f0,$vf1,$f2
+mtc1 $2,$vf1
+mov.s $vf1,$f2
+c.eq.s $vi1,$f2
+swc1 $vi1,0($3)
+add.s $vf0,$f1,$f2
+mfc1 $2,$VF1
+lwc1 $vf31,0($3)
+addu $f1,$2,$3
+addu $2,$f1,$3
+lw $f1,0($3)
+jr $f1
+mult $f31,$3
+.size x,8;x=3
+x=3;.size x,8
+.type x,@object;x=3
+.type x,@function;x=3
+.weak x;x=3
+.extern x;x=3
+.extern x,4;x=3

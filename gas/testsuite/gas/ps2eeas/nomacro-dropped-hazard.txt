@@ -1,0 +1,4 @@
+## header: \t.text\n\t.set nomacro
+nop;blah: mtc1 $2,$f3;add.s $f3,$f3,$f4;nop;nop;nop;bgez $2,blah
+nop;blah: mtc1 $2,$f3;add.s $f3,$f3,$f4;nop;nop;bgez $2,blah
+nop;blah: mtc1 $2,$f3;add.s $f3,$f3,$f4;nop;nop;nop;nop;bgez $2,blah

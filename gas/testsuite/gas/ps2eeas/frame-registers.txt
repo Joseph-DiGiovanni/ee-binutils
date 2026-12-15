@@ -1,0 +1,54 @@
+## header: \t.set noreorder\n\t.ent f\nf:
+.frame $f31,8,$31;.end f
+.frame $sp,8,$f31;.end f
+.frame $f32,8,$31;.end f
+.frame $sp,8,$f32;.end f
+.frame $fcc0,8,$31;.end f
+.frame $sp,8,$fcc0;.end f
+.frame $f,8,$31;.end f
+.frame $sp,8,$f;.end f
+.frame $fx,8,$31;.end f
+.frame $sp,8,$fx;.end f
+.frame $F0,8,$31;.end f
+.frame $sp,8,$F0;.end f
+.frame $vi1,8,$31;.end f
+.frame $sp,8,$vi1;.end f
+.frame $f01,8,$31;.end f
+.frame $sp,8,$f01;.end f
+.frame -1,8,$31;.end f
+.frame $sp,8,-1;.end f
+.frame (,8,$31;.end f
+.frame $sp,8,(;.end f
+.frame ),8,$31;.end f
+.frame $sp,8,);.end f
+.frame +,8,$31;.end f
+.frame $sp,8,+;.end f
+.frame ~,8,$31;.end f
+.frame $sp,8,~;.end f
+.frame 'a',8,$31;.end f
+.frame $sp,8,'a';.end f
+.frame "a",8,$31;.end f
+.frame $sp,8,"a";.end f
+.frame :,8,$31;.end f
+.frame $sp,8,:;.end f
+.frame #,8,$31;.end f
+.frame $sp,8,#;.end f
+.frame /,8,$31;.end f
+.frame $sp,8,/;.end f
+.frame $,8,$31;.end f
+.frame $sp,8,$;.end f
+.frame $$,8,$31;.end f
+.frame $sp,8,$$;.end f
+.frame $-1,8,$31;.end f
+.frame $sp,8,$-1;.end f
+.frame .,8,$31;.end f
+.frame $sp,8,.;.end f
+.frame $f0x,8,$31;.end f
+.frame $sp,8,$f0x;.end f
+.frame $f0 ,8,$31;.end f
+.frame $sp,8,$f0 ;.end f
+.frame \$f0,8,8,$31;.end f
+.frame $sp,8,\$f0,8;.end f
+.frame $sp,,$31;.end f
+.frame $sp,8,,;.end f
+.frame $sp 8,$31;.end f

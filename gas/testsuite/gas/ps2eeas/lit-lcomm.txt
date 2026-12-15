@@ -1,0 +1,16 @@
+## header: \t.text
+.lit4;.word 5
+.lit8;.word 5
+.lit4;x: .word 1;.text;lw $2,x
+.lit8;x: .word 1;.text;lw $2,x
+.lit4;.byte 1
+.lit4 junk
+.lcomm x,1;.lcomm y,4,2
+.lcomm x,1;.lcomm y,1,16
+.lcomm x,1;.lcomm y,4,1
+.lcomm x,1;.lcomm y,100,32
+.lcomm x,1;.lcomm y,4,3
+.lcomm x,1;.lcomm y,2,-1
+.lcomm x,1;.lcomm y,2,z
+f: nop: x
+f: g: nop

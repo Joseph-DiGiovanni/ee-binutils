@@ -1,0 +1,106 @@
+## header: \t.set noreorder
+.local foo
+.local
+.align 16
+.align 15
+.align 14
+.align 31
+.align 32
+.align -1
+.align -2
+.align 0x80000000
+.align 3,1
+.word *
+.word *+4
+.word 1+*2
+.word 1*
+li $2,*
+x=*
+.space 2,256
+.space 2,-129
+.space 2,255
+.space 2,-128
+.space 2,x
+.space 2,0x100000000
+.byte 1/0xffffffff
+.byte 0xffffffff
+.byte -1
+.byte 256
+.byte 0x12345678-7
+.byte 1000
+.byte -129
+.half 0x10000
+.half -0x8001
+.half 0xffff8000
+.byte 0xffffff80
+remu $2,$3,4
+.set mips3
+.set mips4
+.set mips1
+.set mips2
+.set mips5
+.set push
+.set volatile
+.set nobopt
+.set bopt
+.set foo
+.gpword 1000
+.gpword x
+.gpword
+.word 1.5<<2
+.word 5%1.5
+.word 1.5%2
+.word 1.5&1
+.word ~1.5
+.word .
+.word .+4
+li $2,.
+x=.
+.word 1+.2
+nop;.word *
+nop;.word .
+.word *-.
+.word **2
+.word 2**
+.word * *
+li $2,*+4
+lw $2,*
+b *
+b *+8
+.word (*)
+x=*+4;.word x
+.data;.word *;.word *
+.word 1;.word *
+.set mips3 x
+.set mips3,x
+.set mips6
+.set mips0
+.set mips
+.set mipsx
+.set bopt x
+.set nobopt x
+.set mips16
+.set nomips16
+.set mips3;nop
+.align 31;nop
+.align 32;nop
+.align 33;nop
+.align 0x80000000;nop
+.align 64
+.align 35;nop
+.align -32;nop
+.align -31
+.align -17
+.align -16
+.align 16;nop
+.align x
+.align x;x=4
+.space 3,256
+.space 1,256
+.space 0,256
+.fill 2,1,256
+.space 2,1.5
+.word 1.5>>1
+.local x,y
+.local 1
+.word 1;.local x;.word 2

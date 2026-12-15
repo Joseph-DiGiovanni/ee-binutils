@@ -1,0 +1,86 @@
+## header: \t.set noreorder
+div.x $f1,$f2,$f3
+add.w $f1,$f2,$f3
+sqrt.x $f1,$f2
+c.eq.x $f1,$f2
+mov.w $f1,$f2
+div.
+add.
+add.q $f1,$f2,$f3
+add.l $f1,$f2,$f3
+add.d.s $f1,$f2,$f3
+abs.w $f1,$f2
+neg.x $f1,$f2
+cvt.s.x $f1,$f2
+cvt.x.s $f1,$f2
+cvt.w.d $f1,$f2
+cvt.d.w $f1,$f2
+cvt.s.l $f1,$f2
+trunc.w.x $f1,$f2
+round.w.s $f1,$f2
+c.lt.w $f1,$f2
+c.foo.s $f1,$f2
+c.eq. $f1,$f2
+madd.x $f1,$f2,$f3
+madd.s $f1,$f2,$f3
+mul.x $f1,$f2,$f3
+sub.x $f1,$f2,$f3
+max.x $f1,$f2,$f3
+min.w $f1,$f2,$f3
+rsqrt.x $f1,$f2,$f3
+adda.x $f1,$f2
+li.x $f1,1.5
+l.x $f1,0($2)
+s.x $f1,0($2)
+mtc1.x $2,$f1
+lwc1.x $f1,0($2)
+foo.x $2
+add.x $2,$3,$4
+addu.s $2,$3,$4
+b.x 1f
+div.x
+DIV.X $f1,$f2,$f3
+div.S $f1,$f2,$f3
+div.x.s $f1,$f2,$f3
+div.sx $f1,$f2,$f3
+div.ss $f1,$f2,$f3
+.set nomacro;teq $3,x
+.set nomacro;teq $3,5
+.set nomacro;teq $3,0x12345
+.set nomacro;tne $3,x
+.set nomacro;tge $3,x
+.set nomacro;tgeu $3,x
+.set nomacro;tlt $3,x
+.set nomacro;tltu $3,x
+.set nomacro;teq $3,x+4
+.set nomacro;teq $3,%lo(x)
+.set nomacro;teq $3,x;x=5
+.set nomacro;x=5;teq $3,x
+.set nomacro;teq $3,x;x:
+.set nomacro;teqi $3,x
+.set nomacro;tgei $3,x
+teq $3,x
+tne $3,x
+teq $3,x;x=5
+.set nomacro;b 1f;teq $3,x;1:
+.set nomacro;flush
+.set nomacro;invalidate
+.set nomacro;lcache
+.set nomacro;scache
+.set nomacro;flush $2
+.set nomacro;lcache 0($2)
+.set nomacro;scache 0($2)
+.set nomacro;invalidate 0($2)
+.set nomacro;sync
+.set nomacro;cache 0,0($2)
+flush
+invalidate
+lcache
+scache
+flush $2
+lcache 0($2)
+scache 0($2)
+invalidate 0($2)
+b 1f;flush;1:
+b 1f;lcache 0($2);1:
+.set nomacro;.set macro;flush

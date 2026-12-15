@@ -1,0 +1,328 @@
+## header: \t.set noreorder
+b 1f;bc1fl .-4;1:
+b 1f;bc1f .-4;1:
+b 1f;bc1f .+8;1:
+b 1f;bc1f 1f;1:
+b 1f;bc1f x;1:
+b 1f;bc1f 2f;1:;2:
+b 1f;beq $2,$3,.-4;1:
+b 1f;beq $2,$3,1f;1:
+b 1f;beq $2,$3,x;1:
+b 1f;b .-4;1:
+b 1f;b .;1:
+b 1f;j .-4;1:
+b 1f;jal .-4;1:
+b 1f;bgtzl $16,.-4;1:
+b 1f;bgtzl $16,1f;1:
+b 1f;bal .-4;1:
+b 1f;bc2t .-4;1:
+b 1f;bc0f .-4;1:
+b 1f;beq $2,$3,0;1:
+b 1f;beq $2,$3,0x100;1:
+b 1f;beq $2,$3,x+4;1:
+b 1f;beq $2,$3,1f+4;1:
+b 1f;beq $2,$3,(.);1:
+b 1f;beq $2,$3,.+0;1:
+b 1f;beqz $2,.-4;1:
+b 1f;bnez $2,.-4;1:
+b 1f;bltz $2,.-4;1:
+b 1f;bgez $2,.;1:
+1:;b 1f;beq $2,$3,1b;1:
+b 1f;rsqrt.s $f29,$f16,$f11;1:
+b 1f;rsqrt.s $f29,$f16;1:
+b 1f;div.s $f1,$f2,$f3;1:
+b 1f;sqrt.s $f1,$f2;1:
+b 1f;div.s $f1,$f2;1:
+b 1f;rsqrt.s $f1,$f1,$f2;1:
+b 1f;beq $2,$3,.+4;1:
+b 1f;beq $2,$3,.+2;1:
+b 1f;beq $2,$3,.-0x20000;1:
+a:;b 1f;beq $2,$3,a;1:
+a:;nop;b 1f;beq $2,$3,a;1:
+a:;.align 4;b 1f;beq $2,$3,a;1:
+x=.;b 1f;beq $2,$3,x;1:
+b 1f;beq $2,$3,x;1:;x:
+.data;a:;.text;b 1f;beq $2,$3,a;1:
+b 1f;beq $2,$3,.-4+4;1:
+b 1f;beq $2,$3,1b;1:
+2:;b 1f;beq $2,$3,2b+4;1:
+bgeu $3,3,x;.fill 1,4,0xffffffff;rsqrt.s $f29,$f16,$f11
+bgeu $3,3,x;rsqrt.s $f29,$f16,$f11
+bgeu $3,3,x;nop
+bgeu $3,3,x;div.s $f1,$f2,$f3
+b x;.word 0;rsqrt.s $f29,$f16,$f11
+bgeu $3,3,x;.word 0;addu $2,$3,$4
+bgeu $3,$4,x;rsqrt.s $f29,$f16,$f11
+blt $3,3,x;sqrt.s $f1,$f2
+bgeu $3,3,x;rsqrt.s $f29,$f16
+.set reorder;bgeu $3,3,x;rsqrt.s $f29,$f16,$f11
+a:;b 1f;beq $2,$3,a+4;1:
+a:;b 1f;beq $2,$3,a-4;1:
+a:;b 1f;beq $2,$3,a+0;1:
+a:;nop;nop;b 1f;beq $2,$3,a+4;1:
+a:;nop;nop;b 1f;beq $2,$3,a+8;1:
+a:;nop;nop;b 1f;beq $2,$3,a+12;1:
+2:;b 1f;beq $2,$3,2b-4;1:
+2:;b 1f;beq $2,$3,2b+0;1:
+2:;b 1f;beq $2,$3,2b;1:
+b 1f;beq $2,$3,.+1;1:
+b 1f;beq $2,$3,.-1;1:
+b 1f;beq $2,$3,.+4-4;1:
+b 1f;beq $2,$3,.*1;1:
+b 1f;beq $2,$3,-4+.;1:
+b 1f;beq $2,$3,4+.;1:
+a:;b 1f;beq $2,$3,4+a;1:
+a:;b 1f;beq $2,$3,a*1;1:
+a:;x=a+4;b 1f;beq $2,$3,x;1:
+a:;x=a-4;b 1f;beq $2,$3,x;1:
+a:;b 1f;b a;1:
+a:;b 1f;bal a;1:
+a:;b 1f;beqz $2,a;1:
+a:;b 1f;bc1t a;1:
+a:;b 1f;j a;1:
+a:;j 1f;beq $2,$3,a;1:
+a:;beq $2,$3,1f;beq $2,$3,a;1:
+a:;jr $31;beq $2,$3,a
+a:;b 1f;beql $2,$3,a;1:
+b x;.word 0;rsqrt.s $f1,$f2
+b x;.word 0;div.s $f1,$f2,$f3
+b x;.word 0;sqrt.s $f1,$f2
+b x;.word 0;nop
+b x;.word 0;mult $2,$3
+b x;.word 0;div $0,$2,$3
+b x;.word 0;mflo $2
+b x;.word 0;mfhi $2
+b x;.align 3;rsqrt.s $f29,$f16,$f11
+b x;1:;rsqrt.s $f29,$f16,$f11
+b x;.byte 0;rsqrt.s $f29,$f16,$f11
+b x;.half 0;rsqrt.s $f29,$f16,$f11
+b x;.space 4;rsqrt.s $f29,$f16,$f11
+b x;.set reorder;rsqrt.s $f29,$f16,$f11
+.word 0;rsqrt.s $f29,$f16,$f11
+.word 0;div.s $f1,$f2,$f3
+b x;.word 0;add.s $f1,$f2,$f3
+b x;.word 0;lw $2,0($3)
+b x;.word 0;mfc1 $2,$f1
+b x;.word 0;mtc1 $2,$f1
+b x;.word 0;c.eq.s $f1,$f2
+b x;.word 0;madd.s $f1,$f2,$f3
+b x;.word 0;mula.s $f1,$f2
+b x;.word 0;divu $0,$2,$3
+b x;.data;.word 0;.text;rsqrt.s $f29,$f16,$f11
+b x;.data;.word 0;.word 0;.word 0;.text;div.s $f1,$f2,$f3
+beq $2,$3,x;nop;.data;.word 0;.text;div.s $f1,$f2,$f3
+beq $2,$3,x;nop;div.s $f1,$f2,$f3
+beq $2,$3,x;nop;.data;.word 0;.word 0;.text;div.s $f1,$f2,$f3
+1:;b x;rsqrt.s $f29,$f16,$f11
+nop;1:;div.s $f1,$f2,$f3
+1:;div.s $f1,$f2,$f3
+b x;1:;div.s $f1,$f2,$f3
+b x;1:;2:;div.s $f1,$f2,$f3
+b x;1:;nop
+.set reorder;b x;1:;div.s $f1,$f2,$f3
+b x;.word 0;1:;div.s $f1,$f2,$f3
+beq $2,$3,x;.word 0;nop;div.s $f1,$f2,$f3
+beq $2,$3,x;nop;.word 0;div.s $f1,$f2,$f3
+j x;.word 0;div.s $f1,$f2,$f3
+jr $31;.word 0;div.s $f1,$f2,$f3
+b x;.word 0;vdiv Q,$vf1x,$vf2y
+b x;.word 0;mult $2,$3,$4
+b x;.space 8;div.s $f1,$f2,$f3
+b x;.space 12;div.s $f1,$f2,$f3
+b x;.space 16;div.s $f1,$f2,$f3
+b x;.align 4;div.s $f1,$f2,$f3
+.data;b x;.word 0;div.s $f1,$f2,$f3
+beq $2,$3,1f;nop;.data;.word 0;.text;div.s $f1,$f2,$f3;1:
+beq $2,$3,1f;nop;.data;.word 0;.word 0;.text;div.s $f1,$f2,$f3;1:
+beq $2,$3,1f;nop;div.s $f1,$f2,$f3;1:
+beq $2,$3,1f;nop;.space 4;div.s $f1,$f2,$f3;1:
+beq $2,$3,1f;nop;.word 0;div.s $f1,$f2,$f3;1:
+beq $2,$3,1f;nop;.align 4;div.s $f1,$f2,$f3;1:
+beq $2,$3,1f;nop;.space 8;div.s $f1,$f2,$f3;1:
+nop;2:;.data;.word 0;.text;div.s $f1,$f2,$f3
+nop;2:;.space 4;div.s $f1,$f2,$f3
+nop;2:;.word 0;div.s $f1,$f2,$f3
+b 1f;.data;.word 0;.word 0;.word 0;.text;div.s $f1,$f2,$f3;1:
+b 1f;.space 8;div.s $f1,$f2,$f3;1:
+b 1f;.space 4;div.s $f1,$f2,$f3;1:
+b 1f;.space 12;div.s $f1,$f2,$f3;1:
+b 1f;.word 0;div.s $f1,$f2,$f3;1:
+b 1f;.align 4;div.s $f1,$f2,$f3;1:
+b 1f;1:;div.s $f1,$f2,$f3
+.data;b 1f;.word 0;div.s $f1,$f2,$f3;1:
+.set reorder;beq $2,$3,1f;.data;.word 0;.text;div.s $f1,$f2,$f3;1:
+.set reorder;beq $2,$3,1f;.space 4;div.s $f1,$f2,$f3;1:
+.data;1:;.text;div.s $f1,$f2,$f3
+nop;.data;1:;.text;div.s $f1,$f2,$f3
+nop;nop;.data;1:;.text;div.s $f1,$f2,$f3
+nop;nop;.data;nop;1:;.text;div.s $f1,$f2,$f3
+.data;beq $2,$3,1f;nop;1:;.text;div.s $f1,$f2,$f3
+nop;nop;nop;nop;.data;beq $2,$3,1f;nop;1:;.text;div.s $f1,$f2,$f3
+nop;nop;nop;nop;.data;beq $2,$3,1f;nop;1:;.text;nop;div.s $f1,$f2,$f3
+nop;nop;nop;nop;.data;beq $2,$3,1f;nop;.word 0;.text;div.s $f1,$f2,$f3;.data;1:
+beq $2,$3,1f;nop;.data;nop;nop;nop;nop;.text;div.s $f1,$f2,$f3;1:
+1:;.data;nop;nop;.text;div.s $f1,$f2,$f3
+a:;.space 0x20000;b 1f;beq $2,$3,a;1:
+a:;.space 0x1fff8;b 1f;beq $2,$3,a;1:
+a:;.space 0x1fffc;b 1f;beq $2,$3,a;1:
+b 1f;beq $2,$3,.-0x1fffc;1:
+b 1f;beq $2,$3,.-0x20000+4;1:
+1:;nop;b 2f;b 1b;2:
+1:;b 2f;b 1b;2:
+1:;nop;nop;nop;nop;nop;nop;nop;b 2f;b 1b;2:
+.set nomacro;a:;b 1f;beq $2,$3,a;1:
+.set nomacro;b 1f;b .-4;1:
+a:;b 1f;bgtul $2,$3,a;1:
+a:;b 1f;beql $2,$3,a+0;1:
+a:;b 1f;bne $2,$0,a;1:
+a:;b 1f;bc1t a;1:;.set reorder
+b 1f;bc1t a;a:;1:
+a:;b 1f;teq $2,$3;1:
+a:;b 1f;jr $2;1:
+a:;b 1f;jalr $2;1:
+a:;b 1f;beq $2,$3,a x;1:
+a:;b 1f;beq $2,$3,a,4;1:
+a:;b 1f;beq $2,a;1:
+a:;b 1f;b a 1;1:
+b 1f;.word 0;vsqrt Q,$vf1x;1:
+b 1f;.word 0;vrsqrt Q,$vf1x,$vf2y;1:
+b 1f;.byte 0;div.s $f1,$f2,$f3;1:
+b 1f;.word 0;div.s $f1,$f2,$f3 x;1:
+b 1f;.word 0;div.s $f1,$f2;1:
+b 1f;.word 0;div.d $f1,$f2,$f3;1:
+b 1f;.word 0;sqrt.d $f1,$f2;1:
+.set nomacro;b 1f;.word 0;div.s $f1,$f2,$f3;1:
+b 1f;.word 0;1:;div.s $f1,$f2,$f3
+bc1t 1f;.word 0;div.s $f1,$f2,$f3;1:
+beql $2,$3,1f;.word 0;div.s $f1,$f2,$f3;1:
+b 1f;.word 0;.word 0;div.s $f1,$f2,$f3;1:
+b 1f;.word 0;.word 0;.word 0;div.s $f1,$f2,$f3;1:
+b 1f;nop;.word 0;div.s $f1,$f2,$f3;1:
+b 1f;.word 0;div.s $f1,$f2,$f3;nop;1:
+a:;nop;beq $2,$3,a+0;nop
+a:;nop;beq $2,$3,a+4;nop
+a:;nop;beq $2,$3,a-4;nop
+a:;nop;beq $2,$3,a;nop
+a:;nop;beq $2,$3,a*1;nop
+a:;nop;beq $2,$3,.-4;nop
+a:;nop;beq $2,$3,.-4+0;nop
+a:;nop;beq $2,$3,.+0;nop
+2:;nop;beq $2,$3,2b+0;nop
+x=.;nop;beq $2,$3,x;nop
+a:;x=a+0;nop;beq $2,$3,x;nop
+.set nomacro;a:;nop;beq $2,$3,a+0;nop
+beq $2,$3,a*1;nop;a:
+beq $2,$3,x*1;nop
+a:;nop;beq $2,$3,1*a;nop
+a:;nop;beq $2,$3,a/1;nop
+a:;nop;b a*1;nop
+a:;nop;j a*1;nop
+a:;nop;beq $2,$3,(a);nop
+a:;nop;beq $2,$3,+a;nop
+a:;nop;bc1t a*1;nop
+a:;nop;beq $2,$3,a*z;nop;z=1
+.word a*1;a:
+a:;nop;beqz $2,a*1;nop
+a:;nop;beql $2,$3,a*1;nop
+s.s $f32,1000(x)
+s.s $f31,1000(x)
+l.s $f32,1000(x)
+lwc1 $f32,1000(x)
+swc1 $f32,1000(x)
+s.s $f32,1000($3)
+s.s $f32,x
+s.s $f32,1000(
+s.s $f32,($3)
+s.s $f32,(x)
+s.s $f40,0(x)
+s.s $f3x,0(x)
+s.s $32,0(x)
+s.s $f32,0($32)
+l.d $f32,0(x)
+s.d $f32,0(x)
+sw $32,1000(x)
+lw $2,1000(x)
+lwc2 $32,0(x)
+lqc2 $vf32,0(x)
+sqc2 $vf32,0(x)
+s.s $f32,0($vf1)
+mtc1 $2,$f32
+add.s $f32,$f1,$f2
+c.lt.s $f32,$f3,$f4($3)
+mtc1 $2,$f32(x)
+add.s $f32,$f1,1(x)
+s.s $f32,1(x)+4
+s.s $f32,x(
+s.s $f32,x()
+s.s $f32,4 (x)
+s.s $f32,4(($3))
+s.s $f32,4($3) x
+s.s $f32,4(x) y
+lwc1 $f32,4($3)(x)
+s.s $f32,a+(4)(x)
+swc1 $f33,0($f1)
+ldc1 $f32,0(x)
+sdc1 $f32,0(x)
+mfc1 $2,$f32
+cvt.s.w $f32,$f1(x)
+lwxc1 $f32,$2($3)
+lw $2,4(($3))
+lw $32,4(($3))
+s.s $f1,4(($3))
+s.s $f32,4(($3)
+s.s $f32,4($3))
+s.s $f32,4( $3 )
+s.s $f32,4(%lo(x))
+s.s $f32,4(1)
+s.s $f32,4($3+1)
+lwc1 $f32,4((x))
+lw $2,4((($3)))
+x=$3;lw $2,4(x)
+lw $2,(($3))
+lw $2,4(+$3)
+lw $2,4($3*1)
+lw $2,4(-$3)
+lw $2,4(($3)+0)
+lw $2,4(( $3 ))
+lw $2,4(($3) )
+lw $2,4(($sp))
+lw $2,4(($f3))
+lw $2,4(($vi3))
+lw $2,4((x))
+lw $2,4(($3)
+lw $2,4($3))
+sw $2,4(($3))
+lb $2,4(($3))
+lwc1 $f2,4(($3))
+lq $2,4(($3))
+cache 1,4(($3))
+pref 1,4(($3))
+lw $2,(($3))4
+la $2,4(($3))
+lw $2,x(($3))
+lw $2,4(($3))(4)
+lw $2,4($3*2)
+lw $2,4($3/1)
+lw $2,4(1*$3)
+lw $2,4($3+0)
+lw $2,4(++$3)
+x=$3;lw $2,4((x))
+lw $2,4($3|0)
+lw $2,4(~~$3)
+lw $2,4(- -$3)
+lw $2,4($3*1.0)
+lw $2,4($3 * 1)
+lw $2,4((+$3))
+lw $2,4(+($3))
+lw $2,4(+ $3)
+lw $2,4($3*z);z=1
+lw $2,4($3*1+0)
+lw $2,4($3*(1))
+lw $2,4(!$3)
+lw $2,4($3-0)
+lw $2,4($zero*1)
+lw $2,4($sp*1)
+lw $2,4(+$f3)
+lw $2,4(+$vi3)
+lw $2,4(+x)
+lw $2,4(+1)

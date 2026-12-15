@@ -1,0 +1,3 @@
+## header: \t.text
+## opt: -mips1 -mcpu=4000
+nop

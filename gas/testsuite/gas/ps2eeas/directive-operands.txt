@@ -1,0 +1,36 @@
+# Commas and missing operands in directives, directives that take no
+# operand, .org, and a .space fill known in the second pass.
+## header: \t.set noreorder
+.word 1,,
+.byte 1,2,,
+.word 
+.space
+.space 4,
+.space 4,,
+.align 2,
+.align 2,,
+.comm c,4,
+.comm c,4,,
+.lcomm l,4,
+.extern x,,
+.ascii
+.ascii ,"a"
+.ascii "a",
+.ascii "a""b"
+.ascii "a" "b"
+.text,
+.text 1
+.data 1
+.bss 1
+.end f,
+.end f x
+.ent f;f: nop;.end f x
+.org 4;.word 1
+.word 2;.org 8;.word 1
+.org 4,1
+.space 4,x;x=1
+.space 4,x;x=300
+.space 4,x;x:
+.half 3;.space 4,x;.word 5;.space 2,y
+.globl 
+.set 

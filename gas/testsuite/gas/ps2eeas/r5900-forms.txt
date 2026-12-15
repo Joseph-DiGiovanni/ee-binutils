@@ -1,0 +1,11 @@
+## header: \t.text\n\t.set noreorder
+pexoh $4,$5
+pexow $4,$5
+phmaddh $4,$5,$6
+phmsubh $4,$5,$6
+pintoh $4,$5,$6
+pexeh $4,$5
+div1 $4,$3
+divu1 $4,$3
+div1 $0,$4,$3
+divu1 $0,$3

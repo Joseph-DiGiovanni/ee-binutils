@@ -1,0 +1,7 @@
+## header: \t.text\n\t.set noreorder\n\t.set nomacro
+nop;blah: bc2f blah;nop;bc2fl blah;nop;bc2t blah;nop;bc2tl blah;nop
+blah: bc2f blah;nop;bc2fl blah;nop;bc2t blah;nop;bc2tl blah;nop
+nop;blah: bc2f blah;nop;nop;nop;nop;bc2fl blah;nop
+nop;blah: bc2f blah;nop;nop;nop;nop;nop;bc2fl blah;nop
+nop;blah: bgez $2,blah;nop;bgez $3,blah;nop
+nop;blah: nop;bgez $2,blah;nop;.set macro;bgez $3,blah;nop

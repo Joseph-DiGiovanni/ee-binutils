@@ -1,0 +1,15 @@
+## header: \t.text\n\t.set nomacro
+li $2,0x12345
+lw $2,0x12345($3)
+sw $3,r
+la $2,r
+lw $2,r
+.set noreorder;sw $3,r;.set reorder
+.set noat;lw $2,r
+.set noat;sw $2,0x12345($3)
+.set noat;lw $2,r($3)
+.set noat;li $1,0x12345
+.set noat;addu $1,$2,$3
+mul $2,$3,$4
+div $2,$3,$4
+.extern r,4;lw $2,r

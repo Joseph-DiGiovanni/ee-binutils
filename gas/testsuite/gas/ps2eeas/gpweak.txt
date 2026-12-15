@@ -1,0 +1,22 @@
+## header: \t.text
+.sdata;.type w,@object;w: .word 0;.text;la $4,w;lw $2,w
+.weak w;.sdata;.type w,@object;w: .word 0;.text;la $4,w
+.globl w;.sdata;.type w,@object;w: .word 0;.text;la $4,w
+.sdata;w: .word 0;.type w,@object;.text;la $4,w
+.sdata;w: .word 0;.text;la $4,w;.type w,@object
+.sdata;.type w,@function;w: .word 0;.text;la $4,w
+.sdata;.word 0;.type w,@object;w: .word 0;.text;la $4,w;lw $2,w
+.sdata;.size w,4;w: .word 0;.text;la $4,w
+.type w,@object;.comm w,4;.text;la $4,w
+.type w,@object;.extern w,4;.text;la $4,w
+.weak w;.sdata;w: .word 0;.type w,@object;.text;la $4,w
+.weak w;.sdata;w: .word 0;.text;.type w,@object;la $4,w
+.type w,@object;.weak w;.sdata;w: .word 0;.text;la $4,w
+.weak w;.type w,@function;.sdata;w: .word 0;.text;la $4,w
+.sdata;.type w,@object;w: .word 0;.weak w;.text;la $4,w
+.weak w;.sdata;.type w,@object;w: .word 0;.text;lw $4,w
+.weak w;.sdata;.type w,@object;w: .word 0;.text;lw $4,w+4
+.weak w;.sdata;.type w,@object;.word 0;w: .word 0;.text;lw $4,w
+.weak w;.sdata;w: .word 0;.text;la $4,w;.type w,@object
+.sdata;w: .word 0;.type w,@object;.text;la $4,w;.weak w
+.weak w;.sdata;.size w,4;w: .word 0;.text;la $4,w

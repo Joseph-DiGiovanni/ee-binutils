@@ -1,0 +1,33 @@
+## header: \t.text\n\t.set noreorder
+1:;nop;b 1b;nop
+1:;nop;beq $4,$5,1b;nop
+1:;nop;beql $4,$5,1b;nop
+1:;nop;bnel $4,$5,1b;nop
+1:;nop;bgez $4,1b;nop
+1:;nop;bltzal $4,1b;nop
+1:;nop;bal 1b;nop
+1:;nop;bc1f 1b;nop
+1:;nop;bc1tl 1b;nop
+1:;nop;bc0f 1b;nop
+1:;nop;bc2t 1b;nop
+1:;nop;j 1b;nop
+1:;nop;jal 1b;nop
+1:;nop;beqz $4,1b;nop
+1:;nop;bgt $4,$5,1b;nop
+1:;nop;beq $4,$5,1b+4;nop
+1:;nop;beq $4,$5,1b-4;nop
+1:;nop;beq $4,$5,foo;nop
+1:;nop;beq $4,$5,.+4;nop
+foo:;nop;.section .t2,"ax";beq $4,$5,foo;nop
+.globl foo;foo:;nop;beq $4,$5,foo;nop
+nop;foo=.;nop;beq $4,$5,foo;nop
+1:;.word 0;beq $4,$5,1b;nop
+1:;.byte 0;.align 2;beq $4,$5,1b;nop
+1:;.space 8;beq $4,$5,1b;nop
+1:;.space 24;beq $4,$5,1b;nop
+1:;nop;nop;nop;nop;beq $4,$5,1b;nop
+1:;nop;nop;nop;nop;nop;beq $4,$5,1b;nop
+1:;.align 3;nop;beq $4,$5,1b;nop
+.set reorder;1:;nop;beq $4,$5,1b
+.set reorder;1:;nop;bc1t 1b
+.set reorder;1:;c.lt.s $f0,$f1;bc1t 1b

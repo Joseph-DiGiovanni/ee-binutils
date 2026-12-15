@@ -1,0 +1,18 @@
+## header: \t.file 1 "x.c"\n\t.text
+## opt: -g
+.stabs "a",36,0,0,u1;.stabs "b",36,0,0,u2
+L: nop;.stabs "a",36,0,0,L+4;.stabs "b",36,0,0,u2
+.stabs "b",36,0,0,u2;L: nop;.stabs "a",36,0,0,L+4
+X = L;L: nop;.stabs "e",38,0,0,X;nop;nop
+X = L;L: nop
+.weak f;f = _f;_f: nop
+f = _f;_f: nop;jal f;nop
+.globl f;f = _f;_f: nop
+.weak f;f = _f;_f: nop;jal f;.data;.word 0;.word _f;.text;nop
+.weak f;f = _f;_f: nop;.data;.word _f;.text;jal _f;nop
+.weak f;f = _f;_f: nop;.data;.word _f;.word 1;.text;nop
+f = _f;_f: nop;jal _f;b _f;nop;nop
+f = _f;_f: nop;jal _f;.word _f-g;g: nop;nop
+f = _f;_f: nop;jal _f;.data;.word 0;.sdata;.word _f;.rdata;.word _f;nop;nop
+f = _f;_f: nop;jal _f;lw $2,%lo(_f)($3);nop
+f = _f;.section .foo;.word _f;.text;_f: nop;jal _f;nop

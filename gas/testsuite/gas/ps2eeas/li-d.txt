@@ -1,0 +1,15 @@
+## header: \t.text
+li.d $f4,1.0
+li.d $f4,0.0
+li.d $f4,-1.0
+li.d $f4,-0.0
+li.d $f4,65536.0
+li.d $f31,1.0
+li.d $f0,2.0
+li.d $f4,0.1
+li.d $f4,1.5e300
+li.d $f4,1.00000762939453125
+li.d $f4,1.0;li.d $f6,0.1
+.set noreorder;li.d $f4,0.1;nop
+.set noat;li.d $f4,1.0
+.set noat;li.d $f4,0.0

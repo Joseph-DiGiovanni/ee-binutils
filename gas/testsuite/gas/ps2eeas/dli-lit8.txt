@@ -1,0 +1,25 @@
+## header: \t.text
+dli $2,r
+dli $2,r+4
+.set nomacro;dli $2,r
+.set nomacro;dli $2,r+4
+.set nomacro;dli $2,4
+.set nomacro;dli $2,0x12345
+.set nomacro;dli $2,%hi(r)
+.set nomacro;dli $2,r-r
+.set nomacro;.set noat;dli $2,r
+.set nomacro;dli $3,r;dli $4,r
+.set nomacro;dla $2,r
+dla $2,r
+dla $2,r+0x10000
+dla $2,r($3)
+dla $2,4
+dla $2,%lo(r)
+dla $2,r-r
+dli $2,%lo(r)
+dli $2,r;.data;r:
+.data;r:;.text;dla $2,r
+.data;.word 1;r:;.text;dli $2,r
+.sdata;r:;.text;dli $2,r
+.set noreorder;dli $2,r;nop
+dli $2,r;lw $3,0($2)

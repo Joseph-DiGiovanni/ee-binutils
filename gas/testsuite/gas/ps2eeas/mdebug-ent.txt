@@ -1,0 +1,21 @@
+## header: \t.file 1 "x.c"\n\t.text
+.bgnb 1
+.endb 1
+.loc 1 2
+.verstamp 1 2
+.livereg 1,2
+.data;.ent f;f: .word 0;.end f
+.ent f;f: nop;.data;.end f
+.ent f;f: nop;.end f,3
+.ent f;f: nop;.end f g
+.ent f;f: nop;.fmask 1,2,3;.end f
+.fmask 1,2
+.ent f;f: nop;.frame $sp,16,$31;.frame $sp,32,$31;.end f
+.ent f;f: nop;.frame $40,16,$31;.end f
+.ent f;f: nop;.frame sp,16,$31;.end f
+.ent f;f: nop;.frame $sp,x,$31;.end f
+.ent f;f: nop;.mask x,2;.end f
+.ent  f;f: nop;.end  f
+.ent f ;f: nop;.end f 
+.ent f;f: nop
+.end f

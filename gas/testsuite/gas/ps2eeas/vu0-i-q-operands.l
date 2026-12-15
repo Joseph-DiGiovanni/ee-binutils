@@ -1,0 +1,129 @@
+vadd.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vadd.xyzw vf3,vf1,Q
+  exit 0
+  object 420
+vaddi.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vaddq.xyzw vf3,vf1,Q
+  exit 0
+  object 420
+vsub.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vsub.xyzw vf3,vf1,Q
+  exit 0
+  object 420
+vsubi.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vsubq.xyzw vf3,vf1,Q
+  exit 0
+  object 420
+vmul.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vmul.xyzw vf3,vf1,Q
+  exit 0
+  object 420
+vmuli.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vmulq.xyzw vf3,vf1,Q
+  exit 0
+  object 420
+vmadd.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vmadd.xyzw vf3,vf1,Q
+  exit 0
+  object 420
+vmaddi.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vmaddq.xyzw vf3,vf1,Q
+  exit 0
+  object 420
+vmsub.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vmsub.xyzw vf3,vf1,Q
+  exit 0
+  object 420
+vmsubi.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vmsubq.xyzw vf3,vf1,Q
+  exit 0
+  object 420
+vmax.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vmax.xyzw vf3,vf1,Q
+  msg p.s(2) : error: Illegal addressing mode, "vmax.xyzw"
+  exit 3
+vmaxi.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vmaxq.xyzw vf3,vf1,Q
+  msg p.s(2) : error: Unrecognised opcode "vmaxq", "vmaxq.xyzw vf3,vf1,Q"
+  exit 3
+vmini.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vmini.xyzw vf3,vf1,Q
+  msg p.s(2) : error: Illegal addressing mode, "vmini.xyzw"
+  exit 3
+vminii.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vminiq.xyzw vf3,vf1,Q
+  msg p.s(2) : error: Unrecognised opcode "vminiq", "vminiq.xyzw vf3,vf1,Q"
+  exit 3
+vadda.xyzw ACC,vf1,I
+  exit 0
+  object 420
+vadda.xyzw ACC,vf1,Q
+  exit 0
+  object 420
+vadda.xyzw ACC,vf1,vf2
+  exit 0
+  object 420
+vsuba.xyzw ACC,vf1,I
+  exit 0
+  object 420
+vsuba.xyzw ACC,vf1,Q
+  exit 0
+  object 420
+vsuba.xyzw ACC,vf1,vf2
+  exit 0
+  object 420
+vmula.xyzw ACC,vf1,I
+  exit 0
+  object 420
+vmula.xyzw ACC,vf1,Q
+  exit 0
+  object 420
+vmula.xyzw ACC,vf1,vf2
+  exit 0
+  object 420
+vmadda.xyzw ACC,vf1,I
+  exit 0
+  object 420
+vmadda.xyzw ACC,vf1,Q
+  exit 0
+  object 420
+vmadda.xyzw ACC,vf1,vf2
+  exit 0
+  object 420
+vmsuba.xyzw ACC,vf1,I
+  exit 0
+  object 420
+vmsuba.xyzw ACC,vf1,Q
+  exit 0
+  object 420
+vmsuba.xyzw ACC,vf1,vf2
+  exit 0
+  object 420

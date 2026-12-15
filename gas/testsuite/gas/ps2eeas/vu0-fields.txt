@@ -1,0 +1,107 @@
+# The fields of vdiv and the like, broadcast fields, and the instructions
+# that want xyz or one field.
+## header: \t.set noreorder
+vdiv Q,$vf1x,$vf2y
+vdiv Q,$vf1X,$vf2Y
+vdiv Q,$vf1xx,$vf2yY
+vdiv Q,$vf1xX,$vf2y
+vdiv Q,$vf1Xxx,$vf2y
+vdiv Q,$vf1xy,$vf2y
+vdiv Q,$vf1,$vf2y
+vdiv Q,$vf1x,$vf2
+vdiv Q,$vf1q,$vf2y
+vdiv Q,$vf1xq,$vf2y
+vdiv Q,$vf1x1,$vf2y
+vdiv Q,$vf1 x,$vf2y
+vdiv Q,$vf1x,$vf2 y
+vdiv Q,$vf1x,$vf2y x
+vdiv Q,$vf1x,$vf2y,
+vdiv Q,$vf1x,$vf2y,$vf3
+vdiv Q,$vf1,$vf2,$vf3
+vdiv Q,$vf1xy,$vf2zw x
+vrsqrt Q,$vf1w,$vf2z
+vsqrt Q,$vf2w
+vsqrt Q,$vf2W
+vsqrt Q,$vf2wW
+vsqrt Q,$vf2
+vsqrt Q,$vf2 w
+vsqrt Q,$vf2 x,$vf3
+vsqrt Q,$vf2x,$vf3
+vsqrt Q,$vf2x,
+vsqrt Q,$vf2xy x
+vsqrt Q,$vf21
+vsqrt $Q,$vf2x
+vsqrt q,$vf2x
+vrinit R,$vf1x
+vrinit r,$vf1Z
+vrinit R,$vf1 x x
+vrinit R,$vf1x,
+vrxor R,$vf1W
+vrxor R,$vf1xy
+vmtir $vi1,$vf2x
+vmtir $vi1,$vf2
+vmtir $vi1,$vf2 w
+vmtir $vi1,$vf2x,$vi3
+vaddx.xyz $vf1,$vf2,$vf3x
+vaddx.xyz $vf1,$vf2,$vf3X
+vaddx.xyz $vf1,$vf2,$vf3xX
+vaddx.xyz $vf1,$vf2,$vf3y
+vaddx.xyz $vf1,$vf2,$vf3xy
+vaddx.xyz $vf1,$vf2,$vf3q
+vaddx.xyz $vf1,$vf2,$vf3 x
+vaddx.xyz $vf1,$vf2,$vf3y z
+vmulw.xyzw $vf1,$vf2,$vf3W
+vadday.xyzw ACC,$vf2,$vf3Y
+vmaddax.xyzw ACC,$vf2,$vf3x
+vmulaw.xyz ACC,$vf2,$vf3x
+vclipw.xyz $vf1,$vf2w
+vclipw $vf1,$vf2
+vclipw.zyx $vf1xyz,$vf2W
+vclipw.xyz $vf1,$vf2ww
+vclipw.xyz $vf1,$vf2x
+vclipw.xyz $vf1,$vf2x x
+vclipw.xyz $vf1xy,$vf2
+vclipw.xyz $vf1xy,$vf2x
+vclipw.xy $vf1,$vf2w
+vclipw.xyzw $vf1,$vf2w
+vclipw.xy $vf1,,
+vopmula.xyz ACC,$vf2,$vf3
+vopmula ACC,$vf2,$vf3
+vopmula. ACC,$vf2,$vf3
+vopmula.xyzz ACC,$vf2,$vf3
+vopmula.x ACC,$vf2,$vf3
+vopmula.xyzw ACC,$vf2,$vf3
+vopmula.xyzq ACC,$vf2,$vf3
+vopmula.x ACC,,
+vopmula.x $1
+vopmula.x ACC,$vf2
+vopmula.xyz ACCxy,$vf2,$vf3
+vopmula.xyz ACC x,$vf2,$vf3
+vopmula.xyz ACC,$vf2,$vf3w
+vopmula.xyz ACC,$vf2,$vf3 x
+vopmsub.xyz $vf1,$vf2w,$vf3
+vopmsub.w $vf1,$vf2,$vf3
+vilwr.x $vi1,($vi2)
+vilwr.X $vi1,($vi2)X
+vilwr.xX $vi1,($vi2)
+viswr.zZ $vi1,($vi2)zz
+vilwr $vi1,($vi2)
+vilwr.xy $vi1,($vi2)
+vilwr.xy $vi1,,
+vilwr. $vi1,($vi2)
+vilwr.q $vi1,($vi2)
+vilwr.x $vi1,($vi2)xy
+vilwr.x $vi1,($vi2) x
+vilwr.x $vi1,($vi2)q
+vilwr.w $vi1,($vi2)wx
+vilwr.w $vi1,($vi2++)
+vlqi.xyz $vf1,($vi2++)xyz
+vlqi.xyz $vf1,($vi2++) xyz
+vlqi.xyz $vf1,($vi2++)x
+vlqi.xyz $vf1,($vi2++)xq
+vlqi.xyz $vf1,($vi2++)xyzq
+vlqi.xyz $vf1x,($vi2++)
+vlqd.xyz $vf1,(--$vi2)	x
+vsqd.w $vf1w,(--$vi2)W
+vmfir.xyz $vf1x,$vi2
+vrget.xyz $vf1xy,R

@@ -1,0 +1,263 @@
+## header: \t.set noreorder
+.float 7>>(0.0*x)
+.word 7>>(0.0*x)
+.word 7<<(0.0*x)
+.word 7>>(x*0.0)
+.word 7>>(0.0*x);x=1
+.float 7>>(0*x)
+.word 7>>(0*x)
+.word 7>>(1.5*x)
+.word 7>>(0.0*bar)
+.word 7>>(0.0/x)
+.word 7>>(0.0+x)
+.word 7>>(0.0&x)
+.word 7>>(0.0*x+1)
+.word 7>>(1+0.0*x)
+.word (0.0*x)>>1
+.word (0.0*x)<<1
+.word 7>>(-(0.0*x))
+.word 7>>(0.0*x*y)
+.word 7>>(0.0*%hi(x))
+.word 7>>(0.0*.)
+.word 7>>(0.0*1f)
+.word 7>>(0.0*x);.globl x
+.word 7>>(1.0*x)
+.word 7>>(0.0*$3)
+.word 7>>(x*0)
+.byte 1<<(0.0*x)
+.dword 1<<(0.0*x)
+.half 1<<(0.0*x)
+.word 7>>(0.0*x-x)
+.word 7>>(0e0*x)
+.word 7>>(0.5*0*x)
+.word 7>>(0*0.5*x)
+.word 7>>(x*0*0.5)
+li $2,7>>(0.0*x)
+.word 0*%hi(x)
+.word %hi(x)*0
+.word 0.0*%hi(x)
+.word %hi(x)*0.0
+.word 7>>(0*%hi(x))
+.word 7>>(%hi(x)*0)
+.word 7>>(%hi(x)*0.0)
+.word 7>>(%lo(x)*0.0)
+.word 7>>(0.0*%lo(x))
+.word 7>>(0.0*%hi(1))
+.float 0.0*x
+.float x*0.0
+.float 0*x
+.double 0.0*x
+.word 7>>(0.0*x*0)
+.word 7>>(0*x*0.0)
+.word 7>>(x*0*0.0)
+.word 7>>(x*0.0*0)
+.word 7>>((0.0*x)*1)
+.word 7>>(1*(0.0*x))
+.word 7>>((0.0*x)/1)
+.word 0.0*x>>1
+.word (x*0.0)%2
+.word (x*0.0)|2
+.word 7>>(0.0*x==0)
+.word 7>>((0.0*x)-0)
+.word 0.0*x - 1
+.word 2.5 + 0.0*x
+.word (0.0*x)+2.5
+.word 7>>(x*-0.0)
+.word 7>>(-0.0*x)
+.word 7>>(0.0*(x+1))
+.word 7>>(0.0*(1+x))
+.word 7>>(0.0*'a')
+.word 7>>(0.0*'abcdefghi')
+.word 7>>(0*0.0)
+li.s $f1,0.0*x
+li $2,0.0*x+3
+.word 7>>(0.0*x),7>>(x*0)
+.word 0.0*x+1.5
+.word 7>>(x*z);z=0.0
+.word 7>>(z*x);z=0.0
+.word 7>>(bar*z);z=0.0
+.word bar+(7>>(bar*z));z=0.0
+.word bar+(7>>(z*bar));z=0.0
+.word bar+(7>>(z*bar));z=0
+.word bar*z;z=0.0
+.word z*bar;z=0.0
+.word (bar*z)|1;z=0.0
+.word bar+((bar*z)|1);z=0.0
+.word bar+((z*bar)|1);z=0.0
+.word bar+((z*bar)|1);z=0
+.word bar+((bar*z)%2);z=0.0
+.float bar*z;z=0.0
+.word t;t=7>>(x*0.0)
+.word t;t=x*0.0;x=1
+x=7>>(y*0.0)
+.word 7>>t;t=x*0.0
+.word 7>>t;t=0.0*bar
+.word 1<<(0.0*x);x=0.0
+.word 1<<(x*y);x=0.0;y=bar
+.word 1<<(y*x);x=0.0;y=bar
+.word %lo(z)-65536+bar+0x123456789abcdef,0xffffffff*1b,z;z=0b101<<0x123456789abcdef << -33
+.dword y - +0xffff8000,31|(.)*'a'>'ab','a'>1
+.word bar+0x123456789,%hi(x)*2
+.word %hi(x)*2,bar+0x123456789
+.dword y - +0xffff8000
+.dword y - +0xffff8000,%hi(x)*2
+.dword %hi(x)*2,y - +0xffff8000
+.word bar+0x123456789;.word %hi(x)*2
+.word %hi(x)*2;.word bar+0x123456789
+.half bar+0x12345,%hi(x)*2
+.half %hi(x)*2,bar+0x12345
+.byte %hi(x)*2,bar+0x123
+.word .*2,bar+0x123456789
+.word bar+0x123456789,.*2
+.word %hi(x)*2,y+0x100000000;y=bar
+.word 1b*2,bar+0x123456789
+.word bar+0x123456789,%hi(x)*2,bar+0x123456789
+.word %hi(x)*2,bar+0x123456789,%hi(y)*2
+.data;.word %hi(x)*2;.text;.word bar+0x123456789
+.text;.word %hi(x)*2;.data;.word bar+0x123456789
+.data;.word bar+0x123456789;.text;.word %hi(x)*2
+.word bar+0x123456789,t;t=%hi(x)*2
+.word t,bar+0x123456789;t=%hi(x)*2
+.word bar+0x123456789,1.5*x;x=bar
+.word bar+0x123456789,x*2;x=%hi(y)
+.word bar+0x123456789;.float %hi(x)*2
+.float 1.5,%hi(x)*2;.word bar+0x123456789
+.word bar+0x123456789,7>>(x*z);z=0.0
+.word bar+0x123456789,%hi(x)*2,1/0
+.word 1/z,%hi(x)*2;z=0
+.word %hi(x)*2,1/z;z=0
+.word bar+0x123456789,%hi(x)+1
+lui $2,%hi(x)*2;.word bar+0x123456789
+.word bar+0x123456789;lui $2,%hi(x)*2
+.word bar+0x123456789;lw $2,%hi(x)*2($3)
+.dword bar+0x123456789,%lo(x)|1
+.half bar+0x10000,%lo(x)|1,bar+0x10000
+.word bar+0x123456789,.-x*2
+.word x*2,bar+0x123456789;x=.
+.word bar+0x123456789,x*2;x=.
+.byte 0.0 | %lo(1e10)+0xffff + x+,bar,%hi(x - 32&&-1);.double -.
+.byte 0.0 | %lo(1e10)
+.byte 0.0 | %lo(1e10)+0xffff
+.byte 0.0 | %lo(1e10)+0xffff + x
+.byte 0.0 | %lo(1e10)+0xffff + x+
+.word 0.0 | %lo(1e10)
+.word 0.0 | %lo(1)
+.word 0.0 | %lo(x)
+.word 0.0 | %hi(1e10)
+.word 1.5 | %lo(1e10)
+.word %lo(1e10) | 1.5
+.word %lo(1e10)
+.word %lo(1e10)+1
+.word 1 | %lo(1e10)
+.word 0.0 | %lo(1.5)
+.word 0.0 & %lo(1e10)
+.word 0.0 ^ %lo(1e10)+x
+.word 0.0 | %lo(1e10)+x
+.word 0.0 | x+1
+.word 0.0 | 1+x
+.word 0.0 | x
+.word 1.5 | x
+.word x | 1.5
+.word 0.0 | %lo(1e10)+0xffff+x+1
+.word 0.0 | %lo(x)+1
+.word 0.0 | %hi(x)+x
+.word 1/0|1.5
+.word 1.5|(1/0)
+.word 1.5<<(1/0)
+.word (1/0)<<1.5
+.word 1.5%(1/0)
+.word 1.5|%lo(1e10),2
+.word 2,1.5|%lo(1e10)
+.word 1.5<<%lo(1e10)
+.word 1.5%%lo(1e10)
+.word %lo(1e10)<<1
+.word 1<<%lo(1e10)
+.word 1.5|-%lo(1e10)
+.word 1.5|~%lo(1e10)
+.word 1.5|(%lo(1e10))
+.word 1.5|(%lo(1e10)+1)
+.word 1.5|%lo(1e10)*1.5
+.float 1.5|%lo(1e10)
+li $2,1.5|%lo(1e10)
+x=1.5|%lo(1e10)
+.word 1.5 | 1.5 | %lo(1e10)
+.word 1.5 | (1.5 | %lo(1e10))
+.word 1.5 | %x
+.word 1.5 | 'ab
+.word 1.5 |
+.word 1.5 | %hi(2.5)
+.octa x;x=1e19
+.octa x;x=-1e19
+.octa x;x=1.5
+.octa x;x=-1.5
+.octa x;x=1e30
+.octa x;x=-1e30
+.octa x;x=1e40
+.octa x;x=4294967296.0
+.octa x;x=18446744073709551616.0
+.octa x;x=9223372036854775808.0
+.octa x;x=-9223372036854775808.0
+.octa x;x=2147483648.0
+.octa x;x=-2147483649.0
+.octa x+1;x=1e19
+.octa x-1;x=1e19
+.octa x*2;x=1e19
+.octa 1e19
+.octa -1e19
+.octa 1e30
+.dword x;x=1e19
+.dword x;x=-1e19
+.word x;x=1e19
+.octa x;x=y;y=1e19
+.octa x;x=1e19+1
+.octa x;x=0.0
+.octa x;x=-0.0
+.octa x;x=1e300
+.octa x;x=-1e300
+.octa x+1;x=1.5
+.octa x+1;x=-1.5
+.octa x-1;x=-1.5
+.octa x+0x100000000;x=1.5
+.octa x+1;x=4294967296.0
+.octa x+1;x=1e30
+.octa x*1;x=1e19
+.octa -x;x=1e19
+.octa -x;x=-1e19
+.octa -x;x=1.5
+.octa x+1.5;x=1e19
+.octa 1+x;x=1e19
+.octa x;x=3.4e38
+.octa x;x=3.402823669209384e38
+.octa x;x=-3.4e38
+.octa x;x=3.5e38
+.octa 2*x;x=1e19
+.octa x/1;x=1e19
+.octa x+y;x=1e19;y=1
+.octa x;x=y+1;y=1e19
+.octa x+1;x=1e19;.globl x
+.dword x+1;x=1.5
+.dword x-1;x=-1.5
+.dword x+1;x=1e19
+.octa x+1;x=2
+.octa x+1;x=0x10000000000000000
+.octa ~x;x=1.5
+.octa x|0;x=1.5
+.octa x+0;x=1e19
+.octa x;x=1.5e19
+.octa x;x=-1.5e19
+.octa x;x=1e20
+.octa x;x=-1e20
+.octa x;x=-1e10
+.octa x;x=1e10
+.octa x;x=-1.7e38
+.octa x;x=-1.8e38
+.octa x;x=-1.7014118346046923e38
+.octa x;x=-1.701411834604692e38
+.octa x;x=-2e38
+.octa x;x=-3e38
+.octa -3.4e38
+.octa -1.8e38
+.octa -2e38
+.octa x;x=1.7014118346046923e38
+.octa x;x=-170141183460469231731687303715884105728.0
+.octa x;x=-170141183460469212842221372237303250944.0

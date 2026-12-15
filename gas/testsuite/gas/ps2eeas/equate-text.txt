@@ -1,0 +1,34 @@
+## header: \t.set noreorder
+x=4x;.word x
+x=4 x;.word x
+x=4+;.word x
+x=4)
+x=(4
+x=4,5;.word x
+x=4 5;.word x
+x=y z;.word x
+x=4$;.word x
+x=4.5x;.word x
+x=4 # c;.word x
+x='a'b;.word x
+x="ab";.word x
+x=;.word x
+x= ;.word x
+x=4@;.word x
+x=4:;.word x
+x=0x;.word x
+x=0x1g;.word x
+x=4 + 5 x;.word x
+.set x,4x
+.equ x,4x;.word x
+.equ x,4 x;.word x
+.word 4x
+li $2,4x
+x=%lo(y)z;.word x
+x=4=;.word x
+.word 4$
+li $2,4$
+.word 4=5
+.word 4==5
+x=4$y;.word x
+4$:;.word 4$

@@ -1,0 +1,179 @@
+## header: \t.set noreorder
+x=1+;x:
+x=1+;x:;x:
+.equ x,1+;x:
+.equiv x,1+;x:
+.set x,1+;x:
+x=(1;x:
+x=1/0;x:
+x=1+*2;x:
+x=y+;x:
+x=1 junk;x:
+x=1+;.word x
+x=1+;.word x;x=2
+x=1+;x=2;.word x
+x=1+;.globl x
+x=1+;.comm x,4
+x=1+;.lcomm x,4
+x=1+;.word x;x:
+x=1+;la $2,x
+x=1+;li $2,x
+x=1/0;.word x
+x=1/0;li $2,x
+x=1+*2;li $2,x
+x=x+;li $2,x
+x=x>>-4&&1b;pref x,0($13)
+x=x+;pref x,0($13)
+x=1+;pref x,0($13)
+x=1+;.word x+1
+x=1+;.equ x,3
+x=1+;.equiv x,3
+x=1+;x=x+1
+x=1+;y=x;.word y
+x=1+;.if x;.endif
+x=1+;.ifdef x;.word 1;.endif
+x=1 junk;.word x
+x=(1;.word x
+.equ x,(1;.word x
+x:;x=1+
+x=1;x=1+;.word x
+x=1;x=1+;x:
+x=$3;x=1+;addu $2,x,$4
+x=1+;.size x,4
+x=1+;.type x,@object
+x=1.5+;x:
+x="ab"+;x:
+x='a'+;x:
+x='abcdefghi';x:
+x=0x123456789abcdef0123456789abcdef01;x:
+x=1.5|1;x:
+x=1<<1.5;x:
+x=1%0;x:
+x=%hi(1+);x:
+x=$3+;x:
+x=.+;x:
+x=1+;x=1+;x:
+x=1 1;x:
+x=1+1 junk;x:
+x=1;x=1+;.if x-1;.word 1/0;.endif
+x=1;x=2+;.if x-1;.word 1/0;.endif
+x=1;x=(2;.if x-1;.word 1/0;.endif
+x=1;x=2/0;.if x-1;.word 1/0;.endif
+x=1;x=2 junk;.if x-1;.word 1/0;.endif
+x=1;x='abcdefghi';.if x-1;.word 1/0;.endif
+x=1;x=1.5|1;.if x-1;.word 1/0;.endif
+x=1;x=1<<1.5;.if x-1;.word 1/0;.endif
+x=1;x=0x123456789abcdef0123456789abcdef01;.if x-1;.word 1/0;.endif
+x=1;x=2+*3;.if x-1;.word 1/0;.endif
+x=1;x=;.if x-1;.word 1/0;.endif
+x=;x:
+x=1;.equ x,2+;.if x-1;.word 1/0;.endif
+x=1;.equiv x,2+;.if x-1;.word 1/0;.endif
+.equiv x,2+;.equiv x,3;.if x-3;.word 1/0;.endif
+x=1.5;x=2+;.float x
+x=$3;x=2+;addu $2,x,$4
+x="ab";x=2+;.ascii "\x"
+.irp y,a;x=1;x=\y+;.endr;x:
+.globl x;x=1+;x:
+.comm x,4;x=1+;x:
+.comm x,4;x=1+;.lcomm x,4
+.lcomm x,4;x=1+;x:
+.word x;x=1+;x:
+.extern x;x=1+;x:
+.weak x;x=1+;x:
+y=1;x=y;x=1+;x:
+y:;x=y;x=1+;x:
+x=y;x=1+;y=2;x:
+x=x;x:
+.set x,1;x=1+;x:
+x=1+;x=2;.if x-2;.word 1/0;.endif
+x=1+;.size x,4;x:
+x=1+;.ent x;x:
+.lcomm bar,0;.comm bar,16,8
+.lcomm bar,0;.comm bar,16
+.lcomm bar,4;.comm bar,16,8
+.lcomm bar,4;.comm bar,16
+.lcomm bar,0;.comm bar,0
+.lcomm bar,0;.lcomm bar,4
+.lcomm bar,4;.lcomm bar,4
+.lcomm bar,0;.lcomm bar,0
+.comm bar,4;.lcomm bar,0
+.comm bar,4;.lcomm bar,4
+.comm bar,4;.comm bar,8
+.comm bar,8;.comm bar,4
+.comm bar,4,8;.comm bar,4,16
+.comm bar,0;.comm bar,4
+.lcomm bar,0;.comm bar,16,8;la $2,bar
+.lcomm bar,0;.comm bar,16,8;.word bar
+.lcomm bar,0;.comm bar,16,8 junk
+.lcomm bar,0;.comm bar,16,8,4
+.lcomm bar,0;.comm bar,16,
+.lcomm bar,0;.comm bar,
+.lcomm bar,0;.comm bar
+.lcomm bar,0;bar:
+.lcomm bar,4;bar:
+.lcomm bar,0;bar=4
+.lcomm bar,0;.globl bar
+.lcomm bar,0;.extern bar,4
+.lcomm bar,0;.extern bar
+.extern bar,4;.comm bar,8
+.extern bar,4;.lcomm bar,8
+.lcomm bar,0;.comm bar,16,8;.lcomm bar,0
+.lcomm bar,0;.comm bar,16,3
+.lcomm bar,0;.comm bar,16,0
+.lcomm bar,0;.comm bar,-1
+.lcomm bar,0;.comm bar,x
+.lcomm bar,0,8;.comm bar,16,8
+.data;.lcomm bar,0;.comm bar,16,8
+.lcomm bar,0;.word 1;.comm bar,16,8
+.lcomm bar,0;.lcomm x,4;.comm bar,16,8
+bar:;.comm bar,16,8
+.word 0;bar:;.comm bar,16,8
+.lcomm bar,0;.comm bar,16,8;.comm bar,4
+.lcomm bar,0;.comm bar,16,8;.comm bar,32
+.lcomm bar,0;.comm bar,16,8;bar:
+.lcomm bar,0;.size bar,4;.comm bar,16
+.lcomm bar,0;.weak bar;.comm bar,16
+bar=4;.comm bar,16,8
+bar=4;.comm bar,16,8 junk
+bar=4;.comm bar,16,
+.lcomm bar,0;.comm bar,16,x
+.lcomm bar,0;.comm bar,16,-1
+.lcomm bar,0;.comm bar,16,1/0
+.lcomm bar,0;.comm bar,16,"bss"
+.lcomm bar,0;.comm bar,16,"data"
+.lcomm bar,0;.comm bar,16,"x"
+.lcomm bar,0;.comm bar,16,8 ,
+.lcomm bar,0;.comm bar,16,  8
+.lcomm bar,0;.comm bar,16,8+
+.lcomm bar,0;.comm bar,16,$3
+.comm bar,16,3
+.comm bar,16,-1
+.comm bar,16,x
+.comm bar,16,"bss"
+.comm bar,16,8 junk
+bar:;.comm bar,16,8 junk
+bar:;.comm bar,16,(1
+.lcomm bar,0;.comm bar,16,1.5
+.lcomm bar,0;.comm bar,16,'a'
+.comm bar,16,1.5
+.comm bar,16,0x100000000
+.comm bar,16,0x123456789
+.comm bar,16,"bss" junk
+.comm bar,16,.data
+.comm bar,16,"abcde"
+.comm bar,16,'abcdefghi'
+.local bar;.comm bar,16,"x"
+.local bar;.comm bar,16,3
+.local bar;.comm bar,16,-1
+.local bar;.comm bar,16,8
+.comm bar,16,8;.comm bar,16,"x"
+.comm bar,16,;.word 1
+.comm bar,16,,
+.comm bar,16,8,
+.comm bar,-1,8
+.comm bar,16,-0x80000000
+.weak bar;.comm bar,16,"y"
+.comm bar,16,y;y=4
+.comm bar,16,.
+.comm bar,16,1f;1:

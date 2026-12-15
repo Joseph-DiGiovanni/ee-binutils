@@ -1,0 +1,15 @@
+## header: \t.text\n\t.set nomacro
+	la	$2,  4
+la $2 , 4
+f:	la $2,4
+f:  la $2,4
+f:la $2,4
+  f: la $2,4
+la $2,4 # comment
+la $2,4   
+la   $2,4
+f: g: la $2,4
+f: .word 0;.space 0x10000;la $2,4
+LA $2,4
+f:;la $2,4
+f: 	add.s $f3,$f3,$f40

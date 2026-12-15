@@ -1,0 +1,28 @@
+## header: \t.text
+lq $2,r
+sq $2,r
+lq $2,4
+lq $2,r($3)
+.sdata;r: .word 0;.text;lq $2,r
+.set nomacro;lq $2,4
+.set nomacro;lq $2,r($3)
+.set nomacro;lq $2,0x12345
+.set nomacro;sw $3,r+0
+.set nomacro;.globl r;sw $3,r
+.set nomacro;.globl r;sw $3,r+4
+.set nomacro;sw $3,r+4;.globl r
+.set nomacro;.globl r;.comm r,4;sw $3,r
+.set nomacro;.extern r,4;.data;r: .word 0;.text;sw $3,r
+.set nomacro;.extern r,4;.globl r;.data;r: .word 0;.text;sw $3,r
+.set nomacro;sw $3,($4)
+.set nomacro;sw $3,r-0x8000
+.set nomacro;sw $3,r-0x8001
+.set nomacro;sw $3,r+0x7fff
+.set nomacro;.data;r: .word 0;.text;sw $3,r+0x8000
+.set nomacro;sw $3,r;.set macro;sw $3,r
+.set nomacro;sw $3,r;.data;r=.
+.set nomacro;.weak r;.sdata;.type r,@object;r: .word 0;.text;sw $3,r
+.set nomacro;sw $3,r;.weak r;.data;.type r,@object;r: .word 0
+.set nomacro;lw $2,r($0);.data;.word 0;r: .word 0
+.set nomacro;.data;.word 0;r: .word 0;.text;lw $2,r+4($3)
+.set nomacro;.globl r;.data;.word 0;r: .word 0;.text;lw $2,r($3)

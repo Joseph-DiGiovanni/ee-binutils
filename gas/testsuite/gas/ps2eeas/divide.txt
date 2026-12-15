@@ -1,0 +1,15 @@
+## header: \t.text\n\t.set noreorder
+div $2,$3
+divu $2,$3
+rem $2,$3
+remu $2,$3
+addu $4,$5,$6;div $2,$3
+mult $5,$7;div $2,$3
+and $2,$7;div $2,$3
+lw $4,0($5);div $2,$3
+div $2,$3,$0
+div $2,$3,0
+div $2,$3,1
+rem $2,$3,-1
+rem $2,$3,1
+divu $2,$3,0

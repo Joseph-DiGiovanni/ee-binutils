@@ -1,0 +1,482 @@
+## header: \t.set noreorder
+.comm x,4;.word x << +.
+.comm x,4;.word x >> +.
+.comm x,4;.word x * +.
+.comm x,4;.word x / +.
+.comm x,4;.word x % +.
+.comm x,4;.word x & +.
+.comm x,4;.word x | +.
+.comm x,4;.word x ^ +.
+.comm x,4;.word x + +.
+.comm x,4;.word x - +.
+.comm x,4;.word x && +.
+.comm x,4;.word x || +.
+.comm x,4;.word x == +.
+.comm x,4;.word x != +.
+.comm x,4;.word x < +.
+.comm x,4;.word x > +.
+.comm x,4;.word x <= +.
+.comm x,4;.word x >= +.
+.comm x,4;.double 32-!0,x << +.,-4/33 / z+x
+.comm x,4;.word -4/33/z+x
+.comm x,4;.word . << x
+.comm x,4;.word x << y
+.comm x,4;.word x << -.
+.comm x,4;.word x << (.)
+.extern x;.word x << .
+.extern x;.word x >> .
+.extern x;.word x * .
+.extern x;.word x / .
+.extern x;.word x % .
+.extern x;.word x & .
+.extern x;.word x | .
+.extern x;.word x ^ .
+.extern x;.word x + .
+.extern x;.word x - .
+.extern x;.word x && .
+.extern x;.word x || .
+.extern x;.word x == .
+.extern x;.word x != .
+.extern x;.word x < .
+.extern x;.word x > .
+.extern x;.word x <= .
+.extern x;.word x >= .
+.extern x;.double x << +.
+.extern x;.word x << +.,1
+.extern x;.word +. << x
+.extern x;.word x << +y
+.extern x;.word x << ~.
+.word x << +.
+.word x >> +.
+.word x * +.
+.word x / +.
+.word x % +.
+.word x & +.
+.word x | +.
+.word x ^ +.
+.word x + +.
+.word x - +.
+.word x && +.
+.word x || +.
+.word x == +.
+.word x != +.
+.word x < +.
+.word x > +.
+.word x <= +.
+.word x >= +.
+.double 32-!0,x << +.,-4/33 / z+x
+.word -4/33/z+x
+.word . << x
+.word x << y
+.word x << -.
+.word x << (.)
+.data;x:;.text;.word x << .
+.data;x:;.text;.word x >> .
+.data;x:;.text;.word x * .
+.data;x:;.text;.word x / .
+.data;x:;.text;.word x % .
+.data;x:;.text;.word x & .
+.data;x:;.text;.word x | .
+.data;x:;.text;.word x ^ .
+.data;x:;.text;.word x + .
+.data;x:;.text;.word x - .
+.data;x:;.text;.word x && .
+.data;x:;.text;.word x || .
+.data;x:;.text;.word x == .
+.data;x:;.text;.word x != .
+.data;x:;.text;.word x < .
+.data;x:;.text;.word x > .
+.data;x:;.text;.word x <= .
+.data;x:;.text;.word x >= .
+.data;x:;.text;.double x << +.
+.data;x:;.text;.word x << +.,1
+.data;x:;.text;.word +. << x
+.data;x:;.text;.word x << +y
+.data;x:;.text;.word x << ~.
+.lcomm x,4;.word x << +.
+.lcomm x,4;.word x >> +.
+.lcomm x,4;.word x * +.
+.lcomm x,4;.word x / +.
+.lcomm x,4;.word x % +.
+.lcomm x,4;.word x & +.
+.lcomm x,4;.word x | +.
+.lcomm x,4;.word x ^ +.
+.lcomm x,4;.word x + +.
+.lcomm x,4;.word x - +.
+.lcomm x,4;.word x && +.
+.lcomm x,4;.word x || +.
+.lcomm x,4;.word x == +.
+.lcomm x,4;.word x != +.
+.lcomm x,4;.word x < +.
+.lcomm x,4;.word x > +.
+.lcomm x,4;.word x <= +.
+.lcomm x,4;.word x >= +.
+.lcomm x,4;.double 32-!0,x << +.,-4/33 / z+x
+.lcomm x,4;.word -4/33/z+x
+.lcomm x,4;.word . << x
+.lcomm x,4;.word x << y
+.lcomm x,4;.word x << -.
+.lcomm x,4;.word x << (.)
+.globl x;.word x << .
+.globl x;.word x >> .
+.globl x;.word x * .
+.globl x;.word x / .
+.globl x;.word x % .
+.globl x;.word x & .
+.globl x;.word x | .
+.globl x;.word x ^ .
+.globl x;.word x + .
+.globl x;.word x - .
+.globl x;.word x && .
+.globl x;.word x || .
+.globl x;.word x == .
+.globl x;.word x != .
+.globl x;.word x < .
+.globl x;.word x > .
+.globl x;.word x <= .
+.globl x;.word x >= .
+.globl x;.double x << +.
+.globl x;.word x << +.,1
+.globl x;.word +. << x
+.globl x;.word x << +y
+.globl x;.word x << ~.
+x:;.word x << +.
+x:;.word x >> +.
+x:;.word x * +.
+x:;.word x / +.
+x:;.word x % +.
+x:;.word x & +.
+x:;.word x | +.
+x:;.word x ^ +.
+x:;.word x + +.
+x:;.word x - +.
+x:;.word x && +.
+x:;.word x || +.
+x:;.word x == +.
+x:;.word x != +.
+x:;.word x < +.
+x:;.word x > +.
+x:;.word x <= +.
+x:;.word x >= +.
+x:;.double 32-!0,x << +.,-4/33 / z+x
+x:;.word -4/33/z+x
+x:;.word . << x
+x:;.word x << y
+x:;.word x << -.
+x:;.word x << (.)
+.data;a:;.text;b:;.word a-b
+.data;a:;.text;b:;lw $2,a-b
+.data;a:;.text;b:;j a-b
+.data;a:;.text;b:;.word b-a
+.data;a:;.text;b:;lw $2,b-a
+.data;a:;.text;b:;j b-a
+.data;a:;.text;b:;.word a+b
+.data;a:;.text;b:;lw $2,a+b
+.data;a:;.text;b:;j a+b
+.data;a:;.text;b:;.word a*b
+.data;a:;.text;b:;lw $2,a*b
+.data;a:;.text;b:;j a*b
+.data;a:;.text;b:;.word a<<b
+.data;a:;.text;b:;lw $2,a<<b
+.data;a:;.text;b:;j a<<b
+.data;a:;.text;b:;.word a&b
+.data;a:;.text;b:;lw $2,a&b
+.data;a:;.text;b:;j a&b
+.data;a:;.text;b:;.word a|b
+.data;a:;.text;b:;lw $2,a|b
+.data;a:;.text;b:;j a|b
+.data;a:;.text;b:;.word a/b
+.data;a:;.text;b:;lw $2,a/b
+.data;a:;.text;b:;j a/b
+.data;a:;.text;b:;.word -a+b
+.data;a:;.text;b:;lw $2,-a+b
+.data;a:;.text;b:;j -a+b
+.data;a:;.text;b:;.word a-b+4
+.data;a:;.text;b:;lw $2,a-b+4
+.data;a:;.text;b:;j a-b+4
+.data;a:;.text;b:;.word (a-b)*2
+.data;a:;.text;b:;lw $2,(a-b)*2
+.data;a:;.text;b:;j (a-b)*2
+.data;a:;.text;b:;.word a-.
+.data;a:;.text;b:;lw $2,a-.
+.data;a:;.text;b:;j a-.
+.data;a:;.text;b:;.word .-a
+.data;a:;.text;b:;lw $2,.-a
+.data;a:;.text;b:;j .-a
+.data;a:;.text;b:;.word a==b
+.data;a:;.text;b:;lw $2,a==b
+.data;a:;.text;b:;j a==b
+.data;a:;.text;b:;.word a-b-b
+.data;a:;.text;b:;lw $2,a-b-b
+.data;a:;.text;b:;j a-b-b
+.data;a:;.text;b:;.word a*0+b
+.data;a:;.text;b:;lw $2,a*0+b
+.data;a:;.text;b:;j a*0+b
+.comm a,4;b:;.word a-b
+.comm a,4;b:;lw $2,a-b
+.comm a,4;b:;j a-b
+.comm a,4;b:;.word b-a
+.comm a,4;b:;lw $2,b-a
+.comm a,4;b:;j b-a
+.comm a,4;b:;.word a+b
+.comm a,4;b:;lw $2,a+b
+.comm a,4;b:;j a+b
+.comm a,4;b:;.word a*b
+.comm a,4;b:;lw $2,a*b
+.comm a,4;b:;j a*b
+.comm a,4;b:;.word a<<b
+.comm a,4;b:;lw $2,a<<b
+.comm a,4;b:;j a<<b
+.comm a,4;b:;.word a&b
+.comm a,4;b:;lw $2,a&b
+.comm a,4;b:;j a&b
+.comm a,4;b:;.word a|b
+.comm a,4;b:;lw $2,a|b
+.comm a,4;b:;j a|b
+.comm a,4;b:;.word a/b
+.comm a,4;b:;lw $2,a/b
+.comm a,4;b:;j a/b
+.comm a,4;b:;.word -a+b
+.comm a,4;b:;lw $2,-a+b
+.comm a,4;b:;j -a+b
+.comm a,4;b:;.word a-b+4
+.comm a,4;b:;lw $2,a-b+4
+.comm a,4;b:;j a-b+4
+.comm a,4;b:;.word (a-b)*2
+.comm a,4;b:;lw $2,(a-b)*2
+.comm a,4;b:;j (a-b)*2
+.comm a,4;b:;.word a-.
+.comm a,4;b:;lw $2,a-.
+.comm a,4;b:;j a-.
+.comm a,4;b:;.word .-a
+.comm a,4;b:;lw $2,.-a
+.comm a,4;b:;j .-a
+.comm a,4;b:;.word a==b
+.comm a,4;b:;lw $2,a==b
+.comm a,4;b:;j a==b
+.comm a,4;b:;.word a-b-b
+.comm a,4;b:;lw $2,a-b-b
+.comm a,4;b:;j a-b-b
+.comm a,4;b:;.word a*0+b
+.comm a,4;b:;lw $2,a*0+b
+.comm a,4;b:;j a*0+b
+.comm a,4;.data;b:;.text;.word a-b
+.comm a,4;.data;b:;.text;lw $2,a-b
+.comm a,4;.data;b:;.text;j a-b
+.comm a,4;.data;b:;.text;.word b-a
+.comm a,4;.data;b:;.text;lw $2,b-a
+.comm a,4;.data;b:;.text;j b-a
+.comm a,4;.data;b:;.text;.word a+b
+.comm a,4;.data;b:;.text;lw $2,a+b
+.comm a,4;.data;b:;.text;j a+b
+.comm a,4;.data;b:;.text;.word a*b
+.comm a,4;.data;b:;.text;lw $2,a*b
+.comm a,4;.data;b:;.text;j a*b
+.comm a,4;.data;b:;.text;.word a<<b
+.comm a,4;.data;b:;.text;lw $2,a<<b
+.comm a,4;.data;b:;.text;j a<<b
+.comm a,4;.data;b:;.text;.word a&b
+.comm a,4;.data;b:;.text;lw $2,a&b
+.comm a,4;.data;b:;.text;j a&b
+.comm a,4;.data;b:;.text;.word a|b
+.comm a,4;.data;b:;.text;lw $2,a|b
+.comm a,4;.data;b:;.text;j a|b
+.comm a,4;.data;b:;.text;.word a/b
+.comm a,4;.data;b:;.text;lw $2,a/b
+.comm a,4;.data;b:;.text;j a/b
+.comm a,4;.data;b:;.text;.word -a+b
+.comm a,4;.data;b:;.text;lw $2,-a+b
+.comm a,4;.data;b:;.text;j -a+b
+.comm a,4;.data;b:;.text;.word a-b+4
+.comm a,4;.data;b:;.text;lw $2,a-b+4
+.comm a,4;.data;b:;.text;j a-b+4
+.comm a,4;.data;b:;.text;.word (a-b)*2
+.comm a,4;.data;b:;.text;lw $2,(a-b)*2
+.comm a,4;.data;b:;.text;j (a-b)*2
+.comm a,4;.data;b:;.text;.word a-.
+.comm a,4;.data;b:;.text;lw $2,a-.
+.comm a,4;.data;b:;.text;j a-.
+.comm a,4;.data;b:;.text;.word .-a
+.comm a,4;.data;b:;.text;lw $2,.-a
+.comm a,4;.data;b:;.text;j .-a
+.comm a,4;.data;b:;.text;.word a==b
+.comm a,4;.data;b:;.text;lw $2,a==b
+.comm a,4;.data;b:;.text;j a==b
+.comm a,4;.data;b:;.text;.word a-b-b
+.comm a,4;.data;b:;.text;lw $2,a-b-b
+.comm a,4;.data;b:;.text;j a-b-b
+.comm a,4;.data;b:;.text;.word a*0+b
+.comm a,4;.data;b:;.text;lw $2,a*0+b
+.comm a,4;.data;b:;.text;j a*0+b
+.lcomm a,4;.data;b:;.text;.word a-b
+.lcomm a,4;.data;b:;.text;lw $2,a-b
+.lcomm a,4;.data;b:;.text;j a-b
+.lcomm a,4;.data;b:;.text;.word b-a
+.lcomm a,4;.data;b:;.text;lw $2,b-a
+.lcomm a,4;.data;b:;.text;j b-a
+.lcomm a,4;.data;b:;.text;.word a+b
+.lcomm a,4;.data;b:;.text;lw $2,a+b
+.lcomm a,4;.data;b:;.text;j a+b
+.lcomm a,4;.data;b:;.text;.word a*b
+.lcomm a,4;.data;b:;.text;lw $2,a*b
+.lcomm a,4;.data;b:;.text;j a*b
+.lcomm a,4;.data;b:;.text;.word a<<b
+.lcomm a,4;.data;b:;.text;lw $2,a<<b
+.lcomm a,4;.data;b:;.text;j a<<b
+.lcomm a,4;.data;b:;.text;.word a&b
+.lcomm a,4;.data;b:;.text;lw $2,a&b
+.lcomm a,4;.data;b:;.text;j a&b
+.lcomm a,4;.data;b:;.text;.word a|b
+.lcomm a,4;.data;b:;.text;lw $2,a|b
+.lcomm a,4;.data;b:;.text;j a|b
+.lcomm a,4;.data;b:;.text;.word a/b
+.lcomm a,4;.data;b:;.text;lw $2,a/b
+.lcomm a,4;.data;b:;.text;j a/b
+.lcomm a,4;.data;b:;.text;.word -a+b
+.lcomm a,4;.data;b:;.text;lw $2,-a+b
+.lcomm a,4;.data;b:;.text;j -a+b
+.lcomm a,4;.data;b:;.text;.word a-b+4
+.lcomm a,4;.data;b:;.text;lw $2,a-b+4
+.lcomm a,4;.data;b:;.text;j a-b+4
+.lcomm a,4;.data;b:;.text;.word (a-b)*2
+.lcomm a,4;.data;b:;.text;lw $2,(a-b)*2
+.lcomm a,4;.data;b:;.text;j (a-b)*2
+.lcomm a,4;.data;b:;.text;.word a-.
+.lcomm a,4;.data;b:;.text;lw $2,a-.
+.lcomm a,4;.data;b:;.text;j a-.
+.lcomm a,4;.data;b:;.text;.word .-a
+.lcomm a,4;.data;b:;.text;lw $2,.-a
+.lcomm a,4;.data;b:;.text;j .-a
+.lcomm a,4;.data;b:;.text;.word a==b
+.lcomm a,4;.data;b:;.text;lw $2,a==b
+.lcomm a,4;.data;b:;.text;j a==b
+.lcomm a,4;.data;b:;.text;.word a-b-b
+.lcomm a,4;.data;b:;.text;lw $2,a-b-b
+.lcomm a,4;.data;b:;.text;j a-b-b
+.lcomm a,4;.data;b:;.text;.word a*0+b
+.lcomm a,4;.data;b:;.text;lw $2,a*0+b
+.lcomm a,4;.data;b:;.text;j a*0+b
+.sdata;a:;.data;b:;.text;.word a-b
+.sdata;a:;.data;b:;.text;lw $2,a-b
+.sdata;a:;.data;b:;.text;j a-b
+.sdata;a:;.data;b:;.text;.word b-a
+.sdata;a:;.data;b:;.text;lw $2,b-a
+.sdata;a:;.data;b:;.text;j b-a
+.sdata;a:;.data;b:;.text;.word a+b
+.sdata;a:;.data;b:;.text;lw $2,a+b
+.sdata;a:;.data;b:;.text;j a+b
+.sdata;a:;.data;b:;.text;.word a*b
+.sdata;a:;.data;b:;.text;lw $2,a*b
+.sdata;a:;.data;b:;.text;j a*b
+.sdata;a:;.data;b:;.text;.word a<<b
+.sdata;a:;.data;b:;.text;lw $2,a<<b
+.sdata;a:;.data;b:;.text;j a<<b
+.sdata;a:;.data;b:;.text;.word a&b
+.sdata;a:;.data;b:;.text;lw $2,a&b
+.sdata;a:;.data;b:;.text;j a&b
+.sdata;a:;.data;b:;.text;.word a|b
+.sdata;a:;.data;b:;.text;lw $2,a|b
+.sdata;a:;.data;b:;.text;j a|b
+.sdata;a:;.data;b:;.text;.word a/b
+.sdata;a:;.data;b:;.text;lw $2,a/b
+.sdata;a:;.data;b:;.text;j a/b
+.sdata;a:;.data;b:;.text;.word -a+b
+.sdata;a:;.data;b:;.text;lw $2,-a+b
+.sdata;a:;.data;b:;.text;j -a+b
+.sdata;a:;.data;b:;.text;.word a-b+4
+.sdata;a:;.data;b:;.text;lw $2,a-b+4
+.sdata;a:;.data;b:;.text;j a-b+4
+.sdata;a:;.data;b:;.text;.word (a-b)*2
+.sdata;a:;.data;b:;.text;lw $2,(a-b)*2
+.sdata;a:;.data;b:;.text;j (a-b)*2
+.sdata;a:;.data;b:;.text;.word a-.
+.sdata;a:;.data;b:;.text;lw $2,a-.
+.sdata;a:;.data;b:;.text;j a-.
+.sdata;a:;.data;b:;.text;.word .-a
+.sdata;a:;.data;b:;.text;lw $2,.-a
+.sdata;a:;.data;b:;.text;j .-a
+.sdata;a:;.data;b:;.text;.word a==b
+.sdata;a:;.data;b:;.text;lw $2,a==b
+.sdata;a:;.data;b:;.text;j a==b
+.sdata;a:;.data;b:;.text;.word a-b-b
+.sdata;a:;.data;b:;.text;lw $2,a-b-b
+.sdata;a:;.data;b:;.text;j a-b-b
+.sdata;a:;.data;b:;.text;.word a*0+b
+.sdata;a:;.data;b:;.text;lw $2,a*0+b
+.sdata;a:;.data;b:;.text;j a*0+b
+.data;a:;.text;.half a-.
+.data;a:;.text;.half .-a
+.data;a:;.text;.byte a-.
+.data;a:;.text;.word a-.
+.data;a:;.text;.dword a-.
+.data;a:;.text;jal a-.
+.data;a:;.text;j b-.
+.data;a:;.text;j .-b
+.data;a:;.text;jal b-.
+.data;a:;.text;lui $2,b-.
+.data;a:;.text;.half b-.
+.data;a:;.text;.half b-a
+.data;a:;.text;.word b-.+4
+.data;a:;.text;.half b-. ;.word 1
+.data;a:;.text;b a-.
+.data;a:;.text;bal a-.
+.data;a:;.text;beq $2,$3,a-.
+.data;a:;.text;.set nomacro;lui $2,a-.
+.data;a:;.text;.set nomacro;addiu $2,$3,a-.
+b:;.half a-.
+b:;.half .-a
+b:;.byte a-.
+b:;.word a-.
+b:;.dword a-.
+b:;jal a-.
+b:;j b-.
+b:;j .-b
+b:;jal b-.
+b:;lui $2,b-.
+b:;.half b-.
+b:;.half b-a
+b:;.word b-.+4
+b:;.half b-. ;.word 1
+b:;b a-.
+b:;bal a-.
+b:;beq $2,$3,a-.
+b:;.set nomacro;lui $2,a-.
+b:;.set nomacro;addiu $2,$3,a-.
+.comm a,4;.half a-.
+.comm a,4;.half .-a
+.comm a,4;.byte a-.
+.comm a,4;.word a-.
+.comm a,4;.dword a-.
+.comm a,4;jal a-.
+.comm a,4;j b-.
+.comm a,4;j .-b
+.comm a,4;jal b-.
+.comm a,4;lui $2,b-.
+.comm a,4;.half b-.
+.comm a,4;.half b-a
+.comm a,4;.word b-.+4
+.comm a,4;.half b-. ;.word 1
+.comm a,4;b a-.
+.comm a,4;bal a-.
+.comm a,4;beq $2,$3,a-.
+.comm a,4;.set nomacro;lui $2,a-.
+.comm a,4;.set nomacro;addiu $2,$3,a-.
+.half a-.
+.half .-a
+.byte a-.
+.word a-.
+.dword a-.
+jal a-.
+j b-.
+j .-b
+jal b-.
+lui $2,b-.
+.half b-.
+.half b-a
+.word b-.+4
+.half b-. ;.word 1
+b a-.
+bal a-.
+beq $2,$3,a-.
+.set nomacro;lui $2,a-.
+.set nomacro;addiu $2,$3,a-.

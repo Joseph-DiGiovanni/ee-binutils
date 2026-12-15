@@ -1,0 +1,213 @@
+vsqrt $Q,vf1x
+  exit 0
+  object 420
+vsqrt Q,vf1x
+  exit 0
+  object 420
+vsqrt $Q,$vf1x
+  exit 0
+  object 420
+vsqrt Q,$vf1x
+  exit 0
+  object 420
+vsqrt $q,vf1x
+  exit 0
+  object 420
+vmulax.xyz $ACC,vf1,vf2x
+  exit 0
+  object 420
+vmulax.xyz ACC,vf1,vf2x
+  exit 0
+  object 420
+vmulax.xyz $acc,vf1,vf2x
+  exit 0
+  object 420
+vmulax.xyz acc,vf1,vf2x
+  exit 0
+  object 420
+vmulq.xyzw vf1,vf2,$Q
+  exit 0
+  object 420
+vmulq.xyzw vf1,vf2,Q
+  exit 0
+  object 420
+vmuli.xyzw vf1,vf2,$I
+  exit 0
+  object 420
+vmuli.xyzw vf1,vf2,I
+  exit 0
+  object 420
+vrnext.xyzw vf1,$R
+  exit 0
+  object 420
+vrnext.xyzw vf1,R
+  exit 0
+  object 420
+vadd.xyzw $vf1,$vf2,$vf3
+  exit 0
+  object 420
+vadd.xyzw VF1,VF2,VF3
+  exit 0
+  object 420
+vadd.xyzw $VF1,$VF2,$VF3
+  exit 0
+  object 420
+vadd.xyzw vf01,vf02,vf3
+  exit 0
+  object 420
+vadd.xyzw vf1xyzw,vf2xyzw,vf3xyzw
+  exit 0
+  object 420
+vadd.xyzw vf1,vf2,vf3w
+  msg p.s(2) : error: Field specifiers must match, "vadd.xyzw"
+  exit 3
+vaddw.xyzw vf1,vf2,vf3
+  exit 0
+  object 420
+vaddw.xyzw vf1,vf2,vf3w
+  exit 0
+  object 420
+vadd.xyz vf1,vf2,vf3
+  exit 0
+  object 420
+vadd vf1,vf2,vf3
+  exit 0
+  object 420
+vadd.zyx vf1,vf2,vf3
+  exit 0
+  object 420
+VADD.xyzw vf1,vf2,vf3
+  exit 0
+  object 420
+vadd.XYZW vf1,vf2,vf3
+  exit 0
+  object 420
+viadd vi1,vi2,vi3
+  exit 0
+  object 420
+viadd $vi1,$vi2,$vi3
+  exit 0
+  object 420
+vilwr.x vi1,(vi2)
+  exit 0
+  object 420
+vilwr.x $vi1,($vi2)
+  exit 0
+  object 420
+vlqi.xyzw vf1,(vi2++)
+  exit 0
+  object 420
+vlqi.xyzw $vf1,($vi2++)
+  exit 0
+  object 420
+vlqd.xyzw vf1,(--vi2)
+  exit 0
+  object 420
+qmtc2 $a1,$vf1
+  exit 0
+  object 420
+qmtc2 $a1,vf1
+  exit 0
+  object 420
+qmfc2.ni $2,$vf3
+  exit 0
+  object 420
+qmtc2.i $2,$vf3
+  exit 0
+  object 420
+cfc2 $2,$vi1
+  exit 0
+  object 420
+cfc2 $2,vi1
+  exit 0
+  object 420
+ctc2 $2,$vi31
+  exit 0
+  object 420
+lqc2 $vf1,0($a0)
+  exit 0
+  object 420
+lqc2 vf1,0($a0)
+  exit 0
+  object 420
+sqc2 $vf1,0x10($a0)
+  exit 0
+  object 420
+vcallms 0x100
+  exit 0
+  object 420
+vcallmsr $vi27
+  exit 0
+  object 420
+vnop
+  exit 0
+  object 420
+vwaitq
+  exit 0
+  object 420
+vclipw.xyz vf1,vf2w
+  exit 0
+  object 420
+vclipw.xyz $vf1xyz,$vf2w
+  exit 0
+  object 420
+vdiv Q,vf1x,vf2y
+  exit 0
+  object 420
+vdiv $Q,$vf1w,vf2x
+  exit 0
+  object 420
+vftoi0.xyzw vf1,vf2
+  exit 0
+  object 420
+vmove.xyzw vf1,vf2
+  exit 0
+  object 420
+vmr32.xyzw vf1,vf2
+  exit 0
+  object 420
+vmfir.xyzw vf1,vi2
+  exit 0
+  object 420
+vmtir vi1,vf2x
+  exit 0
+  object 420
+vopmula.xyz ACC,vf1,vf2
+  exit 0
+  object 420
+vopmsub.xyz vf1,vf2,vf3
+  exit 0
+  object 420
+vabs.xyzw vf1,vf2
+  exit 0
+  object 420
+vmaddax.xyzw ACC,vf1,vf2x
+  exit 0
+  object 420
+vmax.xyzw vf1,vf2,vf3
+  exit 0
+  object 420
+vmini.xyzw vf1,vf2,I
+  exit 0
+  object 420
+viaddi vi1,vi2,5
+  exit 0
+  object 420
+viand vi1,vi2,vi3
+  exit 0
+  object 420
+visw.x vi1,4(vi2)
+  msg p.s(2) : error: Unrecognised opcode "visw", "visw.x vi1,4(vi2)"
+  exit 3
+vsqi.xyzw vf1,(vi2++)
+  exit 0
+  object 420
+vrget.xyzw vf1,R
+  exit 0
+  object 420
+vrinit R,vf1x
+  exit 0
+  object 420
+vrxor R,vf1x
+  exit 0
+  object 420

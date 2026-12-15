@@ -1,0 +1,43 @@
+## header: \t.set noreorder
+.lcomm x,4;la $2,x;x=y
+.lcomm x,4;la $2,x;x=y;.globl y
+.lcomm x,4;la $2,x;x=y;.extern y
+.lcomm x,4;la $2,x;x=y;.extern y,4
+.lcomm x,4;la $2,x;x=y;.weak y
+.lcomm x,4;la $2,x;x=y;.comm y,4
+.lcomm x,8;la $2,x+4;x=y
+.lcomm x,8;la $2,x+4;x=y;.globl y
+.lcomm x,4;lw $2,x;x=y
+.lcomm x,4;lw $2,x;x=y;.globl y
+.lcomm x,4;sw $2,x;x=y;.globl y
+.lcomm x,4;la $2,x;x=y;.globl y;y:
+.lcomm x,4;la $2,x;x=y;y=z
+.lcomm x,4;la $2,x;x=y;y=z;.globl z
+.extern x,4;la $2,x
+.extern x,8;la $2,x+4
+.lcomm x,4;la $2,x;.globl x
+.lcomm x,4;la $2,x;x=y;.weak y;.type y,@object
+.lcomm x,4;la $2,x;x=y;y=x
+.lcomm x,4;la $2,x;la $3,x;x=y;.globl y
+.lcomm x,4;la $2,x;x=y;.globl y;.globl y
+.sdata;x:;.word 0;.text;la $2,x;x=y;.globl y
+.lcomm x,4;la $2,x;.globl y;x=y
+.lcomm x,4;.globl y;la $2,x;x=y
+.extern x,4;la $2,x;x=y;.globl y
+.gpword 3
+.gpword
+.gpword 1,2
+.gpword y+
+.gpword x junk
+x: .gpword 3
+.data;.gpword 3
+b 1f;.gpword 3;1:
+.set nomacro;.gpword 3
+.lcomm x,4;.gpword x;x=3
+.byte 1;.gpword 3;.word 1
+.cpload $25
+.cprestore 4
+.cpadd $2
+.cplocal $2
+.gpword "a"
+.GPWORD 3

@@ -1,3 +1,7 @@
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* gas/ps2eeas: New directory.
+
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* gas/all/gas.exp (do_comment): Accept a line ending in CR LF,

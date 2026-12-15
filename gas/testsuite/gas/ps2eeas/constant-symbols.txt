@@ -1,0 +1,40 @@
+## header: \t.set noreorder
+.lcomm x,4;x=3
+.lcomm x,4;x=3;.word x
+.lcomm x,4;.word x;x=3
+.lcomm x,4;x=y
+.lcomm x,4;x=x
+.lcomm x,4;x=3;x=4
+.lcomm x,4;.set x,3
+.lcomm x,4;.equ x,3
+.lcomm x,8;x=0x12345678
+.lcomm x,4;x=3;.globl x
+.globl x;.lcomm x,4;x=3
+.lcomm x,4;x:
+.lcomm x,4;x:;nop
+.lcomm x,4;.data;x:.word 0
+.lcomm x,4;.lcomm x,4
+.lcomm x,4;.comm x,4
+.comm x,4;x=3
+.comm x,4;x=3;.word x
+.comm x,4;x:
+.comm x,4;x=y
+x=3;.lcomm x,4
+x=3;.comm x,4
+x:;.lcomm x,4
+.lcomm x,4;x=3;la $2,x
+.lcomm x,4;.extern x;x=3
+.extern x,4;x=3
+.extern x;x=3
+.lcomm x,100;x=3
+.lcomm x,4;x=-1
+.lcomm x,4;x=3+y
+.lcomm x,4;.size x,8;x=3
+.lcomm x,4;x=3;.size x,8
+.lcomm x,4;.type x,@object;x=3
+.lcomm x,4;y=x;x=3
+.lcomm x,4;x=3;y=x
+.lcomm x,4;.lcomm y,4;x=y
+.bss;.lcomm x,4;x=3
+.lcomm x,4;.sdata;x=3
+.lcomm x,0;x=3

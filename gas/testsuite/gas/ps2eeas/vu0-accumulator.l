@@ -1,0 +1,204 @@
+vadda.xyzw ACC,vf1,vf2
+  exit 0
+  object 420
+vsuba.xyzw ACC,vf1,vf2
+  exit 0
+  object 420
+vmadda.xyzw ACC,vf1,vf2
+  exit 0
+  object 420
+vmsuba.xyzw ACC,vf1,vf2
+  exit 0
+  object 420
+vmula.xyzw ACC,vf1,vf2
+  exit 0
+  object 420
+vadday.x ACC,vf1,vf2y
+  exit 0
+  object 420
+vaddax.xyzw ACC,vf1,vf2x
+  exit 0
+  object 420
+vsubax.xyzw ACC,vf1,vf2x
+  exit 0
+  object 420
+vmaddax.xyzw ACC,vf1,vf2x
+  exit 0
+  object 420
+vmsubax.xyzw ACC,vf1,vf2x
+  exit 0
+  object 420
+vmulax.xyzw ACC,vf1,vf2x
+  exit 0
+  object 420
+vaddaq.xyzw ACC,vf1,Q
+  exit 0
+  object 420
+vaddai.xyzw ACC,vf1,I
+  exit 0
+  object 420
+vmulaq.xyzw ACC,vf1,Q
+  exit 0
+  object 420
+vmaddaq.xyzw ACC,vf1,Q
+  exit 0
+  object 420
+vopmula.xyz ACC,vf1,vf2
+  exit 0
+  object 420
+vadd.xyzw vf3,vf1,vf2
+  exit 0
+  object 420
+vsub.xyzw vf3,vf1,vf2
+  exit 0
+  object 420
+vmul.xyzw vf3,vf1,vf2
+  exit 0
+  object 420
+vmadd.xyzw vf3,vf1,vf2
+  exit 0
+  object 420
+vmsub.xyzw vf3,vf1,vf2
+  exit 0
+  object 420
+vmax.xyzw vf3,vf1,vf2
+  exit 0
+  object 420
+vmini.xyzw vf3,vf1,vf2
+  exit 0
+  object 420
+vopmsub.xyz vf3,vf1,vf2
+  exit 0
+  object 420
+vaddx.xyzw vf3,vf1,vf2x
+  exit 0
+  object 420
+vadda.xyzw ACC,vf1,I
+  exit 0
+  object 420
+vadda.xyzw ACC,vf1,Q
+  exit 0
+  object 420
+vadda.xyzw ACC,vf1,vf2x
+  msg p.s(2) : error: Field specifiers must match, "vadda.xyzw"
+  exit 3
+vadd.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vadd.xyzw vf3,vf1,Q
+  exit 0
+  object 420
+vadd.xyzw vf3,vf1,vf2x
+  msg p.s(2) : error: Field specifiers must match, "vadd.xyzw"
+  exit 3
+vmul.xyzw vf3,vf1,vf2y
+  msg p.s(2) : error: Field specifiers must match, "vmul.xyzw"
+  exit 3
+vmax.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vmini.xyzw vf3,vf1,vf2w
+  msg p.s(2) : error: Field specifiers must match, "vmini.xyzw"
+  exit 3
+vmadda.xyzw ACC,vf1,vf2z
+  msg p.s(2) : error: Field specifiers must match, "vmadda.xyzw"
+  exit 3
+vsub.xyzw vf3,vf1,Q
+  exit 0
+  object 420
+vmsub.xyzw vf3,vf1,I
+  exit 0
+  object 420
+vftoi4.xyzw vf3,vf1
+  exit 0
+  object 420
+vitof12.xyzw vf3,vf1
+  exit 0
+  object 420
+vclip.xyz vf1,vf2w
+  msg p.s(2) : error: Unrecognised opcode "vclip", "vclip.xyz vf1,vf2w"
+  exit 3
+vclipw.xyz vf1,vf2
+  exit 0
+  object 420
+vdiv Q,vf1x,vf2y
+  exit 0
+  object 420
+vsqrt Q,vf2y
+  exit 0
+  object 420
+vrsqrt Q,vf1x,vf2y
+  exit 0
+  object 420
+vmr32.xyzw vf3,vf1
+  exit 0
+  object 420
+viadd vi3,vi1,vi2
+  exit 0
+  object 420
+visub vi3,vi1,vi2
+  exit 0
+  object 420
+viaddi vi3,vi1,-1
+  exit 0
+  object 420
+vmfir.xyzw vf3,vi1
+  exit 0
+  object 420
+vmtir vi3,vf1x
+  exit 0
+  object 420
+vilwr.x vi3,(vi1)
+  exit 0
+  object 420
+viswr.x vi3,(vi1)
+  exit 0
+  object 420
+vsqd.xyzw vf3,(--vi1)
+  exit 0
+  object 420
+vlqd.xyzw vf3,(--vi1)
+  exit 0
+  object 420
+vsqi.xyzw vf3,(vi1++)
+  exit 0
+  object 420
+vlqi.xyzw vf3,(vi1++)
+  exit 0
+  object 420
+vrinit R,vf1x
+  exit 0
+  object 420
+vrxor R,vf1x
+  exit 0
+  object 420
+vrget.xyzw vf3,R
+  exit 0
+  object 420
+vrnext.xyzw vf3,R
+  exit 0
+  object 420
+vwaitq
+  exit 0
+  object 420
+vnop
+  exit 0
+  object 420
+vcallms 8
+  exit 0
+  object 420
+vcallmsr vi27
+  exit 0
+  object 420
+vabs.xyzw vf3,vf1
+  exit 0
+  object 420
+vmove.xyzw vf3,vf1
+  exit 0
+  object 420
+viand vi3,vi1,vi2
+  exit 0
+  object 420
+vior vi3,vi1,vi2
+  exit 0
+  object 420

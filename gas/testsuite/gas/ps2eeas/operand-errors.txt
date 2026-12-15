@@ -1,0 +1,40 @@
+# Errors in operands: registers in parentheses, index registers, rotate
+# amounts, hint codes, expressions where a register goes and long
+# string constants.
+## header: \t.set noreorder
+lui $2,($3)x
+lui $2,($3) x
+lui $2,(($3))
+add.s $f0,$f1,$f2($3)
+add.s $f0,$f1($3),$f2
+mul.s $f0,$f1,$f2(x)
+mov.s $f0,$f2($3)
+mfc0 $2,%LO(x)
+mfc0 $2,%lo(x
+mfc0 $2,%lo
+mfc0 $2,%gp_rel(x)
+mtc1 $2,%lo
+move $2,%lo
+jr %lo
+lw %lo,0($2)
+rol $2,$3,x
+rol $2,$3,32
+rol $2,$3,-1
+ror $2,$3,x
+ror $2,$3,40
+dror $2,$3,-1
+pref x,0($2)
+pref 32,0($2)
+pref 0x12345678,0($2)
+mtsah $2,x
+mtsah $2,0x10000
+rol $2,$3,x y
+li $2,'abcdefghi'
+addiu $2,$3,'abcdefghij'
+ori $2,$3,'abcdefghi'
+syscall 'abcdefghi'
+sll $2,$3,'abcdefghi'
+la $2,'abcdefghi'
+li $2,'abcdefghi' x
+dli $2,'abcdefghi'
+teq $2,'abcdefghi'

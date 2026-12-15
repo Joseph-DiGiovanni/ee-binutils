@@ -1,0 +1,19 @@
+## header: \t.text
+## opt: -g
+.ent f;f: nop;nop;nop;.end f
+.ent f;f: nop;.set reorder;.set reorder;nop;.end f
+.ent f;f: nop;.set reorder;.set reorder;.set reorder;.set reorder;.set reorder;.set reorder;.set reorder;.set reorder;.set reorder;nop;.end f
+.ent f;f: nop;.space 80;nop;.end f
+.ent f;f: nop;.end f;.ent g;g: nop;nop;.end g
+nop;nop;.ent f;f: nop;.end f
+.ent f;.set reorder;f: nop;.end f
+.ent f;f: nop;nop;.set reorder;.end f;nop
+.ent f;f: dli $2,0x123456789abc;nop;.end f
+.ent f;f: .word 1;.end f
+.ent f;f:;.end f
+.ent f;f: nop;.p2align 4;nop;.end f
+.ent f;f: nop;.set reorder;.set reorder;.set reorder;.set reorder;.set reorder;.set reorder;.set reorder;.set reorder;.set reorder;.space 80;.end f
+.ent f;nop;f: nop;.end f;nop
+.ent f;f: mtc1 $2,$f3;add.s $f3,$f3,$f4;.end f
+.ent f;f: nop;nop;.ent g;g: nop;.end g;nop;.end f
+.globl f;.ent f;f: nop;.end f

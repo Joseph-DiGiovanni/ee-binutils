@@ -1,0 +1,263 @@
+## header: \t.set noreorder
+x=foo*33*0x7fffffff;y = x
+x=foo*z;y = x
+x=-foo;y=x
+x=foo*2;y=x
+x=foo*2;y=x;.word y
+x=foo*2;y=x;.word x
+.word y;x=foo*2;y=x
+x=foo*2;y=x+1
+x=foo*2;y=x;z=y
+x=foo*2;z=x;y=z
+y=foo*2
+y=x;x=foo*2
+x=foo/2;y=x
+x=foo&3;y=x
+x=foo*2;.set y,x
+x=foo*2;.equ y,x
+x=foo*2;y=x;nop
+.extern y;x=foo*33*0x7fffffff;y = x
+.extern y;x=foo*z;y = x
+.extern y;x=-foo;y=x
+.extern y;x=foo*2;y=x
+.extern y;x=foo*2;y=x;.word y
+.extern y;x=foo*2;y=x;.word x
+.extern y;.word y;x=foo*2;y=x
+.extern y;x=foo*2;y=x+1
+.extern y;x=foo*2;y=x;z=y
+.extern y;x=foo*2;z=x;y=z
+.extern y;y=foo*2
+.extern y;y=x;x=foo*2
+.extern y;x=foo/2;y=x
+.extern y;x=foo&3;y=x
+.extern y;x=foo*2;.set y,x
+.extern y;x=foo*2;.equ y,x
+.extern y;x=foo*2;y=x;nop
+.extern y,0;x=foo*33*0x7fffffff;y = x
+.extern y,0;x=foo*z;y = x
+.extern y,0;x=-foo;y=x
+.extern y,0;x=foo*2;y=x
+.extern y,0;x=foo*2;y=x;.word y
+.extern y,0;x=foo*2;y=x;.word x
+.extern y,0;.word y;x=foo*2;y=x
+.extern y,0;x=foo*2;y=x+1
+.extern y,0;x=foo*2;y=x;z=y
+.extern y,0;x=foo*2;z=x;y=z
+.extern y,0;y=foo*2
+.extern y,0;y=x;x=foo*2
+.extern y,0;x=foo/2;y=x
+.extern y,0;x=foo&3;y=x
+.extern y,0;x=foo*2;.set y,x
+.extern y,0;x=foo*2;.equ y,x
+.extern y,0;x=foo*2;y=x;nop
+.extern y,4;x=foo*33*0x7fffffff;y = x
+.extern y,4;x=foo*z;y = x
+.extern y,4;x=-foo;y=x
+.extern y,4;x=foo*2;y=x
+.extern y,4;x=foo*2;y=x;.word y
+.extern y,4;x=foo*2;y=x;.word x
+.extern y,4;.word y;x=foo*2;y=x
+.extern y,4;x=foo*2;y=x+1
+.extern y,4;x=foo*2;y=x;z=y
+.extern y,4;x=foo*2;z=x;y=z
+.extern y,4;y=foo*2
+.extern y,4;y=x;x=foo*2
+.extern y,4;x=foo/2;y=x
+.extern y,4;x=foo&3;y=x
+.extern y,4;x=foo*2;.set y,x
+.extern y,4;x=foo*2;.equ y,x
+.extern y,4;x=foo*2;y=x;nop
+.globl y;x=foo*33*0x7fffffff;y = x
+.globl y;x=foo*z;y = x
+.globl y;x=-foo;y=x
+.globl y;x=foo*2;y=x
+.globl y;x=foo*2;y=x;.word y
+.globl y;x=foo*2;y=x;.word x
+.globl y;.word y;x=foo*2;y=x
+.globl y;x=foo*2;y=x+1
+.globl y;x=foo*2;y=x;z=y
+.globl y;x=foo*2;z=x;y=z
+.globl y;y=foo*2
+.globl y;y=x;x=foo*2
+.globl y;x=foo/2;y=x
+.globl y;x=foo&3;y=x
+.globl y;x=foo*2;.set y,x
+.globl y;x=foo*2;.equ y,x
+.globl y;x=foo*2;y=x;nop
+.weak y;x=foo*33*0x7fffffff;y = x
+.weak y;x=foo*z;y = x
+.weak y;x=-foo;y=x
+.weak y;x=foo*2;y=x
+.weak y;x=foo*2;y=x;.word y
+.weak y;x=foo*2;y=x;.word x
+.weak y;.word y;x=foo*2;y=x
+.weak y;x=foo*2;y=x+1
+.weak y;x=foo*2;y=x;z=y
+.weak y;x=foo*2;z=x;y=z
+.weak y;y=foo*2
+.weak y;y=x;x=foo*2
+.weak y;x=foo/2;y=x
+.weak y;x=foo&3;y=x
+.weak y;x=foo*2;.set y,x
+.weak y;x=foo*2;.equ y,x
+.weak y;x=foo*2;y=x;nop
+.comm y,4;x=foo*33*0x7fffffff;y = x
+.comm y,4;x=foo*z;y = x
+.comm y,4;x=-foo;y=x
+.comm y,4;x=foo*2;y=x
+.comm y,4;x=foo*2;y=x;.word y
+.comm y,4;x=foo*2;y=x;.word x
+.comm y,4;.word y;x=foo*2;y=x
+.comm y,4;x=foo*2;y=x+1
+.comm y,4;x=foo*2;y=x;z=y
+.comm y,4;x=foo*2;z=x;y=z
+.comm y,4;y=foo*2
+.comm y,4;y=x;x=foo*2
+.comm y,4;x=foo/2;y=x
+.comm y,4;x=foo&3;y=x
+.comm y,4;x=foo*2;.set y,x
+.comm y,4;x=foo*2;.equ y,x
+.comm y,4;x=foo*2;y=x;nop
+.extern x,0;x=foo*33*0x7fffffff;y = x
+.extern x,0;x=foo*z;y = x
+.extern x,0;x=-foo;y=x
+.extern x,0;x=foo*2;y=x
+.extern x,0;x=foo*2;y=x;.word y
+.extern x,0;x=foo*2;y=x;.word x
+.extern x,0;.word y;x=foo*2;y=x
+.extern x,0;x=foo*2;y=x+1
+.extern x,0;x=foo*2;y=x;z=y
+.extern x,0;x=foo*2;z=x;y=z
+.extern x,0;y=foo*2
+.extern x,0;y=x;x=foo*2
+.extern x,0;x=foo/2;y=x
+.extern x,0;x=foo&3;y=x
+.extern x,0;x=foo*2;.set y,x
+.extern x,0;x=foo*2;.equ y,x
+.extern x,0;x=foo*2;y=x;nop
+.globl x;x=foo*33*0x7fffffff;y = x
+.globl x;x=foo*z;y = x
+.globl x;x=-foo;y=x
+.globl x;x=foo*2;y=x
+.globl x;x=foo*2;y=x;.word y
+.globl x;x=foo*2;y=x;.word x
+.globl x;.word y;x=foo*2;y=x
+.globl x;x=foo*2;y=x+1
+.globl x;x=foo*2;y=x;z=y
+.globl x;x=foo*2;z=x;y=z
+.globl x;y=foo*2
+.globl x;y=x;x=foo*2
+.globl x;x=foo/2;y=x
+.globl x;x=foo&3;y=x
+.globl x;x=foo*2;.set y,x
+.globl x;x=foo*2;.equ y,x
+.globl x;x=foo*2;y=x;nop
+.extern x;x=foo*33*0x7fffffff;y = x
+.extern x;x=foo*z;y = x
+.extern x;x=-foo;y=x
+.extern x;x=foo*2;y=x
+.extern x;x=foo*2;y=x;.word y
+.extern x;x=foo*2;y=x;.word x
+.extern x;.word y;x=foo*2;y=x
+.extern x;x=foo*2;y=x+1
+.extern x;x=foo*2;y=x;z=y
+.extern x;x=foo*2;z=x;y=z
+.extern x;y=foo*2
+.extern x;y=x;x=foo*2
+.extern x;x=foo/2;y=x
+.extern x;x=foo&3;y=x
+.extern x;x=foo*2;.set y,x
+.extern x;x=foo*2;.equ y,x
+.extern x;x=foo*2;y=x;nop
+.extern y,0;.extern x,0;x=foo*33*0x7fffffff;y = x
+.extern y,0;.extern x,0;x=foo*z;y = x
+.extern y,0;.extern x,0;x=-foo;y=x
+.extern y,0;.extern x,0;x=foo*2;y=x
+.extern y,0;.extern x,0;x=foo*2;y=x;.word y
+.extern y,0;.extern x,0;x=foo*2;y=x;.word x
+.extern y,0;.extern x,0;.word y;x=foo*2;y=x
+.extern y,0;.extern x,0;x=foo*2;y=x+1
+.extern y,0;.extern x,0;x=foo*2;y=x;z=y
+.extern y,0;.extern x,0;x=foo*2;z=x;y=z
+.extern y,0;.extern x,0;y=foo*2
+.extern y,0;.extern x,0;y=x;x=foo*2
+.extern y,0;.extern x,0;x=foo/2;y=x
+.extern y,0;.extern x,0;x=foo&3;y=x
+.extern y,0;.extern x,0;x=foo*2;.set y,x
+.extern y,0;.extern x,0;x=foo*2;.equ y,x
+.extern y,0;.extern x,0;x=foo*2;y=x;nop
+.lcomm y,4;x=foo*33*0x7fffffff;y = x
+.lcomm y,4;x=foo*z;y = x
+.lcomm y,4;x=-foo;y=x
+.lcomm y,4;x=foo*2;y=x
+.lcomm y,4;x=foo*2;y=x;.word y
+.lcomm y,4;x=foo*2;y=x;.word x
+.lcomm y,4;.word y;x=foo*2;y=x
+.lcomm y,4;x=foo*2;y=x+1
+.lcomm y,4;x=foo*2;y=x;z=y
+.lcomm y,4;x=foo*2;z=x;y=z
+.lcomm y,4;y=foo*2
+.lcomm y,4;y=x;x=foo*2
+.lcomm y,4;x=foo/2;y=x
+.lcomm y,4;x=foo&3;y=x
+.lcomm y,4;x=foo*2;.set y,x
+.lcomm y,4;x=foo*2;.equ y,x
+.lcomm y,4;x=foo*2;y=x;nop
+.type y,@object;x=foo*2;y=x
+.type y,@object;x=-foo;y=x;.word y
+.type y,@object;y=x;x=foo*2
+.size y,4;x=foo*2;y=x
+.size y,4;x=-foo;y=x;.word y
+.size y,4;y=x;x=foo*2
+.ifdef y;.endif;x=foo*2;y=x
+.ifdef y;.endif;x=-foo;y=x;.word y
+.ifdef y;.endif;y=x;x=foo*2
+.ifndef y;.endif;x=foo*2;y=x
+.ifndef y;.endif;x=-foo;y=x;.word y
+.ifndef y;.endif;y=x;x=foo*2
+y=1;x=foo*2;y=x
+y=1;x=-foo;y=x;.word y
+y=1;y=x;x=foo*2
+.equ y,1;x=foo*2;y=x
+.equ y,1;x=-foo;y=x;.word y
+.equ y,1;y=x;x=foo*2
+.set y,1;x=foo*2;y=x
+.set y,1;x=-foo;y=x;.word y
+.set y,1;y=x;x=foo*2
+.globl z;x=foo*2;y=x
+.globl z;x=-foo;y=x;.word y
+.globl z;y=x;x=foo*2
+.extern z;x=foo*2;y=x
+.extern z;x=-foo;y=x;.word y
+.extern z;y=x;x=foo*2
+.type x,@object;x=foo*2;y=x
+.type x,@object;x=-foo;y=x;.word y
+.type x,@object;y=x;x=foo*2
+.size x,4;x=foo*2;y=x
+.size x,4;x=-foo;y=x;.word y
+.size x,4;y=x;x=foo*2
+.globl x;x=-foo;y=x;.word y
+.weak x;x=foo*2;y=x
+.weak x;x=-foo;y=x;.word y
+.weak x;y=x;x=foo*2
+.comm x,4;x=foo*2;y=x
+.comm x,4;x=-foo;y=x;.word y
+.comm x,4;y=x;x=foo*2
+.weakext y;x=foo*2;y=x
+.weakext y;x=-foo;y=x;.word y
+.weakext y;y=x;x=foo*2
+.ent y;.end y;x=foo*2;y=x
+.ent y;.end y;x=-foo;y=x;.word y
+.ent y;.end y;y=x;x=foo*2
+.frame y,0,$31;x=foo*2;y=x
+.frame y,0,$31;x=-foo;y=x;.word y
+.frame y,0,$31;y=x;x=foo*2
+.globl y;.globl x;x=foo*2;y=x
+.globl y;.globl x;x=-foo;y=x;.word y
+.globl y;.globl x;y=x;x=foo*2
+.globl x;.globl y;x=foo*2;y=x
+.globl x;.globl y;x=-foo;y=x;.word y
+.globl x;.globl y;y=x;x=foo*2
+.data;y:;.text;x=foo*2;y=x
+.data;y:;.text;x=-foo;y=x;.word y
+.data;y:;.text;y=x;x=foo*2

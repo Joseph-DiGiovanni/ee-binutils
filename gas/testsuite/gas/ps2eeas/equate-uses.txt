@@ -1,0 +1,43 @@
+## header: \t.set noreorder
+x=y;y=5;li $2,x;y=6;li $2,x
+x=y;y=5;.word x;y=6;.word x
+x=y;y=5;z=x;y=6;.word x
+x=y;y=5;z=x;y=6;.word z
+x=y;y=5;.word x+1;y=6;.word x
+x=y+1;y=5;.word x;y=6;.word x
+x=y*2;y=5;.word x;y=6;.word x
+x=y;y=5;.word 0;y=6;.word x
+x=y;y=z;z=5;.word x;z=6;.word x;.word y
+x=y;y=z;z=5;.word y;z=6;.word x
+x=y;y=5;.globl x;.word x;y=6;.word x
+.globl x;x=y;y=5;.word x;y=6
+x=y;y=5;.word x;y=6
+x=y;y=5;.word x;y=a;a:;.word x
+x=y;y=a;a:;.word x;y=5;.word x
+x=y;y=1.5;.float x;y=2.5;.float x
+x=y;y=5;.space x;y=6;.word x
+x=y;y=5;.if x;.endif;y=6;.word x
+x=y;y=5;lw $2,x($3);y=6;.word x
+x=y;y=5;li $2,%lo(x);y=6;.word x
+x=y;y=5;li $2,x-x;y=6;.word x
+x=y;y=5;.word x;y=6;x=y;.word x
+x=y;.word x;y=5;.word x;y=6;.word x
+x=y;y=5;.size x,4;y=6;.word x
+x=y;y=5;.word x;.globl x;y=6
+x=y;y=5;.word x;y=6;.globl x
+x=y;y=5;.word x;y=6;.size x,8
+x=y;y=a;a:;.word x;y=b;b:;.word x
+.data;a:;.word 0;.text;x=y;y=a;.word x
+.data;a:;.word 0;.text;x=y;y=a;.word x;y=5
+.data;a:;.word 0;.text;x=y;y=a;la $2,x;y=5
+.data;a:;.word 0;.text;x=y;y=a;lw $2,x;y=5
+x=y;y=u;.word x;y=5
+x=y;y=u;.word x;y=5;.word x
+x=y;.globl u;y=u;.word x;y=5
+x=y;y=a+4;a:;.word x;y=5;.word x
+x=y;y=z;z=a;a:;.word x;z=5;.word y
+x=y;y=a;a:;.word x;x=6
+x=y;a:;y=a;b x;nop;y=8
+.data;a:;.word 0;.text;x=y;y=a;.word x;.globl x
+x=y;y=a;a:;.word x-a;y=5
+x=y;y=a;a:;li $2,x-a;y=5;li $2,x-a

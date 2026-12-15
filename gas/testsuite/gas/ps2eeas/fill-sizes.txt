@@ -1,0 +1,43 @@
+## header: \t.set noreorder
+.fill 2
+.fill 2,1
+.fill 2,2,0x1234
+.fill 2,4,0x12345678
+.fill 2,8,0x12345678
+.fill 2,3,0x123456
+.fill 2,9,1
+.fill 0,1,1
+.fill 2,-1,1
+.fill 2,1,300
+.fill 2,1,-1
+.fill 2,1,-129
+.fill 2,2,70000
+.fill 1,1,1;.word 0
+.fill x,1,1;x=3
+.fill 2,x,1;x=3
+.fill 2,1,x;x=3
+.fill 2,1,u
+.space 2,u
+.space 2,x;x=3
+.space 2,x;x=300
+.fill 2,1,1.5
+.fill 1.5,1,1
+.fill 2,1,'a'
+.fill 2,1,x;x=3.5
+.space 2,x;x=3.5
+.space 2,x;x=-3
+.fill 2,2,x;x=-3
+.fill 2,1,x;x=-3
+.fill 2,16,1
+.fill 3,16,0x1234
+.fill 2,16,-1
+.fill 2,16
+.fill 2,16,'abcdefghijklmnop'
+.fill 2,16,0x123456789abcdef0
+.fill 4,16,1.5
+.fill -1,16,1
+.fill 5,16,7;.word 1
+.data;.fill 3,16,2
+.byte 1;.fill 2,16,1
+.fill 2,16,1/0
+.fill 2,16,1 x

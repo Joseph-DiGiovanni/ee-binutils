@@ -1,0 +1,722 @@
+## header: \t.set noreorder
+.if 0;.word 1;.else;.word 2;.endif;.word 3
+.if 1;.word 1;.else;.word 2;.endif;.word 3
+.if -1;.word 1;.else;.word 2;.endif;.word 3
+.if 2;.word 1;.else;.word 2;.endif;.word 3
+.if x;.word 1;.else;.word 2;.endif;.word 3
+.if 1+1;.word 1;.else;.word 2;.endif;.word 3
+.if 1,2;.word 1;.else;.word 2;.endif;.word 3
+.if 1 x;.word 1;.else;.word 2;.endif;.word 3
+.if (1;.word 1;.else;.word 2;.endif;.word 3
+.if 'a';.word 1;.else;.word 2;.endif;.word 3
+.if 1.5;.word 1;.else;.word 2;.endif;.word 3
+.if $3;.word 1;.else;.word 2;.endif;.word 3
+.if .;.word 1;.else;.word 2;.endif;.word 3
+.if . - .;.word 1;.else;.word 2;.endif;.word 3
+.if y-x;.word 1;.else;.word 2;.endif;.word 3
+.if z;.word 1;.else;.word 2;.endif;.word 3
+.if 1;.word 1;.endif
+.if 0;.word 1;.endif
+.ifeq 0;.word 1;.else;.word 2;.endif;.word 3
+.ifeq 1;.word 1;.else;.word 2;.endif;.word 3
+.ifeq -1;.word 1;.else;.word 2;.endif;.word 3
+.ifeq 2;.word 1;.else;.word 2;.endif;.word 3
+.ifeq x;.word 1;.else;.word 2;.endif;.word 3
+.ifeq 1+1;.word 1;.else;.word 2;.endif;.word 3
+.ifeq 1,2;.word 1;.else;.word 2;.endif;.word 3
+.ifeq 1 x;.word 1;.else;.word 2;.endif;.word 3
+.ifeq (1;.word 1;.else;.word 2;.endif;.word 3
+.ifeq 'a';.word 1;.else;.word 2;.endif;.word 3
+.ifeq 1.5;.word 1;.else;.word 2;.endif;.word 3
+.ifeq $3;.word 1;.else;.word 2;.endif;.word 3
+.ifeq .;.word 1;.else;.word 2;.endif;.word 3
+.ifeq . - .;.word 1;.else;.word 2;.endif;.word 3
+.ifeq y-x;.word 1;.else;.word 2;.endif;.word 3
+.ifeq z;.word 1;.else;.word 2;.endif;.word 3
+.ifeq 1;.word 1;.endif
+.ifeq 0;.word 1;.endif
+.ifne 0;.word 1;.else;.word 2;.endif;.word 3
+.ifne 1;.word 1;.else;.word 2;.endif;.word 3
+.ifne -1;.word 1;.else;.word 2;.endif;.word 3
+.ifne 2;.word 1;.else;.word 2;.endif;.word 3
+.ifne x;.word 1;.else;.word 2;.endif;.word 3
+.ifne 1+1;.word 1;.else;.word 2;.endif;.word 3
+.ifne 1,2;.word 1;.else;.word 2;.endif;.word 3
+.ifne 1 x;.word 1;.else;.word 2;.endif;.word 3
+.ifne (1;.word 1;.else;.word 2;.endif;.word 3
+.ifne 'a';.word 1;.else;.word 2;.endif;.word 3
+.ifne 1.5;.word 1;.else;.word 2;.endif;.word 3
+.ifne $3;.word 1;.else;.word 2;.endif;.word 3
+.ifne .;.word 1;.else;.word 2;.endif;.word 3
+.ifne . - .;.word 1;.else;.word 2;.endif;.word 3
+.ifne y-x;.word 1;.else;.word 2;.endif;.word 3
+.ifne z;.word 1;.else;.word 2;.endif;.word 3
+.ifne 1;.word 1;.endif
+.ifne 0;.word 1;.endif
+.iflt 0;.word 1;.else;.word 2;.endif;.word 3
+.iflt 1;.word 1;.else;.word 2;.endif;.word 3
+.iflt -1;.word 1;.else;.word 2;.endif;.word 3
+.iflt 2;.word 1;.else;.word 2;.endif;.word 3
+.iflt x;.word 1;.else;.word 2;.endif;.word 3
+.iflt 1+1;.word 1;.else;.word 2;.endif;.word 3
+.iflt 1,2;.word 1;.else;.word 2;.endif;.word 3
+.iflt 1 x;.word 1;.else;.word 2;.endif;.word 3
+.iflt (1;.word 1;.else;.word 2;.endif;.word 3
+.iflt 'a';.word 1;.else;.word 2;.endif;.word 3
+.iflt 1.5;.word 1;.else;.word 2;.endif;.word 3
+.iflt $3;.word 1;.else;.word 2;.endif;.word 3
+.iflt .;.word 1;.else;.word 2;.endif;.word 3
+.iflt . - .;.word 1;.else;.word 2;.endif;.word 3
+.iflt y-x;.word 1;.else;.word 2;.endif;.word 3
+.iflt z;.word 1;.else;.word 2;.endif;.word 3
+.iflt 1;.word 1;.endif
+.iflt 0;.word 1;.endif
+.ifle 0;.word 1;.else;.word 2;.endif;.word 3
+.ifle 1;.word 1;.else;.word 2;.endif;.word 3
+.ifle -1;.word 1;.else;.word 2;.endif;.word 3
+.ifle 2;.word 1;.else;.word 2;.endif;.word 3
+.ifle x;.word 1;.else;.word 2;.endif;.word 3
+.ifle 1+1;.word 1;.else;.word 2;.endif;.word 3
+.ifle 1,2;.word 1;.else;.word 2;.endif;.word 3
+.ifle 1 x;.word 1;.else;.word 2;.endif;.word 3
+.ifle (1;.word 1;.else;.word 2;.endif;.word 3
+.ifle 'a';.word 1;.else;.word 2;.endif;.word 3
+.ifle 1.5;.word 1;.else;.word 2;.endif;.word 3
+.ifle $3;.word 1;.else;.word 2;.endif;.word 3
+.ifle .;.word 1;.else;.word 2;.endif;.word 3
+.ifle . - .;.word 1;.else;.word 2;.endif;.word 3
+.ifle y-x;.word 1;.else;.word 2;.endif;.word 3
+.ifle z;.word 1;.else;.word 2;.endif;.word 3
+.ifle 1;.word 1;.endif
+.ifle 0;.word 1;.endif
+.ifgt 0;.word 1;.else;.word 2;.endif;.word 3
+.ifgt 1;.word 1;.else;.word 2;.endif;.word 3
+.ifgt -1;.word 1;.else;.word 2;.endif;.word 3
+.ifgt 2;.word 1;.else;.word 2;.endif;.word 3
+.ifgt x;.word 1;.else;.word 2;.endif;.word 3
+.ifgt 1+1;.word 1;.else;.word 2;.endif;.word 3
+.ifgt 1,2;.word 1;.else;.word 2;.endif;.word 3
+.ifgt 1 x;.word 1;.else;.word 2;.endif;.word 3
+.ifgt (1;.word 1;.else;.word 2;.endif;.word 3
+.ifgt 'a';.word 1;.else;.word 2;.endif;.word 3
+.ifgt 1.5;.word 1;.else;.word 2;.endif;.word 3
+.ifgt $3;.word 1;.else;.word 2;.endif;.word 3
+.ifgt .;.word 1;.else;.word 2;.endif;.word 3
+.ifgt . - .;.word 1;.else;.word 2;.endif;.word 3
+.ifgt y-x;.word 1;.else;.word 2;.endif;.word 3
+.ifgt z;.word 1;.else;.word 2;.endif;.word 3
+.ifgt 1;.word 1;.endif
+.ifgt 0;.word 1;.endif
+.ifge 0;.word 1;.else;.word 2;.endif;.word 3
+.ifge 1;.word 1;.else;.word 2;.endif;.word 3
+.ifge -1;.word 1;.else;.word 2;.endif;.word 3
+.ifge 2;.word 1;.else;.word 2;.endif;.word 3
+.ifge x;.word 1;.else;.word 2;.endif;.word 3
+.ifge 1+1;.word 1;.else;.word 2;.endif;.word 3
+.ifge 1,2;.word 1;.else;.word 2;.endif;.word 3
+.ifge 1 x;.word 1;.else;.word 2;.endif;.word 3
+.ifge (1;.word 1;.else;.word 2;.endif;.word 3
+.ifge 'a';.word 1;.else;.word 2;.endif;.word 3
+.ifge 1.5;.word 1;.else;.word 2;.endif;.word 3
+.ifge $3;.word 1;.else;.word 2;.endif;.word 3
+.ifge .;.word 1;.else;.word 2;.endif;.word 3
+.ifge . - .;.word 1;.else;.word 2;.endif;.word 3
+.ifge y-x;.word 1;.else;.word 2;.endif;.word 3
+.ifge z;.word 1;.else;.word 2;.endif;.word 3
+.ifge 1;.word 1;.endif
+.ifge 0;.word 1;.endif
+.ifdef x;.word 1;.else;.word 2;.endif
+x=1;.ifdef x;.word 1;.else;.word 2;.endif
+x:;.ifdef x;.word 1;.else;.word 2;.endif
+.globl x;.ifdef x;.word 1;.else;.word 2;.endif
+.extern x;.ifdef x;.word 1;.else;.word 2;.endif
+.comm x,4;.ifdef x;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifdef x;.word 1;.else;.word 2;.endif
+.word x;.ifdef x;.word 1;.else;.word 2;.endif
+x=y;.ifdef x;.word 1;.else;.word 2;.endif
+.ifdef y;.word 1;.else;.word 2;.endif
+x=1;.ifdef y;.word 1;.else;.word 2;.endif
+x:;.ifdef y;.word 1;.else;.word 2;.endif
+.globl x;.ifdef y;.word 1;.else;.word 2;.endif
+.extern x;.ifdef y;.word 1;.else;.word 2;.endif
+.comm x,4;.ifdef y;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifdef y;.word 1;.else;.word 2;.endif
+.word x;.ifdef y;.word 1;.else;.word 2;.endif
+x=y;.ifdef y;.word 1;.else;.word 2;.endif
+.ifdef $3;.word 1;.else;.word 2;.endif
+x=1;.ifdef $3;.word 1;.else;.word 2;.endif
+x:;.ifdef $3;.word 1;.else;.word 2;.endif
+.globl x;.ifdef $3;.word 1;.else;.word 2;.endif
+.extern x;.ifdef $3;.word 1;.else;.word 2;.endif
+.comm x,4;.ifdef $3;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifdef $3;.word 1;.else;.word 2;.endif
+.word x;.ifdef $3;.word 1;.else;.word 2;.endif
+x=y;.ifdef $3;.word 1;.else;.word 2;.endif
+.ifdef 1;.word 1;.else;.word 2;.endif
+x=1;.ifdef 1;.word 1;.else;.word 2;.endif
+x:;.ifdef 1;.word 1;.else;.word 2;.endif
+.globl x;.ifdef 1;.word 1;.else;.word 2;.endif
+.extern x;.ifdef 1;.word 1;.else;.word 2;.endif
+.comm x,4;.ifdef 1;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifdef 1;.word 1;.else;.word 2;.endif
+.word x;.ifdef 1;.word 1;.else;.word 2;.endif
+x=y;.ifdef 1;.word 1;.else;.word 2;.endif
+.ifdef x,y;.word 1;.else;.word 2;.endif
+x=1;.ifdef x,y;.word 1;.else;.word 2;.endif
+x:;.ifdef x,y;.word 1;.else;.word 2;.endif
+.globl x;.ifdef x,y;.word 1;.else;.word 2;.endif
+.extern x;.ifdef x,y;.word 1;.else;.word 2;.endif
+.comm x,4;.ifdef x,y;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifdef x,y;.word 1;.else;.word 2;.endif
+.word x;.ifdef x,y;.word 1;.else;.word 2;.endif
+x=y;.ifdef x,y;.word 1;.else;.word 2;.endif
+.ifdef x y;.word 1;.else;.word 2;.endif
+x=1;.ifdef x y;.word 1;.else;.word 2;.endif
+x:;.ifdef x y;.word 1;.else;.word 2;.endif
+.globl x;.ifdef x y;.word 1;.else;.word 2;.endif
+.extern x;.ifdef x y;.word 1;.else;.word 2;.endif
+.comm x,4;.ifdef x y;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifdef x y;.word 1;.else;.word 2;.endif
+.word x;.ifdef x y;.word 1;.else;.word 2;.endif
+x=y;.ifdef x y;.word 1;.else;.word 2;.endif
+.ifdef x+1;.word 1;.else;.word 2;.endif
+x=1;.ifdef x+1;.word 1;.else;.word 2;.endif
+x:;.ifdef x+1;.word 1;.else;.word 2;.endif
+.globl x;.ifdef x+1;.word 1;.else;.word 2;.endif
+.extern x;.ifdef x+1;.word 1;.else;.word 2;.endif
+.comm x,4;.ifdef x+1;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifdef x+1;.word 1;.else;.word 2;.endif
+.word x;.ifdef x+1;.word 1;.else;.word 2;.endif
+x=y;.ifdef x+1;.word 1;.else;.word 2;.endif
+.ifdef (x);.word 1;.else;.word 2;.endif
+x=1;.ifdef (x);.word 1;.else;.word 2;.endif
+x:;.ifdef (x);.word 1;.else;.word 2;.endif
+.globl x;.ifdef (x);.word 1;.else;.word 2;.endif
+.extern x;.ifdef (x);.word 1;.else;.word 2;.endif
+.comm x,4;.ifdef (x);.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifdef (x);.word 1;.else;.word 2;.endif
+.word x;.ifdef (x);.word 1;.else;.word 2;.endif
+x=y;.ifdef (x);.word 1;.else;.word 2;.endif
+.ifdef .;.word 1;.else;.word 2;.endif
+x=1;.ifdef .;.word 1;.else;.word 2;.endif
+x:;.ifdef .;.word 1;.else;.word 2;.endif
+.globl x;.ifdef .;.word 1;.else;.word 2;.endif
+.extern x;.ifdef .;.word 1;.else;.word 2;.endif
+.comm x,4;.ifdef .;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifdef .;.word 1;.else;.word 2;.endif
+.word x;.ifdef .;.word 1;.else;.word 2;.endif
+x=y;.ifdef .;.word 1;.else;.word 2;.endif
+.ifdef 1f;.word 1;.else;.word 2;.endif
+x=1;.ifdef 1f;.word 1;.else;.word 2;.endif
+x:;.ifdef 1f;.word 1;.else;.word 2;.endif
+.globl x;.ifdef 1f;.word 1;.else;.word 2;.endif
+.extern x;.ifdef 1f;.word 1;.else;.word 2;.endif
+.comm x,4;.ifdef 1f;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifdef 1f;.word 1;.else;.word 2;.endif
+.word x;.ifdef 1f;.word 1;.else;.word 2;.endif
+x=y;.ifdef 1f;.word 1;.else;.word 2;.endif
+.ifdef "x";.word 1;.else;.word 2;.endif
+x=1;.ifdef "x";.word 1;.else;.word 2;.endif
+x:;.ifdef "x";.word 1;.else;.word 2;.endif
+.globl x;.ifdef "x";.word 1;.else;.word 2;.endif
+.extern x;.ifdef "x";.word 1;.else;.word 2;.endif
+.comm x,4;.ifdef "x";.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifdef "x";.word 1;.else;.word 2;.endif
+.word x;.ifdef "x";.word 1;.else;.word 2;.endif
+x=y;.ifdef "x";.word 1;.else;.word 2;.endif
+.ifdef z;.word 1;.else;.word 2;.endif
+x=1;.ifdef z;.word 1;.else;.word 2;.endif
+x:;.ifdef z;.word 1;.else;.word 2;.endif
+.globl x;.ifdef z;.word 1;.else;.word 2;.endif
+.extern x;.ifdef z;.word 1;.else;.word 2;.endif
+.comm x,4;.ifdef z;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifdef z;.word 1;.else;.word 2;.endif
+.word x;.ifdef z;.word 1;.else;.word 2;.endif
+x=y;.ifdef z;.word 1;.else;.word 2;.endif
+.ifdef L1;.word 1;.else;.word 2;.endif
+x=1;.ifdef L1;.word 1;.else;.word 2;.endif
+x:;.ifdef L1;.word 1;.else;.word 2;.endif
+.globl x;.ifdef L1;.word 1;.else;.word 2;.endif
+.extern x;.ifdef L1;.word 1;.else;.word 2;.endif
+.comm x,4;.ifdef L1;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifdef L1;.word 1;.else;.word 2;.endif
+.word x;.ifdef L1;.word 1;.else;.word 2;.endif
+x=y;.ifdef L1;.word 1;.else;.word 2;.endif
+.ifdef foo;.word 1;.else;.word 2;.endif
+x=1;.ifdef foo;.word 1;.else;.word 2;.endif
+x:;.ifdef foo;.word 1;.else;.word 2;.endif
+.globl x;.ifdef foo;.word 1;.else;.word 2;.endif
+.extern x;.ifdef foo;.word 1;.else;.word 2;.endif
+.comm x,4;.ifdef foo;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifdef foo;.word 1;.else;.word 2;.endif
+.word x;.ifdef foo;.word 1;.else;.word 2;.endif
+x=y;.ifdef foo;.word 1;.else;.word 2;.endif
+.ifndef x;.word 1;.else;.word 2;.endif
+x=1;.ifndef x;.word 1;.else;.word 2;.endif
+x:;.ifndef x;.word 1;.else;.word 2;.endif
+.globl x;.ifndef x;.word 1;.else;.word 2;.endif
+.extern x;.ifndef x;.word 1;.else;.word 2;.endif
+.comm x,4;.ifndef x;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifndef x;.word 1;.else;.word 2;.endif
+.word x;.ifndef x;.word 1;.else;.word 2;.endif
+x=y;.ifndef x;.word 1;.else;.word 2;.endif
+.ifndef y;.word 1;.else;.word 2;.endif
+x=1;.ifndef y;.word 1;.else;.word 2;.endif
+x:;.ifndef y;.word 1;.else;.word 2;.endif
+.globl x;.ifndef y;.word 1;.else;.word 2;.endif
+.extern x;.ifndef y;.word 1;.else;.word 2;.endif
+.comm x,4;.ifndef y;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifndef y;.word 1;.else;.word 2;.endif
+.word x;.ifndef y;.word 1;.else;.word 2;.endif
+x=y;.ifndef y;.word 1;.else;.word 2;.endif
+.ifndef $3;.word 1;.else;.word 2;.endif
+x=1;.ifndef $3;.word 1;.else;.word 2;.endif
+x:;.ifndef $3;.word 1;.else;.word 2;.endif
+.globl x;.ifndef $3;.word 1;.else;.word 2;.endif
+.extern x;.ifndef $3;.word 1;.else;.word 2;.endif
+.comm x,4;.ifndef $3;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifndef $3;.word 1;.else;.word 2;.endif
+.word x;.ifndef $3;.word 1;.else;.word 2;.endif
+x=y;.ifndef $3;.word 1;.else;.word 2;.endif
+.ifndef 1;.word 1;.else;.word 2;.endif
+x=1;.ifndef 1;.word 1;.else;.word 2;.endif
+x:;.ifndef 1;.word 1;.else;.word 2;.endif
+.globl x;.ifndef 1;.word 1;.else;.word 2;.endif
+.extern x;.ifndef 1;.word 1;.else;.word 2;.endif
+.comm x,4;.ifndef 1;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifndef 1;.word 1;.else;.word 2;.endif
+.word x;.ifndef 1;.word 1;.else;.word 2;.endif
+x=y;.ifndef 1;.word 1;.else;.word 2;.endif
+.ifndef x,y;.word 1;.else;.word 2;.endif
+x=1;.ifndef x,y;.word 1;.else;.word 2;.endif
+x:;.ifndef x,y;.word 1;.else;.word 2;.endif
+.globl x;.ifndef x,y;.word 1;.else;.word 2;.endif
+.extern x;.ifndef x,y;.word 1;.else;.word 2;.endif
+.comm x,4;.ifndef x,y;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifndef x,y;.word 1;.else;.word 2;.endif
+.word x;.ifndef x,y;.word 1;.else;.word 2;.endif
+x=y;.ifndef x,y;.word 1;.else;.word 2;.endif
+.ifndef x y;.word 1;.else;.word 2;.endif
+x=1;.ifndef x y;.word 1;.else;.word 2;.endif
+x:;.ifndef x y;.word 1;.else;.word 2;.endif
+.globl x;.ifndef x y;.word 1;.else;.word 2;.endif
+.extern x;.ifndef x y;.word 1;.else;.word 2;.endif
+.comm x,4;.ifndef x y;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifndef x y;.word 1;.else;.word 2;.endif
+.word x;.ifndef x y;.word 1;.else;.word 2;.endif
+x=y;.ifndef x y;.word 1;.else;.word 2;.endif
+.ifndef x+1;.word 1;.else;.word 2;.endif
+x=1;.ifndef x+1;.word 1;.else;.word 2;.endif
+x:;.ifndef x+1;.word 1;.else;.word 2;.endif
+.globl x;.ifndef x+1;.word 1;.else;.word 2;.endif
+.extern x;.ifndef x+1;.word 1;.else;.word 2;.endif
+.comm x,4;.ifndef x+1;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifndef x+1;.word 1;.else;.word 2;.endif
+.word x;.ifndef x+1;.word 1;.else;.word 2;.endif
+x=y;.ifndef x+1;.word 1;.else;.word 2;.endif
+.ifndef (x);.word 1;.else;.word 2;.endif
+x=1;.ifndef (x);.word 1;.else;.word 2;.endif
+x:;.ifndef (x);.word 1;.else;.word 2;.endif
+.globl x;.ifndef (x);.word 1;.else;.word 2;.endif
+.extern x;.ifndef (x);.word 1;.else;.word 2;.endif
+.comm x,4;.ifndef (x);.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifndef (x);.word 1;.else;.word 2;.endif
+.word x;.ifndef (x);.word 1;.else;.word 2;.endif
+x=y;.ifndef (x);.word 1;.else;.word 2;.endif
+.ifndef .;.word 1;.else;.word 2;.endif
+x=1;.ifndef .;.word 1;.else;.word 2;.endif
+x:;.ifndef .;.word 1;.else;.word 2;.endif
+.globl x;.ifndef .;.word 1;.else;.word 2;.endif
+.extern x;.ifndef .;.word 1;.else;.word 2;.endif
+.comm x,4;.ifndef .;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifndef .;.word 1;.else;.word 2;.endif
+.word x;.ifndef .;.word 1;.else;.word 2;.endif
+x=y;.ifndef .;.word 1;.else;.word 2;.endif
+.ifndef 1f;.word 1;.else;.word 2;.endif
+x=1;.ifndef 1f;.word 1;.else;.word 2;.endif
+x:;.ifndef 1f;.word 1;.else;.word 2;.endif
+.globl x;.ifndef 1f;.word 1;.else;.word 2;.endif
+.extern x;.ifndef 1f;.word 1;.else;.word 2;.endif
+.comm x,4;.ifndef 1f;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifndef 1f;.word 1;.else;.word 2;.endif
+.word x;.ifndef 1f;.word 1;.else;.word 2;.endif
+x=y;.ifndef 1f;.word 1;.else;.word 2;.endif
+.ifndef "x";.word 1;.else;.word 2;.endif
+x=1;.ifndef "x";.word 1;.else;.word 2;.endif
+x:;.ifndef "x";.word 1;.else;.word 2;.endif
+.globl x;.ifndef "x";.word 1;.else;.word 2;.endif
+.extern x;.ifndef "x";.word 1;.else;.word 2;.endif
+.comm x,4;.ifndef "x";.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifndef "x";.word 1;.else;.word 2;.endif
+.word x;.ifndef "x";.word 1;.else;.word 2;.endif
+x=y;.ifndef "x";.word 1;.else;.word 2;.endif
+.ifndef z;.word 1;.else;.word 2;.endif
+x=1;.ifndef z;.word 1;.else;.word 2;.endif
+x:;.ifndef z;.word 1;.else;.word 2;.endif
+.globl x;.ifndef z;.word 1;.else;.word 2;.endif
+.extern x;.ifndef z;.word 1;.else;.word 2;.endif
+.comm x,4;.ifndef z;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifndef z;.word 1;.else;.word 2;.endif
+.word x;.ifndef z;.word 1;.else;.word 2;.endif
+x=y;.ifndef z;.word 1;.else;.word 2;.endif
+.ifndef L1;.word 1;.else;.word 2;.endif
+x=1;.ifndef L1;.word 1;.else;.word 2;.endif
+x:;.ifndef L1;.word 1;.else;.word 2;.endif
+.globl x;.ifndef L1;.word 1;.else;.word 2;.endif
+.extern x;.ifndef L1;.word 1;.else;.word 2;.endif
+.comm x,4;.ifndef L1;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifndef L1;.word 1;.else;.word 2;.endif
+.word x;.ifndef L1;.word 1;.else;.word 2;.endif
+x=y;.ifndef L1;.word 1;.else;.word 2;.endif
+.ifndef foo;.word 1;.else;.word 2;.endif
+x=1;.ifndef foo;.word 1;.else;.word 2;.endif
+x:;.ifndef foo;.word 1;.else;.word 2;.endif
+.globl x;.ifndef foo;.word 1;.else;.word 2;.endif
+.extern x;.ifndef foo;.word 1;.else;.word 2;.endif
+.comm x,4;.ifndef foo;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifndef foo;.word 1;.else;.word 2;.endif
+.word x;.ifndef foo;.word 1;.else;.word 2;.endif
+x=y;.ifndef foo;.word 1;.else;.word 2;.endif
+.ifnotdef x;.word 1;.else;.word 2;.endif
+x=1;.ifnotdef x;.word 1;.else;.word 2;.endif
+x:;.ifnotdef x;.word 1;.else;.word 2;.endif
+.globl x;.ifnotdef x;.word 1;.else;.word 2;.endif
+.extern x;.ifnotdef x;.word 1;.else;.word 2;.endif
+.comm x,4;.ifnotdef x;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifnotdef x;.word 1;.else;.word 2;.endif
+.word x;.ifnotdef x;.word 1;.else;.word 2;.endif
+x=y;.ifnotdef x;.word 1;.else;.word 2;.endif
+.ifnotdef y;.word 1;.else;.word 2;.endif
+x=1;.ifnotdef y;.word 1;.else;.word 2;.endif
+x:;.ifnotdef y;.word 1;.else;.word 2;.endif
+.globl x;.ifnotdef y;.word 1;.else;.word 2;.endif
+.extern x;.ifnotdef y;.word 1;.else;.word 2;.endif
+.comm x,4;.ifnotdef y;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifnotdef y;.word 1;.else;.word 2;.endif
+.word x;.ifnotdef y;.word 1;.else;.word 2;.endif
+x=y;.ifnotdef y;.word 1;.else;.word 2;.endif
+.ifnotdef $3;.word 1;.else;.word 2;.endif
+x=1;.ifnotdef $3;.word 1;.else;.word 2;.endif
+x:;.ifnotdef $3;.word 1;.else;.word 2;.endif
+.globl x;.ifnotdef $3;.word 1;.else;.word 2;.endif
+.extern x;.ifnotdef $3;.word 1;.else;.word 2;.endif
+.comm x,4;.ifnotdef $3;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifnotdef $3;.word 1;.else;.word 2;.endif
+.word x;.ifnotdef $3;.word 1;.else;.word 2;.endif
+x=y;.ifnotdef $3;.word 1;.else;.word 2;.endif
+.ifnotdef 1;.word 1;.else;.word 2;.endif
+x=1;.ifnotdef 1;.word 1;.else;.word 2;.endif
+x:;.ifnotdef 1;.word 1;.else;.word 2;.endif
+.globl x;.ifnotdef 1;.word 1;.else;.word 2;.endif
+.extern x;.ifnotdef 1;.word 1;.else;.word 2;.endif
+.comm x,4;.ifnotdef 1;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifnotdef 1;.word 1;.else;.word 2;.endif
+.word x;.ifnotdef 1;.word 1;.else;.word 2;.endif
+x=y;.ifnotdef 1;.word 1;.else;.word 2;.endif
+.ifnotdef x,y;.word 1;.else;.word 2;.endif
+x=1;.ifnotdef x,y;.word 1;.else;.word 2;.endif
+x:;.ifnotdef x,y;.word 1;.else;.word 2;.endif
+.globl x;.ifnotdef x,y;.word 1;.else;.word 2;.endif
+.extern x;.ifnotdef x,y;.word 1;.else;.word 2;.endif
+.comm x,4;.ifnotdef x,y;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifnotdef x,y;.word 1;.else;.word 2;.endif
+.word x;.ifnotdef x,y;.word 1;.else;.word 2;.endif
+x=y;.ifnotdef x,y;.word 1;.else;.word 2;.endif
+.ifnotdef x y;.word 1;.else;.word 2;.endif
+x=1;.ifnotdef x y;.word 1;.else;.word 2;.endif
+x:;.ifnotdef x y;.word 1;.else;.word 2;.endif
+.globl x;.ifnotdef x y;.word 1;.else;.word 2;.endif
+.extern x;.ifnotdef x y;.word 1;.else;.word 2;.endif
+.comm x,4;.ifnotdef x y;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifnotdef x y;.word 1;.else;.word 2;.endif
+.word x;.ifnotdef x y;.word 1;.else;.word 2;.endif
+x=y;.ifnotdef x y;.word 1;.else;.word 2;.endif
+.ifnotdef x+1;.word 1;.else;.word 2;.endif
+x=1;.ifnotdef x+1;.word 1;.else;.word 2;.endif
+x:;.ifnotdef x+1;.word 1;.else;.word 2;.endif
+.globl x;.ifnotdef x+1;.word 1;.else;.word 2;.endif
+.extern x;.ifnotdef x+1;.word 1;.else;.word 2;.endif
+.comm x,4;.ifnotdef x+1;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifnotdef x+1;.word 1;.else;.word 2;.endif
+.word x;.ifnotdef x+1;.word 1;.else;.word 2;.endif
+x=y;.ifnotdef x+1;.word 1;.else;.word 2;.endif
+.ifnotdef (x);.word 1;.else;.word 2;.endif
+x=1;.ifnotdef (x);.word 1;.else;.word 2;.endif
+x:;.ifnotdef (x);.word 1;.else;.word 2;.endif
+.globl x;.ifnotdef (x);.word 1;.else;.word 2;.endif
+.extern x;.ifnotdef (x);.word 1;.else;.word 2;.endif
+.comm x,4;.ifnotdef (x);.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifnotdef (x);.word 1;.else;.word 2;.endif
+.word x;.ifnotdef (x);.word 1;.else;.word 2;.endif
+x=y;.ifnotdef (x);.word 1;.else;.word 2;.endif
+.ifnotdef .;.word 1;.else;.word 2;.endif
+x=1;.ifnotdef .;.word 1;.else;.word 2;.endif
+x:;.ifnotdef .;.word 1;.else;.word 2;.endif
+.globl x;.ifnotdef .;.word 1;.else;.word 2;.endif
+.extern x;.ifnotdef .;.word 1;.else;.word 2;.endif
+.comm x,4;.ifnotdef .;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifnotdef .;.word 1;.else;.word 2;.endif
+.word x;.ifnotdef .;.word 1;.else;.word 2;.endif
+x=y;.ifnotdef .;.word 1;.else;.word 2;.endif
+.ifnotdef 1f;.word 1;.else;.word 2;.endif
+x=1;.ifnotdef 1f;.word 1;.else;.word 2;.endif
+x:;.ifnotdef 1f;.word 1;.else;.word 2;.endif
+.globl x;.ifnotdef 1f;.word 1;.else;.word 2;.endif
+.extern x;.ifnotdef 1f;.word 1;.else;.word 2;.endif
+.comm x,4;.ifnotdef 1f;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifnotdef 1f;.word 1;.else;.word 2;.endif
+.word x;.ifnotdef 1f;.word 1;.else;.word 2;.endif
+x=y;.ifnotdef 1f;.word 1;.else;.word 2;.endif
+.ifnotdef "x";.word 1;.else;.word 2;.endif
+x=1;.ifnotdef "x";.word 1;.else;.word 2;.endif
+x:;.ifnotdef "x";.word 1;.else;.word 2;.endif
+.globl x;.ifnotdef "x";.word 1;.else;.word 2;.endif
+.extern x;.ifnotdef "x";.word 1;.else;.word 2;.endif
+.comm x,4;.ifnotdef "x";.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifnotdef "x";.word 1;.else;.word 2;.endif
+.word x;.ifnotdef "x";.word 1;.else;.word 2;.endif
+x=y;.ifnotdef "x";.word 1;.else;.word 2;.endif
+.ifnotdef z;.word 1;.else;.word 2;.endif
+x=1;.ifnotdef z;.word 1;.else;.word 2;.endif
+x:;.ifnotdef z;.word 1;.else;.word 2;.endif
+.globl x;.ifnotdef z;.word 1;.else;.word 2;.endif
+.extern x;.ifnotdef z;.word 1;.else;.word 2;.endif
+.comm x,4;.ifnotdef z;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifnotdef z;.word 1;.else;.word 2;.endif
+.word x;.ifnotdef z;.word 1;.else;.word 2;.endif
+x=y;.ifnotdef z;.word 1;.else;.word 2;.endif
+.ifnotdef L1;.word 1;.else;.word 2;.endif
+x=1;.ifnotdef L1;.word 1;.else;.word 2;.endif
+x:;.ifnotdef L1;.word 1;.else;.word 2;.endif
+.globl x;.ifnotdef L1;.word 1;.else;.word 2;.endif
+.extern x;.ifnotdef L1;.word 1;.else;.word 2;.endif
+.comm x,4;.ifnotdef L1;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifnotdef L1;.word 1;.else;.word 2;.endif
+.word x;.ifnotdef L1;.word 1;.else;.word 2;.endif
+x=y;.ifnotdef L1;.word 1;.else;.word 2;.endif
+.ifnotdef foo;.word 1;.else;.word 2;.endif
+x=1;.ifnotdef foo;.word 1;.else;.word 2;.endif
+x:;.ifnotdef foo;.word 1;.else;.word 2;.endif
+.globl x;.ifnotdef foo;.word 1;.else;.word 2;.endif
+.extern x;.ifnotdef foo;.word 1;.else;.word 2;.endif
+.comm x,4;.ifnotdef foo;.word 1;.else;.word 2;.endif
+.lcomm x,4;.ifnotdef foo;.word 1;.else;.word 2;.endif
+.word x;.ifnotdef foo;.word 1;.else;.word 2;.endif
+x=y;.ifnotdef foo;.word 1;.else;.word 2;.endif
+.ifc a,a;.word 1;.else;.word 2;.endif
+.ifc a,b;.word 1;.else;.word 2;.endif
+.ifc a, a;.word 1;.else;.word 2;.endif
+.ifc "a","a";.word 1;.else;.word 2;.endif
+.ifc "a","b";.word 1;.else;.word 2;.endif
+.ifc 'a','a';.word 1;.else;.word 2;.endif
+.ifc a,;.word 1;.else;.word 2;.endif
+.ifc a;.word 1;.else;.word 2;.endif
+.ifc "a";.word 1;.else;.word 2;.endif
+.ifc "a",a;.word 1;.else;.word 2;.endif
+.ifc a,"a";.word 1;.else;.word 2;.endif
+.ifc "a b","a b";.word 1;.else;.word 2;.endif
+.ifc a b,a b;.word 1;.else;.word 2;.endif
+.ifc "a", "a";.word 1;.else;.word 2;.endif
+.ifc A,a;.word 1;.else;.word 2;.endif
+.ifc "","";.word 1;.else;.word 2;.endif
+.ifc ,;.word 1;.else;.word 2;.endif
+.ifc "a","a" x;.word 1;.else;.word 2;.endif
+.ifc a,a x;.word 1;.else;.word 2;.endif
+.ifc a;b;.word 1;.else;.word 2;.endif
+.ifnc a,a;.word 1;.else;.word 2;.endif
+.ifnc a,b;.word 1;.else;.word 2;.endif
+.ifnc a, a;.word 1;.else;.word 2;.endif
+.ifnc "a","a";.word 1;.else;.word 2;.endif
+.ifnc "a","b";.word 1;.else;.word 2;.endif
+.ifnc 'a','a';.word 1;.else;.word 2;.endif
+.ifnc a,;.word 1;.else;.word 2;.endif
+.ifnc a;.word 1;.else;.word 2;.endif
+.ifnc "a";.word 1;.else;.word 2;.endif
+.ifnc "a",a;.word 1;.else;.word 2;.endif
+.ifnc a,"a";.word 1;.else;.word 2;.endif
+.ifnc "a b","a b";.word 1;.else;.word 2;.endif
+.ifnc a b,a b;.word 1;.else;.word 2;.endif
+.ifnc "a", "a";.word 1;.else;.word 2;.endif
+.ifnc A,a;.word 1;.else;.word 2;.endif
+.ifnc "","";.word 1;.else;.word 2;.endif
+.ifnc ,;.word 1;.else;.word 2;.endif
+.ifnc "a","a" x;.word 1;.else;.word 2;.endif
+.ifnc a,a x;.word 1;.else;.word 2;.endif
+.ifnc a;b;.word 1;.else;.word 2;.endif
+.ifeqs a,a;.word 1;.else;.word 2;.endif
+.ifeqs a,b;.word 1;.else;.word 2;.endif
+.ifeqs a, a;.word 1;.else;.word 2;.endif
+.ifeqs "a","a";.word 1;.else;.word 2;.endif
+.ifeqs "a","b";.word 1;.else;.word 2;.endif
+.ifeqs 'a','a';.word 1;.else;.word 2;.endif
+.ifeqs a,;.word 1;.else;.word 2;.endif
+.ifeqs a;.word 1;.else;.word 2;.endif
+.ifeqs "a";.word 1;.else;.word 2;.endif
+.ifeqs "a",a;.word 1;.else;.word 2;.endif
+.ifeqs a,"a";.word 1;.else;.word 2;.endif
+.ifeqs "a b","a b";.word 1;.else;.word 2;.endif
+.ifeqs a b,a b;.word 1;.else;.word 2;.endif
+.ifeqs "a", "a";.word 1;.else;.word 2;.endif
+.ifeqs A,a;.word 1;.else;.word 2;.endif
+.ifeqs "","";.word 1;.else;.word 2;.endif
+.ifeqs ,;.word 1;.else;.word 2;.endif
+.ifeqs "a","a" x;.word 1;.else;.word 2;.endif
+.ifeqs a,a x;.word 1;.else;.word 2;.endif
+.ifeqs a;b;.word 1;.else;.word 2;.endif
+.ifnes a,a;.word 1;.else;.word 2;.endif
+.ifnes a,b;.word 1;.else;.word 2;.endif
+.ifnes a, a;.word 1;.else;.word 2;.endif
+.ifnes "a","a";.word 1;.else;.word 2;.endif
+.ifnes "a","b";.word 1;.else;.word 2;.endif
+.ifnes 'a','a';.word 1;.else;.word 2;.endif
+.ifnes a,;.word 1;.else;.word 2;.endif
+.ifnes a;.word 1;.else;.word 2;.endif
+.ifnes "a";.word 1;.else;.word 2;.endif
+.ifnes "a",a;.word 1;.else;.word 2;.endif
+.ifnes a,"a";.word 1;.else;.word 2;.endif
+.ifnes "a b","a b";.word 1;.else;.word 2;.endif
+.ifnes a b,a b;.word 1;.else;.word 2;.endif
+.ifnes "a", "a";.word 1;.else;.word 2;.endif
+.ifnes A,a;.word 1;.else;.word 2;.endif
+.ifnes "","";.word 1;.else;.word 2;.endif
+.ifnes ,;.word 1;.else;.word 2;.endif
+.ifnes "a","a" x;.word 1;.else;.word 2;.endif
+.ifnes a,a x;.word 1;.else;.word 2;.endif
+.ifnes a;b;.word 1;.else;.word 2;.endif
+.if 1;.if 0;.word 1;.else;.word 2;.endif;.endif
+.if 0;.if 1;.word 1;.else;.word 2;.endif;.else;.word 3;.endif
+.if 1;.else;.else;.endif
+.if 0;.else;.else;.word 1;.endif
+.if 1;.word 1
+.if 0;.word 1
+.if 0;.endif x
+.if 1;.endif x
+.if 1;.else x;.endif
+.if 0;.else x;.word 1;.endif
+.if 0;.elseif 1;.word 1;.endif
+.if 1;.elseif 1;.word 1;.endif
+.elseif 1
+.elseif
+.if 0;.bogus;.endif
+.if 0;nop x y z;.endif
+.if 0;.macro;.endif
+.if 0;.if x;.endif;.endif
+.if 0;.endc
+.if 1;.endc
+.if 0;.elsec;.word 2;.endc
+.if 0;x:;.endif;.word x
+.if 0;x=4;.endif;.word x
+.if 0;.include "nofile";.endif
+.if 0;.end;.endif;.word 1
+.if 1;.end;.endif
+.if 0
+.word 1
+.endif
+.if 0;.word 1;.endif;.endif
+.endif;.endif
+.else;.endif
+.if 1;.word 1;.else;.word 2
+.if 0;.word 1;.else;.word 2
+x=1;.if x;.word 1;.endif
+x=0;.if x;.word 1;.endif
+.if y;.word 1;.endif;y=1
+.if y-x;.endif;x:;y:
+.if L2-L1;.endif;L1:;L2:
+L1:;nop;L2:;.if L2-L1;.word 1;.endif
+.if 1;.if 1;.if 1;.word 1;.endif;.endif;.endif
+.IF 1;.WORD 1;.ENDIF
+.if 1 ;.word 1;.endif
+.if	1;.word 1;.endif
+.if1;.endif
+.if 1,;.endif
+.if 'ab';.word 1;.endif
+.if 0x100000000;.word 1;.endif
+.if 1/0;.word 1;.endif
+.ifdef;.endif
+.ifc a,a;.endif
+.if 0;.else;.endif x
+.if 0;.else;.word 1;.else;.word 2;.endif
+.if 1;.word 1;.else;.word 2;.else;.word 3;.endif
+.if 1;.word 1;.else;.word 2;.else;.word 3;.else;.word 4;.endif
+.if 0;.if 1;.word 1;.else;.word 2;.else;.word 5;.endif;.else;.word 3;.endif
+.if 0;.macro m;.word 5;.endm;.endif;m
+.if 0;.macro m;.word 5;.endm;.endif
+.if 0;.endm;.endif
+.if 0;.rept 2;.word 1;.endr;.endif
+.if 0;.rept 2;.word 1;.endif;.endr
+.if 0;.endr;.endif
+.if 0;.irp x,1;.word x;.endr;.endif
+.if 0;.irpc x,1;.endif
+.if 0;.exitm;.endif
+.if 0;.mexit;.endif
+.if 0;.ifdef;.endif
+.if 0;.ifdef 1;.endif
+.if 0;.ifc a;.endif
+.if 0;.ifeqs a;.endif
+.if 0;.if 1.5;.endif
+.if 0;.if;.endif
+.if 0;.if (;.endif
+.if 0;.ifndef;.endif
+.if 0;.endif x;.word 1
+.if 1;.else x;.word 1;.endif
+.if 1;.if;.word 1;.endif;.word 2;.endif
+.if 1;.if 1.5;.word 1;.endif;.word 2;.endif
+.if 0;.purgem m;.endif
+.if 0;.err;.endif
+.if 0;.abort;.endif
+.if 0;.fail 1;.endif
+.if 0;.end;.endif
+.if 0;.section;.endif
+.if 0;.equ x;.endif
+.if 0;x=;.endif
+.if 0;.lcomm;.endif
+.if 0;.elsec;.word 1;.endc
+.if 0;.elsec;.word 1;.endif
+.if 0;.else;.word 1;.endc
+.ifne 0;.word 1;.elsec;.word 2;.endc
+.if 0;.ifeq;.endif
+.if 0;.iflt x;.endif
+.if 0;.ifeq x y;.endif
+.if 0;.ifdef x y;.endif
+.if 0;.ifc a b;.endif
+.if 0;.iff;.endif
+.if 0;.ifxx;.endif;.word 1
+.if 0;.ifnotdef;.endif
+.if 0;.ifnes;.endif
+.if 0;.ifnc;.endif
+.if 0;.endc x;.word 1
+.if 1;.endc x;.word 1
+.if 0;.ELSE;.word 1;.ENDIF
+.if 0;.Else;.word 1;.EndIf
+.if 0;.if 0;.else;.word 1;.endif;.endif
+.if 0;.ifdef x;.else;.word 1;.endif;.endif
+.if 0;.ifc a,a;.else;.word 1;.endif;.endif
+.if 0;.ifeqs a,a;.else;.word 1;.endif;.endif
+x:;.if 0;y:;.endif;.word y
+.if 0;"x";.endif
+.if 0;nop;.endif;nop
+.if 0;.set reorder;.endif;nop;nop
+.if 0;.set noreorder;.endif
+.if 0;.ent f;.endif
+.if 0;x=$3;.endif;addu $2,x,$3
+.if 0;.globl x;.endif;x:
+.if 0;.text;.endif
+.if 0;.data;.endif;.word 1
+.if 0;.ascii "a;b";.word 1;.endif
+.if 0;.ascii "a;.endif";.word 1;.endif;.word 2
+.if 0;.word 'a;.endif';.word 1;.endif;.word 2
+.if 0;.word 1 # .endif;.endif
+.if 0;  .endif;.word 1
+.if 0;x: .endif;.word 1
+.if 0;x:.endif;.word 1
+.if 0;x: .else;.word 1;.endif
+.if 1;x: .endif;.word 1
+.if 1;x: .else;.word 1;.endif
+x: .if 0;.word 1;.endif;.word x
+x: .if 1;.word 1;.endif;.word x
+.if 0;.include;.endif
+.if 0;.irp;.endif
+.if 0;.rept;.endif
+.if 0;.rept x;.endif
+.if 0;.macro;.endif;.word 1
+.if 0;.macro m;.endif

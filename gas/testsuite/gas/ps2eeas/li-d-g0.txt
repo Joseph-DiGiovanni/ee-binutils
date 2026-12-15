@@ -1,0 +1,6 @@
+## header: \t.text
+## opt: -G0
+li.d $f4,1.0
+li.d $f4,0.0
+li.d $f4,0.1
+.set noat;li.d $f4,0.1

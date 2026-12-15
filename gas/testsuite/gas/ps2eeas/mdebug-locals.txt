@@ -1,0 +1,22 @@
+## header: \t.file 1 "x.c"\n\t.text
+## opt: -g
+a: nop;.globl a
+a: nop;.weak a
+jal x;y: nop;x: nop
+.globl x;jal x;y: nop;x: nop
+.ent f;nop;f: nop;.end f
+.ent f;nop;nop;.end f;f: nop
+nop;f: nop;nop;.ent f;nop;.end f
+x: nop;.type x,@function
+x: nop;.type x,@object;.type x,@function
+X = 5;Y = X+1;x: nop
+.data;x: .word 0;.size x,4;.type x,@object
+.extern x;x: nop
+.comm x,4;y: nop
+.lcomm x,4;y: nop
+.data;x: .space 4;.globl x
+.ent f;f: nop;.end f;.globl f
+.ent f;f: nop;.end f;.weak f
+.weak f;.ent f;f: nop;.end f
+.globl f;f: nop;.ent f;nop;.end f
+.ent f;f: nop;.end f;.ent g;g: nop;.end g;.ent h;h: nop;.end h;.ent i;i: nop;.end i

@@ -1,0 +1,16 @@
+## header: \t.text
+.data;.space -1,5
+.data;.space -2,0
+.data;.space 0x80000000,5
+.bss;.space -1
+.sbss;.space -2
+.lcomm x,4;.bss;.space -1
+.section .foo,"aw",@nobits;.space -1
+.bss;.space 0x80000000
+nor $2,$3,4
+xor $2,$3,r
+.data;.space -1
+.space -1
+.sdata;.space -1
+.data;.space 0x80000000;.word 1
+nop;.data;.space -2;.text;nop

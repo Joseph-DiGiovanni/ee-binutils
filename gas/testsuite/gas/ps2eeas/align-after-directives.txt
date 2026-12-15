@@ -1,0 +1,24 @@
+## header: \t.file 1 "x.c"\n\t.text
+nop;L: .stabs "",36,0,0,L;.align 3;nop
+nop;L: .globl x;.align 3;nop
+nop;L: .type L,@object;.align 3;nop
+nop;L: .stabn 192,0,0,L;.align 3;nop
+nop;L: .size L,4;.align 3;nop
+nop;L: .weak w;.align 3;nop
+nop;L: .set noreorder;.align 3;nop
+nop;L: .data;.text;.align 3;nop
+nop;L: .extern e;.align 3;nop
+nop;L: .comm c,4;.align 3;nop
+nop;L: .file 2 "y.c";.align 3;nop
+nop;L: .ent f;.align 3;f: nop;.end f
+nop;L: .frame $sp,0,$31;.align 3;nop
+nop;L: .livereg 1,2;.align 3;nop
+nop;L: X = 4;.align 3;nop
+.ent f;f: nop;j $31;.end f;$L: .stabs "",36,0,0,$L-f;.align 3;nop
+.ent f;f: nop;j $31;.end f;L: .stabs "",36,0,0,L-f;.align 3;nop
+.ent f;f: nop;j $31;.end f;L: .align 3;nop
+f: nop;j $31;L: .align 3;nop
+f: nop;j $31;nop;L: .align 3;nop
+.set noreorder;f: nop;j $31;nop;L: .align 3;nop
+f: nop;jal f;L: .align 3;nop
+f: nop;b f;L: .align 3;nop

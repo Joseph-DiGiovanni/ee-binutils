@@ -1,0 +1,99 @@
+dli $3,0x0
+  exit 0
+  object 420
+dli $3,0x1
+  exit 0
+  object 420
+dli $3,0x7fff
+  exit 0
+  object 420
+dli $3,0x8000
+  exit 0
+  object 420
+dli $3,0xffff
+  exit 0
+  object 420
+dli $3,0x10000
+  exit 0
+  object 420
+dli $3,0x12345
+  exit 0
+  object 424
+dli $3,0x7fffffff
+  exit 0
+  object 424
+dli $3,0x80000000
+  exit 0
+  object 424
+dli $3,0xffffffff
+  exit 0
+  object 424
+dli $3,0x100000000
+  exit 0
+  object 424
+dli $3,0x123456789
+  exit 0
+  object 436
+dli $3,0xfffffffbffffffff
+  exit 0
+  object 432
+dli $3,0xfffeffffffffffff
+  exit 0
+  object 444
+dli $3,0x8000000000000000
+  exit 0
+  object 424
+dli $3,0x7fffffffffffffff
+  exit 0
+  object 424
+dli $3,0xffffffffffffffff
+  exit 0
+  object 420
+dli $3,0xffffffff80000000
+  exit 0
+  object 420
+dli $3,0xffff0000
+  exit 0
+  object 424
+dli $3,0x1234567800000000
+  exit 0
+  object 432
+dli $3,0xffff0000ffff
+  exit 0
+  object 428
+dli $3,0xff00ff00ff00ff
+  exit 0
+  object 444
+dli $3,0x4242424242424242
+  exit 0
+  object 444
+dli $3,0x8484848484848484
+  exit 0
+  object 444
+dli $3,0x100000001
+  exit 0
+  object 428
+dli $3,0xff00000000000000
+  exit 0
+  object 424
+dli $3,0xfffffffe
+  exit 0
+  object 428
+dli $3,0xfffffffe
+  exit 0
+  object 428
+dli $3,0x1ffffffff
+  exit 0
+  object 424
+dli $3,0x3fffffff0
+  exit 0
+  object 432
+dli $3,0xbfffffff0
+  exit 0
+  object 432
+dli $3,0x12340000
+  exit 0
+  object 420
+dli $3,0x123400000000
+  exit 0
+  object 424

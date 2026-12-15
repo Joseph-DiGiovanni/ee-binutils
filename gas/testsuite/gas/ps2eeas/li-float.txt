@@ -1,0 +1,50 @@
+## header: \t.text
+li.d $f4,0x1p-1022
+li.d $f4,0x10
+li.s $f4,0x10
+li.s $f4,0x1p3
+li.d $f4,1e-320
+li.d $f4,1.0e-310
+li.d $f4,1e400
+li.d $f4,-1e400
+li.s $f4,1e40
+li.s $f4,1e-50
+li.s $f4,1e-40
+li.s $f4,1.5e
+li.d $f4,1.5x
+li.s $f4,1.5 x
+li.s $f4,.5
+li.d $f4,-.5
+li.s $f4,inf
+li.s $f4,'a'
+li.s $f2,1+1
+li.d $f2,1+1
+li.d $f2,1.5*2
+li.s $f2,y;y=2
+li.s $f2,x
+li.d $f4,x
+y=1.5;li.s $f2,y
+li.s $f2,
+li $2,5x
+addiu $2,$3,5x
+lw $2,4x
+lw $2,4($3)x
+lw $2,x y
+li $2,5 6
+nop x
+j 5x
+beq $2,$3,5x
+sll $2,$3,4x
+syscall 5x
+addu $2,$3,$4 x
+addu $2,$3,$4x
+add.s $f1,$f2,$f3x
+mtc1 $2,$f3x
+addu $2,$3x,$4
+lw $2,4,5
+addu $2 $3
+lw $2,
+li $2,
+addiu $2,$3,
+.word
+.word 1,

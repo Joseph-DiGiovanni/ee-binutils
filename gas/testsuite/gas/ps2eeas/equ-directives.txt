@@ -1,0 +1,87 @@
+## header: \t.set noreorder
+.equ x,$3
+.equ x,$3;addu $2,$3,x
+.equiv x,$3;addu $2,$3,x
+.equ x,$f3
+.equ x,$sp
+.equ x,$at
+.equ x,$1
+y=$3;.equ x,y
+.equ x,y;y=$3
+.equ x,y;y=$3;addu $2,$3,x
+.equ x,$3+0
+.equ x,($3)
+.equ x,-$3
+.equ x,$3;.equ x,$4
+.equ x,$3;.equ y,x
+.equ x,$3;x=4
+x=4;.equ x,$3
+x:;.equ x,$3
+.equ x,$3 junk
+.equ x,$3,4
+.equ $3,4
+.equ x,$kt0
+.equ x,$vf3
+.equ x,$40
+.equ x,$01
+.equ x,$f01
+.globl x;.equ x,$3
+.equiv x,4;.equiv x,$3
+x=$3;y=x;.equ z,y
+.equ x,y;.equ y,$3;addu $2,$3,x
+.equ x , $3
+.equ x,$31;jalr x
+.equiv x,4;.equiv x,5;.word x
+.equiv x,4;.equiv x,4;.word x
+x:;.equiv x,5;.word x
+.globl x;.equiv x,4;.word x
+.extern x;.equiv x,4;.word x
+.equiv x,4;x=5;.word x
+.equiv x,4;.equ x,5;.word x
+.equiv x,4;x:;.word x
+.lcomm x,4;.equiv x,4;.word x
+.comm x,4;.equiv x,4;.word x
+.equiv x,y;.equiv x,z
+.equiv x,y;.word x
+.word x;.equiv x,4
+x=y;.equiv x,4;.word x
+.equiv x,$3;.equiv x,$4
+.equiv x,4 junk
+.equiv x
+.equiv x,
+.equiv ,4
+.equiv x,4;.equiv x,5 junk
+.equiv x,4;.equiv x,y+
+.equiv x,4;.equiv x,5;.equiv x,6
+.equiv x,4;nop;.equiv x,5;.word x
+.equiv x,1.5;.equiv x,2.5
+.equiv x,.;nop;.equiv x,.
+.equ x
+.equ ,4
+.equ
+.equ x 4
+.equ 1x,4
+.equ x,4,5
+.equ "x",4
+.equ x;.word 0
+.equiv
+.equiv x 4
+.equ x,4 ;.word x
+.equ .,8
+.equ x y,4
+.equiv x,4;.equiv x,5;.word 9
+.equ $f3,4
+.equ .,
+.equ .,y+
+.equ .,8 junk
+.equiv .,8
+x=$3;.equiv x,$4
+x:;.equiv x,$4
+.equiv x,4;.equiv x,
+.equiv x,4;.equiv x,y y
+.weak x;.equiv x,4;.word x
+.equiv x,4;.equiv x,5,6
+.equ x,y z
+.equ x,4;.equ x,5;.word x
+.equiv $3,4
+.equiv x,$3;.equiv x,4

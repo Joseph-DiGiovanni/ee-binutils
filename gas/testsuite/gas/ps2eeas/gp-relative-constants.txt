@@ -1,0 +1,89 @@
+## header: \t.set noreorder
+.size x,4;la $2,x
+.size x,4;lw $2,x
+.size x,4;la $2,x;x:
+.size x,4;la $2,x;.data;x:;.word 0
+.size x,4;la $2,x;x=3
+.size x,4;lw $2,x;x=3
+.size x,4;la $2,x;x=y;y=3
+.size x,4;x=y;y=3;la $2,x
+.size x,4;x=3;la $2,x
+.lcomm x,4;x=y;la $2,x;y=5
+.lcomm x,4;x=y;y=5;la $2,x
+.lcomm x,4;x=y;y=5;lw $2,x
+.lcomm x,4;x=y;y:;la $2,x
+.lcomm x,4;x=y;la $2,x;y:
+.lcomm x,4;x=y;la $2,x
+.lcomm x,4;x=y;la $2,x;.data;y:;.word 0
+.lcomm x,4;x=y;la $2,x;.lcomm y,4
+.lcomm x,4;x=y;y=5;la $2,x+4
+.lcomm x,4;x=y+1;y=5;la $2,x
+.lcomm x,4;x=5;la $2,x
+.lcomm x,4;x=50000;la $2,x
+.lcomm x,4;x=y;y=50000;la $2,x
+.lcomm x,4;x=y;la $2,x;y=50000
+.lcomm x,4;x=.;la $2,x
+.lcomm x,4;.data;x=.;la $2,x
+.comm x,4;x=y;y=5;la $2,x
+.comm x,4;x=5;la $2,x
+x=y;y=5;la $2,x
+x=y;la $2,x;y=5
+.extern x,4;x=y;y=5;la $2,x
+.lcomm x,4;la $2,x;x=3
+.lcomm x,4;la $2,x+4;x=3
+.lcomm x,4;lw $2,x;x=3
+.lcomm x,4;sw $2,x;x=3
+.lcomm x,4;lw $2,x($3);x=3
+.lcomm x,4;lui $2,%hi(x);x=3
+.lcomm x,4;addiu $2,$3,%lo(x);x=3
+.lcomm x,4;addiu $2,$gp,%gp_rel(x);x=3
+.lcomm x,4;.word x;x=3
+.lcomm x,4;li $2,x;x=3
+.lcomm x,4;la $2,x;x=.
+.lcomm x,4;la $2,x;.data;x=.
+.lcomm x,4;la $2,x;x=y;y:
+.lcomm x,4;la $2,x;x=y;.data;y:
+.lcomm x,4;la $2,x;x=y;.lcomm y,4
+.lcomm x,4;la $2,x;x=1.5
+.comm x,4;la $2,x;x=3
+.lcomm x,40;la $2,x;x=3
+x=y;la $2,x;y=50000
+lui $2,%hi(x);x=3
+lui $2,%hi(x);x=0x12345
+.lcomm x,4;lui $2,%hi(x);x=0x12345
+.lcomm x,4;lui $2,%hi(x);addiu $2,$2,%lo(x);x=0x12345
+.lcomm x,4;addiu $2,$2,%lo(x);x=0x12345
+.lcomm x,4;lui $2,%hi(x)
+lui $2,%hi(x);.lcomm x,4
+lui $2,%hi(x)
+lui $2,%hi(x);x:
+.extern x,4;la $2,x;x=3
+.extern x,4;lw $2,x;x=3
+.extern x,4;la $2,x;x:
+.extern x,4;la $2,x;.data;x:;.word 0
+.extern x,4;la $2,x;.sdata;x:;.word 0
+.extern x,4;la $2,x;.lcomm x,4
+.sdata;.word 0;x:;.text;la $2,x;x=3
+.lcomm x,4;la $2,x;x=y;.data;y:;.word 0
+.lcomm x,4;la $2,x;x=3;la $3,x
+.lcomm x,4;la $2,x;la $3,x;x=3
+.lcomm x,4;la $2,x;.word 0;x=3
+.lcomm x,4;nop;lw $2,x;nop;x=3
+.comm x,4;lw $2,x;x=3
+.comm x,4;la $2,x;x=y;y=3
+.lcomm x,4;x=y*2;y=5
+.lcomm x,4;x=y*2;y=5;la $2,x
+.lcomm x,4;x=y*2;la $2,x;y=5
+.lcomm x,4;x=y-z;y=5;z=1
+x:;x=y*2;y=5;.word x
+.globl x;x=y*2;y=5
+.word 0;x:;x=y*2;y=5;.globl x
+lui $2,%hi(x);x=0x18000
+lui $2,%hi(x);x=-1
+lui $2,%hi(x);x=1.5
+lui $2,%hi(x);x=y;y=0x12345
+lui $2,%hi(x+4);x=0x12345
+lui $2,%hi(x);lui $3,%hi(x);x=0x12345
+lui $2,%hi(x);lui $3,%hi(y);x=0x12345
+lui $2,%hi(x);addiu $2,$2,%lo(y);x=0x12345
+lui $2,%hi(x);.data;.word 0;x=0x12345

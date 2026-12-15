@@ -1,0 +1,28 @@
+## header: \t.file 1 "x.c"\n\t.text
+## opt: -g
+.stabs "s",36,0,0,0;.stabs "s",38,0,0,5;.stabs "s",40,0,0,-1;.stabs "s",132,0,0,7
+L: nop;M: nop;.stabs "w",36,0,0,M-L
+$L: nop;$M: nop;.stabs "w",36,0,0,$M-$L
+L: nop;$M: nop;.stabs "w",36,0,0,$M-L
+.ent g;g: nop;.end g;M: .stabs "",36,0,0,M-g
+.ent g;g: nop;M: nop;.end g;.stabs "",36,0,0,M-g
+.globl g;g: nop;M: nop;.stabs "",36,0,0,M-g
+.ent g;g: nop;.end g;$M: .stabs "",36,0,0,$M-g
+.globl g;.ent g;g: nop;.end g;$M: .stabs "",36,0,0,$M-g
+.ent g;g: nop;.end g;.stabs "s",36,0,0,g
+.ent g;g: nop;.end g;.stabs "",36,0,0,g-g
+L: nop;.stabs "",36,0,0,L-L
+L: nop;M: nop;.stabs "w",100,0,0,M-L;.stabs "w",38,0,0,M-L;.stabs "w",40,0,0,M-L;.stabs "w",132,0,0,M-L
+.data;L: .word 0;M: .word 0;.stabs "w",38,0,0,M-L
+.data;L: .word 0;M: .word 0;.stabs "w",38,0,0,M;.stabs "w",38,0,0,L
+.section .bss;L: .space 4;.stabs "w",40,0,0,L;.sbss;M: .space 4;.stabs "w",40,0,0,M;.rdata;N: .word 0;.stabs "w",38,0,0,N;.sdata;O: .word 0;.stabs "w",38,0,0,O
+.section .foo,"aw";L: .word 0;.stabs "w",38,0,0,L
+.comm c,4;.stabs "w",40,0,0,c
+.comm c,400;.stabs "w",40,0,0,c
+.globl e;.data;e: .word 0;.stabs "e",38,0,0,e
+.weak e;.data;e: .word 0;.stabs "e",38,0,0,e
+.extern e,4;.stabs "e",38,0,0,e
+X = 5;.stabs "e",38,0,0,X
+X = L;L: nop;.stabs "e",38,0,0,X
+.stabs "e",38,0,0,L;.set noreorder;L: nop
+.data;L: .word 0;.stabs "e",38,0,0,L;.text;.stabs "e",38,0,0,L

@@ -1,0 +1,10 @@
+## header: \t.set noreorder
+.include 'x'
+.include "nonexist";.word 1
+.include "nonexist" x
+.include "nonexist",
+.include "."
+.include "non"exist"
+.include "a\"b"
+.include "nonexist
+.include x"nonexist"

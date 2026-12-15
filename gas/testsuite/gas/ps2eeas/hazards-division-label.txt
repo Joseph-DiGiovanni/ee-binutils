@@ -1,0 +1,21 @@
+## header: \t.text\n\taddu $9,$9,$9
+1:;div.s $f2,$f1,$f3
+1:;addu $2,$2,$2;div.s $f2,$f1,$f3
+1:;addu $2,$2,$2;addu $2,$2,$2;div.s $f2,$f1,$f3
+1:;addu $2,$2,$2;addu $2,$2,$2;addu $2,$2,$2;div.s $f2,$f1,$f3
+foo:;div.s $f2,$f1,$f3
+.globl foo;foo:;div.s $f2,$f1,$f3
+$L5:;div.s $f2,$f1,$f3
+.L5:;div.s $f2,$f1,$f3
+div.s $f2,$f1,$f3;1:;div.s $f2,$f1,$f3
+.set noreorder;1:;div.s $f2,$f1,$f3
+.set noreorder;1:;nop;div.s $f2,$f1,$f3
+.set noreorder;beq $2,$3,1f;nop;div.s $f2,$f1,$f3;1:
+.set noreorder;beq $2,$3,1f;nop;nop;div.s $f2,$f1,$f3;1:
+.set noreorder;beq $2,$3,1f;nop;nop;nop;div.s $f2,$f1,$f3;1:
+.set noreorder;1:;nop;nop;nop;nop;nop;nop;nop;beq $2,$3,1b;nop;nop;div.s $f2,$f1,$f3
+1:;nop;nop;nop;nop;nop;nop;nop;beq $2,$3,1b;nop;nop;div.s $f2,$f1,$f3
+beq $2,$3,1f;addu $2,$2,$2;sqrt.s $f2,$f3;1:
+beq $2,$3,1f;addu $2,$2,$2;addu $2,$2,$2;sqrt.s $f2,$f3;1:
+.set noreorder;bc1f 1f;nop;1:;div.s $f2,$f1,$f3
+.set noreorder;j 1f;nop;1:;div.s $f2,$f1,$f3

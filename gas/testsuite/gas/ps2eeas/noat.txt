@@ -1,0 +1,15 @@
+## header: \t.text\n\t.set noat
+sw $2,r
+lw $2,r
+blt $2,$3,f;f:
+li.s $f2,1.0
+mul $2,$3,5
+la $2,r
+addu $2,$2,0x12345
+addiu $2,$3,0x12345
+.set noreorder;mtc1 $2,$f2;.set reorder
+ulw $2,0($3)
+bne $2,5,f;f:
+li $1,0x12345
+addu $1,$2,$3
+sd $2,r

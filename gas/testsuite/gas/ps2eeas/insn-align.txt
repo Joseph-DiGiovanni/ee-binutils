@@ -1,0 +1,10 @@
+## header: \t.text
+.section .foo,"ax",@progbits;nop
+.section .foo,"ax",@progbits;.byte 1;nop
+.byte 1;.byte 2;nop;.byte 3;addu $2,$3,$4
+x: .byte 1;y: nop;.word y
+.section .foo,"ax",@progbits;.byte 1;y: nop;.word y
+.data;nop
+.section .foo,"aw",@progbits;nop
+.section .foo,"ax",@progbits;la $2,x
+.section .foo,"ax",@progbits;nop;.section .bar,"ax",@progbits;.byte 1

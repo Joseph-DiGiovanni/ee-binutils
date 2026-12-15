@@ -1,0 +1,36 @@
+## header: \t.text
+## opt: -g
+.file "y.c";nop
+.file x "y.c";nop
+.file 1 y.c;nop
+.file 1,"y.c";nop
+.file 1x "y.c";nop
+.file 1;nop
+.file;nop
+.type x,@FUNCTION;x: nop
+.type x,@Object;x: nop
+.type x,%function;x: nop
+.type x,STT_FUNC;x: nop
+.type x @function;x: nop
+.type x,@function junk;x: nop
+.type x;x: nop
+.type 1,@function;x: nop
+.stabs "s" ,128,0,0,0
+.stabs "s",128 ,0,0,0
+.stabs "s;t",128,0,0,0;nop
+.stabs "s;nop;nop
+.stabn "ab",68,0,5,L
+f: g: nop
+f: g:
+1: f: nop
+f: .L1: nop
+f: 1: nop
+.section .foo,"",@nobits;.word 0
+.section .foo,"w",@nobits;.space 4
+.section .foo,"x",@nobits;.word 0
+.section .foo,"",@progbits;.word 0
+.weak r;.comm r,4
+.weak r;.comm r,4;lw $2,r
+.comm r,4;.weak r
+.weak r;.lcomm r,4
+.globl r;.comm r,4;sw $3,r

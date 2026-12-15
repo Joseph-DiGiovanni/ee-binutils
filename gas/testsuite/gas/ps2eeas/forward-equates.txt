@@ -1,0 +1,61 @@
+## header: \t.set noreorder
+x=y;y=5;la $2,x
+x=y;y=5;li $2,x
+x=y;y=5;addiu $2,$3,x
+x=y;y=5;lw $2,x
+x=y;y=5;lw $2,x($3)
+x=y;y=5;.space x
+x=y;y=5;.word x
+x=y;y=5;.byte x
+x=y;y=5;.align x
+x=y;y=5;sll $2,$3,x
+x=y;y=5;andi $2,$3,x
+x=y;y=50000;li $2,x
+x=y;y=50000;la $2,x
+x=y;y=50000;addiu $2,$3,x
+x=y;y=0x12345678;li $2,x
+x=y+1;y=5;la $2,x
+x=y+1;y=5;li $2,x
+x=y*2;y=5;li $2,x
+x=y*2;y=5;la $2,x
+x=y-z;y=5;z=1;li $2,x
+x=y;y=z;z=5;li $2,x
+x=y;y=z;z=5;la $2,x
+x=y;y=1.5;li $2,x
+x=y;y=1.5;li.s $f0,x
+x=y;y:;la $2,x
+x=y;y=5;beq $2,$3,x
+x=y;y=5;li $2,x+1
+x=y;y=5;li $2,x*2
+x=y;y=5;li $2,-x
+x=y;y=5;x=6;li $2,x
+x=y;.globl x;y=5;li $2,x
+.globl y;x=y;y=5;li $2,x
+x=y;y=5;.globl y;li $2,x
+x=y;y=5;li $2,%hi(x)
+x=y;y=5;lui $2,%hi(x)
+x=y;y=5;ori $2,$3,%lo(x)
+x=y;y=5;.word x-1
+x=y;y=5;.if x;.word 1;.endif
+x=y;y=5;.rept x;nop;.endr
+x=y;y=5;z=x;li $2,z
+x=y;y=5;.equ z,x;.word z
+x=b-a;a:;nop;b:;li $2,x
+x=b-a;a:;nop;b:;.word x
+x=b-a;a:;nop;.data;.word 0;.text;b:;li $2,x
+x=b;a:;nop;b:;li $2,x
+x=y;y=5;x=6;.word x
+x=%lo(y);y=0x12345;li $2,x
+x=%hi(y);y=0x12345;li $2,x
+x=y;y=%lo(z);z=0x12345;li $2,x
+x=y;y=0x123456789abcdef01;li $2,x
+x=y;y=0x123456789abcdef01;.dword x
+x=y;y='abcdefghi';li $2,x
+x=y;y=x;li $2,x
+x=y+1;y=x;li $2,x
+x=y;y=$vf3;vadd.xyz $vf1,$vf2,x
+x=y;y=$3;.word x
+x=-y;y=5;li $2,x
+x=y/z;y=5;z=0;li $2,x
+x=y;y=5;.space x+1
+x=y;y=5;.set z,x;.word z

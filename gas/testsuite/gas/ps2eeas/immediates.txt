@@ -1,0 +1,19 @@
+## header: \t.text
+addiu $2,$3,r
+ori $2,$3,r
+addu $2,$3,r
+slt $2,$3,r
+sub $2,$3,r
+addiu $2,$3,4-r
+li $2,r
+li $2,r+4
+.sdata;r: .word 0;.text;addiu $2,$3,r
+.set nomacro;addiu $2,$3,r
+.set nomacro;sub $2,$3,r
+.set nomacro;li $2,r
+la $2,($3)
+la $2,%lo(r)($3)
+la $2,%hi(r)($3)
+lw $2,%lo(r)
+.set nomacro;lw $2,%hi(r)($3)
+lw $2,($a0)

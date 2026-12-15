@@ -1,0 +1,118 @@
+# VU0 integer registers, (vi++) and (--vi), immediates, vcallms and
+# vcallmsr.
+## header: \t.set noreorder
+viadd $vi1,$vi2,$vi3
+viadd VI1,vi02,$Vi31
+viadd $vi1,$vi2,$vi3+1
+viadd $vi1,$vi2,$vi3 x
+viadd $vi1,$vi2,$vi3,
+viadd $vi1,$vi2,$vi3,$vi4
+viadd vi32,$vi2,$vi3
+viadd $vi3,vi32
+viadd $vi3,$vi2,vi1x
+viadd $vi3,$vi2,$vi3.
+viadd $vi3,$ vi1,$vi2
+viadd $vi3,$vi2,$1
+viadd $vi3,$vi2,$f3
+viadd $vi1,$vi2,5
+viadd $vi1,$vi2,-16
+viadd $vi1,$vi2,16
+viadd $vi1,$vi2,sym
+viadd $vi1,$vi2,$1+1
+viadd $vi1,5
+viadd $vi1,$vi2,16 x
+visub $vi1,$vi2,5
+visub $vi1,$vi2,16
+visub $vi1,$vi2,-16
+visub $vi1,$vi2,-15 x
+visub $vi1,16
+viand $vi1,5
+vior $vi1,$vi2,5
+viaddi $vi1,$vi2,-16
+viaddi $vi1,$vi2,15
+viaddi $vi1,$vi2,16
+viaddi $vi1,$vi2,0x10-1
+viaddi $vi1,$vi2,sym
+viaddi $vi1,$vi2,$vi4
+viaddi $vi1,$vi2,$1
+viaddi $vi1,$vi2,5x
+viaddi $vi1,5
+viaddi $vi1,16
+vmfir.xyz $vf1,$vi2x
+vmfir.xyz $vf1,$vi2 x
+vmfir.xyz $vf1,$1
+vilwr.x $1,($vi2)
+viswr.y $vi2,($1)
+viswr.y $vi2,($vf1)
+viswr.y $vi2,(sym)
+viswr.y $vi2,($vi1+1)
+viswr.y $vi2,($vi1 x)
+vilwr.w $vi1,($vi2
+vilwr.w $vi1,$vi2
+vilwr.w $vi1,0($vi2)
+vlqi.xyz $vf1,($vi2++)
+vlqi.xyz $vf1,( $vi2 ++ )
+vlqi.xyz $vf1,(VI2++)
+vlqi.xyz $vf1,($vi2+ +)
+vlqi.xyz $vf1,($vi2+)
+vlqi.xyz $vf1,($vi2++
+vlqi.xyz $vf1,($vi2--)
+vlqi.xyz $vf1,($vi2+++)
+vlqi.xyz $vf1,(++$vi2)
+vlqi.xyz $vf1,($vi2)
+vlqi.xyz $vf1,(vi32++)
+vlqi.xyz $vf1,($1++)
+vlqi.xyz $vf1,( ($vi2++))
+vlqi.xyz $vf1,()
+vlqi.xyz $vf1,(
+vlqi.xyz $vf1,($vi2++))
+vlqi.xyz $vf1,($vi2++),
+vlqi.xyz $vf1,($vi2++)x,$vf3
+vlqi.xyz $vf1,$vi2++
+vlqd.xyz $vf1,(--$vi2)
+vlqd.xyz $vf1,( -- $vi2 )
+vlqd.xyz $vf1,(- -$vi2)
+vlqd.xyz $vf1,(-$vi2)
+vlqd.xyz $vf1,(---$vi2)
+vlqd.xyz $vf1,(--$vi2
+vlqd.xyz $vf1,(--$vi2--)
+vlqd.xyz $vf1,(--vi32)
+vlqd.xyz $vf1,(--$1)
+vlqd.xyz $vf1,(--)
+vlqd.xyz $vf1,(--$vi2 x)
+vlqd.xyz $vf1,(--$vi2++)
+vsqi.xyz $vf1,($vi2++)
+vsqd.xyz $vf1,(--$vi2)
+vcallms 8
+vcallms 7
+vcallms 0x3fff8
+vcallms 0x3fffc
+vcallms 0x40000
+vcallms -8
+vcallms sym
+vcallms sym+1
+vcallms sym+8
+vcallms sym+0x7fff
+vcallms sym+0x8000
+vcallms sym-8
+vcallms sym+8;sym:
+vcallms 1f;1:
+vcallms d+16;.data;d:.word 0
+vcallms .
+vcallms (8)
+vcallms $vf1
+vcallms 8 x
+vcallms 8,
+vcallms 8 ,x
+vcallms
+vcallmsr $vi27
+vcallmsr VI27
+vcallmsr
+vcallmsr $vi26
+vcallmsr $vi26 x
+vcallmsr vi32
+vcallmsr $1
+vcallmsr $vf1
+vcallmsr 27
+vcallmsr $vi27x
+vcallmsr $vi27,

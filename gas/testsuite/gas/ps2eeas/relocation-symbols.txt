@@ -1,0 +1,40 @@
+## header: \t.text
+f:;nop;jal f;nop
+.globl f;f:;nop;jal f;nop
+f:;nop;j f+8;nop
+f:;nop;b f;nop
+.globl f;f:;nop;b f;nop
+b ext;nop
+nop;$L1:;nop;jal $L1;nop
+nop;1:;nop;jal 1b;nop
+nop;.L1:;nop;jal .L1;nop
+nop;L1:;nop;jal L1;nop
+f:;nop;la $2,f+4
+nop;$L1:;nop;la $2,$L1+4
+la $2,ext+4
+la $2,ext+0x12345
+la $2,ext-4
+lw $2,ext+0x8000
+.word ext+4;.word ext-4
+f:;.word f+4;.word 0
+.data;nop;$L1:;.word $L1+4;.text;.word $L1
+.data;nop;f:;.word f+4;.text;.word f
+.data;.word 1;.text;.word $L1;.data;$L1:
+.data;.word 1;.text;.word f;.data;f:
+.data;.word 1;.text;.word f;.data;.globl f;f:
+.data;.word 1;.text;la $2,f;.data;f:
+.data;.word 1;.text;la $2,$L1;.data;$L1:
+.word f-g;f:;g:;nop
+.word f-.;f:;nop
+.half ext;.byte ext
+.dword ext
+lui $2,%hi(ext);addiu $2,$2,%lo(ext)
+lui $2,%hi(ext+0x8000);addiu $2,$2,%lo(ext+0x8000)
+lui $2,%hi(f);addiu $2,$2,%lo(f);f:
+lui $2,%hi($L1);nop;addiu $2,$2,%lo($L1);$L1:
+lui $2,%hi(ext);lui $3,%hi(ext);addiu $2,$2,%lo(ext);addiu $3,$3,%lo(ext)
+addiu $2,$2,%lo(ext);lui $2,%hi(ext)
+lui $2,%hi(ext);lui $3,%hi(ext2);addiu $3,$3,%lo(ext2);addiu $2,$2,%lo(ext)
+lw $2,%gp_rel(ext)($gp)
+lw $2,ext($gp)
+jal ext+4

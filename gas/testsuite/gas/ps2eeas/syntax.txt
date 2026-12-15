@@ -1,0 +1,41 @@
+## header: \t.text
+l: .word: 1
+l: .word: x
+l: .word:
+l: .half: 1
+l: .byte: 1
+l: .dword: 1
+l: .space: 4
+l: .align: 2
+l: .float: 1
+l: .double: 1
+l: .float :1
+.word )
+.word 1,:2
+.word 1;.word )
+.word 1:2
+.byte 1:2
+l: .word 1:
+.float 1.0:2
+.float )
+.float -)
+.float ,1
+.float 1,)
+.float :1
+lw $2,:4($3)
+addiu $2,$3,:4
+.ascii x
+.ascii "a",
+.ascii "a", x
+.ascii "a","b"
+.ascii <65>
+l: .ascii: "a"
+.globl )
+.globl 1
+.weak )
+.weak a,)
+.set nomacro;nor $2,$3,r
+.set nomacro;seq $2,$3,r
+.set nomacro;sne $2,$3,r
+.set nomacro;rem $2,$3,r
+.set nomacro;li $2,r

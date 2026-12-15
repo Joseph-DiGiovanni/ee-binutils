@@ -1,0 +1,95 @@
+## header: \t.set noreorder
+cache 1,x($3)($4)
+cache 1,(x)($3)
+cache 1,4($3)($4)
+cache 1,(4)($3)
+cache 1,(4)
+cache 1,(x)
+cache 1,x
+cache 1,4
+cache 1,x($3)
+cache 1,($3)($4)
+cache 1,x+4($3)
+cache 1,%lo(x)($3)
+cache 1,(x+4)($3)
+cache 1,((x))($3)
+cache 1,($3)
+cache 1,4($3)x
+cache 1,x($3)x
+pref 1,x($3)($4)
+pref 1,(x)($3)
+pref 1,4($3)($4)
+pref 1,(4)($3)
+pref 1,(4)
+pref 1,(x)
+pref 1,x
+pref 1,x($3)
+pref 1,($3)($4)
+pref 1,(x+4)($3)
+pref 1,((x))($3)
+pref 1,%lo(x)($3)
+pref 1,(y)($3);y=8
+pref 1,(x)($3);x:
+lw $2,x($3)($4)
+lw $2,(x)($3)
+lw $2,(4)($3)
+lw $2,4($3)($4)
+sw $2,(x)($3)
+lq $2,(x)($3)
+lwc1 $f2,(x)($3)
+ld $2,(x)($3)
+cache 1,0x12345($3)
+cache 1,0x8000($3)
+cache 1,-0x8001($3)
+cache 1,0xffff($3)
+cache 1,x-y($3);x:;y:
+cache 1,y-x($3);x:;nop;y:
+cache 1,y($3);y=4
+cache 1,1.5($3)
+cache 1,4 ($3)
+cache 1,x ($3)
+cache 1,%hi(x)($3)
+cache 1,%hi(0x12345)($3)
+pref 1,4 ($3)
+pref 1,x ($3)
+pref 1,-1($3)
+pref 1,0x8000($3)
+pref 1,1.5($3)
+pref 1,y-x($3);x:;nop;y:
+pref 1,%hi(0x12345)($3)
+pref 1,%lo(0x12345)($3)
+pref 1,x*2($3)
+pref 1,($3)
+pref 1,x($0)
+pref 1,x($at)
+pref 1,x(4)
+cache 1,x(4)
+pref 1,($3)x
+cache 1,($3)x
+cache 1,u-v($3)
+pref 1,u-v($3)
+pref 1,x($3);.set nomacro
+.set nomacro;pref 1,x($3)
+.set nomacro;cache 1,x($3)
+pref 1,0x10000($3)
+pref 1,0xffff($3)
+pref 1,0x18000($3)
+pref 1,0x17fff($3)
+pref 1,-0x8001($3)
+pref 1,-0x10000($3)
+pref 1,-0x18000($3)
+pref 1,0x7fffffff($3)
+pref 1,0x80000000($3)
+pref 1,0xffff8000($3)
+pref 1,0x12345678($3)
+pref 1,%lo(x*2)($3)
+pref 1,%lo(y-x)($3);x:;nop;y:
+pref 1,%lo(u-v)($3)
+pref 1,x+0x12345($3)
+pref 1,%lo(x+0x12345)($3)
+pref 1,y($3);y=0x8000
+pref 1,y($3);y=0x18000
+lw $2,x($3)
+.set nomacro;lw $2,x($3)
+.set nomacro;lw $2,0x12345($3)
+.set nomacro;lw $2,0x8000($3)

@@ -1,0 +1,380 @@
+## header: \t.set noreorder
+.extern y;y:
+.extern y;.data;y:
+.extern y;.sdata;y:
+.extern y;.bss;y:
+.extern y;.sbss;y:
+.extern y;.rodata;y:
+.extern y;.comm y,4
+.extern y;.comm y,16
+.extern y;.comm y,16,8
+.extern y;.comm y,0
+.extern y;.lcomm y,4
+.extern y;.lcomm y,16
+.extern y;y=3
+.extern y;y=.
+.extern y;.set y,4
+.extern y;.equ y,x
+.extern y;.globl y;y:
+.extern y;y:;.word y
+.extern y;lw $2,y;y:
+.extern y;.extern y,4;y:
+.extern y;.extern y,0;y:
+.extern y;.weak y;y:
+.extern y;.local y;y:
+.extern y;.lcomm y,0
+.extern y;.sbss;.lcomm y,4
+.extern y;.data;.comm y,4
+.extern y,0;y:
+.extern y,0;.data;y:
+.extern y,0;.sdata;y:
+.extern y,0;.bss;y:
+.extern y,0;.sbss;y:
+.extern y,0;.rodata;y:
+.extern y,0;.comm y,4
+.extern y,0;.comm y,16
+.extern y,0;.comm y,16,8
+.extern y,0;.comm y,0
+.extern y,0;.lcomm y,4
+.extern y,0;.lcomm y,16
+.extern y,0;y=3
+.extern y,0;y=.
+.extern y,0;.set y,4
+.extern y,0;.equ y,x
+.extern y,0;.globl y;y:
+.extern y,0;y:;.word y
+.extern y,0;lw $2,y;y:
+.extern y,0;.extern y,4;y:
+.extern y,0;.extern y,0;y:
+.extern y,0;.weak y;y:
+.extern y,0;.local y;y:
+.extern y,0;.lcomm y,0
+.extern y,0;.sbss;.lcomm y,4
+.extern y,0;.data;.comm y,4
+.extern y,1;y:
+.extern y,1;.data;y:
+.extern y,1;.sdata;y:
+.extern y,1;.bss;y:
+.extern y,1;.sbss;y:
+.extern y,1;.rodata;y:
+.extern y,1;.comm y,4
+.extern y,1;.comm y,16
+.extern y,1;.comm y,16,8
+.extern y,1;.comm y,0
+.extern y,1;.lcomm y,4
+.extern y,1;.lcomm y,16
+.extern y,1;y=3
+.extern y,1;y=.
+.extern y,1;.set y,4
+.extern y,1;.equ y,x
+.extern y,1;.globl y;y:
+.extern y,1;y:;.word y
+.extern y,1;lw $2,y;y:
+.extern y,1;.extern y,4;y:
+.extern y,1;.extern y,0;y:
+.extern y,1;.weak y;y:
+.extern y,1;.local y;y:
+.extern y,1;.lcomm y,0
+.extern y,1;.sbss;.lcomm y,4
+.extern y,1;.data;.comm y,4
+.extern y,4;y:
+.extern y,4;.data;y:
+.extern y,4;.sdata;y:
+.extern y,4;.bss;y:
+.extern y,4;.sbss;y:
+.extern y,4;.rodata;y:
+.extern y,4;.comm y,4
+.extern y,4;.comm y,16
+.extern y,4;.comm y,16,8
+.extern y,4;.comm y,0
+.extern y,4;.lcomm y,4
+.extern y,4;.lcomm y,16
+.extern y,4;y=3
+.extern y,4;y=.
+.extern y,4;.set y,4
+.extern y,4;.equ y,x
+.extern y,4;.globl y;y:
+.extern y,4;y:;.word y
+.extern y,4;lw $2,y;y:
+.extern y,4;.extern y,4;y:
+.extern y,4;.extern y,0;y:
+.extern y,4;.weak y;y:
+.extern y,4;.local y;y:
+.extern y,4;.lcomm y,0
+.extern y,4;.sbss;.lcomm y,4
+.extern y,4;.data;.comm y,4
+.extern y,8;y:
+.extern y,8;.data;y:
+.extern y,8;.sdata;y:
+.extern y,8;.bss;y:
+.extern y,8;.sbss;y:
+.extern y,8;.rodata;y:
+.extern y,8;.comm y,4
+.extern y,8;.comm y,16
+.extern y,8;.comm y,16,8
+.extern y,8;.comm y,0
+.extern y,8;.lcomm y,4
+.extern y,8;.lcomm y,16
+.extern y,8;y=3
+.extern y,8;y=.
+.extern y,8;.set y,4
+.extern y,8;.equ y,x
+.extern y,8;.globl y;y:
+.extern y,8;y:;.word y
+.extern y,8;lw $2,y;y:
+.extern y,8;.extern y,4;y:
+.extern y,8;.extern y,0;y:
+.extern y,8;.weak y;y:
+.extern y,8;.local y;y:
+.extern y,8;.lcomm y,0
+.extern y,8;.sbss;.lcomm y,4
+.extern y,8;.data;.comm y,4
+.extern y,9;y:
+.extern y,9;.data;y:
+.extern y,9;.sdata;y:
+.extern y,9;.bss;y:
+.extern y,9;.sbss;y:
+.extern y,9;.rodata;y:
+.extern y,9;.comm y,4
+.extern y,9;.comm y,16
+.extern y,9;.comm y,16,8
+.extern y,9;.comm y,0
+.extern y,9;.lcomm y,4
+.extern y,9;.lcomm y,16
+.extern y,9;y=3
+.extern y,9;y=.
+.extern y,9;.set y,4
+.extern y,9;.equ y,x
+.extern y,9;.globl y;y:
+.extern y,9;y:;.word y
+.extern y,9;lw $2,y;y:
+.extern y,9;.extern y,4;y:
+.extern y,9;.extern y,0;y:
+.extern y,9;.weak y;y:
+.extern y,9;.local y;y:
+.extern y,9;.lcomm y,0
+.extern y,9;.sbss;.lcomm y,4
+.extern y,9;.data;.comm y,4
+.extern y,16;y:
+.extern y,16;.data;y:
+.extern y,16;.sdata;y:
+.extern y,16;.bss;y:
+.extern y,16;.sbss;y:
+.extern y,16;.rodata;y:
+.extern y,16;.comm y,4
+.extern y,16;.comm y,16
+.extern y,16;.comm y,16,8
+.extern y,16;.comm y,0
+.extern y,16;.lcomm y,4
+.extern y,16;.lcomm y,16
+.extern y,16;y=3
+.extern y,16;y=.
+.extern y,16;.set y,4
+.extern y,16;.equ y,x
+.extern y,16;.globl y;y:
+.extern y,16;y:;.word y
+.extern y,16;lw $2,y;y:
+.extern y,16;.extern y,4;y:
+.extern y,16;.extern y,0;y:
+.extern y,16;.weak y;y:
+.extern y,16;.local y;y:
+.extern y,16;.lcomm y,0
+.extern y,16;.sbss;.lcomm y,4
+.extern y,16;.data;.comm y,4
+.extern y,-1;y:
+.extern y,-1;.data;y:
+.extern y,-1;.sdata;y:
+.extern y,-1;.bss;y:
+.extern y,-1;.sbss;y:
+.extern y,-1;.rodata;y:
+.extern y,-1;.comm y,4
+.extern y,-1;.comm y,16
+.extern y,-1;.comm y,16,8
+.extern y,-1;.comm y,0
+.extern y,-1;.lcomm y,4
+.extern y,-1;.lcomm y,16
+.extern y,-1;y=3
+.extern y,-1;y=.
+.extern y,-1;.set y,4
+.extern y,-1;.equ y,x
+.extern y,-1;.globl y;y:
+.extern y,-1;y:;.word y
+.extern y,-1;lw $2,y;y:
+.extern y,-1;.extern y,4;y:
+.extern y,-1;.extern y,0;y:
+.extern y,-1;.weak y;y:
+.extern y,-1;.local y;y:
+.extern y,-1;.lcomm y,0
+.extern y,-1;.sbss;.lcomm y,4
+.extern y,-1;.data;.comm y,4
+.extern y,0x80000000;y:
+.extern y,0x80000000;.data;y:
+.extern y,0x80000000;.sdata;y:
+.extern y,0x80000000;.bss;y:
+.extern y,0x80000000;.sbss;y:
+.extern y,0x80000000;.rodata;y:
+.extern y,0x80000000;.comm y,4
+.extern y,0x80000000;.comm y,16
+.extern y,0x80000000;.comm y,16,8
+.extern y,0x80000000;.comm y,0
+.extern y,0x80000000;.lcomm y,4
+.extern y,0x80000000;.lcomm y,16
+.extern y,0x80000000;y=3
+.extern y,0x80000000;y=.
+.extern y,0x80000000;.set y,4
+.extern y,0x80000000;.equ y,x
+.extern y,0x80000000;.globl y;y:
+.extern y,0x80000000;y:;.word y
+.extern y,0x80000000;lw $2,y;y:
+.extern y,0x80000000;.extern y,4;y:
+.extern y,0x80000000;.extern y,0;y:
+.extern y,0x80000000;.weak y;y:
+.extern y,0x80000000;.local y;y:
+.extern y,0x80000000;.lcomm y,0
+.extern y,0x80000000;.sbss;.lcomm y,4
+.extern y,0x80000000;.data;.comm y,4
+y:;.extern y,4
+y:;.extern y,0
+.comm y,4;.extern y,0;y:
+.extern y,0;nop;y:;nop
+.extern y,0;y:;y:
+.extern y,0;la $2,y;y:
+.extern y,4;la $2,y;y:
+.extern y,0;.comm y,4;y:
+.extern y,4;.comm y,4;.comm y,4
+.extern y,0;y: nop
+.extern Y,0;y:
+.extern y,0;.text;y:;.data;y:
+.extern y,0;.extern z,0;y:;z:
+.extern y,0;.extern z,4;z:;y:
+.extern y,0;.extern z,0;.comm y,4;.comm z,8
+.extern y,0;lw $2,y
+.extern y,-1;lw $2,y
+.extern y,0x80000000;lw $2,y
+.extern y,0x7fffffff;lw $2,y
+.extern y,8;lw $2,y
+.extern y,9;lw $2,y
+.extern y,0;lw $2,y;y=4
+.extern y,0;lw $2,y;.data;y:
+.extern y,0;lw $2,y;.sbss;y:
+.extern y,0;lw $2,y;.comm y,4
+.extern y,0;lw $2,y;.comm y,16
+.extern y,0;lw $2,y+4;y:
+.extern y,-1;lw $2,y;.comm y,4
+.extern y,0;la $2,y
+.extern y,-1;la $2,y
+.extern y,0;sw $2,y
+.extern y,0;lw $2,y;.extern y,4
+.extern y;lw $2,y
+.extern y,4;lw $2,y;.bss;y:
+.extern y,4;lw $2,y;.comm y,16
+.extern y,9;lw $2,y;.sbss;y:
+.extern y,9;lw $2,y;.comm y,4
+.extern y,0;.word y
+.extern y,-1;.word y
+.comm y,0;lw $2,y
+.comm y,-1;lw $2,y
+.lcomm y,0;lw $2,y
+.extern y,0;.lcomm y,0;lw $2,y
+.extern y,0;lw $2,y;.lcomm y,0
+.extern y,0;lw $2,y;.lcomm y,16
+.extern y,9;lw $2,y;.lcomm y,0
+.extern y,0;y:;.extern y,4
+.extern y,0;y=3;y:
+.extern y,0;.globl y
+.extern y,0;.weak y
+.extern y,0;.comm y,4;lw $2,y
+.extern y,4;.extern y,9;.comm y,4
+.extern y,9;.extern y,4;.comm y,4
+.extern y,4;lw $2,y;y=4
+.extern y,4;lw $2,y;y=x
+.extern y,0;lw $2,y;y=x
+.extern y,0;lw $2,y;y=x;x:
+.extern y,0;lw $2,y;.data;x:;y=x
+.extern y,0;lw $2,y;.sdata;y:;.word 1
+.extern y,0;lw $2,y;.data;y:;.word 1
+.extern y,0;lw $2,y;.text;y:
+.extern y,9;lw $2,y;.sdata;y:
+.extern y,0;y: .word 3
+.extern y,0;.sbss;y: .word 3
+.extern y,0;.sbss;y:;.sdata;.extern z,0;z:
+.extern y,0;.section .foo;y:
+.extern y,0;.section .sbss;y:
+.extern y,9;.section .bss;y:
+.extern y,9;.section .foo,"aw";y:
+.extern y,0;.lit4;y:
+.extern y,0;.lit8;y:
+.extern y,0;.lcomm y,4;.lcomm y,4
+.extern y,0;y:;.comm y,4
+.extern y,4;lw $2,y+4;.sbss;y:
+.extern y,4;lw $2,y+4;.data;y:
+.extern y,0;lw $2,y+4;.sbss;y:
+.extern y,0;lw $2,0x10(y);.sbss;y:
+.extern y,0;.comm y,4;.comm y,16
+.extern y,9;.comm y,16;.comm y,4
+.extern y,0;.comm y,16 x
+.extern y,0;.comm y,16,8 x
+.extern y,0;.comm y,16,3
+.extern y,0;.lcomm y,16 x
+.extern y,0;.lcomm y,16,8
+.extern y,0;.lcomm y,16,3
+.extern y,0x100000004;lw $2,y
+.extern y,0x100000004;y:
+.extern y,0x10000000c;y:
+.extern y,0xffffffff;y:
+.extern y,0;.comm y,-1
+.extern y,9;.comm y,-1
+.extern y,9;.lcomm y,-1
+.extern y,9;.comm y,0x80000000
+.extern y,9;.lcomm y,0x80000000
+.extern y,4;.comm y,0x100000010
+.extern y,0;.comm y,8
+.extern y,0;.comm y,9
+.extern y,0;.lcomm y,8
+.extern y,0;.lcomm y,9
+.extern y,4;.extern y,9;y:
+.extern y,4 ;y:
+.extern y,4 x;y:
+.extern y,x;y:
+.extern y,4;.extern y,x;y:
+.extern y,;y:
+.extern y,4;.weak y;.comm y,16
+.extern y,4;.globl y;.comm y,16
+.extern y,4;.comm y,16;.extern y,4
+.extern y,0;.globl y;.data;y:
+.extern y,0;.sdata;y=.;y:
+.extern y,0;x=y;x:
+.extern y,0;y=x;x:
+.extern y,4;lw $2,y;.comm y,4
+.extern y,9;lw $2,y;.comm y,16
+.extern y,0;.extern z,9;la $2,y;la $3,z;.word y,z
+.extern y,0;.rdata;y:
+.extern y,0;.text;.sbss;.text;y:
+.extern y,0;1:;y=1b
+.extern y x;.ifdef y;.word 1 2;.endif
+.extern y,4 x;.ifdef y;.word 1 2;.endif
+.extern y x;.ifndef y;.word 1 2;.endif
+.extern y,4 x;.extern y,9;y:
+.extern y x;.extern y,9;y:
+.extern y,4 x;.comm y,16
+.extern y,4,5;y:
+.extern y,9 x;y:
+.extern y,x;.ifdef y;.word 1 2;.endif
+.extern y,x;.extern y,9;y:
+.extern y,;.extern y,9;y:
+.extern y,4+;.extern y,9;y:
+.extern y,1.5;.extern y,9;y:
+.extern y,4 x;lw $2,y;y:
+.extern 1y,4;y:
+.extern y,4;.extern y,9 x;y:
+.extern y,(4;.extern y,9;y:
+.extern y,4/0;.extern y,9;y:
+.extern y,4%0;.extern y,9;y:
+.extern y,%hi(4);.extern y,9;y:
+.extern y,4 + * 2;.extern y,9;y:
+.extern y,'abcdefghi';.extern y,9;y:
+.extern y,0x123456789abcdef0123;.extern y,9;y:
+.extern y,1<<1.5;.extern y,9;y:
+.extern y,$3;.extern y,9;y:
+.extern y,4==4;.extern y,9;y:
+.extern y,4);.extern y,9;y:

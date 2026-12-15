@@ -1,0 +1,332 @@
+## header: \t.set noreorder
+x=$3;addu $2,$3,x
+x=$3;addu $2,x,$4
+x=$3;addu x,$2,$4
+x=$3;addu x,x,x
+x=$3;addu $2,x
+x=$3;addiu $2,x,5
+x=$3;addiu x,$2,5
+x=$3;lw $2,0(x)
+x=$3;lw $2,(x)
+x=$3;lw $2,4(x)
+x=$3;lw x,4($2)
+x=$3;sw x,4($2)
+x=$3;jr x
+x=$3;jalr x
+x=$3;jalr $2,x
+x=$3;mult x,$2
+x=$3;mfhi x
+x=$3;beq x,$2,1f;nop;1:
+x=$3;beq $2,x,1f;nop;1:
+x=$3;bnez x,1f;nop;1:
+x=$3;li x,5
+x=$3;la x,y
+x=$3;move x,$2
+x=$3;move $2,x
+x=$3;not $2,x
+x=$3;neg $2,x
+x=$3;sll $2,x,3
+x=$3;sll $2,$3,x
+x=$3;sllv $2,$4,x
+x=$3;mul $2,$4,x
+x=$3;div $2,$4,x
+x=$3;div $0,$4,x
+x=$3;.word x
+x=$3;li $2,x
+x=$3;addu $2,$3,x+1
+x=$3;addu $2,$3,x+0
+x=$3;addu $2,$3,(x)
+x=$3;y=x;addu $2,$3,y
+x=$3;y=x+1;addu $2,$3,y
+x=$3;addu $2,$3,x;x=$4;addu $2,$3,x
+x=$3;x=5;addu $2,$3,x
+x=5;x=$3;addu $2,$3,x
+x=$sp;addu $2,$3,x
+x=$fp;addu $2,$3,x
+x=$s8;addu $2,$3,x
+x=$03;addu $2,$3,x
+x=$31;addu $2,$3,x
+x=$0;addu $2,$3,x
+x=$1;addu $2,$3,x
+x=$at;addu $2,$3,x
+x=$f3;addu $2,$3,x
+x=$3;add.s $f1,$f2,x
+x=$f3;add.s $f1,$f2,x
+x=$f3;add.s x,$f2,$f1
+x=$f3;lwc1 x,4($2)
+x=$f3;mtc1 $2,x
+x=$f3;mfc1 $2,x
+x=$3;mtc1 x,$f2
+x=$f3;mov.s $f1,x
+x=$vf3;vadd.xyz $vf1,$vf2,x
+x=vf3;vadd.xyz $vf1,$vf2,x
+x=$vi3;viadd $vi1,$vi2,x
+x=$3;qmfc2 x,$vf1
+x=$3;mtc0 x,$12
+x=$12;mtc0 $2,x
+x=$3;pextlw $2,x,$4
+x=$3;y=$4;addu $2,x,y
+x=$3;.globl x;addu $2,$3,x
+x=$3;.extern x;addu $2,$3,x
+.globl x;x=$3;addu $2,$3,x
+x:;x=$3;addu $2,$3,x
+x=$3;x:;addu $2,$3,x
+x=$3;.set x,4;addu $2,$3,x
+x=$3;.equ x,4
+.set x,$3;addu $2,$3,x
+.equ x,$3;addu $2,$3,x
+x=$3
+x=$3;.globl x
+x=$3;.size x,4
+x=y;y=$3;addu $2,$3,x
+y=$3;addu $2,$3,y
+x=y;y=$f3;add.s $f1,$f2,x
+x=y;y=$3;lw $2,0(x)
+x=y;y=$3;addu x,$3,$4
+addu $2,$3,x;x=$3
+lw $2,0(x);x=$3
+x=y;addu $2,$3,x;y=$3
+x=$3;x
+x=$3;addu $2,$3,X
+x=$3;nor $2,$3,x
+x=$3;and $2,$3,x
+x=$3;and $2,x
+x=$3;teq x,$2
+x=$3;teq $2,x
+x=$3;sw $2,x
+x=$3;lw $2,x
+x=$3;b x
+x=$3;j x
+x=$3;jal x
+x=$3;bal x
+x=$3;cache 1,0(x)
+x=$3;.word x+1
+x=$3;.word x-x
+x=$3;li $2,x-x
+x=$3;y=4;li $2,x-y
+x=$3;.byte x
+x=$3;.space x
+x=$3;.align x
+x=$3;addiu $2,$3,x
+x=$3;ori $2,$3,x
+x=$3;slti $2,$3,x
+x=$3;addu $2,$3,-x
+x=$3;lw $2,x($4)
+x=$f3;lw $2,x($4)
+x=$3;addu $2,$3, x
+x=$3;addu $2,$3,x 
+x=$3;addu $2,$3,x y
+x=$3;addu $2, x ,$4
+x=$3;lw $2,0( x )
+x=$3;lw $2,0(x )
+x=$3;lw $2,0( x)
+r.a=$3;addu $2,$3,r.a
+_r=$3;addu $2,$3,_r
+r1=$3;addu $2,$3,r1
+Q=$3;vdiv Q,$vf1x,$vf2y
+I=$3;vaddi.xyz $vf1,$vf2,I
+ACC=$3;vadda.xyz ACC,$vf2,$vf3
+R=$3;vrget.xyz $vf1,R
+vf1=$3;vadd.xyz vf1,$vf2,$vf3
+x=$3;vadd.xyz $vf1,$vf2,$vf3x
+x=$3;vaddx.xyz $vf1,$vf2,$vf3x
+x=$3;vadd.x $vf1,$vf2,$vf3
+x=$3;vmfir.x $vf1,x
+x=$3;vmtir x,$vf1x
+x=$3;vilwr.x $vi1,(x)
+x=$3;cfc2 $2,x
+x=$3;ctc2 x,$vi1
+x=$3;qmtc2 x,$vf1
+x=$f3;qmtc2 x,$vf1
+x=$3;lqc2 $vf1,0(x)
+x=$3;sqc2 $vf1,0(x)
+x=$3;mfc0 $2,x
+x=$3;mfc0 x,$12
+x=$3;mtsab x,4
+x=$3;mtsah x,4
+x=$3;pmfhl.lw x
+x=$3;pmthi x
+x=$3;mfsa x
+x=$3;syscall x
+x=$3;break x
+x=$3;cache x,0($2)
+x=$3;teq $2,$3,x
+x=$3;tge $2,x
+x=$3;tgei $2,x
+x=$3;sync x
+x=$3;dsll $2,x,4
+x=$3;dsll32 $2,x,4
+x=$3;dsll $2,$4,x
+x=$3;rol $2,$4,x
+x=$3;seq $2,$4,x
+x=$3;sge $2,$4,x
+x=$3;bgt $2,x,1f;nop;1:
+x=$3;bgt x,$2,1f;nop;1:
+x=$3;blt x,5,1f;nop;1:
+x=$3;ulw $2,0(x)
+x=$3;ulw x,0($4)
+x=$3;abs $2,x
+x=$3;mult $2,x,$4
+x=$3;mult x,$4
+x=$3;mul x,$4,$5
+x=$3;divu $2,x
+x=$3;add.s $f1,x,$f2
+x=$f3;cvt.s.w $f1,x
+x=$f3;c.eq.s $f1,x
+x=$f3;li.s x,1.5
+x=$f3;l.s x,0($2)
+x=$f3;s.s x,0($2)
+x=$f3;swc1 x,0($2)
+x=$f3;lwc1 $f1,0(x)
+x=$f3;mtc1 x,$f2
+x=$f3;ctc1 $2,x
+x=$f3;cfc1 $2,x
+x=$f31;ctc1 $2,x
+x=$31;ctc1 $2,x
+x=$3;madd.s $f1,$f2,x
+x=$f3;madd.s $f1,$f2,x
+x=$f3;adda.s x,$f2
+x=$3;lui x,5
+x=$3;lui $2,x
+x=$3;la $2,4(x)
+x=$3;la $2,y(x)
+x=$3;li.s $f1,x
+x=$3;jalr x,$4
+x=$31;jalr x
+x=$3;jr (x)
+x=$3;j (x)
+x=$3;jalr (x)
+x=$3;nop x
+x=$3;addu $2,$3,$4,x
+x=$3;y=x;z=y;addu $2,$3,z
+z=y;y=x;x=$3;addu $2,$3,z
+x=$3;.set noat;addu $2,$3,x
+x=$1;.set noat;addu $2,$3,x
+x=$1;lw $2,0(x)
+x=$at;sw $2,4(x)
+x=$1;li x,5
+x=$3;.set nomacro;addu $2,$3,x
+x=$3;.set reorder;addu $2,$3,x;addu x,$4,$5
+x=$3;lw x,0($2);addu $2,$3,x
+.set reorder;x=$f3;mtc1 $2,x;add.s $f1,x,x
+x=$3;addu $2,$3,x;y=x;addu $2,$3,y
+X=$3;addu $2,$3,X
+x=$3;addu $2,$3,x;.word x
+x=$3;b 1f;addu $2,$3,x;1:
+.set noreorder;x=$3;b 1f;addu $2,$3,x;1:
+x=$3;mul $2,x
+x=$3;mul $2,x,5
+x=$3;li $2,5;addu $2,x,x
+vf1=$3;addu $2,$3,vf1
+vf1=$3;qmfc2 $2,vf1
+vf1=$3;qmfc2 vf1,$vf2
+vi1=$3;cfc2 $2,vi1
+vi1=$3;ctc2 $2,vi1
+vi1=$3;ctc2 vi1,$vi2
+vf1=$3;lqc2 vf1,0($2)
+vf1=$3;lqc2 $vf2,0(vf1)
+q=$3;addu $2,$3,q
+Q=$3;addu $2,$3,Q
+acc=$3;addu $2,$3,acc
+I=$3;addu $2,$3,I
+R=$3;addu $2,$3,R
+vf32=$3;addu $2,$3,vf32
+vf32=$3;vadd.xyz $vf1,$vf2,vf32
+vfx=$3;vadd.xyz $vf1,$vf2,vfx
+accx=$3;vaddax.xyz accx,$vf2,$vf3
+Qx=$3;vdiv Qx,$vf1x,$vf2y
+ix=$3;vaddi.xyz $vf1,$vf2,ix
+vf1x=$3;vadd.x $vf1,$vf2,vf1x
+vi1=$3;viadd vi1,$vi2,$vi3
+vi1=$3;vilwr.x vi1,($vi2)
+vi1=$3;vilwr.x $vi1,(vi1)
+x=$3;viadd $vi1,$vi2,x
+x=$f3;viadd $vi1,$vi2,x
+x=$3;vmtir $vi1,x
+x=$3;viswr.x $vi1,(x)
+x=$3;vsqi $vf1,(x++)
+x=$3;vlqd $vf1,(--x)
+x=$3;qmfc2.i x,$vf1
+x=$3;qmfc2.ni x,$vf1
+x=$3;cfc2.i x,$vi1
+x=$3;bc2t x
+x=$3;bc1f x
+x=$3;vcallms x
+x=$3;y=x;x=$4;addu $2,$3,y
+x=$3;y=x;x=$f4;addu $2,$3,y
+x=$3;y=x;x=5;addu $2,$3,y
+x=$f3;y=x;x=$4;add.s $f1,$f2,y
+x=y;y=$3;addu $2,$3,x;y=$4;addu $2,$3,x
+x=y;y=$3;addu $2,$3,x;y=$f4;addu $2,$3,x
+x=y;y=$3;addu $2,$3,x;y=5;addu $2,$3,x
+x=($3);addu $2,$3,x
+x=(y);y=$3;addu $2,$3,x
+x=y+0;y=$3;addu $2,$3,x
+x=%lo(y);y=$3;addu $2,$3,x
+x=$3;.word 0;addu $2,$3,x
+x=$3;y:;addu $2,$3,x
+x=$3;.data;.text;addu $2,$3,x
+x=$3;lw $2,%lo(x)($4)
+x=$3;li $2,%hi(x)
+x=$3;addiu $2,$3,x*2
+x=$3;li $2,(x)
+x=$3;li $2,~x
+x=$3;j x+4
+x=$3;lw $2,x+4($4)
+x=$3;li $2,'x'
+x=$3;.ascii "x"
+x=$3;addu $2,$3,$x
+lo=$3;li $2,%lo(y)
+x=$3;li $2,x>>1
+x=$3;addu $2,$3,x;addu $2,$3,x
+x=$3;addu $2 , $3 , x
+x=$3;b 1f;nop;1:;addu $2,x,x
+x=$3;mtc1 $2,$f4;add.s $f1,$f4,$f2
+x=$f4;.set reorder;mtc1 $2,x;add.s $f1,x,$f2
+.set reorder;x=$4;mtc1 x,$f4;add.s $f1,$f4,$f2
+.set reorder;x=$3;mult x,$2;mflo $4
+.set reorder;x=$3;lw x,0($2);addu $4,x,x
+.set reorder;x=$3;div x,$4;mflo $2
+x=y;y=$3;y=$4;addu $2,$3,x
+x=y;y=$3;y=5;addu $2,$3,x
+x=y;y=5;y=$3;addu $2,$3,x
+x=y;y=5;li $2,x;y=6;li $2,x
+x=y;y=5;y=6;li $2,x
+x=y;y=$3;li $2,5;y=$4;addu $2,$3,x
+x=y;y=$3;z=x;y=$4;addu $2,$3,z
+x=y;y=$3;.equ z,x
+x=y;y=$3;.equ z,x;y=$4;addu $2,$3,x
+x=y;z=x;y=$3;addu $2,$3,z
+x=y;y=$3;addu $2,$3,x;y=$4;addu $2,$3,y
+x=y;y=$3;.word 0;y=$4;addu $2,$3,x
+x=y;y=z;z=$3;addu $2,$3,x;z=$4;addu $2,$3,x
+x=y;y=$3;lw $2,0(x);y=$4;lw $2,0(x)
+vdiv $3,$vf1x,$vf2y
+vaddi.xyz $vf1,$vf2,$3
+vadda.xyz $3,$vf2,$vf3
+vrget.xyz $vf1,$3
+vadd.xyz $3,$vf2,$vf3
+vmfir.x $vf1,$3
+vmtir $3,$vf1x
+vilwr.x $vi1,($3)
+vmfir.x $vf1,$f3
+vadd.xyz $vf1,$vf2,$f3
+q=$3;vdiv q,$vf1x,$vf2y
+i=$3;vaddi.xyz $vf1,$vf2,i
+acc=$3;vadda.xyz acc,$vf2,$vf3
+r=$3;vrget.xyz $vf1,r
+x=$3;vrget.xyz $vf1,x
+x=$3;vrinit x,$vf1x
+x=$f3;vrinit R,x
+x=$3;vilwr.x $vi1,x
+x=$3;vilwr.x $vi1,(x)x
+x=$3;viaddi $vi1,$vi2,x
+x=$3;vcallmsr x
+vf1=$f3;vadd.xyz vf1,$vf2,$vf3
+x=$3;vadd.xyz x,$vf2,$vf3
+x=$3;viadd x,$vi2,$vi3
+x=$3;vmove.xyz x,$vf2
+x=$3;vnop x
+x=$3;vwaitq x
+x=$3;vabs.xyz $vf1,x
+x=$3;vabs.xyz $vf1,xxyz

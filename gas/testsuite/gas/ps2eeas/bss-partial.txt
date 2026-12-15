@@ -1,0 +1,132 @@
+## header: \t.set noreorder
+.ascii "A";.sbss;not $5;bc2f 1f
+.ascii "A";.sbss;bc2f 1f
+.ascii "A";bc2f 1f;.data;.word 2;.sbss;.word 1
+.ascii "A";.data;.word 2;.word %hi(x)*2;.rdata;.word 3;.sbss;.word 1
+.ascii "A";.data;.word 2;.rdata;.word 3;.word %hi(x)*2;.sbss;.word 1
+addu $2,$3,$4;.data;.word 2;.rdata;.word 3;.sbss;.word 1;.sdata;.word %hi(x)*2
+x=1;.word 1;y: .word 1;.data;.word y;.sbss;.word 1;.sdata;.word %hi(z)*2
+.word 1;.word x*y;.sbss;.word 1
+.word 1;.sbss;.word 1;.bss;.word 2
+.word 1;.bss;.word 1;.sbss;.word 2
+.word x;.data;.word y*2;.bss;.word 1
+.word x*2;.data;.word y;.bss;.word 1
+.word x;.data;.word y;.bss;.word 1
+.word x;.data;.word y;.sbss;.word x*3;.bss;.word 1
+.word 1;.data;.double x;.sbss;.word 1
+.word 1;.data;.double 1.5;.sbss;.word 1;.double y
+.word 1;.data;.fill 2,4,y;.sbss;.word 1
+.word 1;.data;.fill 2,4,y;y=3;.sbss;.word 1
+.word 1;.rdata;.word 1b;.sbss;.word 1
+1: .word 1;.data;.word 1b;.word 2b;.sbss;.word 1
+.word 1;.section .foo;.word 2;.word x*2;.sbss;.word 1
+.word 1;.section .foo;.word 2;.sbss;.word 1
+.section .foo;.word 2;.word x*2;.text;.word 1;.sbss;.word 1
+.word 1;.lit4;.word x*2;.sbss;.word 1
+.word 1;.sdata;.word x*2;.lit8;.word 5;.sbss;.word 1
+.word 1;.sbss;.word 1;.sdata;.word x*2
+.sbss;.word 1;.text;.word x*2
+.sbss;.word 1;.bss;.double x
+.sbss;.double x;.bss;.word 1
+.bss;.word 1;.sbss;.double x
+.sbss;.word 1;.fill 2,4,x
+.sbss;.word 1;.fill 2,4,x;.word 1
+.sbss;.word 1;.fill 2,4,x;.fill 1,4,y
+.sbss;.space 4;.fill 2,4,x
+.sbss;.word 1;.fill 0x20000,4,x
+.sbss;.word 1;.fill 2,4,x;x=1
+.sbss;.word 1;.fill 2,4,x;x=0
+.sbss;.word 1;.fill 2,4,x*2;x=0
+.sbss;.word 1;.fill 2,4,1.5*x
+.bss;.word 1;.fill 2,4,x
+.sbss;.word 0;.fill 2,4,x
+.sbss;.byte 1;.fill 2,1,x
+.sbss;.fill 2,4,x;.fill 2,4,y;.word 1
+.sbss;.word 1;.space 4,x
+.sbss;.word 1;.space 4,x;.word 2
+.sbss;.word 1;.skip 4,x
+.word 1;.sbss;.word 1;.text;nop;bc2f 1f
+.word 1;.sbss;.word 1;.data;.word 1f
+.word 1;.data;.word 1f;.word 1;.sbss;.word 1;.bss;.word 3
+.word 1;.data;.word x;.word 1;.sbss;.word 1;.text;.word y*2
+.sbss;.double +1f,'ab'
+.sbss;.double 1.5
+.sbss;.double 1.5;nop
+.sbss;.float 1.5;nop
+.sbss;.double 1f;nop
+.sbss;.double 1f
+.sbss;.double x
+.sbss;.double x;nop
+.sbss;.double 'ab'
+.sbss;.double 'ab';nop
+.sbss;.float x
+.sbss;.float 'ab'
+.sbss;.float 1;.word 2
+.sbss;.word 1;.double 2
+.sbss;.word 1;.double x
+.sbss;.double x;.word 1
+.sbss;.space 4;.double x
+.sbss;.space 4;.double 1.5
+.bss;.double x
+.bss;.double 1.5;.text;nop
+.sbss;.double 0
+.sbss;.double 0.0;nop
+.sbss;.float 0;nop
+.sbss;.dword x
+.sbss;.dword 1.5
+.sbss;.half x
+.sbss;.byte x
+.sbss;li.d $f2,1.5
+.sbss;li.s $f2,x
+.sbss;.double x;.data;.word 1
+.data;.word 1;.sbss;.double x;.text;nop;nop
+.sbss;.double x,y
+.sbss;.space 4;.double x;.space 4
+.sbss;.word 1;.double x;.space 4
+.sbss;.double x;.space 4;.word 1
+.sbss;.word 1;.float x;.word 2
+.sbss;.fill 2,4,x;.word 1
+.sbss;.word 1;.space x;x=4
+.sbss;.word 1;.space 4,x;x=1
+.sbss;.word 1;.space 4,x;x=0
+.sbss;.word 1;.double x;x=1.5
+.sbss;.word 1;.double x;x=0
+.sbss;.double x;.word 1;x=0
+.sbss;.double x;.word 1;x=2;nop
+.sbss;.word x;.double y;.word 1
+.sbss;.double y;.word x;.word 1
+.sbss;.word 1;.double 1.5*x
+.sbss;.word 1;li.d $f2,x
+.sbss;.word 1;.double x;.text;nop;nop
+.sbss;.word 1;.double x;.data;.word y
+.bss;.double x;.sbss;.word 1
+.sbss;.word 1;.double x;.bss;.word 2
+.comm x,8;.type x,@function
+.type x,@function;.comm x,8
+.comm x,8;.type x,@notype
+.comm x,8;.type x,@object
+.comm x,8;.type x,function
+.comm x,8;.type x,@file
+.comm x,8;.type x,@section
+.comm x,8;.type x,@tls_object
+.comm x,8;.type x,@gnu_indirect_function
+.comm x,8;.type x,@foo
+.extern x,4;.type x,@function
+.type x,@function;.extern x,4
+.comm x,8;.type x,@function;.globl x
+.comm x,8;.type x,@function;.size x,4
+.comm x,8;.type x,@function;la $2,x
+.comm x,0;.type x,@function
+.comm x,8;.type x,@function;.lcomm x,4
+.lcomm x,4;.comm x,8;.type x,@function
+.comm x,8;.weak x;.type x,@function
+.comm x,8;.type x,@function;.type x,@object
+.comm x,8;.type x,@function;x:
+x:;.comm x,8;.type x,@function
+.comm x,8;.type x,@function;.word x
+.comm x,8;.type x,@function;.local x
+.local x;.comm x,8;.type x,@function
+.comm x,8;.type x , @function
+.comm x,8;.type x,%function
+.comm x,8;.type x,STT_FUNC
+.comm x,8;.type x,#function

@@ -1,0 +1,384 @@
+## header: \t.set noreorder
+.word %hi(0)
+t=%hi(x);.word t;x=0
+.dword %hi(0)
+.word %lo(x);x=0
+.dword %lo(x);x=0
+.word %hi(1)
+t=%hi(x);.word t;x=1
+.dword %hi(1)
+.word %lo(x);x=1
+.dword %lo(x);x=1
+.word %hi(0x7fff)
+t=%hi(x);.word t;x=0x7fff
+.dword %hi(0x7fff)
+.word %lo(x);x=0x7fff
+.dword %lo(x);x=0x7fff
+.word %hi(0x8000)
+t=%hi(x);.word t;x=0x8000
+.dword %hi(0x8000)
+.word %lo(x);x=0x8000
+.dword %lo(x);x=0x8000
+.word %hi(0xffff)
+t=%hi(x);.word t;x=0xffff
+.dword %hi(0xffff)
+.word %lo(x);x=0xffff
+.dword %lo(x);x=0xffff
+.word %hi(0x10000)
+t=%hi(x);.word t;x=0x10000
+.dword %hi(0x10000)
+.word %lo(x);x=0x10000
+.dword %lo(x);x=0x10000
+.word %hi(0x18000)
+t=%hi(x);.word t;x=0x18000
+.dword %hi(0x18000)
+.word %lo(x);x=0x18000
+.dword %lo(x);x=0x18000
+.word %hi(0x7fff7fff)
+t=%hi(x);.word t;x=0x7fff7fff
+.dword %hi(0x7fff7fff)
+.word %lo(x);x=0x7fff7fff
+.dword %lo(x);x=0x7fff7fff
+.word %hi(0x7fff8000)
+t=%hi(x);.word t;x=0x7fff8000
+.dword %hi(0x7fff8000)
+.word %lo(x);x=0x7fff8000
+.dword %lo(x);x=0x7fff8000
+.word %hi(0x7fffffff)
+t=%hi(x);.word t;x=0x7fffffff
+.dword %hi(0x7fffffff)
+.word %lo(x);x=0x7fffffff
+.dword %lo(x);x=0x7fffffff
+.word %hi(0x80000000)
+t=%hi(x);.word t;x=0x80000000
+.dword %hi(0x80000000)
+.word %lo(x);x=0x80000000
+.dword %lo(x);x=0x80000000
+.word %hi(0x80007fff)
+t=%hi(x);.word t;x=0x80007fff
+.dword %hi(0x80007fff)
+.word %lo(x);x=0x80007fff
+.dword %lo(x);x=0x80007fff
+.word %hi(0x80008000)
+t=%hi(x);.word t;x=0x80008000
+.dword %hi(0x80008000)
+.word %lo(x);x=0x80008000
+.dword %lo(x);x=0x80008000
+.word %hi(0xffff7fff)
+t=%hi(x);.word t;x=0xffff7fff
+.dword %hi(0xffff7fff)
+.word %lo(x);x=0xffff7fff
+.dword %lo(x);x=0xffff7fff
+.word %hi(0xffff8000)
+t=%hi(x);.word t;x=0xffff8000
+.dword %hi(0xffff8000)
+.word %lo(x);x=0xffff8000
+.dword %lo(x);x=0xffff8000
+.word %hi(0xffffffff)
+t=%hi(x);.word t;x=0xffffffff
+.dword %hi(0xffffffff)
+.word %lo(x);x=0xffffffff
+.dword %lo(x);x=0xffffffff
+.word %hi(-1)
+t=%hi(x);.word t;x=-1
+.dword %hi(-1)
+.word %lo(x);x=-1
+.dword %lo(x);x=-1
+.word %hi(-0x8000)
+t=%hi(x);.word t;x=-0x8000
+.dword %hi(-0x8000)
+.word %lo(x);x=-0x8000
+.dword %lo(x);x=-0x8000
+.word %hi(-0x8001)
+t=%hi(x);.word t;x=-0x8001
+.dword %hi(-0x8001)
+.word %lo(x);x=-0x8001
+.dword %lo(x);x=-0x8001
+.word %hi(0x100000000)
+t=%hi(x);.word t;x=0x100000000
+.dword %hi(0x100000000)
+.word %lo(x);x=0x100000000
+.dword %lo(x);x=0x100000000
+.word %hi(0x100008000)
+t=%hi(x);.word t;x=0x100008000
+.dword %hi(0x100008000)
+.word %lo(x);x=0x100008000
+.dword %lo(x);x=0x100008000
+.word %hi(0x123456789abc)
+t=%hi(x);.word t;x=0x123456789abc
+.dword %hi(0x123456789abc)
+.word %lo(x);x=0x123456789abc
+.dword %lo(x);x=0x123456789abc
+.word %hi(0x7fffffffffff8000)
+t=%hi(x);.word t;x=0x7fffffffffff8000
+.dword %hi(0x7fffffffffff8000)
+.word %lo(x);x=0x7fffffffffff8000
+.dword %lo(x);x=0x7fffffffffff8000
+.word %hi(0x8000000000008000)
+t=%hi(x);.word t;x=0x8000000000008000
+.dword %hi(0x8000000000008000)
+.word %lo(x);x=0x8000000000008000
+.dword %lo(x);x=0x8000000000008000
+.word %hi(0xffffffffffff8000)
+t=%hi(x);.word t;x=0xffffffffffff8000
+.dword %hi(0xffffffffffff8000)
+.word %lo(x);x=0xffffffffffff8000
+.dword %lo(x);x=0xffffffffffff8000
+.word %hi(0xffffffffffff7fff)
+t=%hi(x);.word t;x=0xffffffffffff7fff
+.dword %hi(0xffffffffffff7fff)
+.word %lo(x);x=0xffffffffffff7fff
+.dword %lo(x);x=0xffffffffffff7fff
+addiu $2,$gp,%gp_rel(x)
+addiu $2,$gp,%gp_rel(x);x=5
+lw $2,%gp_rel(x)($gp)
+.word %gp_rel(x)
+.lcomm x,4;addiu $2,$gp,%gp_rel(x)
+addiu $2,$3,%half(x);x=5
+addiu $2,$3,%neg(x);x=5
+addiu $2,$3,%higher(x);x=5
+addiu $2,$3,%got(x)
+addiu $2,$3,%HI(x);x=5
+addiu $2,$3,%Lo(x);x=5
+addiu $2,$3,% lo(x);x=5
+addiu $2,$3,%lo (x);x=5
+addiu $2,$3,%lo((x));x=5
+addiu $2,$3,%lo(x)(x);x=5
+addiu $2,$3,%hi(x)%lo(x);x=5
+addiu $2,$3,%hi(x)%10;x=5
+.word %hi(x)%10;x=0x18000
+.word %hi(x)%%10;x=0x18000
+.word 3%%hi(x);x=0x18000
+teq $2,%hi(x)+1;x=5
+teq $2,%hi(x);x=5
+teq $2,%hi(x)
+teq $2,%hi(x)+1
+teq $2,x*2;x=5
+tge $2,%lo(x)+1;x=0x18000
+beq $2,%hi(x),1f;1:;x=0x18000
+bne $2,%lo(x)*2,1f;1:;x=0x18000
+blt $2,%lo(x)+1,1f;1:;x=0x18000
+bge $2,%hi(%lo(x)),1f;1:;x=0x18000
+.set nomacro;addiu $2,$3,%hi(x)+1;x=5
+.set nomacro;addiu $2,$3,x*2;x=5
+.set nomacro;addiu $2,$3,x*2
+.set nomacro;lui $2,%hi(x)+1;x=5
+.set nomacro;lw $2,%hi(x)($3);x=5
+.set nomacro;lw $2,%hi(x)+1($3);x=5
+.set nomacro;lw $2,x*2($3);x=5
+.set nomacro;li $2,%hi(x);x=5
+.set nomacro;la $2,%hi(x);x=5
+.set nomacro;addu $2,$3,%hi(%lo(x));x=0x18000
+.set nomacro;sub $2,$3,%hi(x)+1;x=5
+b 1f;addiu $2,$3,%hi(x)+1;1:;x=5
+b 1f;addiu $2,$3,%hi(%lo(x));1:;x=5
+b 1f;sub $2,$3,%lo(x);1:;x=5
+b 1f;lui $2,%hi(x)+1;1:;x=5
+dla $2,%hi(x)+1;x=0x80008000
+dli $2,%lo(x)*2;x=0x80008000
+dla $2,x*2($3);x=5
+sll $2,$3,%lo(x);x=5
+sll $2,$3,%lo(5)
+sll $2,$3,x;x=5
+vcallms %lo(x);x=8
+la $2,%hi(x)+1($3);x=0x18000
+la $2,%lo(x)*2($3);x=0x18000
+lw $2,%lo(x)*2($3);x=0x18000
+lw $2,%lo(x)*2($3)
+t=%hi(x);u=t+1;.word u;x=0x18000
+t=%hi(x);u=t;lui $2,u;x=0x18000
+t=%hi(x);addiu $2,$3,t+1;x=0x18000
+t=%hi(x);addiu $2,$3,-t;x=0x18000
+t=%hi(x);.word -t;x=0x18000
+t=%lo(x);u=t;lw $2,u($3);x=0x18000
+t=%lo(x);u=t;lw $2,u($3)
+t=%hi(x);t=5;addiu $2,$3,t
+t=%hi(x);addiu $2,$3,t;t=5;x=0x18000
+x=0x18000;t=%hi(x);addiu $2,$3,t
+.word %hi(x)+%lo(y);x=0x18000;y=0x18000
+.word %hi(x)-%hi(x);x=0x18000
+.word %hi(x)-%hi(x)
+.word %hi(x)-%hi(x);x:
+.word %lo(a)-%lo(b);a:;b:
+li.s $f0,%hi(x);x=5
+li.d $f0,%hi(x)+1;x=5
+.float %hi(x);x=0x18000
+.double %lo(x)+1;x=0x18000
+.fill %hi(x),1,0;x=0x18000
+.space %lo(x);x=8
+.align %lo(x);x=3
+.fill 2,4,%hi(x)+1;x=0x18000
+.fill 2,2,%lo(x);x=0x18000
+.half %hi(x)+1;x=0x7fff8000
+.byte -%lo(x);x=0x7f
+.word %hi(%hi(x));x=0x7fff8000
+.word %lo(%lo(x));x=0x80008000
+.word %lo(x)>>1;x=0x80008000
+.dword %lo(x)>>1;x=0x80008000
+.dword %lo(x)/2;x=0x18000
+.word %hi(x)==1;x=0x8000
+.word %hi(x)&&1;x=0x8000
+.word !%lo(x);x=0x10000
+.word ~%hi(x);x=0x8000
+.word %hi(x)<<16|%lo(x);x=0x12345678
+.set nomacro;sub $2,$3,x;x=5
+.set nomacro;sub $2,$3,x
+.set nomacro;subu $2,$3,x*2;x=5
+.set nomacro;subu $2,$3,x*2
+.set nomacro;dsub $2,$3,%hi(x)+1;x=5
+.set nomacro;dsubu $2,$3,-x;x=5
+.set nomacro;sub $2,$3,x+1;x=5
+.set nomacro;addu $2,$3,x*2;x=5
+.set nomacro;addu $2,$3,x+1;x=5
+.set nomacro;addu $2,$3,%hi(x)+1;x=0x18000
+.set nomacro;and $2,$3,%hi(x)+1;x=0x18000
+.set nomacro;and $2,$3,x*2;x=0x8000
+.set nomacro;slt $2,$3,x*2;x=0x8000
+.set nomacro;addu $2,$3,x;x=0x8000
+.set nomacro;sub $2,$3,x;x=0x8000
+.set nomacro;sub $2,$3,x;x=-0x8000
+vcallms x;x=8
+vcallms x*2;x=8
+vcallms %lo(x)
+vcallms %hi(x);x=0x80000
+vcallms %lo(x)+8;x=8
+vcallms x+8;x=8
+vcallms %lo(x);x=9
+vcallms %lo(x);x=0x40000
+.word % lo(5)
+.word % hi(0x18000)
+.word %	lo(5)
+addiu $2,$3,% hi(x);x=5
+addiu $2,$3,%lo( x);x=5
+addiu $2,$3,%lo(x );x=5
+.set nomacro;addiu $2,$3,x+0x8000
+.set nomacro;addiu $2,$3,x+0x7fff
+.set nomacro;addiu $2,$3,x-0x8000
+.set nomacro;addiu $2,$3,x-0x8001
+.set nomacro;ori $2,$3,x+0x8000
+.set nomacro;ori $2,$3,x;x=0xffff
+.set nomacro;ori $2,$3,x;x=-1
+.set nomacro;addiu $2,$3,x;x=-0x8000
+.set nomacro;addiu $2,$3,x;x=-0x8001
+.set nomacro;lw $2,x($3);x=0x8000
+.set nomacro;lw $2,x+0x8000($3)
+lui $2,x+0x8000
+lui $2,x+0x7fff
+lui $2,x-0x8000
+lui $2,x-0x8001
+lui $2,x+0xffff
+vcallms x;x=0x3fff8
+vcallms x;x=0x40000
+vcallms x;x=-8
+vcallms x;x=7
+vcallms x;x=0x7fff8
+vcallms x+0x3fff8
+vcallms x+0x40000
+.set nomacro;ori $2,$3,x-1
+.set nomacro;ori $2,$3,x+0xffff
+.set nomacro;ori $2,$3,x+0x10000
+.set nomacro;andi $2,$3,x-0x8000
+.set nomacro;xori $2,$3,x;x=0x8000
+.set nomacro;sltiu $2,$3,x;x=0x8000
+.set nomacro;slti $2,$3,x;x=0x8000
+.set nomacro;andi $2,$3,%hi(x)+1;x=0x7fff8000
+.set nomacro;andi $2,$3,%lo(x);x=0x7fff8000
+.set nomacro;andi $2,$3,%lo(x);x=-1
+.set nomacro;addiu $2,$3,%lo(x);x=0x8000
+.set nomacro;lw $2,x+1($3);x=0x7fff
+.set nomacro;sw $2,x($3);x=-0x8001
+.set nomacro;lwc1 $f2,x($3);x=0x8000
+.set nomacro;cache 1,x($3);x=0x8000
+.set nomacro;pref 1,x($3);x=0x8000
+.set nomacro;tgei $2,x;x=0x8000
+.set nomacro;teqi $2,x;x=0x8000
+sub $2,$3,%hi(x);x=5
+sub $2,$3,%hi(x);x=0x80008000
+sub $2,$3,%hi(x)
+sub $2,$3,%lo(x);x=0x7fff8000
+sub $2,$3,%lo(x);x:
+sub $2,$3,(%lo(x));x=0x18000
+sub $2,$3,(%lo(x));x=-0x8000
+sub $2,$3,%hi(%lo(x));x=5
+sub $2,$3,%hi(%lo(x));x=0x80008000
+sub $2,$3,%hi(%lo(x))
+sub $2,$3,%lo(x*2);x=0x7fff8000
+sub $2,$3,%lo(x*2);x:
+.set nomacro;sub $2,$3,%lo(x);x=5
+subu $2,$3,%hi(x);x=0x7fff8000
+subu $2,$3,%hi(x);x:
+subu $2,$3,%lo(x);x=0x18000
+subu $2,$3,%lo(x);x=-0x8000
+subu $2,$3,(%lo(x));x=5
+subu $2,$3,(%lo(x));x=0x80008000
+subu $2,$3,(%lo(x))
+subu $2,$3,%hi(%lo(x));x=0x7fff8000
+subu $2,$3,%hi(%lo(x));x:
+subu $2,$3,%lo(x*2);x=0x18000
+subu $2,$3,%lo(x*2);x=-0x8000
+subu $2,%lo(x);x=5
+dsub $2,$3,%hi(x);x=0x18000
+dsub $2,$3,%hi(x);x=-0x8000
+dsub $2,$3,%lo(x);x=5
+dsub $2,$3,%lo(x);x=0x80008000
+dsub $2,$3,%lo(x)
+dsub $2,$3,(%lo(x));x=0x7fff8000
+dsub $2,$3,(%lo(x));x:
+dsub $2,$3,%hi(%lo(x));x=0x18000
+dsub $2,$3,%hi(%lo(x));x=-0x8000
+dsub $2,$3,%lo(x*2);x=5
+dsub $2,$3,%lo(x*2);x=0x80008000
+dsub $2,$3,%lo(x*2)
+dsubu $2,$3,%hi(x);x=5
+dsubu $2,$3,%hi(x);x=0x80008000
+dsubu $2,$3,%hi(x)
+dsubu $2,$3,%lo(x);x=0x7fff8000
+dsubu $2,$3,%lo(x);x:
+dsubu $2,$3,(%lo(x));x=0x18000
+dsubu $2,$3,(%lo(x));x=-0x8000
+dsubu $2,$3,%hi(%lo(x));x=5
+dsubu $2,$3,%hi(%lo(x));x=0x80008000
+dsubu $2,$3,%hi(%lo(x))
+dsubu $2,$3,%lo(x*2);x=0x7fff8000
+dsubu $2,$3,%lo(x*2);x:
+.set nomacro;dsubu $2,$3,%lo(x);x=5
+t=%hi(x);lui $2,t
+t=%hi(x);lui $2,t;x:
+t=%hi(x);lui $2,t;addiu $2,$2,%lo(x)
+t=%hi(x);lui $2,t;addiu $2,$2,%lo(x);x:
+t=%hi(x);addiu $2,$3,t
+t=%hi(x);addiu $2,$3,t;x:
+t=%lo(x);addiu $2,$3,t
+t=%lo(x);addiu $2,$3,t;x:
+t=%lo(x);lw $2,t($3)
+t=%lo(x);lw $2,t($3);x=5
+t=%lo(x);lw $2,t($3);x:
+t=%hi(x);lw $2,t($3);x=5
+t=%lo(x);lui $2,%hi(x);addiu $2,$2,t;x:
+t=%lo(x);lui $2,%hi(x);addiu $2,$2,t
+t=%hi(x);u=t;addiu $2,$3,u;x=5
+t=%hi(x);addiu $2,$3,t+0;x=5
+t=%hi(x);addiu $2,$3,(t);x=5
+t=%hi(x);.word t
+t=%hi(x);.word t;x:
+t=%hi(x);li $2,t
+t=%hi(x);la $2,t;x=5
+t=%hi(x);la $2,t
+t=%hi(x);sub $2,$3,t;x=5
+x=5;t=%hi(x);addiu $2,$3,t
+t=%hi(5);addiu $2,$3,t
+t=%hi(x+1);addiu $2,$3,t;x=0x18000
+t=%hi(x*2);addiu $2,$3,t;x=0x18000
+t=%hi(x*2);addiu $2,$3,t
+t=%hi(x*2);addiu $2,$3,t;x:
+addiu $2,$3,%hi(x*2);x=0x18000
+addiu $2,$3,%hi(x*2)
+addiu $2,$3,%hi(x*2);x:
+addiu $2,$3,%hi(-x);x=0x18000
+lui $2,%hi(x*2);x=0x18000
+lw $2,%lo(x*2)($3);x=0x18000
+lw $2,%lo(x*2)($3)
+.word %hi(x*2);x=0x18000
+sub $2,$3,%hi(x);x:
+sub $2,$3,%hi(x*2);x=0x18000
+sub $2,$3,%lo(x)+1;x=0x18000

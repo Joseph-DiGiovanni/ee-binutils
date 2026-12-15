@@ -1,0 +1,56 @@
+## header: \t.text\n\t.set nomacro
+mtc1 $2,$f3;add.s $f3,$f3,$f4
+.set noreorder;mtc1 $2,$f3;add.s $f3,$f3,$f4
+c.lt.s $f1,$f2;bc1t f;nop;f:
+.set noreorder;c.lt.s $f1,$f2;bc1t f;nop;f:
+.set noreorder;ctc1 $2,$31;bc1t f;nop;f:
+ctc1 $2,$31;bc1t f;f:
+f: div.s $f1,$f2,$f3
+.set noreorder;f: div.s $f1,$f2,$f3
+beq $2,$3,f;nop;f: div.s $f1,$f2,$f3
+f: nop;b f
+.set noreorder;f: nop;b f;nop
+lw $2,r;addu $3,$2,$2
+mult $2,$3;mflo $4
+add.s $f3,$f3,$f40
+li.s $2,1.0
+li.s $2,0.0
+li.s $f2,0.0
+li.d $2,1.0
+l.d $f2,r
+s.d $f2,r
+ld $2,r($3)
+sd $2,r+8($3)
+lw $2,0x12345($0)
+lw $2,%hi(r)($3)
+li $2,%hi(r)
+lui $2,0x12345
+lui $2,r
+lw $2,($3)
+la $2,r
+dla $2,r
+uld $2,0($3)
+mul $2,$3
+mult $2,$3,$4
+mul $2,$3,$4
+jal r
+j r
+jal $2,$3
+b r
+bal r
+beql $2,$3,f;f:
+bgezal $2,f;f:
+trunc.w.s $f2,$f3,$2
+cvt.w.s $f2,$f3
+sync
+sltu $2,$3,-5
+sltiu $2,$3,0x8000
+addiu $2,$3,0x8000
+ori $2,$3,0x10000
+ori $2,$3,-1
+xor $2,$3,0x8000
+nor $2,$3,5
+dadd $2,$3,5
+daddu $2,$3,0x12345
+rol $2,$3,4
+ror $2,$3,4

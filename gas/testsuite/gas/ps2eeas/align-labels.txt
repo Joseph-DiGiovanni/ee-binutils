@@ -1,0 +1,15 @@
+## header: \t.text
+nop;a:;.p2align 3;nop;.word a
+nop;a:;b:;.p2align 3;nop;.word a;.word b
+nop;a:;.align 3;nop;.word a
+nop;a:;.balign 8;nop;.word a
+nop;a:;.p2align 3,0;nop;.word a
+nop;a:;.p2align 2;nop;.word a
+nop;a:;.p2align 3;.p2align 4;nop;.word a
+.data;.byte 1;a:;.p2align 2;.byte 2;.word a
+.data;.byte 1;a:;.align 2;.byte 2;.word a
+.data;.byte 1;a:;.word 2;.word a
+.data;.byte 1;a:;.half 2;.word a
+nop;.globl a;a:;.p2align 3;nop;.word a
+nop;a:;.p2align 3;b:;nop;b b
+nop;a:;.p2align 3;nop;b a

@@ -1,0 +1,210 @@
+## header: \t.set noreorder
+.rept 2;.word 1;.endr x
+.rept 3;.word 1;.endr x
+.rept 2;.word 1;.word 2;.endr x
+.rept 1;.word 1;.endr x
+.rept 0;.word 1;.endr x
+.if 1;.rept 2;.endif;.endr
+.if 1;.rept 2;.endif;.endr;.word 5
+.if 1;.rept 2;.endif;.word 3;.endr;.word 5
+.if 0;.rept 2;.endif;.word 3;.endr;.word 5
+.rept 2;.if 1;.endr;.word 7;.endif
+.rept 2;.if 1;.endr;.word 7;.endif;.endif
+.rept 2;.include "nofile";.endr
+.rept 2;.include "nofile";.word 4;.endr
+.include "nofile";.word 4
+.rept 2;x: .endr;.word 1
+.rept 2;x: .endr
+.rept 2;.word x;x: .endr
+.include "nofile";.word x y
+.rept 2;.word 1;.include "nofile";.word 2;.endr
+.rept 3;.word 1;.include "nofile";.endr;.word 9 z
+.rept 2;.word 1;.endr;.include "nofile";.word 2 x
+.irpc x,1 2;.word \x;.endr
+.irpc x,1 2;.word 0\x;.endr
+.irpc x,12;.word \x;.endr
+.irpc x,1 2;.byte 0\x;.endr
+.irpc x,"1 2";.byte 0\x;.endr
+.irp x,1, 2;.byte 0\x;.endr
+.irpc x,;.word 5\x;.endr
+.irpc x;.word 5\x;.endr
+.irpc x;.word \x;.endr
+.irpc x;.word \x ;.endr
+.irp x;.word \x;.endr
+.irp x,;.word \x;.endr
+.rept 2;.word ;.endr
+.irpc x,1 2;.word 0\x+5;.endr
+.irpc x;.word 0\x+5;.endr
+.irpc x,;.word 0\x+5;.endr
+.irpc x,1 2;.word \x 5;.endr
+.irpc x,1  2;.word 0\x+5;.endr
+.irp x,1, 2 ,3;.word 0\x+5;.endr
+.irpc x,a b;.ascii "\x";.endr
+.irpc x,1 2;.word  \x;.endr
+.irpc x,1 2;.word \x\x;.endr
+.irpc x,1 2;.word \x,\x;.endr
+.irpc x,1 ;.word \x;.endr
+.irpc x, 1;.word \x;.endr
+.irpc x,;.ascii "a\xb";.endr
+.irp x,1, ,2;.word \x;.endr
+.irp x,1 , 2 ;.ascii "<\x>";.endr
+.irp x, "a b" ;.ascii "<\x>";.endr
+.irpc x,1 2;.word \x\x\x;.endr
+.macro m a;.word \a;.endm;m
+.irp x,a,b;.word \x\x;.endr
+.irpc x,1  2;.word \x+\x;.endr
+.macro m;.word \x;.endm;.irp x,1,2;m;.endr
+.irp x,1,2;.irp y,3,4;.word \x\y;.endr;.endr
+.irp x,1,2;.macro m\x;.word \x;.endm;.endr;m1;m2
+.irp x,1,2;.word \x;.rept 2;.word \x;.endr;.endr
+.rept 2;.word x y;.endr
+.rept 2;.rept 2;.word x y;.endr;.endr
+.macro m;.word x y;.endm;.rept 2;m;.endr
+.macro m;.rept 2;.word x y;.endr;.endm;m
+.rept 2;.rept 2;.endr x;.endr y
+.if 1;.rept 2;.else;.word 1;.endif;.endr;.word 9
+.if 0;.else;.rept 2;.else;.word 1;.endif;.endr;.word 9
+.rept 2;.if 0;.endr;.word 7;.endif
+.rept 2;.if 0;.endr;.word 7;.endif;.endr
+.rept 2;.if 1;.word 1;.else;.endr;.word 7;.endif
+.rept 2;.if 0;.word 1;.else;.endr;.word 7;.endif
+.if 1;.rept 3;.word 4;.endif;.endif;.endr
+.if 1;.if 1;.rept 3;.word 4;.endif;.endif;.endr
+.if 1;.if 1;.rept 2;.word 4;.endif;.endif;.endr;.endif
+.rept 2;.word 4;.endr;.endr
+.macro m;.endr;.word 3;.endm;.rept 2;.word 1;m;.word 2
+.macro m;.word 3;.endr;.endm;.rept 2;.word 1;m;.word 2
+.macro m;.rept 2;.endm;m;.word 1;.endr;.word 2
+.macro m;.rept 2;.word 5;.endm;m;.word 1;.endr;.word 2
+.macro m;.rept 2;.word 5;.endm;m;.word 1;.endr x;.word 2
+.irp x,5;.endr;.word \x
+.irp x,5,6;.endr;.word \x
+.irp x,5;.endr;.macro m;.word \x;.endm;m
+.irpc x,56;.endr;.word \x
+.irp x;.endr;.word \x
+.irp x,5;.endr;.word x
+.irp x,5;.endr;.word \x;.irp x,7;.endr;.word \x
+.irp x,5;.endr;.macro m x;.word \x;.endm;m 3
+.rept 0;.irp x,5;.endr;.endr;.word \x
+.irp x,5;.word \y;.endr
+.irp x,5;.endr;.irp y,\x\x;.word \y;.endr
+.irp x,5;.endr;.ascii "\x"
+.irp x,5;.endr;.if 0;.word \x;.endif
+.rept 0;.if 1;.endr;.word 5;.endif
+.rept 0;.if 1;.endif;.endr;.word 5
+.rept 0;.endif;.endr;.word 5
+.rept 0;.else;.endr;.word 5
+.rept 0;.macro m;.endr;.endm;.endr;.word 5
+.rept 0;.word x y;.endr;.word 5
+.rept 0;"abc";.endr;.word 5
+.rept 0;.rept 2;.endr;.word 1;.endr;.word 5
+.rept -1;.word 1;.endr;.word 5
+.rept 0;.endm;.endr
+.rept 0;.exitm;.endr
+.rept 0;.word 1;.endr x;.word 5
+.rept 0;.word 1
+.irp x;.endr
+.rept 0;.include "nofile";.endr;.word 5
+.if 1;.rept 0;.endif;.endr;.word 5
+.irp x,endif;.endr;.if 0;.\x;.word 1
+.irp x,endr;.endr;.rept 2;.word 1;.\x;.word 2
+.irp x,5;.endr;.word \xy
+.irp x,5;.endr;.word \X
+.irp x,5;.endr;x=3;.word \x
+.irp x,5;.endr;.word \x+x
+.if 1;.rept 2;.endif;.if 0;.endr;.word 5;.endif;.word 6
+.if 1;.rept 2;.endif;.if 0;.endr;.word 5;.endif;.word 6;.endif
+.rept 2;.macro m;.endm;.endr
+.word x;.include "nofile"
+.word 1;.include "nofile";.word 2
+.macro m;.rept 2;.word 1;.exitm;.endr;.endm;m;.word 2
+.macro m;.rept 2;.word 1;.exitm;.word 3;.endm;m;.word 2;.endr;.word 4
+.rept 2;.irp x,1,2;.word \x;.endr;.endr
+.irp x,a,b;.irp x,c;.endr;.ascii "\x";.endr
+.irp x,1,2;.word \x;.endr junk
+.irp x,1,2;.word \x;.endr junk\x
+.irpc x,ab;.ascii "\x";.endr \x
+.if 1;.rept 2;.else;.endr;.endif;.if 1;.endr;.endif
+.if 1;.if 1;.rept 2;.endif;.endif;.if 1;.else;.endr;.endif;.word 1
+.if 1;.rept 2;.word 1;.else;.endif;.if 1;.endr;.endif;.word 2
+.if 0;.rept 2;.word 1;.else;.word 3;.endif;.if 1;.endr;.endif;.word 2
+.rept 2;.if 1;.word 1;.endr;.else;.word 3;.endif;.word 2
+.rept 3;.if 0;.else;.word 3;.endr;.word 4;.endif;.word 2
+.macro m;.include "nofile";.word 1 x;.endm;m;.word 2 y
+.ent f;.include "nofile"
+.if 1;.include "nofile"
+.macro m;.endm;.macro n;.include "nofile"
+.macro m;.irp x,0,1;.if \x;.exitm;.endif;.word 5;.endm;m;.word 6;.endr;.word 7
+.macro m;.word \@;.endm;.rept 2;m;.endr
+.macro m;.rept 2;.word \@;.endm;m;.endr;m;.endr
+.ifc a ,a;.word 1;.else;.word 2;.endif
+.ifc a ,a ;.word 1;.else;.word 2;.endif
+.ifc a, a;.word 1;.else;.word 2;.endif
+.ifc a,  a;.word 1;.else;.word 2;.endif
+.ifc a,a ;.word 1;.else;.word 2;.endif
+.ifc a b,a b;.word 1;.else;.word 2;.endif
+.ifc a  b,a b;.word 1;.else;.word 2;.endif
+.ifc a	b,a b;.word 1;.else;.word 2;.endif
+.ifc a,a	;.word 1;.else;.word 2;.endif
+.ifc a	,a	;.word 1;.else;.word 2;.endif
+.ifc  a,a;.word 1;.else;.word 2;.endif
+.ifc a  ,a  ;.word 1;.else;.word 2;.endif
+.ifc a ,a  ;.word 1;.else;.word 2;.endif
+.ifc a , a;.word 1;.else;.word 2;.endif
+.ifc a+b , a+b;.word 1;.else;.word 2;.endif
+.ifc a + b,a + b;.word 1;.else;.word 2;.endif
+.ifc a + b,a+b;.word 1;.else;.word 2;.endif
+.ifc a,a # c;.word 1;.else;.word 2;.endif
+.ifc a,b ,c;.word 1;.else;.word 2;.endif
+.ifc a,b , c;.word 1;.else;.word 2;.endif
+.ifc a ,a,;.word 1;.else;.word 2;.endif
+.ifc "a b" ,"a b";.word 1;.else;.word 2;.endif
+.ifc "a  b","a b";.word 1;.else;.word 2;.endif
+.ifc 'a ,'a;.word 1;.else;.word 2;.endif
+.ifc a(b) ,a(b);.word 1;.else;.word 2;.endif
+.ifc a( b),a(b);.word 1;.else;.word 2;.endif
+.ifc $2 ,$2;.word 1;.else;.word 2;.endif
+.ifc a ,;.word 1;.else;.word 2;.endif
+.ifc ,;.word 1;.else;.word 2;.endif
+.ifc  ,;.word 1;.else;.word 2;.endif
+.ifc a b;.word 1;.else;.word 2;.endif
+.ifnc a ,a;.word 1;.else;.word 2;.endif
+.ifeqs "a" ,"a";.word 1;.else;.word 2;.endif
+.ifnes a , a;.word 1;.else;.word 2;.endif
+.IFC a ,a;.word 1;.else;.word 2;.endif
+x: .ifc a ,a;.word 1;.else;.word 2;.endif
+.if 0;.ifc a ,a;.word 1;.else;.word 2;.endif;.endif
+.macro m;.ifc a ,a;.word 1;.else;.word 2;.endif;.endm;m
+.macro m p;.ifc \p,a;.word 1;.else;.word 2;.endif;.endm;m a
+.irp x,a;.ifc \x,a;.word 1;.else;.word 2;.endif;.endr
+.rept 2;.ifc a ,a;.word 1;.else;.word 2;.endif;.endr
+.rept 2;.ifc a,a;.word 1;.else;.word 2;.endif;.endr
+.ifc a,a;.word 1;.ifc b ,b;.word 3;.endif;.endif
+.ifc "a",a;.word 1;.else;.word 2;.endif
+.ifc a,'a';.word 1;.else;.word 2;.endif
+.ifc 'a','a';.word 1;.else;.word 2;.endif
+.ifc 'a',"a";.word 1;.else;.word 2;.endif
+.ifc 'a b','a b';.word 1;.else;.word 2;.endif
+.ifc 'a  b','a b';.word 1;.else;.word 2;.endif
+.ifc 'a',a ;.word 1;.else;.word 2;.endif
+.ifc 'a' ,a;.word 1;.else;.word 2;.endif
+.ifc 'a',a b;.word 1;.else;.word 2;.endif
+.ifc 'a,a;.word 1;.else;.word 2;.endif
+.ifc a,'a;.word 1;.else;.word 2;.endif
+.ifc a,'a'b;.word 1;.else;.word 2;.endif
+.ifc 'a'b,ab;.word 1;.else;.word 2;.endif
+.ifc '',;.word 1;.else;.word 2;.endif
+.ifc 'a''b',a'b;.word 1;.else;.word 2;.endif
+.ifc 'a\'b',a'b;.word 1;.else;.word 2;.endif
+.ifc 'a\nb',a;.word 1;.else;.word 2;.endif
+.ifc a,'a' ;.word 1;.else;.word 2;.endif
+.ifc a,'a' x;.word 1;.else;.word 2;.endif
+.ifc 'A',a;.word 1;.else;.word 2;.endif
+.ifeqs 'a',a;.word 1;.else;.word 2;.endif
+.ifc ,'';.word 1;.else;.word 2;.endif
+.ifc 'a','a',x;.word 1;.else;.word 2;.endif
+.ifc "a  b","a  b";.word 1;.else;.word 2;.endif
+.ifc 'a	b','a b';.word 1;.else;.word 2;.endif
+.ifc a,'a'	;.word 1;.else;.word 2;.endif
+.ifnc 'a',a;.word 1;.else;.word 2;.endif
+.ifc 'a ,'a';.word 1;.else;.word 2;.endif

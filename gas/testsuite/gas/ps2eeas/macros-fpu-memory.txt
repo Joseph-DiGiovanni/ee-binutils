@@ -1,0 +1,73 @@
+## header: \t.text
+ldc1 $f2,0($3)
+l.d $f2,r
+l.d $f2,0($3)
+l.d $f2,4
+s.d $f2,r
+s.d $f2,r($3)
+.set nomacro;l.d $f2,r($3)
+.set nomacro;l.d $f2,4($3)
+.set nomacro;ldc1 $f2,4($3)
+blt $2,$0,f;f:
+bgt $2,$0,f;f:
+blt $2,$3,f;f:
+.set nomacro;bgt $2,$0,f;f:
+.set nomacro;bge $2,$0,f;f:
+.set nomacro;ble $2,$0,f;f:
+.set nomacro;bltu $2,$0,f;f:
+.set nomacro;bltz $2,f;f:
+.set nomacro;bnez $2,f;f:
+.set nomacro;beql $2,$0,f;f:
+.set nomacro;bltl $2,$0,f;f:
+.set nomacro;bne $2,0,f;f:
+.set nomacro;addu $2,$3,0x8000
+.set nomacro;addu $2,$3,-0x8000
+.set nomacro;addu $2,$3,0x7fff
+.set nomacro;and $2,$3,0xffff
+.set nomacro;and $2,$3,-1
+.set nomacro;or $2,$3,0x8000
+.set nomacro;xor $2,$3,0x10000
+.set nomacro;sltu $2,$3,0x8000
+.set nomacro;slt $2,$3,0x8000
+.set nomacro;slt $2,$3,-0x8000
+.set nomacro;subu $2,$3,0x8000
+.set nomacro;subu $2,$3,-0x8000
+.set nomacro;subu $2,$3,0x8001
+.set nomacro;daddu $2,$3,0x8000
+.set nomacro;addiu $2,$3,-0x8001
+.set nomacro;andi $2,$3,0x10000
+.set nomacro;andi $2,$3,-1
+.set nomacro;dsubu $2,$3,5
+.set nomacro;add $2,$3,0x8000
+.set nomacro;li $2,r
+.set nomacro;li $2,%lo(r)
+.set nomacro;li $2,0xffff8000
+.set nomacro;li $2,0x80000000
+.set nomacro;li $2,-0x8001
+addiu $2,$3,0x8000
+sltiu $2,$3,0x8000
+ori $2,$3,0x10000
+andi $2,$3,0x10000
+xori $2,$3,-1
+daddiu $2,$3,0x8000
+slti $2,$3,0x8000
+addi $2,$3,0x8000
+addiu $2,$3,-0x8001
+addiu $2,$2,0x8000
+addiu $2,$3,0x12345
+andi $2,$3,-1
+lui $2,r
+lui $2,r+4
+lui $2,0x12345
+lui $2,-1
+sll $2,$3,40
+sll $2,$3,32
+sll $2,$3,-1
+dsll $2,$3,64
+srl $2,$3,32
+mul $2,$3,$4
+mul $2,$3,5
+trunc.w.s $f2,$f3,$2
+add.s $f3,$f3,$f40
+add.s $f3,$f3,$40
+add $2,$3,$40

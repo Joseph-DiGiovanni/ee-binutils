@@ -1,0 +1,312 @@
+## header: \t.set noreorder
+.irpc x,ab;.word \x  ;.endr;a=1;b=2
+.irpc x,a;addu $2,  $3,$4;.endr
+.irpc x,1;addu $2,$3,  \x;.endr
+.irpc x,1;.word  \x,  \x;.endr
+.irp x,a;.ifc \x ,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc a ,\x;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x  ,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a b;.ifc \x,a b;.word 1;.else;.word 2;.endif;.endr
+.irpc x,a;.ifc \x ,a;.word 1;.else;.word 2;.endif;.endr
+.macro m y;.ifc \y ,a;.word 1;.else;.word 2;.endif;.endm;m a
+.macro m y;.ifc \y,a;.word 1;.else;.word 2;.endif;.endm;m a
+.ifc a ,a;.word 1;.else;.word 2;.endif
+.irp x,a;.ifnc \x ,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifeqs "\x ","a";.word 1;.else;.word 2;.endif;.endr
+.irpc x,ab;.ascii "\x  \x";.endr
+.irpc x,a;.word 1  +  2;.endr
+.rept 1;.word 1  +  2;.endr
+.irpc x,1;li $2,\x  +  1;.endr
+.irp x,a;.ifc \x, a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x,a ;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x	,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc a, \x;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x , a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x  ,  a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x\x ,aa;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x\x,aa;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x \x,a a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x  \x,a a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc '\x ',a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc '\x',a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x,'a';.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x,'a ';.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x,a+b;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x+b,a+b;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x +b,a +b;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x+ b,a+b;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x,\x;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x ,\x ;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x ,\x;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x, a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x,a ;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x	,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc a ,\x;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc a, \x;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x , a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x  ,  a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x\x ,aa;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x\x,aa;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x \x,a a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x  \x,a a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc '\x ',a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc '\x',a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x,'a';.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x,'a ';.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x,a+b;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x+b,a+b;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x +b,a +b;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x+ b,a+b;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x,\x;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x ,\x ;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnc \x ,\x;.word 1;.else;.word 2;.endif;.endr
+.irpc x,a;.ifc \x,a;.word 1;.else;.word 2;.endif;.endr
+.irpc x,a;.ifc \x\x ,aa;.word 1;.else;.word 2;.endif;.endr
+.irpc x,a;.ifc a ,\x;.word 1;.else;.word 2;.endif;.endr
+.irpc x,a;.ifc \x , a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x,a b;.word 1;.else;.word 2;.endif;.endr
+.irp x,a ;.ifc \x,a b;.word 1;.else;.word 2;.endif;.endr
+.irp x,a ;.ifc \x,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a ;.ifc \x ,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a b;.ifc \x,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a b;.ifc \x ,a;.word 1;.else;.word 2;.endif;.endr
+.irp x, a;.ifc \x,a b;.word 1;.else;.word 2;.endif;.endr
+.irp x, a;.ifc \x,a;.word 1;.else;.word 2;.endif;.endr
+.irp x, a;.ifc \x ,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a  b;.ifc \x,a b;.word 1;.else;.word 2;.endif;.endr
+.irp x,a  b;.ifc \x,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a  b;.ifc \x ,a;.word 1;.else;.word 2;.endif;.endr
+.macro m y;.ifc \y ,a;.word 1;.else;.word 2;.endif;.endm;m  a
+.macro m y;.ifc \y ,a;.word 1;.else;.word 2;.endif;.endm;m a 
+.macro m y;.ifc \y ,a;.word 1;.else;.word 2;.endif;.endm;m 'a'
+.macro m y;.ifc \y ,a;.word 1;.else;.word 2;.endif;.endm;m "a"
+.macro m y;.ifc \y,a;.word 1;.else;.word 2;.endif;.endm;m  a
+.macro m y;.ifc \y,a;.word 1;.else;.word 2;.endif;.endm;m a 
+.macro m y;.ifc \y,a;.word 1;.else;.word 2;.endif;.endm;m 'a'
+.macro m y;.ifc \y,a;.word 1;.else;.word 2;.endif;.endm;m "a"
+.macro m y;.ifc a ,\y;.word 1;.else;.word 2;.endif;.endm;m a
+.macro m y;.ifc a ,\y;.word 1;.else;.word 2;.endif;.endm;m  a
+.macro m y;.ifc a ,\y;.word 1;.else;.word 2;.endif;.endm;m a 
+.macro m y;.ifc a ,\y;.word 1;.else;.word 2;.endif;.endm;m 'a'
+.macro m y;.ifc a ,\y;.word 1;.else;.word 2;.endif;.endm;m "a"
+.macro m y;.ifc \y , a;.word 1;.else;.word 2;.endif;.endm;m a
+.macro m y;.ifc \y , a;.word 1;.else;.word 2;.endif;.endm;m  a
+.macro m y;.ifc \y , a;.word 1;.else;.word 2;.endif;.endm;m a 
+.macro m y;.ifc \y , a;.word 1;.else;.word 2;.endif;.endm;m 'a'
+.macro m y;.ifc \y , a;.word 1;.else;.word 2;.endif;.endm;m "a"
+.macro m y;.ifc \y\y ,aa;.word 1;.else;.word 2;.endif;.endm;m a
+.macro m y;.ifc \y\y ,aa;.word 1;.else;.word 2;.endif;.endm;m  a
+.macro m y;.ifc \y\y ,aa;.word 1;.else;.word 2;.endif;.endm;m a 
+.macro m y;.ifc \y\y ,aa;.word 1;.else;.word 2;.endif;.endm;m 'a'
+.macro m y;.ifc \y\y ,aa;.word 1;.else;.word 2;.endif;.endm;m "a"
+.macro m y;.ifc \y  ,a;.word 1;.else;.word 2;.endif;.endm;m a
+.macro m y;.ifc \y  ,a;.word 1;.else;.word 2;.endif;.endm;m  a
+.macro m y;.ifc \y  ,a;.word 1;.else;.word 2;.endif;.endm;m a 
+.macro m y;.ifc \y  ,a;.word 1;.else;.word 2;.endif;.endm;m 'a'
+.macro m y;.ifc \y  ,a;.word 1;.else;.word 2;.endif;.endm;m "a"
+.macro m y=a;.ifc \y ,a;.word 1;.else;.word 2;.endif;.endm;m
+.macro m y;.ifnc \y ,a;.word 1;.else;.word 2;.endif;.endm;m a
+.macro m;.ifc a ,a;.word 1;.else;.word 2;.endif;.endm;m
+.rept 1;.ifc a ,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc a ,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc a,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnes "\x ","a";.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifeqs "\x","a";.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnes "\x","a";.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifeqs "\x" ,"a";.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnes "\x" ,"a";.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifeqs "\x", "a";.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnes "\x", "a";.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifeqs "\x"  ,"a";.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifnes "\x"  ,"a";.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.ifc \x ,a junk;.word 1;.endif;.endr
+.irp x,a;.ifc '\x' ,'a' junk;.word 1;.endif;.endr
+.irp x,a;.ifc '\x ' ,'a' junk;.word 1;.endif;.endr
+.irp x,a;.ifc \x;.word 1;.endif;.endr
+.irp x,a;.ifc '\x;.word 1;.endif;.endr
+.irp x,a;.ifc \x,'a;.word 1;.endif;.endr
+.irp x,a,b;.ifc \x ,a;.word 1;.else;.word 2;.endif;.endr
+.irp x,a,b;.ifc \x,b;.word 1;.else;.word 2;.endif;.endr
+.irp x,a;.irp y,b;.ifc \x \y,a b;.word 1;.else;.word 2;.endif;.endr;.endr
+.irp x,a;.irp y,b;.ifc \x\y ,ab;.word 1;.else;.word 2;.endif;.endr;.endr
+.irp x,a;.byte '\x';.endr
+.irp x,b;.ascii "\x";.endr
+.irp n,1;.byte '\n';.endr
+.irp x,a;.byte '\x',\x;.endr;a=3
+.irp x,a;.byte '\x;.endr
+.irp x,a;.ascii '\x';.endr
+.irp x,ab;.ascii "\x\x";.endr
+.irp x,a;.word \x junk;.endr
+.irp x,a;.word '\x' junk;.endr
+.irpc x,a;.word '\x' junk;.endr
+.irpc x,a;.word \x  junk;.endr
+.macro m y;.word '\y' junk;.endm;m a
+.macro m y;.word \y  junk;.endm;m a
+.irp x,a;.word "\x" junk;.endr
+.irp x,a;.word 'b' junk;.endr
+.irp x,a;.word '\x'+\x junk;.endr
+.irp x,a;.word 'b'+\x;.endr;a=1
+.irp x,a;.word '\'',\x;.endr;a=1
+.irp x,a;.word 'b\x';.endr;a=1
+.irp x,a;.ascii "'\x'";.endr
+.irp x,a;.word '"',\x;.endr;a=1
+.irp x,a;.word '',\x;.endr;a=1
+.irp x,a;.word 'bc'+\x;.endr;a=1
+.irp x,1;.word '\x'+'\x';.endr
+.irp x,a;.word 'b\'\x';.endr;a=1
+.irp x,a;.word 'b\\',\x;.endr;a=1
+.irp x,a;.word "'",\x;.endr;a=1
+.irp x,1;.word '\\x';.endr
+.irp x,1;.word '\x;.endr
+.irp x,1;.word 1+'\x;.endr
+.irp x,1;.word '\x\x;.endr
+.irp x,1;.word '\x\x';.endr
+.macro m y;.word 'b'+\y;.endm;m 1
+.macro m y;.word '\y;.endm;m 1
+.macro m y;.word '\y',\y;.endm;m 1
+.macro m y;.ascii "'\y'";.endm;m 1
+.macro m y;.word '\\y';.endm;m 1
+.macro m;.word '\@';.endm;m
+.macro m y;.word '\1';.endm;m 1
+.irp x,a;.word '\x' ;.endr
+.irp x,a;.word '\x'	;.endr
+.irpc x,ab;.word '\x';.endr
+.irp x,a;.word 'b' ;.word 2;.endr
+.irp x,a;.ascii "\"'\x";.endr
+.irp x,a;.ascii "\\"'\x";.endr
+.irp x,a;.ascii "'"\x;.endr
+.macro m y;.ascii "\"'\y";.endm;m b
+.irp x,a;.ascii "b";.ascii '\x';.endr
+.irp x,a;.ascii "\\x";.endr
+.irp x,a;.ascii "\\\x";.endr
+.macro m y;.ascii "\\y";.endm;m b
+.macro m y;.ascii "\\\y";.endm;m b
+.irp x,a;.word \\x;.endr;a=1
+.irp x,a;.word 1\\x;.endr;a=1
+.macro m y;.word \\y;.endm;m 1
+.irp x,a;.ascii "\x\\";.endr
+.irp x,a;.ascii "\x\"\x";.endr
+.macro m y;.ascii "\1\y";.endm;m b
+.macro m y;.word 1;l\y: .word 2  junk;.endm;m b
+.irp x,a;l\x: .word 2  junk;.endr
+.irp x,a;  .word 2  ,  \x  junk;.endr
+.irp x,a;	.word	2,\x	junk;.endr
+.irp x,a;.word 2,\x junk # c;.endr
+.irp x,a;.macro m y;.word \x,\y junk;.endm;.endr;m b
+.macro m y;.irp x,a;.word \x,\y junk;.endr;.endm;m b
+.irp x,"a b";.ascii "\x";.ascii '\x';.endr
+.irp x,a;.word 1 ;.word \x  +  1  junk;.endr
+.irp x,a;addu $2,  \x;.endr
+.irp x,$3;addu $2,  \x  junk;.endr
+.irp x,$3;addu $2,\x,\x  junk;.endr
+.ascii "a  b" junk
+.irp x,1;.ascii "a  b\x" junk;.endr
+.irp x,1;.ascii "a  b"  \x  junk;.endr
+.irp x,1;.word 'a  b'  \x  junk;.endr
+.macro m y;.ascii "a  b\y" junk;.endm;m 1
+.macro m y;.ascii "a  b"  \y  junk;.endm;m 1
+.macro m y;.word  \y   junk;.endm;m 1
+.macro m y;.word  \y   junk;.endm;m a  b
+.irp x,a  b;.word  \x   junk;.endr
+.irp x,a  b;.word \x\x;.endr
+.irp x,;.word \x  ;.endr
+.irp x,;.word \x	;.endr
+.irpc x,1 2;.word \x\x\x;.endr
+.irpc x,1 2;.word	\x\x;.endr
+.macro m y;.word \y  ;.endm;m
+.macro m y;.word \y\y;.endm;m " "
+.irp x,1;	.word	\x	junk;.endr
+.macro m;.word 1 junk ;.endm;m
+.macro m y;.word \y junk ;.endm;m 1
+.macro m y;.word 1 junk\y;.endm;m " "
+.macro m y;.word \y;.endm;m
+.macro m y;.word \y ;.endm;m
+.irp x,1;.word \x junk ;.endr
+.irp x,;.word \x;.endr
+.irp x,;.word \x ;.endr
+.irp x,;.word 1 junk\x ;.endr
+.irpc x,1 2;.word \x;.endr
+.irpc x,1 2;.word 1 junk\x;.endr
+.word 1 junk 
+.rept 1;.word 1 junk ;.endr
+.word " "" "
+.word "a""b"
+.word 'a''b'
+.ascii "a""b"
+.ascii "a" "b"
+.ascii "a"",b"
+.word "a""b" junk
+.word """"
+.ascii """"
+.word ''''
+.byte ''
+.word "ab""c"
+.word "abcd""e"
+.asciiz "a""b"
+li $2,"a""b"
+.ascii "a""
+.word "a"""
+.ascii 'a''b'
+.word "a"+"b"
+.word "a" "b"
+.word 'a''
+.word 'a'''
+.word "a"",1
+.word 1,"a""b",2
+li $2,'a''b'
+addiu $2,$3,'a''b'
+.half "a""b"
+x="a""b";.word x
+.byte '''
+.word ''''+1
+.if "a""b"==0x612262;.word 1;.endif
+.word 'a'';.word 2
+.word "a"";.word 2
+lw $2,"a""b"($3)
+.irp x,1;.word "a""\x";.endr
+.macro m y;.word "a""\y";.endm;m b
+.word "\"""
+.word 'a\''b'
+.word "a"  "b"
+.word "a"	"b"
+.irp x,1;.word "a" "\x";.endr
+.word 1+"a" "b"
+.word '\x' junk
+.word '\x'+'\x'
+.word '\x\x'
+.word '\x',1
+.word '\x',2 junk
+.word '\x';.word 1
+.byte '\x',x;x=1
+.word 1,'\x',300 junk
+.half '\x',0x10000
+.ascii "\x"
+.ascii "\x" junk
+.ascii "\x\x"
+.ascii "\x","\x"
+.asciiz "\x" junk
+.word '\xg'
+.word '\x1g'
+.word '\y' junk
+.word '\y\y'
+.word '\8'
+.word '\8' junk
+li $2,'\x'
+li $2,'\x' junk
+addiu $2,$3,'\x'+'\x'
+lw $2,'\x'($3)
+.float '\x'
+x='\x'
+x='\x' junk
+.if '\x';.word 1;.endif
+.space '\x'
+.fill '\x',1,1
+.word '\x'+y junk
+.word y+'\x' junk
+.word (1+'\x' junk
+.word '\x' ,
+.word 'abc\x'
+.word '\x01\x'
+.word "\x"

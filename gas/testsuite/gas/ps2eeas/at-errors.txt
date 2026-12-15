@@ -1,0 +1,26 @@
+# "Use of AT register" before an error in the operands, for the
+# operands read up to it.
+## header: \t.set noreorder
+add $1 x,$2,$3
+add $2,$1 x,$3
+add $1,$1,$1 x
+and $1,$1,$1,$1
+addu $at,$2,$3,$4
+add $1,,$3
+add ,$1,$3
+add $1,$2,$3,
+lw $2,0 ($1) x
+sw $1,0($1)x
+add.s $f1,$f2,$1
+mfc1 $2,$1
+mtc1 $1,$f1 x
+mfc0 $1 x
+mfc0 $2,$1 x
+qmtc2 $1,$vf1 x
+sll $1,$2,40
+sll $1,$2,x
+syscall $1
+break $1 x
+viadd $vi1,$vi2,$1
+add $AT x,$2,$3
+.set noat;add $1 x,$2,$3

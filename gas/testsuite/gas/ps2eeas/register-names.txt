@@ -1,0 +1,25 @@
+## header: \t.set noreorder
+addu $zero,$at,$v0
+addu $v1,$a0,$a1
+addu $a2,$a3,$t0
+addu $t1,$t2,$t3
+addu $t4,$t5,$t6
+addu $t7,$s0,$s1
+addu $s2,$s3,$s4
+addu $s5,$s6,$s7
+addu $t8,$t9,$k0
+addu $k1,$gp,$sp
+addu $fp,$s8,$ra
+addu $kt0,$kt1,$31
+addu $A0,$V0,$SP
+addu a0,a1,a2
+addu $r4,$r5,$r6
+addu $4,$5,$a8
+lw $2,0($sp)
+lwc1 $f0,0($a0)
+add.s $f0,$f1,$f31
+mfc0 $2,$12
+mfc0 $a0,$12
+lw $2,($sp)
+lw $2,4 ( $sp )
+.set noat;addu $1,$at,$1

@@ -1,0 +1,9 @@
+## header: \t.text\n\t.set noat
+li.s $f2,1.0
+li.s $f2,0.0
+li.s $f2,0.1;li.s $f4,0.1
+li.s $f2,-0.0
+li.d $f2,1.5
+li.d $f2,0.0
+li.s $f2,1.0;.set at;li.s $f4,1.0
+.data;.word 5;.text;li.s $f2,1.0;li.d $f4,2.0

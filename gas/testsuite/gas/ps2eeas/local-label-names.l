@@ -1,0 +1,39 @@
+.word 1f
+  exit 0
+  object 496
+.word 2f
+  exit 0
+  object 496
+.word 12f
+  exit 0
+  object 496
+1:;.word 1f
+  exit 0
+  object 496
+1:;1:;.word 1f
+  exit 0
+  object 496
+.word 1f;.word 2f
+  exit 0
+  object 532
+.word 1b
+  exit 0
+  object 496
+j 1f
+  exit 0
+  object 496
+lw $2,1f
+  exit 0
+  object 508
+la $2,1b
+  exit 0
+  object 508
+.word 1b;1:;.word 1f
+  exit 0
+  object 532
+addiu $2,$3,%lo(1f)
+  exit 0
+  object 496
+.word 1f+4
+  exit 0
+  object 496

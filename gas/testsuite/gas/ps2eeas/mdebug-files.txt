@@ -1,0 +1,27 @@
+## header: \t.file 1 "x.c"\n\t.text
+## opt: -g
+L: nop;.stabs "",100,0,0,L;.stabs "",38,0,0,L;.stabs "",36,0,0,L;.stabs "",132,0,0,L;.stabs "",36,0,0,0;.stabs "",128,0,0,0;.stabs "",40,0,0,L
+a: nop;.file 2 "y.c";b: nop;jal c;.globl d;d: nop;.comm e,4;.ent f;f: nop;.end f;.globl g;.ent g;g: nop;.end g
+a: nop;.file 2 "y.c";.globl a;.globl b;.file 3 "z.c";b: nop
+.file 2 "y.c";.stabs "s",128,0,0,0;.file 3 "z.c";.stabs "t",128,0,0,0
+.stabs "s",128,0,0,0;.file 2 "y.c";.stabs "t",128,0,0,0
+.ent f;f: nop;.file 2 "y.c";nop;.end f
+.ent f;f: nop;.end f;.file 2 "y.c";.ent g;g: nop;.end g
+.type x,@function;x: nop
+.type x,@object;x: nop
+.data;.type x,@function;x: .word 0
+.size x,4;x: nop
+.globl f;.ent f;f: nop;.end f;.ent f;nop;.end f
+.ent f;nop;.end f
+.globl f;.ent f;nop;.end f
+.ent f;nop;.end f;f: nop
+.ent f;f: nop;.end f;.ent f;nop;.end f
+.ent 0;nop;.end 0
+.ent f,3;f: nop;.end f
+.ent f;.data;f: .word 0;.text;.end f
+.ent f;f: nop;.end g
+.ent f;f: nop;.end
+.ent f;f: nop;.frame $sp,16,$31,5;.end f
+.ent f;f: nop;.frame $fp,16;.end f
+.ent f;f: nop;.mask 1;.end f
+.frame $sp,16,$31;.mask 1,2

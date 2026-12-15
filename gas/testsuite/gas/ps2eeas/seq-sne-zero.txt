@@ -1,0 +1,46 @@
+## header: \t.set noreorder
+seq $2,$0,$3
+seq $2,$3,$0
+seq $2,$0,$0
+seq $2,$3,$4
+seq $2,$0,0
+seq $2,$0,5
+seq $2,$0,-5
+seq $2,$0,0x12345
+seq $2,$0
+seq $2,$3
+seq $0,$0,$3
+seq $0,$3,$0
+seq $2,$2,$0
+seq $2,$0,$2
+sne $2,$0,$3
+sne $2,$3,$0
+sne $2,$0,$0
+sne $2,$3,$4
+sne $2,$0,0
+sne $2,$0,5
+sne $2,$0,-5
+sne $2,$0,0x12345
+sne $2,$0
+sne $2,$3
+sne $0,$0,$3
+sne $2,$2,$0
+sne $2,$0,$2
+seq $2,$zero,$3
+sne $2,$zero,$3
+seq $2,$0,x
+sne $2,$0,x
+.set nomacro;seq $2,$0,$3
+.set nomacro;sne $2,$0,$3
+.set nomacro;seq $2,$3,$0
+.set nomacro;sne $2,$3,$0
+.set nomacro;seq $2,$0,$0
+.set nomacro;sne $2,$0,$0
+b 1f;seq $2,$0,$3;1:
+b 1f;sne $2,$0,$3;1:
+b 1f;seq $2,$3,$0;1:
+b 1f;sne $2,$3,$0;1:
+b 1f;seq $2,$0,$0;1:
+b 1f;sne $2,$0,$0;1:
+.set reorder;seq $2,$0,$3
+.set reorder;sne $2,$0,$3

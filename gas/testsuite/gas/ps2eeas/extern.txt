@@ -1,0 +1,33 @@
+## header: \t.text
+.extern x
+.extern x,4
+.extern x,4;.word x
+.extern x,4;x:;nop
+.extern x;x:;nop
+x:;nop;.extern x,4
+.extern x,4;.comm x,8
+.extern x,4;.extern x,8
+.extern x,4;.extern y,8
+.extern x, 4
+.extern x 4
+.extern x,
+.extern 4
+.extern
+.extern x,y
+.extern x,-1
+.extern x,0x10
+.extern x,4+4
+.extern $x,4
+.extern x,4;.globl x
+.extern x,4;.weak x
+.weak x;.extern x,4
+.extern x,4;.size x,8
+.sdata;.globl c;c:;.word 1;.text;la $2,c($3)
+.sdata;c:;.word 1;.text;la $2,c($3)
+.extern c,4;.text;la $2,c($3)
+.sdata;.globl c;c:;.word 1;.text;lw $2,c ($3)
+.sdata;.globl c;c:;.word 1;.text;lw $2, c
+.sdata;.globl c;c:;.word 1;.text;lw $2,c 
+.sdata;.globl c;c:;.word 1;.text;lw $2,(c)
+.sdata;.globl c;c:;.word 1;.text;sw $0,c
+.sdata;.globl c;c:;.word 1;.text;sh $0,c

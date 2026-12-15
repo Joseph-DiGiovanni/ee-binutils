@@ -1,0 +1,586 @@
+## header: \t.set noreorder
+mtsah $14,bar x
+mtsah $14,(bar) x
+mtsah $14,1f x
+mtsah $14,bar 4
+mtsab $14,bar+1 x
+mtsab $14,x=1
+mtsab $14,4,5
+sll $2,$3,4 x
+sll $2,$3,bar x y
+sll $2,$3,bar$3
+dsll $2,$3,bar,
+break bar x
+break (bar) x
+break 1f x
+break bar 4
+syscall bar+1 x
+syscall x=1
+syscall 4,5
+mfps $2,4 x
+mtpc $2,bar,
+teqi $2,bar x
+teqi $2,(bar) x
+teqi $2,1f x
+teqi $2,bar 4
+tgei $2,bar+1 x
+tgei $2,x=1
+tgei $2,4,5
+andi $2,$3,4 x
+andi $2,$3,bar x y
+andi $2,$3,bar$3
+ori $2,$3,bar
+ori $2,$3,bar,
+ori $2,$3,.+4 x
+addiu $2,$3,bar x
+addiu $2,$3,(bar) x
+addiu $2,$3,1f x
+addiu $2,$3,bar 4
+lui $2,bar+1 x
+lui $2,x=1
+lui $2,4,5
+li $2,4 x
+li $2,bar x y
+li $2,bar$3
+sync.p bar
+sync.p bar,
+sync.p .+4 x
+cache bar x,0($2)
+cache (bar) x,0($2)
+cache 1f x,0($2)
+cache bar 4,0($2)
+pref bar+1 x,0($3)
+pref x=1,0($3)
+pref 4,5,0($3)
+viaddi $vi1,$vi2,4 x
+viaddi $vi1,$vi2,bar x y
+viaddi $vi1,$vi2,bar$3
+vilwr.x $vi1,(bar)
+vilwr.x $vi1,(bar,)
+vilwr.x $vi1,(.+4 x)
+sqc2 $vf1,bar x($3)
+sqc2 $vf1,(bar) x($3)
+sqc2 $vf1,1f x($3)
+sqc2 $vf1,bar 4($3)
+lw $2,bar+1 x
+lw $2,x=1
+lw $2,4,5
+j 4 x
+j bar x y
+j bar$3
+beq $2,$3,bar
+beq $2,$3,bar,
+beq $2,$3,.+4 x
+teq $2,$3,bar x
+teq $2,$3,(bar) x
+teq $2,$3,1f x
+teq $2,$3,bar 4
+psllh $2,$3,bar+1 x
+psllh $2,$3,x=1
+psllh $2,$3,4,5
+break 1,4 x
+break 1,bar x y
+break 1,bar$3
+qfsrv $2,$3,bar
+qfsrv $2,$3,bar,
+qfsrv $2,$3,.+4 x
+vsqi $vf1,(bar+1 x)
+vsqi $vf1,(x=1)
+vsqi $vf1,(4,5)
+pextlw $2,$3,4 x
+pextlw $2,$3,bar x y
+pextlw $2,$3,bar$3
+ctc0 $2,bar
+ctc0 $2,bar,
+ctc0 $2,.+4 x
+mtsa bar x
+mtsa (bar) x
+mtsa 1f x
+mtsa bar 4
+mtsah bar+1 x,4
+mtsah x=1,4
+mtsah 4,5,4
+sra $2,$3,4 x
+sra $2,$3,bar x y
+sra $2,$3,bar$3
+li $4,bar x
+li $4,0x10000 x
+li $4,0x10000,1
+addi $4,$3,bar
+addi $4,$3,-0x8001 x
+addi $4,$3,bar x,1
+addiu $4,$3,bar+1 x
+addiu $4,$3,bar,1
+andi $4,$3,bar x
+andi $4,$3,0x10000 x
+andi $4,$3,0x10000,1
+daddi $4,$3,bar
+daddi $4,$3,-0x8001 x
+daddi $4,$3,bar x,1
+daddiu $4,$3,bar+1 x
+daddiu $4,$3,bar,1
+dli $4,bar x
+dli $4,0x10000 x
+dli $4,0x10000,1
+mtsab $3,bar
+mtsab $3,-0x8001 x
+mtsab $3,bar x,1
+mtsah $3,bar+1 x
+mtsah $3,bar,1
+ori $4,$3,bar x
+ori $4,$3,0x10000 x
+ori $4,$3,0x10000,1
+slti $4,$3,bar
+slti $4,$3,-0x8001 x
+slti $4,$3,bar x,1
+sltiu $4,$3,bar+1 x
+sltiu $4,$3,bar,1
+teqi $3,bar x
+teqi $3,0x10000 x
+teqi $3,0x10000,1
+teq $3,bar
+teq $3,-0x8001 x
+teq $3,bar x,1
+tgei $3,bar+1 x
+tgei $3,bar,1
+tge $3,bar x
+tge $3,0x10000 x
+tge $3,0x10000,1
+tgeiu $3,bar
+tgeiu $3,-0x8001 x
+tgeiu $3,bar x,1
+tgeu $3,bar+1 x
+tgeu $3,bar,1
+tlti $3,bar x
+tlti $3,0x10000 x
+tlti $3,0x10000,1
+tlt $3,bar
+tlt $3,-0x8001 x
+tlt $3,bar x,1
+tltiu $3,bar+1 x
+tltiu $3,bar,1
+tltu $3,bar x
+tltu $3,0x10000 x
+tltu $3,0x10000,1
+tnei $3,bar
+tnei $3,-0x8001 x
+tnei $3,bar x,1
+tne $3,bar+1 x
+tne $3,bar,1
+xori $4,$3,bar x
+xori $4,$3,0x10000 x
+xori $4,$3,0x10000,1
+addciu $4,$3,bar
+addciu $4,$3,-0x8001 x
+addciu $4,$3,bar x,1
+mtsah $3,0x10000($4)
+mtsah $3,0x10000 x
+mtsah $3,0x10000 $4
+mtsah $3,0x10000,$4
+mtsah $3,0x10000 x;b 1f;nop;1:
+b 1f;mtsah $3,0x10000 x;1:
+b 1f;mtsah $3,bar x;1:
+b 1f;mtsah $3,0x10000;1:
+mtsah $3,0x100000000 x
+mtsah $3,'abcdefghi' x
+mtsah $3,1.5 x
+mtsah $3,%hi(bar) x
+mtsah $3,%lo(0x12345) x
+mtsah $3,%hi(0x123456789) x
+mtsah $3 x,bar
+mtsah $3,bar x,y
+mtsah $3,bar(
+mtsah $3,bar)
+mtsah $3,(bar
+mtsah $3,bar*
+mtsab $3,-0x8001 y
+mtsab $3,0x8000 y
+mtsab $3,0xffff y
+.set nomacro;mtsah $3,bar x
+.set nomacro;mtsah $3,bar
+.set nomacro;li $4,bar x
+.set nomacro;li $4,0x10000 x
+.set nomacro;li $4,0x10000,1
+.set nomacro;addi $4,$3,bar
+.set nomacro;addi $4,$3,-0x8001 x
+.set nomacro;addi $4,$3,bar x,1
+.set nomacro;addiu $4,$3,bar+1 x
+.set nomacro;addiu $4,$3,bar,1
+.set nomacro;andi $4,$3,bar x
+.set nomacro;andi $4,$3,0x10000 x
+.set nomacro;andi $4,$3,0x10000,1
+.set nomacro;daddi $4,$3,bar
+.set nomacro;daddi $4,$3,-0x8001 x
+.set nomacro;daddi $4,$3,bar x,1
+.set nomacro;daddiu $4,$3,bar+1 x
+.set nomacro;daddiu $4,$3,bar,1
+.set nomacro;dli $4,bar x
+.set nomacro;dli $4,0x10000 x
+.set nomacro;dli $4,0x10000,1
+.set nomacro;mtsab $3,bar
+.set nomacro;mtsab $3,-0x8001 x
+.set nomacro;mtsab $3,bar x,1
+.set nomacro;mtsah $3,bar+1 x
+.set nomacro;mtsah $3,bar,1
+.set nomacro;ori $4,$3,bar x
+.set nomacro;ori $4,$3,0x10000 x
+.set nomacro;ori $4,$3,0x10000,1
+.set nomacro;slti $4,$3,bar
+.set nomacro;slti $4,$3,-0x8001 x
+.set nomacro;slti $4,$3,bar x,1
+.set nomacro;sltiu $4,$3,bar+1 x
+.set nomacro;sltiu $4,$3,bar,1
+.set nomacro;teqi $3,bar x
+.set nomacro;teqi $3,0x10000 x
+.set nomacro;teqi $3,0x10000,1
+.set nomacro;teq $3,bar
+.set nomacro;teq $3,-0x8001 x
+.set nomacro;teq $3,bar x,1
+.set nomacro;tgei $3,bar+1 x
+.set nomacro;tgei $3,bar,1
+.set nomacro;tge $3,bar x
+.set nomacro;tge $3,0x10000 x
+.set nomacro;tge $3,0x10000,1
+.set nomacro;tgeiu $3,bar
+.set nomacro;tgeiu $3,-0x8001 x
+.set nomacro;tgeiu $3,bar x,1
+.set nomacro;tgeu $3,bar+1 x
+.set nomacro;tgeu $3,bar,1
+.set nomacro;tlti $3,bar x
+.set nomacro;tlti $3,0x10000 x
+.set nomacro;tlti $3,0x10000,1
+.set nomacro;tlt $3,bar
+.set nomacro;tlt $3,-0x8001 x
+.set nomacro;tlt $3,bar x,1
+.set nomacro;tltiu $3,bar+1 x
+.set nomacro;tltiu $3,bar,1
+.set nomacro;tltu $3,bar x
+.set nomacro;tltu $3,0x10000 x
+.set nomacro;tltu $3,0x10000,1
+.set nomacro;tnei $3,bar
+.set nomacro;tnei $3,-0x8001 x
+.set nomacro;tnei $3,bar x,1
+.set nomacro;tne $3,bar+1 x
+.set nomacro;tne $3,bar,1
+.set nomacro;xori $4,$3,bar x
+.set nomacro;xori $4,$3,0x10000 x
+.set nomacro;xori $4,$3,0x10000,1
+.set nomacro;addciu $4,$3,bar
+.set nomacro;addciu $4,$3,-0x8001 x
+.set nomacro;addciu $4,$3,bar x,1
+mtsah $3,%hi(bar)+1
+mtsab $3,0x10000($4)
+mtsah $3,0x10000(x)
+mtsah $3,%hi(bar)($4)
+.set nomacro;mtsah $3,%hi(bar)
+.set nomacro;mtsah $3,(bar)
+.set nomacro;mtsah $3,x;x=4
+.set nomacro;ori $2,$3,bar
+.set nomacro;daddiu $2,$3,bar
+.set nomacro;sltiu $2,$3,bar
+.set nomacro;li $2,bar
+.set nomacro;addiu $4,$3,0x10000
+.set nomacro;addiu $4,$3,bar
+.set nomacro;addiu $4,$3,0x123456789
+.set nomacro;addiu $4,$3,0x8000
+.set nomacro;addiu $4,$3,%hi(bar) x
+.set nomacro;addiu $4,$3,0x10000 ($3)
+.set nomacro;addi $4,$3,-0x8001
+.set nomacro;addi $4,$3,bar x
+.set nomacro;addi $4,$3,0x123456789 x
+.set nomacro;addi $4,$3,0x8000 x
+.set nomacro;addi $4,$3,%lo(bar) x
+.set nomacro;addi $4,$3,0x10000($3)
+.set nomacro;daddiu $4,$3,0x10000 x
+.set nomacro;daddiu $4,$3,bar+1
+.set nomacro;daddiu $4,$3,0x10000,1
+.set nomacro;daddiu $4,$3,0xffff x
+.set nomacro;daddiu $4,$3,1.5 x
+.set nomacro;daddiu $4,$3,0x10000 $3
+.set nomacro;andi $4,$3,-0x8001 x
+.set nomacro;andi $4,$3,bar+1 x
+.set nomacro;andi $4,$3,4 x
+.set nomacro;andi $4,$3,%hi(bar)
+.set nomacro;andi $4,$3,'abcdefghi' x
+.set nomacro;ori $4,$3,0x10000
+.set nomacro;ori $4,$3,bar
+.set nomacro;ori $4,$3,0x123456789
+.set nomacro;ori $4,$3,0x8000
+.set nomacro;ori $4,$3,%hi(bar) x
+.set nomacro;ori $4,$3,0x10000 ($3)
+.set nomacro;xori $4,$3,-0x8001
+.set nomacro;xori $4,$3,0x123456789 x
+.set nomacro;xori $4,$3,0x8000 x
+.set nomacro;xori $4,$3,%lo(bar) x
+.set nomacro;xori $4,$3,0x10000($3)
+.set nomacro;slti $4,$3,0x10000 x
+.set nomacro;slti $4,$3,bar+1
+.set nomacro;slti $4,$3,0x10000,1
+.set nomacro;slti $4,$3,0xffff x
+.set nomacro;slti $4,$3,1.5 x
+.set nomacro;slti $4,$3,0x10000 $3
+.set nomacro;sltiu $4,$3,-0x8001 x
+.set nomacro;sltiu $4,$3,4 x
+.set nomacro;sltiu $4,$3,%hi(bar)
+.set nomacro;sltiu $4,$3,'abcdefghi' x
+.set nomacro;li $4,0x10000
+.set nomacro;li $4,bar
+.set nomacro;li $4,0x123456789
+.set nomacro;li $4,0x8000
+.set nomacro;li $4,%hi(bar) x
+.set nomacro;li $4,0x10000 ($3)
+.set nomacro;dli $4,-0x8001
+.set nomacro;dli $4,0x123456789 x
+.set nomacro;dli $4,0x8000 x
+.set nomacro;dli $4,%lo(bar) x
+.set nomacro;dli $4,0x10000($3)
+.set nomacro;teqi $4,0x10000 x
+.set nomacro;teqi $4,bar+1
+.set nomacro;teqi $4,0x10000,1
+.set nomacro;teqi $4,0xffff x
+.set nomacro;teqi $4,1.5 x
+.set nomacro;teqi $4,0x10000 $3
+.set nomacro;tgei $4,-0x8001 x
+.set nomacro;tgei $4,bar+1 x
+.set nomacro;tgei $4,4 x
+.set nomacro;tgei $4,%hi(bar)
+.set nomacro;tgei $4,'abcdefghi' x
+.set nomacro;teq $4,0x10000
+.set nomacro;teq $4,bar
+.set nomacro;teq $4,0x123456789
+.set nomacro;teq $4,0x8000
+.set nomacro;teq $4,%hi(bar) x
+.set nomacro;teq $4,0x10000 ($3)
+.set nomacro;addu $4,$3,-0x8001
+.set nomacro;addu $4,$3,bar x
+.set nomacro;addu $4,$3,0x123456789 x
+.set nomacro;addu $4,$3,0x8000 x
+.set nomacro;addu $4,$3,%lo(bar) x
+.set nomacro;addu $4,$3,0x10000($3)
+.set nomacro;and $4,$3,0x10000 x
+.set nomacro;and $4,$3,bar+1
+.set nomacro;and $4,$3,0x10000,1
+.set nomacro;and $4,$3,0xffff x
+.set nomacro;and $4,$3,1.5 x
+.set nomacro;and $4,$3,0x10000 $3
+.set nomacro;lw $4,-0x8001 x
+.set nomacro;lw $4,bar+1 x
+.set nomacro;lw $4,4 x
+.set nomacro;lw $4,%hi(bar)
+.set nomacro;lw $4,'abcdefghi' x
+.set nomacro;la $4,0x10000
+.set nomacro;la $4,bar
+.set nomacro;la $4,0x123456789
+.set nomacro;la $4,0x8000
+.set nomacro;la $4,%hi(bar) x
+.set nomacro;la $4,0x10000 ($3)
+.set nomacro;lui $4,-0x8001
+.set nomacro;lui $4,bar x
+.set nomacro;lui $4,0x123456789 x
+.set nomacro;lui $4,0x8000 x
+.set nomacro;lui $4,%lo(bar) x
+.set nomacro;lui $4,0x10000($3)
+.set nomacro;seq $2,$3,0x10000
+.set nomacro;seq $2,$3,4
+.set nomacro;seq $2,$3,4 x
+.set nomacro;seq $2,$3,-1
+.set nomacro;sne $2,$3,0x10000
+.set nomacro;sne $2,$3,-1
+.set nomacro;seq $2,$3,$4 x
+.set nomacro;dsll $2,$3,32
+.set nomacro;dsll $2,$3,33
+.set nomacro;dsll $2,$3,33 x
+.set nomacro;dsrl $2,$3,32 x
+.set nomacro;dsra $2,$3,32 x
+.set nomacro;dsll $2,$3,64 x
+.set nomacro;dsll $2,$3,-1 x
+dsll $2,$3,32 x
+dsll $2,$3,64 x
+.set nomacro;jal 0x10000
+.set nomacro;jal 0x10000 x
+.set nomacro;jal 4 x
+.set nomacro;jal 0x8000
+.set nomacro;jal 0x7ffc x
+.set nomacro;jal 0x7fff x
+.set nomacro;jal -0x8000 x
+.set nomacro;jal -4 x
+.set nomacro;j 0x7ffc x
+.set nomacro;j 0x8000
+jal 0x10000 x
+j 0x10000 x
+.set nomacro;jal $2 x
+.set nomacro;jal $31,0x10000 x
+.set nomacro;jal $31,4 x
+.set nomacro;jal bar x
+.set nomacro;jal bar+0x10000 x
+.set nomacro;b 2f;jal -1;2:
+.set nomacro;b 2f;jal 4 x;2:
+.set nomacro;b 2f;jal 0x10000 x;2:
+.set nomacro;b 2f;jal -1 x;2:
+.set nomacro;b 2f;j -1 x;2:
+.set nomacro;b 2f;j 4 x;2:
+.set nomacro;b 2f;j -1;2:
+.set nomacro;b 2f;b -1;2:
+.set nomacro;b 2f;b -1 x;2:
+.set nomacro;b 2f;b 4 x;2:
+.set nomacro;b 2f;bal -1 x;2:
+.set nomacro;b 2f;b 2f x;2:
+b 2f;b -1 x;2:
+b 2f;jal -1 x;2:
+b 2f;j -1 x;2:
+b 2f;b 4 x;2:
+lqc2 $vf1,4,5($3)
+lqc2 $vf1,4,($3)
+lqc2 $vf1,4,5
+lqc2 $vf1,4 5($3)
+lqc2 $vf1,4($3),5
+lqc2 $vf1,4,5(x)
+sqc2 $vf1,4,5($3)
+sqc2 $vf1,4,($3)
+sqc2 $vf1,4,5
+sqc2 $vf1,4 5($3)
+sqc2 $vf1,4($3),5
+sqc2 $vf1,4,5(x)
+lw $2,4,5($3)
+lw $2,4,($3)
+lw $2,4 5($3)
+lw $2,4($3),5
+lw $2,4,5(x)
+lq $2,4,5($3)
+lq $2,4,($3)
+lq $2,4,5
+lq $2,4 5($3)
+lq $2,4($3),5
+lq $2,4,5(x)
+lwc1 $f2,4,5($3)
+lwc1 $f2,4,($3)
+lwc1 $f2,4,5
+lwc1 $f2,4 5($3)
+lwc1 $f2,4($3),5
+lwc1 $f2,4,5(x)
+ldc1 $f2,4,5($3)
+ldc1 $f2,4,($3)
+ldc1 $f2,4,5
+ldc1 $f2,4 5($3)
+ldc1 $f2,4($3),5
+ldc1 $f2,4,5(x)
+lwc2 $2,4,5($3)
+lwc2 $2,4,($3)
+lwc2 $2,4,5
+lwc2 $2,4 5($3)
+lwc2 $2,4($3),5
+lwc2 $2,4,5(x)
+swc2 $2,4,5($3)
+swc2 $2,4,($3)
+swc2 $2,4,5
+swc2 $2,4 5($3)
+swc2 $2,4($3),5
+swc2 $2,4,5(x)
+lqc2 $vf1x,4,5($3)
+lqc2 $vf1x,4,($3)
+lqc2 $vf1x,4,5
+lqc2 $vf1x,4 5($3)
+lqc2 $vf1x,4($3),5
+lqc2 $vf1x,4,5(x)
+lqc2 $vf1,($3),4
+lqc2 $vf1,4($3),
+lqc2 $vf1,,4($3)
+lqc2 $vf1,(4),5
+lqc2 $vf1,(4,5)
+lqc2 $vf1,4,5,6
+lqc2 $vf32,4,5
+lqc2 $3,4,5
+lqc2 $vf1,4 5
+lqc2 $vf1,4($3) 5
+lqc2 $vf1,4 ,5
+lqc2 $vf1 ,4,5
+lqc2 $vf1,%lo(bar),4
+lqc2 $vf1,bar,
+lqc2 $vf1,-1,2($3)
+lqc2 $vf1,'a,b'
+lqc2 $vf1,0x10000,5
+lqc2 $vf1,1.5,5
+lqc2 $vf1,$3,5
+sqc2 $vf1,($3),4
+sqc2 $vf1,4($3),
+sqc2 $vf1,,4($3)
+sqc2 $vf1,(4),5
+sqc2 $vf1,(4,5)
+sqc2 $vf1,4,5,6
+sqc2 $vf32,4,5
+sqc2 $3,4,5
+sqc2 $vf1x,4,5
+sqc2 $vf1,4 5
+sqc2 $vf1,4($3) 5
+sqc2 $vf1,4 ,5
+sqc2 $vf1 ,4,5
+sqc2 $vf1,%lo(bar),4
+sqc2 $vf1,bar,
+sqc2 $vf1,-1,2($3)
+sqc2 $vf1,'a,b'
+sqc2 $vf1,0x10000,5
+sqc2 $vf1,1.5,5
+sqc2 $vf1,$3,5
+.set nomacro;lw $4,%lo(bar)($3)
+.set nomacro;lw $4,%hi(bar)($0)
+.set nomacro;sw $4,%hi(bar)($3)
+.set nomacro;sw $4,%hi(bar)+4
+.set nomacro;sw $4,%hi(bar);lw $2,%lo(bar)($2)
+.set nomacro;lb $4,%lo(bar)
+.set nomacro;lb $4,%hi(4)
+.set nomacro;lh $4,%hi(bar)
+.set nomacro;lh $4,%lo(bar)($3)
+.set nomacro;lh $4,%hi(bar)($0)
+.set nomacro;ld $4,%hi(bar)($3)
+.set nomacro;ld $4,%hi(bar)+4
+.set nomacro;ld $4,%hi(bar);lw $2,%lo(bar)($2)
+.set nomacro;sd $4,%lo(bar)
+.set nomacro;sd $4,%hi(4)
+.set nomacro;lwc1 $f2,%hi(bar)
+.set nomacro;lwc1 $f2,%lo(bar)($3)
+.set nomacro;lwc1 $f2,%hi(bar)($0)
+.set nomacro;swc1 $f2,%hi(bar)($3)
+.set nomacro;swc1 $f2,%hi(bar)+4
+.set nomacro;swc1 $f2,%hi(bar);lw $2,%lo(bar)($2)
+.set nomacro;lq $4,%lo(bar)
+.set nomacro;lq $4,%hi(4)
+.set nomacro;sq $4,%hi(bar)
+.set nomacro;sq $4,%lo(bar)($3)
+.set nomacro;sq $4,%hi(bar)($0)
+.set nomacro;lqc2 $vf1,%hi(bar)($3)
+.set nomacro;lqc2 $vf1,%hi(bar)+4
+.set nomacro;lqc2 $vf1,%hi(bar);lw $2,%lo(bar)($2)
+.set nomacro;lwl $4,%lo(bar)
+.set nomacro;lwl $4,%hi(4)
+lw $4,%hi(bar)
+lw $4,%lo(bar)($3)
+lw $4,%hi(bar)($0)
+sw $4,%hi(bar)($3)
+sw $4,%hi(bar)+4
+sw $4,%hi(bar);lw $2,%lo(bar)($2)
+lb $4,%lo(bar)
+lb $4,%hi(4)
+lh $4,%hi(bar)
+lh $4,%lo(bar)($3)
+lh $4,%hi(bar)($0)
+ld $4,%hi(bar)($3)
+ld $4,%hi(bar)+4
+ld $4,%hi(bar);lw $2,%lo(bar)($2)
+sd $4,%lo(bar)
+sd $4,%hi(4)
+lwc1 $f2,%hi(bar)
+lwc1 $f2,%lo(bar)($3)
+lwc1 $f2,%hi(bar)($0)
+swc1 $f2,%hi(bar)($3)
+swc1 $f2,%hi(bar)+4
+swc1 $f2,%hi(bar);lw $2,%lo(bar)($2)
+lq $4,%lo(bar)
+lq $4,%hi(4)
+sq $4,%hi(bar)
+sq $4,%lo(bar)($3)
+sq $4,%hi(bar)($0)
+lqc2 $vf1,%hi(bar)($3)
+lqc2 $vf1,%hi(bar)+4
+lqc2 $vf1,%hi(bar);lw $2,%lo(bar)($2)
+lwl $4,%lo(bar)
+lwl $4,%hi(4)

@@ -1,0 +1,30 @@
+## header: \t.set noreorder
+x=x;x:
+x=y;y=x;x:
+x=y;y=x;y:
+x=y;x:
+x=y+1;x:
+x=3;x:
+x=y*2;x:
+x=x+1;x:
+x=x;x=1
+x=x;.globl x;x:
+x=y;y:;x:
+x:;x=x
+x:;x=3
+x=%lo(y);x:
+.set x,x;x:
+x=x;nop;x:
+x=x;x: nop
+.equ x,3;x:
+.equiv x,3;x:
+x:;.equ x,3
+1:;1:
+x:;.comm x,4
+x:;.lcomm x,4
+.comm x,4;.comm x,4
+.comm x,4;x=3
+x=3;.comm x,4
+.globl x;x:;x:
+x:;nop;x:
+.weak x;x:

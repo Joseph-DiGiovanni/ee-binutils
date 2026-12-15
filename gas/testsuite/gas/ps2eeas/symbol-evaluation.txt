@@ -1,0 +1,301 @@
+## header: \t.set noreorder
+x=y*2;y=x+1
+x=y*2;y=x
+x=y+1;y=x+1
+x=y;y=x+1
+x=y*2;y=x+1;z=x+2
+x=y*2;y=x+1;.word y
+x=y*2;y=x+1;z=w+1
+x=y*2;y=x+1;.word z;z=w+1
+x=y-2;y=x+1
+x=y+1;y=x
+y=x+1;x=y*2
+y=x+1;x=y*2;z=w+3
+x=y*2;y=x+1;.globl y
+x=y*2;y=x+1;lw $2,y
+y=x+1;x=y+1
+z=y+1;x=y*2;y=x+1
+x=y+1
+x=y+1;y=3
+x=y+1;y:
+x=y+1;.word x;y:
+x=y+1;y=3;.word x
+x=y+1;y=z;z=4
+x=y+1;y=z+1;z=4
+x=y+1;y=z+1;z=4;.word x
+x=y+1;y=z;z:
+x=y+1;y=3*w;w=2
+x=y+1;y=3*w
+x=y+1;y=w-v;w:;v:
+x=y+1;y=w-v;w:;nop;v:;.word x
+x=a*2;a=x;.word z;z=w+1
+.word z;x=a*2;a=x;z=w+1
+.word z;z=w+1;x=a*2;a=x
+.word z;z=w+1;.word x;x=a*2;a=x
+x=a*2;a=x;.word 1/0
+x=a*2;a=x;b=c;c=b
+x=a;a=x
+x=a;a=x;.word x
+x=x
+x=x;.word 0
+x=x;.word w;w=v+1
+.word w;w=v+1;x=x
+.word w;nop;w=v+1
+nop;.word w;w=v+1
+w=v+1;.word w
+w=v+1;nop;.word w
+.word w;w=v+1;.word w
+x=x;w=v+1;.word w
+w=v+1;x=x;.word w
+.word w;x=x;w=v+1
+w=v+1;.word w;x=x
+w=v+1;.word w;nop;x=x
+nop;nop;.word w;nop;x=x;w=v+1
+x=x;nop;nop;.word w;nop;w=v+1
+x=x;nop;nop;.word w;nop;w=v+1;nop
+x=x;nop;nop;.word w;nop;.word u;w=v+1
+v=x+1;x=x;nop;.word 0
+v=x+1;x=x;nop;.word v
+x=x;nop;.word u;nop;.word v
+x=x;nop;lw $2,u;nop;nop
+x=x;nop;j u;nop;nop
+x=x;nop;b u;nop;nop
+x=x;.word u;y=y;.word t
+w=v+1;.word w;nop;.word w
+w=v+1;.word w;nop;.word w;nop
+.word a;.word b;b=v+1;a=u+1
+b=v+1;a=u+1;.word a;.word b
+b=v+1;a=u+1;.word a;nop;.word b
+b=v+1;a=u+1;.word a;nop
+nop;b u;nop
+nop;b u;nop;b t;nop
+nop;b u;nop;.word w;w=v+1
+nop;b u;nop;w=v+1
+w=v+1;nop;b u;nop
+nop;b u;nop;x=x
+nop;b u;nop;x=x;.word 0
+nop;b u;nop;x=x;.word z
+.word z;nop;b u;nop;x=x
+x=x;nop;b u;nop;.word z
+x=x;nop;b u;nop;.word z;.word 0
+x=x;nop;b u;nop;.word z;nop;nop
+.word a;.word b;b=v*2;a=u*2
+b=v*2;a=u*2;.word a;nop;.word b
+a=u*2;b=v+1;.word a;nop;.word b
+b=v+1;a=u*2;.word a;nop;.word b
+.word z;x=x
+b u;nop;x=x
+b u;nop
+.word z;w=v+1
+.word z;nop;w=v+1
+nop;.word z;w=v+1;.word 0
+lw $2,u;x=x
+x=x;lw $2,u
+.float u;nop;w=v+1
+w=v+1;.float u
+.float u;x=x
+.bss;.word 1;.text;w=v+1
+.bss;.word 1;.text;x=x
+.word 1;w=v+1;.bss;.word 1
+zz=v+1;aa=u+1;.word 0
+aa=v+1;zz=u+1;.word 0
+.globl aa;zz=v+1;aa=u+1;.word 0
+.extern aa;zz=v+1;aa=u+1;.word 0
+.comm aa,4;zz=v+1;mm=u+1;.word aa
+.word mm;zz=v+1;mm=u+1
+.word zz;.word mm;zz=v+1;mm=u+1
+.word 1f;zz=v+1;1:
+.word u;zz=v+1;.data;.word t
+.data;.word t;.text;.word u;zz=v+1
+.data;.word t;.text;.word u;.data;nop;zz=v+1
+.word u;zz=v+1;.sdata;.word t
+.word u;zz=v+1;.rdata;.word t;.text;nop
+.word u;zz=v+1;.bss;.space 4;.text;nop
+.word u*2;w=v+1
+.word u*2
+.word u*2;nop;x=x
+.float 1.0;nop;w=v+1
+nop;.float 1.0;w=v+1
+nop;.float u;w=v+1
+nop;.float u+1;w=v+1
+nop;.double u;w=v+1;.word 0
+nop;.double 1.0;w=v+1;.word 0
+b 1f;.space 0x40000;1:;w=v+1
+b 1f;.space 0x40000;1:
+beq $2,$3,u;nop;w=v+1
+.word 1f-2f;1:;2:;nop;w=v+1
+nop;.word 1f-2f;1:;2:;w=v+1
+nop;.word 1f-2f;2:;1:;w=v+1
+nop;.word 2f-1f;1:;2:;w=v+1
+nop;.word 2f-1f;1:;.word u;2:;w=v+1
+nop;.half u;nop;w=v+1
+nop;.byte u;nop;w=v+1
+nop;.byte 1;nop;w=v+1
+nop;la $2,u;nop;w=v+1
+nop;li $2,u;nop;w=v+1
+nop;.dword u;nop;w=v+1
+x=y*1;y:;.word x
+x=y*1;.word x
+x=y*2;y:;.word x
+x=1*y;y:;.word x
+x=y/1;y:;.word x
+x=y<<0;y:;.word x
+x=(y);y:;.word x
+x=+y;y:;.word x
+x=y+0;.word x
+x=y-0;.word x
+x=y+1-1;.word x
+x=y*1+0;.word x
+.word y*1
+.word y+0
+.word y*1;y:
+x=y*1;y=4;.word x
+x=y*3;y=4;.word x
+x=y*1
+x=y*2
+x=y+0
+x=(y*2)*3
+x=(y*2)*3;.word x
+x=(y*2)+(z*3)
+x=-(y*2)
+x=(y+1)*2
+x=y*2+1
+x=y*2+1;y=3;.word x
+x=(y*2)*3;y=1;.word x
+.word (y*2)*3;nop
+.word (y*2)*3;w=v+1
+.word z;.word x;.word u;z=w+1;x=a*2;a=x
+.word z;.word x;.word u;z=w+1;x=a;a=x
+.word z;nop;.word u;z=w+1;x=a;a=x
+.word z;lw $2,x;.word u;z=w+1;x=a;a=x
+.word z;.word x+1;.word u;z=w+1;x=a;a=x
+.word u;zz=v+1;.space 4;nop
+.word u;zz=v+1;.data;.space 4
+.word u;zz=v+1;.bss;.space 4
+.word u;zz=v+1;.bss;.space 4;.text;.word t
+.word u;zz=v+1;.data;.byte 1;.space 4;.byte 2
+.word u;zz=v+1;.align 4;nop
+.word u;zz=v+1;.data;.align 4;.word 1
+.word u;zz=v+1;.bss;.align 4
+.word u;zz=v+1;.sbss;.space 4
+.word u;zz=v+1;.comm c,4
+.word u;zz=v+1;.lcomm c,4
+.word u;x=x;.bss;.space 4
+.data;.space 4;.text;.word u;zz=v+1
+.word x;.word u;z=w+1;x=a;a=x
+.word x;.word u;x=a;a=x
+.word u;.word x;x=a;a=x
+.word z;.word x;.word u;z=w+1;x=a;a=x;b=b
+.word x;.word y;.word u;x=a;a=x;y=b;b=y
+z=w+1;.word x;.word u;x=a;a=x
+.word x;.word u;x=a;a=x;z=w+1
+.word z;.word u;z=w+1;x=x
+x=x;.word z;.word u;z=w+1
+.word x;.word z;.word u;z=w+1;x=a;a=x
+.word x;.word x;.word u;x=a;a=x
+.word x;nop;.word x;.word u;x=a;a=x
+.word x;nop;.word x+1;.word u;x=a;a=x
+.word z;.word u;z=w+1;.word x;x=a;a=x
+.word z;.word u;z=w+1;.word x;nop;x=a;a=x
+.word z;.word u;z=w+1;.word x;.word t;x=a;a=x
+.word x;x=a;a=x
+nop;.word x;x=a;a=x
+nop;1:;2:;.word 2b-1b;zz=v+1
+.word u;nop;1:;2:;.word 2b-1b;zz=v+1
+.word u;nop;.space 4;zz=v+1
+.word u;nop;.space 0;zz=v+1
+.word u;nop;.byte 1;.space 3;zz=v+1;.align 3
+.word u;.float 1.5;zz=v+1
+.word u;.float u;zz=v+1
+.word u;.space u;zz=v+1;u=4
+.word u;.space x;zz=v+1;x=4
+.word u;.space 2,x;zz=v+1;x=4
+.float u;.word u;zz=v+1
+.word u;.ascii "a";zz=v+1
+.word u;.asciiz "";zz=v+1
+.word u;.half 1;.space 2;zz=v+1;.data;.byte 1
+.word u;.bss;.byte 0;zz=v+1
+.word u;.bss;.word 0;zz=v+1
+.word u;.section .foo;.space 4;zz=v+1
+.word x;.word k;.word u;k=3;x=a;a=x
+.word x;.word m;.word u;m=n;x=a;a=x
+.word x;.word m;.word u;m=n+1;n=3;x=a;a=x
+.word x;.word m;.word u;m=n*2;n=3;x=a;a=x
+.word x;.word m;.word u;m=n*2;x=a;a=x
+.word x;.word m;.word u;m:;x=a;a=x
+.word x;.word m+1;.word u;m=n;x=a;a=x
+.word x;.word 1f;.word u;1:;x=a;a=x
+.word x;.word u+1;.word t;x=a;a=x
+beq $2,$3,1f;.space 0x40000;1:
+beq $2,$3,1f;nop;.space 0x20000;1:
+beq $2,$3,1f;nop;.space 0x1fff8;1:
+beq $2,$3,1b;nop
+1:;.space 0x20000;beq $2,$3,1b;nop
+1:;.space 0x1fffc;beq $2,$3,1b;nop
+b 1f;nop;.space 0x20000;1:
+bal 1f;nop;.space 0x20000;1:
+beql $2,$3,1f;nop;.space 0x20000;1:
+bc1t 1f;nop;.space 0x20000;1:
+beqz $2,1f;nop;.space 0x20000;1:
+blt $2,$3,1f;nop;.space 0x20000;1:
+.space 2,u
+.word x;.space 4;x=a;a=x
+.word x;.space 4;.word u;x=a;a=x
+.word x;.float u;x=a;a=x
+.word x;.float u;.word t;x=a;a=x
+.word x;.data;.space 4;x=a;a=x
+.word x;.data;.word u;x=a;a=x
+.data;.word x;.text;.word u;x=a;a=x
+.word x;.word u;.word t;.space 4;x=a;a=x
+b 1f;.space 0x40000;1:;.word u*2
+.word u*2;b 1f;.space 0x40000;1:
+b 1f;.space 0x40000;1:;x=x
+x=1+y;y:
+x=y-1;y:
+x=y*1;y:
+x=y+0;y:
+x=(y+1)-1;y:
+x=y+1;y=z+0;z:
+x=y+0;y=z+1;z:
+x=-y;y:
+x=y-z;y:;nop;z:
+x=y-z;y:;.data;z:
+x=y+1;y=4;.word x
+x=1+y;y=4;.word x
+x=y;y=4;.word x
+x=y;y=z+1;z=4;.word x
+x=y;y=z+1;.word x
+x=y;.word x;y=z+1
+x=y+1;y=x-1
+x=y+1;y=z;z=x
+x=1;x=x+1
+x=y+1;.globl x
+x=y+1;.globl y
+beq $2,$3,1f;nop;.space 0x20000;1:;beq $2,$3,2f;nop;.space 0x20000;2:
+beq $2,$3,1f;nop;.space 0x20000;1:;.word u*2
+.word u*2;beq $2,$3,1f;nop;.space 0x20000;1:
+beq $2,$3,1f;nop;.space 0x20000;1:;b u
+beq $2,$3,1f;nop;.space 0x20000;1:;.word 1f;1:;.word 1b
+beq $2,$3,x;nop;.space 0x20000;x:
+beq $2,$3,x;nop;.space 0x20000;x:;.globl x
+x:;.space 0x20000;beq $2,$3,x;nop
+x:;.space 0x20000;beq $2,$3,x+4;nop
+x:;.space 0x1fffc;beq $2,$3,x+4;nop
+x:;.space 0x20000;beq $2,$3,x;nop;beq $2,$3,x;nop
+x:;.space 0x20000;b x;nop
+x:;.space 0x20000;bal x;nop
+x:;.space 0x20000;bne $2,$3,x;nop
+x:;.space 0x20000;beql $2,$3,x;nop
+x:;.space 0x20000;blt $2,$3,x;nop
+x:;.space 0x20000;bgt $2,10,x;nop
+x:;.space 0x20000;beqz $2,x;nop
+x:;.space 0x20000;bc1f x;nop
+x:;.space 0x20000;bc2f x;nop
+x:;.data;.text;.space 0x20000;beq $2,$3,x;nop
+.data;x:;.text;beq $2,$3,x;nop
+beq $2,$3,1f;nop;.space 0x20000;1:;x=x
+x=x;beq $2,$3,1f;nop;.space 0x20000;1:
+.word x;beq $2,$3,1f;nop;.space 0x20000;1:;x=a;a=x
+beq $2,$3,1f;nop;.space 0x20000;1:;.float u
+.float u;beq $2,$3,1f;nop;.space 0x20000;1:
+.data;beq $2,$3,1f;nop;.space 0x20000;1:;.text;nop

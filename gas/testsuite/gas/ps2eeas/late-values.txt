@@ -1,0 +1,180 @@
+## header: \t.set noreorder
+.lcomm x,0x80000000
+.lcomm x,0x7fffffff
+.lcomm x,0x80000000;.lcomm y,4
+.lcomm x,0xffffffff
+.lcomm x,-1
+.lcomm x,-4;.lcomm y,4
+.lcomm x,0x100000000
+.lcomm x,0x80000000;.word 1
+.lcomm x,0x80000001;.lcomm y,1
+.lcomm x,9;.lcomm y,0x80000000
+.lcomm x,0xfffffffc;.lcomm y,8
+.lcomm x,-8;.lcomm y,4;.lcomm z,16
+.lcomm x,0x80000000;.lcomm y,0x80000000;.lcomm z,4
+.lcomm x,0x80000000;la $2,x
+.lcomm x,0x80000000;.lcomm y,4;la $2,y
+.lcomm x,-4;.lcomm y,4;lw $2,y
+.lcomm x,-4,16;.lcomm y,4
+.lcomm x,0x80000000;.sbss;.word 1
+.lcomm x,0x80000000;.sbss;.space 4;.lcomm y,4
+.lcomm x,-4;.lcomm y,4;.word y
+.lcomm x,-2;.lcomm y,1;.lcomm z,2
+.lcomm x,0x80000000;x=.;.word x
+.lcomm x,-4;.size x,4
+.comm x,8;.size x,y-x
+.comm x,8;.size x,4
+.comm x,8;.size x,x-x
+.comm x,8;.size x,y
+.comm x,8;y:;.size x,y-x
+.comm x,8;.word y-x
+.comm x,8;.word x-y
+.comm x,8;.word x-x
+.comm x,8;.word x+1
+.comm x,8;y:;.word y-x
+.comm x,8;.word .-x
+.lcomm x,8;.size x,y-x
+.comm x,8;.size y,y-x
+.comm x,8;.half y-x
+.comm x,8;la $2,y-x
+.comm x,8;.dword y-x
+.comm x,8;.word x-x+4
+.comm x,8;.word (x-x)
+.comm x,8;.word 4+x-x
+.comm x,8;.word x-4
+.comm x,8;.word x-x;x=4
+.comm x,8;.word y-x;y:
+.comm x,8;.word y-x;y=x
+.comm x,8;.word x-y;y=x
+.comm x,8;.space y-x
+.comm x,8;.if y-x;.endif
+.comm x,8;addiu $2,$3,y-x
+.comm x,8;li $2,x-x
+.comm x,8;z=y-x;.word z
+.comm x,8;.comm y,4;.word y-x
+.comm x,8;.comm y,4;.size x,y-x
+.comm x,8;.extern y;.word y-x
+.comm x,8;.float y-x
+.comm x,8;.byte x-x
+.comm x,8;.word x-x,1
+.comm x,8;lw $2,x-x($3)
+.comm x,8;.word %hi(x-x)
+.comm x,8;.size x,x-x;.word 1 y
+.comm x,8;.fill 1,4,x-x
+.comm x,8;.align x-x
+.comm x,8;.org x-x
+.comm x,8;.word x-x-y
+.word %hi(y-y)
+x=5;.word %hi(x-x)
+a:;.word %hi(a-a)
+.octa x;x=-1
+.octa x+1;x=0x80000000
+.octa x;x=0x123456789
+.octa -x;x=1
+.octa x;x=1.5
+.octa x
+.octa x;x=y;y=2
+.data;.octa x;x=3
+.octa x*2;x=3
+.octa x>>1;x=4
+.octa x;x:
+.octa 1,x
+.octa x y
+.octa x,y;x=1;y=2
+.octa x;x=0x7fffffff
+.octa x;x=0xffffffff
+.octa x;x=-0x80000000
+.octa x;.comm x,4
+.octa x;.extern x
+.octa x-y;x:;y:
+.octa %hi(x);x=0x12345678
+.octa x;x=$3
+.octa x;x='a'
+.octa x;x=.
+.octa x;.equ x,5
+.bss;.octa x;x=1
+.octa x-.;x=.+4
+.word 2&x;x=1.5
+.word 2%x;x=1.5
+.word 2<<x;x=1.5
+.word x<<2;x=1.5
+.word 2
+.word ~x;x=1.5
+.word 2/x;x=0
+.word 2>>x;x=1.5
+.word 2<<x;x=y;y=1.5
+y=2<<x;.word y;x=1.5
+.byte 2<<x;x=1.5
+.half 2<<x;x=1.5
+.dword 2<<x;x=1.5
+li $2,2<<x;x=1.5
+.word 2<<x,3<<x;x=1.5
+.word 2<<x;.word 3<<x;x=1.5
+.space 2<<x;x=1.5
+.float 2<<x;x=1.5
+.word 1<<y;y=2.5
+.word 1>>y;y=0.0
+.word 2<<x;x=2
+.word x*2;x=1.5
+.float x*2;x=1.5
+.word 2^x;x=1.5
+.word !x;x=1.5
+.word x&&1;x=1.5
+.word 2<<x;.word 1/0;x=1.5
+.word 1<<x;.word z;x=1.5
+.word y<<x;x=1.5
+addiu $2,$3,2<<x;x=1.5
+lw $2,2<<x($3);x=1.5
+.word 2<<x;x=1.5;.word 3 y
+.word 2<<x;.word y<<z;x=1.5
+.octa 2<<x;x=1.5
+.fill 2,4,2<<x;x=1.5
+.word %lo(2<<x);x=1.5
+.word x<<x;x=1.5
+cop2 $1
+cop2 $k1,$1
+cop0 $29
+cop1 $10
+cop2 $14,$0
+cop2 x
+cop2 0x2000000
+cop2 0x123456789abcdef
+cop2 0x7fffffff
+cop0 0x100000000
+cop2 -1
+cop2 0x1ffffff
+cop2 $vf1
+cop3 1
+cop2 0xffffffff
+cop2 -0x80000000
+cop2 -0x80000001
+cop2 1.5
+cop2 $f1
+cop2 $vi1
+cop2 x;x=5
+cop2 1 2
+cop2 0x2000000 x
+cop2
+cop1 0x1ffffff
+cop0 -1
+cop2 'a'
+c2 1
+cop2 $3+1
+.section .reginfo;.word 1
+.section .reginfo;.word 1,2,3,4,5,6,7
+.section .reginfo
+.section .reginfo;.word 1;addu $3,$4,$5
+.section .reginfo,"a";.word 1
+.data;.word 2;.section .reginfo;.word 1;.section .foo;.word 3
+.section .reginfo,"ax";.word 1
+.section .reginfo;x:;.word x
+.section .reginfo;.word y
+.section .reginfo;.space 4;.bss;.section .reginfo;.word 2
+.section .reginfo,"w",@nobits;.space 8
+.section .REGINFO;.word 1
+.section .reginfo;.byte 1
+.section .mdebug;.word 1
+.section .pdr;.word 1
+.section .MIPS.options;.word 1
+.reginfo;.word 1
+.section .reginfo;.align 4;.word 1

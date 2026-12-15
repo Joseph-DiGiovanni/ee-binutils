@@ -1,0 +1,33 @@
+## header: \t.text\n\t.set nomacro
+f: nop;bgez $2,f
+f: nop;beq $2,$3,f
+f: nop;bc1t f
+f: nop;beqz $2,f
+f: nop;bnez $2,f
+f: nop;bal f
+f: nop;b f
+f: nop;beql $2,$3,f
+f: nop;bgezal $2,f
+f: nop;bltzl $2,f
+f: nop;bne $2,$0,f
+.set noreorder;f: nop;bgez $2,f;nop
+.set noreorder;f: nop;b f;nop
+.set noreorder;f: nop;beq $2,$3,f;nop
+.set noreorder;.p2align 3;f: bgez $2,f;nop
+.set noreorder;.p2align 3;f: b f;nop
+.set noreorder;f: bgez $2,f;nop
+.set nomacro;nop;f: div.s $f1,$f2,$f3
+.set nomacro;nop;nop;nop;nop;f: div.s $f1,$f2,$f3
+.set nomacro;nop;f: bgez $2,f
+.set nomacro;nop;f: nop;.set macro;bgez $2,f
+f: nop;.set nomacro;bgez $2,f
+mtc1 $2,$f3;.set nomacro;add.s $f3,$f3,$f4
+.set nomacro;mtc1 $2,$f3;.set macro;add.s $f3,$f3,$f4
+c.lt.s $f1,$f2;.set nomacro;bc1t f;nop;f:
+.set nomacro;c.lt.s $f1,$f2;.set macro;bc1t f;nop;f:
+beq $2,$3,f;nop;.set nomacro;f: div.s $f1,$f2,$f3
+.set nomacro;beq $2,$3,f;nop;.set macro;f: div.s $f1,$f2,$f3
+.set nomacro;beq $2,$3,f;.set macro;nop;f: div.s $f1,$f2,$f3
+.set nomacro;f: nop;nop;.set macro;nop;bgez $2,f
+f: nop;.set nomacro;nop;.set macro;bgez $2,f
+.set nomacro;.word 0;f: div.s $f1,$f2,$f3

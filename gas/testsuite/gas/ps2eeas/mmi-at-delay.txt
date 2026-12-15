@@ -1,0 +1,628 @@
+## header: \t.set noreorder
+lwc1 $5,(3)
+lwc1 $f5,(3)
+lw $5,(3)
+sw $5,(3)
+lwc1 $5,($3)
+lwc1 $5,4($3)
+lwc1 $5,(3)($3)
+swc1 $5,(3)
+ldc1 $5,(3)
+sdc1 $f5,(3)
+lwc2 $5,(3)
+lqc2 $vf5,(3)
+lq $5,(3)
+lwc1 $5,3
+lwc1 $5,(3+4)
+lwc1 $5,(x)
+lwc1 $5,x
+lwc1 $5,(3)+4
+lwc1 $5,4+(3)
+lwc1 $5,((3))
+lw $5,(x)
+lb $5,(3)
+cache 1,(3)
+pref 1,(3)
+ld $5,(3)
+lwc1 $5
+lwc1 $5,
+lwc1 5,(3)
+lwc1 $f5,($3)
+l.s $f5,(3)
+s.s $f5,(3)
+l.d $f4,(3)
+l.s $5,(3)
+l.s $5,($3)
+l.s $5,x
+s.s $5,(3)
+s.s $5,x
+add.s $5,$6,$7
+mov.s $5,$6
+mtc1 $5,$6
+lwc1 $5,x($3)
+lwc1 $5,4($0)
+lwc1 $5,0x12345
+lwc1 $5,0x12345($3)
+swc1 $5,0x12345
+lwc1 $5,(3) junk
+lwc1 $5,x junk
+lwc1 $5,%lo(x)
+lwc1 $5,%lo(x)($3)
+lwc1 $5,%hi(x)
+lwc1 $at,x
+lwc1 $zero,x
+lwc1 $sp,x
+lwc1 $5,4(x)
+lwc1 $5,4($3) junk
+psravw $2,$3,$4
+psravw $2,$3
+psravw $2
+psravw $2,$3 junk
+psravw $2,$3,
+psravw $2,3
+psravw $0,$31
+psravw $at,$2
+psravw $2,$at
+psravw $2 ,$3
+psravw $2, $3
+psrlvw $2,$3
+psllvw $2,$3
+dsrav $2,$3
+srav $2,$3
+psravw $2,$vf3
+psravw $2,$3x
+psravw $28,$28
+psllvw $28,$28
+psrlvw $28,$28
+paddw $28,$28
+psubw $28,$28
+pand $28,$28
+por $28,$28
+pxor $28,$28
+pmaxw $28,$28
+pcgtw $28,$28
+paddsw $28,$28
+pextlw $28,$28
+ppacw $28,$28
+pmultw $28,$28
+pmaddw $28,$28
+pdivw $28,$28
+pinth $28,$28
+pcpyld $28,$28
+pexeh $28,$28
+pmfhi $28,$28
+pabsw $28,$28
+prot3w $28,$28
+pcpyh $28,$28
+psllh $28,$28
+psllw $28,$28
+psraw $28,$28
+qfsrv $28,$28
+pmthi $28,$28
+paddub $28,$28
+pmulth $28,$28
+phmadh $28,$28
+sllv $28,$28
+srav $28,$28
+dsllv $28,$28
+addu $28,$28
+and $28,$28
+mult $28,$28
+madd $28,$28
+mult1 $28,$28
+madd1 $28,$28
+paddw $2,$3
+psubw $2,$3
+pand $2,$3
+por $2,$3
+pxor $2,$3
+psllh $2,3
+psllh $at,3
+psllh $2,$3,3
+psllh $2,$vi2
+psllh $2,$3,$vi2
+psllh $2,x
+psllh $2,$3,x
+psllh $2,$3
+psllh $2,3 junk
+psllh $2,32
+psllh $2,$vf2
+psllh $2,$f2
+psllh $2,-1
+psllh $2,$3,32
+psllh $2,16
+psllh $2,(3)
+psllh $2
+psllh $2,$3,$4
+psrlh $2,3
+psrlh $at,3
+psrlh $2,$3,3
+psrlh $2,$vi2
+psrlh $2,$3,$vi2
+psrlh $2,x
+psrlh $2,$3,x
+psrlh $2,$3
+psrlh $2,3 junk
+psrlh $2,32
+psrlh $2,$vf2
+psrlh $2,$f2
+psrlh $2,-1
+psrlh $2,$3,32
+psrlh $2,16
+psrlh $2,(3)
+psrlh $2
+psrlh $2,$3,$4
+psrah $2,3
+psrah $at,3
+psrah $2,$3,3
+psrah $2,$vi2
+psrah $2,$3,$vi2
+psrah $2,x
+psrah $2,$3,x
+psrah $2,$3
+psrah $2,3 junk
+psrah $2,32
+psrah $2,$vf2
+psrah $2,$f2
+psrah $2,-1
+psrah $2,$3,32
+psrah $2,16
+psrah $2,(3)
+psrah $2
+psrah $2,$3,$4
+psllw $2,3
+psllw $at,3
+psllw $2,$3,3
+psllw $2,$vi2
+psllw $2,$3,$vi2
+psllw $2,x
+psllw $2,$3,x
+psllw $2,$3
+psllw $2,3 junk
+psllw $2,32
+psllw $2,$vf2
+psllw $2,$f2
+psllw $2,-1
+psllw $2,$3,32
+psllw $2,16
+psllw $2,(3)
+psllw $2
+psllw $2,$3,$4
+psrlw $2,3
+psrlw $at,3
+psrlw $2,$3,3
+psrlw $2,$vi2
+psrlw $2,$3,$vi2
+psrlw $2,x
+psrlw $2,$3,x
+psrlw $2,$3
+psrlw $2,3 junk
+psrlw $2,32
+psrlw $2,$vf2
+psrlw $2,$f2
+psrlw $2,-1
+psrlw $2,$3,32
+psrlw $2,16
+psrlw $2,(3)
+psrlw $2
+psrlw $2,$3,$4
+psraw $2,3
+psraw $at,3
+psraw $2,$3,3
+psraw $2,$vi2
+psraw $2,$3,$vi2
+psraw $2,x
+psraw $2,$3,x
+psraw $2,$3
+psraw $2,3 junk
+psraw $2,32
+psraw $2,$vf2
+psraw $2,$f2
+psraw $2,-1
+psraw $2,$3,32
+psraw $2,16
+psraw $2,(3)
+psraw $2
+psraw $2,$3,$4
+sll $2,3
+sll $at,3
+sll $2,$3,3
+sll $2,$vi2
+sll $2,$3,$vi2
+sll $2,x
+sll $2,$3,x
+sll $2,$3
+sll $2,3 junk
+sll $2,32
+sll $2,$vf2
+sll $2,$f2
+sll $2,-1
+sll $2,$3,32
+sll $2,16
+sll $2,(3)
+sll $2
+sll $2,$3,$4
+dsll $2,3
+dsll $at,3
+dsll $2,$3,3
+dsll $2,$3
+dsll $2,3 junk
+dsll $2,32
+dsll $2,$f2
+dsll $2,-1
+dsll $2,$3,32
+dsll $2,16
+dsll $2,(3)
+dsll $2
+dsll $2,$3,$4
+dsll32 $2,3
+dsll32 $at,3
+dsll32 $2,$3,3
+dsll32 $2,$3
+dsll32 $2,3 junk
+dsll32 $2,32
+dsll32 $2,$f2
+dsll32 $2,-1
+dsll32 $2,$3,32
+dsll32 $2,16
+dsll32 $2,(3)
+dsll32 $2
+dsll32 $2,$3,$4
+sra $2,3
+sra $at,3
+sra $2,$3,3
+sra $2,$vi2
+sra $2,$3,$vi2
+sra $2,x
+sra $2,$3,x
+sra $2,$3
+sra $2,3 junk
+sra $2,32
+sra $2,$vf2
+sra $2,$f2
+sra $2,-1
+sra $2,$3,32
+sra $2,16
+sra $2,(3)
+sra $2
+sra $2,$3,$4
+rol $2,$3,$4 x
+rol $2,$3,$4
+rol $2,$3,4 x
+rol $2,$3,4
+rol $2,$3 x
+rol $2,$3,x
+rol $2,$3,x y
+rol $2,$3,$4,
+rol $2,$3,$4,5
+rol $2,$3,($4)
+rol $2,$3,$4 ,
+rol $2,$3,$vi4
+rol $2,$3,$4x
+rol $2,$3,40
+rol $2,$3,-1
+rol $2,$3,$4 $5
+rol $2,4
+rol $2,$4
+ror $2,$3,$4 x
+ror $2,$3,$4
+ror $2,$3,4 x
+ror $2,$3,4
+ror $2,$3 x
+ror $2,$3,x
+ror $2,$3,x y
+ror $2,$3,$4,
+ror $2,$3,$4,5
+ror $2,$3,($4)
+ror $2,$3,$4 ,
+ror $2,$3,$vi4
+ror $2,$3,$4x
+ror $2,$3,40
+ror $2,$3,-1
+ror $2,$3,$4 $5
+ror $2,4
+ror $2,$4
+drol $2,$3,$4 x
+drol $2,$3,$4
+drol $2,$3,4 x
+drol $2,$3,4
+drol $2,$3 x
+drol $2,$3,x
+drol $2,$3,x y
+drol $2,$3,$4,
+drol $2,$3,$4,5
+drol $2,$3,($4)
+drol $2,$3,$4 ,
+drol $2,$3,$vi4
+drol $2,$3,$4x
+drol $2,$3,40
+drol $2,$3,-1
+drol $2,$3,$4 $5
+drol $2,4
+drol $2,$4
+dror $2,$3,$4 x
+dror $2,$3,$4
+dror $2,$3,4 x
+dror $2,$3,4
+dror $2,$3 x
+dror $2,$3,x
+dror $2,$3,x y
+dror $2,$3,$4,
+dror $2,$3,$4,5
+dror $2,$3,($4)
+dror $2,$3,$4 ,
+dror $2,$3,$vi4
+dror $2,$3,$4x
+dror $2,$3,40
+dror $2,$3,-1
+dror $2,$3,$4 $5
+dror $2,4
+dror $2,$4
+cop0 y != -0x8001,$2
+cop0 y,$2
+cop0 y
+cop0 1,$2
+cop0 x+1
+cop0 0x1ffffff
+cop0 0x2000000
+cop0 1 junk
+cop0 y junk
+cop0 $2
+cop0 -1
+cop0 (1)
+cop0 y != 1
+cop0 1,2
+cop0 y,2
+cop1 y != -0x8001,$2
+cop1 y,$2
+cop1 y
+cop1 1,$2
+cop1 x+1
+cop1 0x1ffffff
+cop1 0x2000000
+cop1 1 junk
+cop1 y junk
+cop1 $2
+cop1 -1
+cop1 (1)
+cop1 y != 1
+cop1 1,2
+cop1 y,2
+cop2 y != -0x8001,$2
+cop2 y,$2
+cop2 y
+cop2 1,$2
+cop2 x+1
+cop2 0x1ffffff
+cop2 0x2000000
+cop2 1 junk
+cop2 y junk
+cop2 $2
+cop2 -1
+cop2 (1)
+cop2 y != 1
+cop2 1,2
+cop2 y,2
+c0 y != -0x8001,$2
+c0 y,$2
+c0 y
+c0 1,$2
+c0 x+1
+c0 0x1ffffff
+c0 0x2000000
+c0 1 junk
+c0 y junk
+c0 $2
+c0 -1
+c0 (1)
+c0 y != 1
+c0 1,2
+c0 y,2
+c2 y != -0x8001,$2
+c2 y,$2
+c2 y
+c2 1,$2
+c2 x+1
+c2 0x1ffffff
+c2 0x2000000
+c2 1 junk
+c2 y junk
+c2 $2
+c2 -1
+c2 (1)
+c2 y != 1
+c2 1,2
+c2 y,2
+mfpc $2,y,$3
+mfpc $2,1,$3
+mfpc $2,y != 1,$3
+mfpc $2,2
+mtpc $2,y,$3
+mtpc $2,1,$3
+mtpc $2,y != 1,$3
+mtpc $2,2
+mfps $2,y,$3
+mfps $2,1,$3
+mfps $2,y != 1,$3
+mfps $2,2
+mtps $2,y,$3
+mtps $2,1,$3
+mtps $2,y != 1,$3
+mtps $2,2
+.set noat;tgei $16,foo,0
+.set noat;tgei $16,foo
+.set noat;tgei $16,0x12345
+.set noat;tgei $16,foo junk
+.set noat;tgei $16,1
+.set noat;teqi $16,foo,0
+.set noat;teqi $16,foo
+.set noat;teqi $16,0x12345
+.set noat;teqi $16,foo junk
+.set noat;teqi $16,1
+.set noat;tlti $16,foo,0
+.set noat;tlti $16,foo
+.set noat;tlti $16,0x12345
+.set noat;tlti $16,foo junk
+.set noat;tlti $16,1
+.set noat;tgeiu $16,foo,0
+.set noat;tgeiu $16,foo
+.set noat;tgeiu $16,0x12345
+.set noat;tgeiu $16,foo junk
+.set noat;tgeiu $16,1
+.set noat;tltiu $16,foo,0
+.set noat;tltiu $16,foo
+.set noat;tltiu $16,0x12345
+.set noat;tltiu $16,foo junk
+.set noat;tltiu $16,1
+.set noat;tnei $16,foo,0
+.set noat;tnei $16,foo
+.set noat;tnei $16,0x12345
+.set noat;tnei $16,foo junk
+.set noat;tnei $16,1
+.set noat;teq $16,foo,0
+.set noat;teq $16,foo
+.set noat;teq $16,0x12345
+.set noat;teq $16,foo junk
+.set noat;teq $16,1
+.set noat;tge $16,foo,0
+.set noat;tge $16,foo
+.set noat;tge $16,0x12345
+.set noat;tge $16,foo junk
+.set noat;tge $16,1
+.set noat;tne $16,foo,0
+.set noat;tne $16,foo
+.set noat;tne $16,0x12345
+.set noat;tne $16,foo junk
+.set noat;tne $16,1
+.set noat;tlt $16,foo,0
+.set noat;tlt $16,foo
+.set noat;tlt $16,0x12345
+.set noat;tlt $16,foo junk
+.set noat;tlt $16,1
+.set noat;tgeu $16,foo,0
+.set noat;tgeu $16,foo
+.set noat;tgeu $16,0x12345
+.set noat;tgeu $16,foo junk
+.set noat;tgeu $16,1
+.set noat;tltu $16,foo,0
+.set noat;tltu $16,foo
+.set noat;tltu $16,0x12345
+.set noat;tltu $16,foo junk
+.set noat;tltu $16,1
+.set noat;li $2,foo
+.set noat;la $2,foo
+.set noat;lw $2,foo
+.set noat;addiu $2,$3,foo
+.set noat;slti $2,$3,foo
+.set noat;beq $2,foo,x
+.set noat;sw $2,foo
+.set noat;li $2,0x12345
+.set noat;addu $2,$3,0x12345
+.set noat;andi $2,$3,foo
+.set noat;ulw $2,0($3)
+.set noat;bgt $2,3,x
+.set noat;mul $2,$3,4
+swc1 $f3,z||1+*2($at) junk
+swc1 $f3,z||1+*2($at)
+swc1 $f3,1+*2($at)
+swc1 $f3,1+($at)
+swc1 $f3,(1($at)
+lw $2,1+*2($at)
+lw $2,1+($at)
+lw $2,(1($at)
+lw $2,1/0($at)
+lw $at,1+*2($3)
+lw $at,1+($3)
+addu $at,$2,1+
+addu $2,$at,1+
+addiu $2,$at,1+
+addiu $at,$2,1/0
+add $1 x,$2,$3
+lw $2,1+($at) junk
+lw $2,x||1+*2($at)
+lw $2,x||1($at)
+lw $2,1 junk($at)
+lw $at,4($3) junk
+lw $2,4($at) junk
+sw $at,1+($3)
+lw $2,1+*2($1)
+lw $2,%lo(1+)($at)
+addiu $2,$3,($at)
+li $2,($1)
+addu $2,$3,($at)
+lw $2,($at)
+lw $2,(($at))
+lw $2,4+($at)
+lw $2,4 ($at)
+lw $2,x($at)
+lw $2,x+1($at)
+lw $2,%lo(x)($at)
+lwc1 $5,4($at)
+lwc1 $f5,4($at)
+lw $2,4($at
+lw $2,4($at,$3)
+lw $2,4($at)($3)
+lw $2,4($3)($at)
+lw $2,4($at x)
+cache 1,4($at)
+pref 1,4($at)
+lw $2,0x12345($at)
+lw $2,x||1
+j ($at)
+jr ($at)
+lw $at,4($at)
+lw $2,1-($at)
+lw $2,-($at)
+lw $2,~($at)
+lw $2,4*(1)($at)
+lw $2,(4)($at)
+sw $2,(4)+1($at)
+lw $2,1+1($at) junk
+lw $2,'a'($at)
+lw $2,1.5($at)
+lqc2 $vf1,4($at)
+sqc2 $vf1,1+($at)
+lq $2,4($at)
+bgezl $20,x x;ble $29,$26,L1
+bgezl $20,x x;b L1
+bgezl $20,x x;nop
+beq $2,$3,x x;la $2,y
+beq $2,$3;b L1
+beq $2;b L1
+beq $2,$3,x,y;b L1
+b x x;b L1
+j x x;b L1
+jal x x;b L1
+jr $2 x;b L1
+jalr $2 x;b L1
+beql $2,$3,x x;li $2,0x12345
+bgezl $20,1/0;b L1
+bgezl $20,x+;b L1
+bgezl $40,x;b L1
+bgezl $20,x x;.word 1;b L1
+blt $2,$3,x x;b L1
+bgt $2,3,x x;b L1
+beqz $2,x x;b L1
+bc1t x x;b L1
+bc0f x x;b L1
+bgezl $20,x x;.asciiz "abc";ble $29,$26,L1;.ascii "\x41"
+bnel $2,$3,x x;nop;b L1
+b x x;b y y;b L1
+.set reorder;b x x;b L1
+b L1;nop x;b L2
+b x x;nop x;b L1
+b x x;addu $2 x;b L1
+b L1;addu $2,$3;b L2
+b x x;x:;b L1
+b x x;.set reorder;b L1
+beq $2,$3,x x;syscall;b L1
+b x x
+b x x;li $2,4
+bal x x;b L1
+bgezal $2,x x;b L1
+bgezall $2,x x;b L1
+jalr $2,$3 x;b L1
+j $2 x;b L1
+beq $2,4,x x;b L1
+beq $2,x x;b L1
+b	x	x;b L1

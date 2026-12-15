@@ -1,0 +1,42 @@
+## header: \t.text
+.globl a,b
+.globl a b
+.globl a b c
+.globl a .text
+.globl a .data
+.globl a .rodata
+.globl a .sdata
+.globl a .lit8
+.globl a .foo
+.globl a,
+.globl a, b
+.globl a ,b
+.globl a 1
+.globl a )
+.globl a b,c
+.globl .text
+.globl a	b
+.globl a b;a:;nop
+.globl a b;b:;nop
+.globl x;.globl y z;.data;x:;y:;z:;.word 1
+.globl a b;.data;.word b
+.globl a b;.globl b
+.globl a a
+.globl a b;b=3
+.globl a b;.extern b,4
+.weak a b
+.weak a,b
+.extern a b
+.extern a,b
+.extern a 4
+.extern a,4,5
+.globl a $b
+.globl $a $b
+.weak $b
+.size $b,4
+.type $b,@object
+.weak $b;$b:;nop
+.globl a $b;.word $b
+.extern $b
+$b:;nop
+x=$b

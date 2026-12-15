@@ -1,0 +1,14 @@
+## header: \t.text
+.bss;.word 1
+.bss;.word 0;.word 1
+.section .bss;.space 4;.word 1
+.bss;.space 4;.word 1;.space 4
+.bss;.word 1;.lcomm x,4
+.lcomm x,4;.bss;.byte 1
+.data;.space 0
+.bss;.space 0
+.section .foo,"aw",@nobits;.word 0
+.section .foo,"aw",@nobits;.word x
+.data;.word 1;.bss;.word 1;.sdata;.word 2
+nop;.bss;.byte 1;.text;bogus
+.lcomm x,1;.lcomm y,4;.lcomm z,2

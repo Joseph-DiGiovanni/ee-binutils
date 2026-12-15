@@ -1,0 +1,111 @@
+# The operands of the VU0 macro instructions: masks, white space, text
+# after the operands, commas, names that go on, registers of other kinds.
+## header: \t.set noreorder
+vadd.xyz $vf1xyz,$vf2zyx,$vf3XYZ
+vadd.xyz $vf1xyzz,$vf2xXyz,$vf3Xyz
+vadd.x $vf1xX,$vf2Xx,$vf3XX
+vadd.xyz $vf1xy,$vf2,$vf3
+vadd.xyz $vf1,$vf2xyzw,$vf3
+vadd.xyz $vf1,$vf2,$vf3w
+vadd.xyz $vf1xyzq,$vf2,$vf3
+vadd.xyz $vf1xyz1,$vf2,$vf3
+vadd.xyz $vf1 xyz,$vf2,$vf3
+vadd.xyz $vf1,$vf2 xyz,$vf3
+vadd.xyz $vf1,$vf2,$vf3 xyz
+vadd.xyz $vf1,$vf2,$vf3	x
+vadd.xyz $vf1xyz ,$vf2 , $vf3
+vadd.xyz $vf1xy,$vf2,$vf3 q
+vadd.xyz $vf1,$vf2xy,$vf3,$vf4
+vadd.xyz $vf1,$vf2,$vf3,
+vadd.xyz $vf1,$vf2,$vf3, 
+vadd.xyz $vf1,$vf2,$vf3,,
+vadd.xyz $vf1,$vf2,$vf3,$vf4
+vadd.xyz $vf1,$vf2,$vf3 ,x
+vadd.xyz $vf1,$vf2,
+vadd.xyz $vf1,,$vf2
+vadd.xyz ,$vf1,$vf2
+vadd.xyz $vf1
+vadd.xyz
+vadd.xyz $vf1,$vf2,$vf3+1
+vadd.xyz $vf1,$vf2,$vf3:
+vadd.xyz $vf1,$vf2,$vf3.
+vadd.xyz $vf1,$vf2,$vf3_
+vadd.xyz $vf1,$vf2,$vf3$
+vadd.xyz $vf3,$vf2,vf1.x
+vadd.xyz $vf1+1,$vf2,$vf3
+vadd.xyz VF1Xyz,vF2xYz,Vf3xyZ
+vadd.xyz $vf31,$vf00,$vf031
+vadd.xyz vf32,$vf2,$vf3
+vadd.xyz $vf3,$vf2,vf99
+vadd.xyz $vf,$vf2,$vf3
+vadd.xyz $vf 1,$vf2,$vf3
+vadd.xyz $vf0x1,$vf2,$vf3
+vadd.xyz $f1,$vf2,$vf3
+vadd.xyz $vf3,$vf2,$1
+vadd.xyz $vf1,$vf2,$31
+vadd.xyz $vf1,$vf2,$sp
+vadd.xyz $vf1,$vf2,$32
+vadd.xyz $vf1,$vf2,sp
+vadd.xyz $vf1,5,$1
+vadd.xyz $vf1xy,$1,$vf3
+vadd.xyz $vi1,$vf2,$vf3
+vadd.xyz $vf1,$vf2,5
+vadd.xyz $vf1,$vf2,sym
+vadd.xyz $vf1,$vf2,(5)
+vaddq.xyz $vf1,$vf2,$1
+vadda.xyz $1,$vf2,$vf3
+vdiv $1,$vf1x,$vf2y
+vdiv 5,$vf1x,$vf2y
+vrget.xyz $vf1,$1
+vadda.xyz ACC,$vf2,$vf3
+vadda.xyz $acc,$vf2,$vf3
+vadda.xyz Acc,$vf2,$vf3
+vadda.xyz ACCxy,$vf2,$vf3
+vadda.xyz ACCXYZ,$vf2,$vf3
+vadda.xyz ACC xyz,$vf2,$vf3
+vadda.xyz ACC  xyz,$vf2,$vf3
+vadda.xyz ACC q,$vf2,$vf3
+vadda.xyz ACC xyz x,$vf2,$vf3
+vadda.xyz ACCx y,$vf2,$vf3
+vadda.xyz ACCq,$vf2,$vf3
+vadda.xyz ACC1,$vf2,$vf3
+vadda.xyz ACC.xyz,$vf2,$vf3
+vadda.xyz AC,$vf2,$vf3
+vadda.xyz ACCC,$vf2,$vf3
+vadda.xyz $ ACC,$vf2,$vf3
+vadda.xyz ACC,$vf2xy,$vf3
+vadda.xyz ACC,$vf2,$vf3 xyz
+vaddai.xyz ACCxy,$vf2,I
+vaddq.xyz $vf1,$vf2,q
+vaddq.xyz $vf1,$vf2,$Q
+vaddq.xyz $vf1,$vf2,QQ
+vaddq.xyz $vf1,$vf2,Qx
+vaddq.xyz $vf1,$vf2,Q0
+vaddq.xyz $vf1,$vf2,Q x
+vaddq.xyz $vf1,$vf2,$ Q
+vaddi.xyz $vf1,$vf2,i
+vaddi.xyz $vf1,$vf2,II
+vaddi.xyz $vf1,$vf2,I0
+vaddi.xyz $vf1,$vf2,I$
+vaddi.xyz $vf1,$vf2,Q
+vadd.xyz $vf1,$vf2,Q.
+vadd.xyz $vf1,$vf2,Q+
+vrget.xyz $vf1,r
+vrget.xyz $vf1,Rx
+vrnext.xyz $vf1,Rxyz
+vrnext.xyz $vf1,R x
+vrinit R x,$vf1x
+vadd.q $vf1,$vf2,$vf3
+vadd.q $vf1,,
+vadd.xyz1 $vf1,$vf2,$vf3
+vadd.xyz.w $vf1,$vf2,$vf3
+vadd..xyz $vf1,$vf2,$vf3
+vadd.XYZ $vf1,$vf2,$vf3
+vadd.zyx $vf1,$vf2,$vf3
+vadd.xx $vf1,$vf2,$vf3
+vadd.xyzwx $vf1,$vf2,$vf3
+vadd. $vf1,$vf2,$vf3
+vdiv.x Q,$vf1x,$vf2y
+viadd.x $vi1,$vi2,$vi3
+vcallms.x 8
+vnop.x

@@ -1,0 +1,5 @@
+## header: \t.text
+## opt: -G0
+dli $2,r
+.set nomacro;dli $2,r
+dla $2,r

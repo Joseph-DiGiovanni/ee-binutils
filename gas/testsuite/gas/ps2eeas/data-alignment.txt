@@ -1,0 +1,48 @@
+## header: \t.set noreorder
+.byte 256,1+*2
+.byte 256,x x
+.byte 256,2>>0.0
+.byte 256,1.5|1
+.byte 1,256,1+*2
+.half 0x10000,1+*2
+.half 0x10000,~1.5
+.word 0x100000000,1+*2
+.word 0x123456789abcdef,1 x
+.word 0x123456789abcdef,'a'%1e10
+.dword 0x10000000000000000,1+*2
+.byte -129,1+*2
+.byte 'abcdefghi',1+*2
+.byte 256 x
+.byte 256 , 1+*2
+.half 1e10,1.5|1
+.byte 1.5e10,1+*2
+.byte 1,2,3,256,4+*2,5
+.ascii "a";.byte 256,1+*2
+.byte 1;b .
+.byte 1;b .-4
+.byte 1;bgezal $3,.-4
+.byte 1;bgezal $3,.
+.byte 1;bal .
+.byte 1;j .
+.byte 1;jal .
+.byte 1;la $2,.
+.byte 1;addiu $2,$3,.
+.byte 1;lw $2,.
+.byte 1;beq $2,$3,.
+.byte 1;bnez $2,.
+.half 1;b .
+.byte 1,2,3;b .
+.byte 1;x=.;b x
+.byte 1;b .+0
+.byte 1;.set reorder;b .
+.byte 1;.set reorder;bgezal $3,.
+.asciiz "\101";bgezal $3,.-4
+.asciiz "\101";.size x,4;bgezal $3,.-4
+.byte 1;x=.+0;b x
+.byte 3;x=.;nop;b x
+.byte 2;x=.;nop;b x
+.byte 1;x=.;beq $2,$3,x
+.byte 1;x=.;bal x
+.byte 1;x=.;bnez $2,x
+.byte 1;x=.;blt $2,$3,x
+.half 1;x=.;b x

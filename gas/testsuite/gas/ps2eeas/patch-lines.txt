@@ -1,0 +1,245 @@
+## header: \t.set noreorder
+bar = z + %lo(.)
+nop;bar = z + %lo(.)
+bgezl $15,0x100;bar = z + %lo(.)
+beq $2,$3,0x100;bar = z + %lo(.)
+b 0x100;bar = z + %lo(.)
+b 0x100;nop;bar = z + %lo(.)
+bar = z + %lo(.);nop
+bar = z + %lo(.);b 0x100
+bar = z + %lo(.);b 0x100;nop
+x=y>='\n';blezl $25,0x100;.set noat
+x=y>='\n';blezl $25,0x100
+x=y>='\n';blezl $25,0x100;nop
+x=y>='\n';nop;nop
+x=y>='\n';b 0x100;nop;nop
+x=y>='\n';nop;b 0x100;nop
+x=y>='\n';b x;nop
+x=y>='\n';b y;nop
+x=y>='\n';j 0x100;nop
+x=y>='\n';beq $2,$3,0x100
+x=y>='\n';b 0x104
+x=y>='\n';.word 1;b 0x100;.word 2
+.dword 7 << .+33 - foo;L1 = foo<<!'ab';.ascii "x","y"
+L1 = foo<<!'ab'
+L1 = foo<<!'ab';nop
+.word 1;L1 = foo<<!'ab'
+.dword 1;L1 = foo<<!'ab'
+.dword 7 << .+33 - foo;L1 = foo<<!'ab'
+.dword 7 << foo;L1 = foo<<!'ab'
+.dword 7 - foo;L1 = foo<<!'ab'
+.word 7 - foo;L1 = foo<<!'ab'
+.word foo;L1 = foo<<!'ab'
+.word foo;L1 = foo<<!'ab';nop
+.dword 7 << . - foo;L1 = foo<<!'ab'
+.dword . - foo;L1 = foo<<!'ab'
+.dword 1 << foo;L1 = foo<<!'ab'
+.dword 7 << .;L1 = foo<<!'ab'
+.dword .+33 - foo;L1 = foo<<!'ab'
+.word 7 << .+33 - foo;L1 = foo<<!'ab'
+.word .+33 - foo;L1 = foo<<!'ab'
+.word .-foo;L1 = foo<<!'ab'
+.word foo-.;L1 = foo<<!'ab'
+.word 7<<(.-foo);L1 = foo<<!'ab'
+.word 7<<.;L1 = foo<<!'ab'
+.word .;L1 = foo<<!'ab'
+.word .+1;L1 = foo<<!'ab'
+.half .-foo;L1 = foo<<!'ab'
+.byte .-foo;L1 = foo<<!'ab'
+.dword 7 << .+33 - foo
+b:;.word .-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half .-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword .-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word .-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half .-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword .-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word .-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half .-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword .-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word .-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half .-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword .-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word .-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half .-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword .-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word b-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half b-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword b-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word b-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half b-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword b-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word b-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half b-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword b-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word b-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half b-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword b-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word b-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half b-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword b-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word a-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half a-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword a-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word a-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half a-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword a-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word a-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half a-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword a-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word a-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half a-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword a-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word a-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half a-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword a-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word u-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half u-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword u-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word u-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half u-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword u-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word u-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half u-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword u-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word u-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half u-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword u-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word u-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half u-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword u-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word k-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half k-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword k-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word k-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half k-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword k-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word k-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half k-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword k-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word k-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half k-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword k-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word k-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half k-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword k-d;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word d-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half d-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword d-.;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word d-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half d-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword d-b;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word d-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half d-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword d-a;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word d-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half d-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword d-u;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.word d-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.half d-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+b:;.dword d-k;a:;.data;d:;.text;k=1;L1 = foo<<!'ab'
+.byte L1 >> 'ab'*-0x8000,63 > 31*1f;x:;.equ x,!y;L1 = 1e10*'a' ^ 32 & 0x100000000
+.byte L1 >> 2;L1 = 1e10*'a' ^ 32 & 0x100000000
+.byte L1 >> 2;L1 = 1e10*'a' ^ 32
+.byte L1 >> 2;L1 = 1e10
+.byte L1 >> 2;L1 = 1.5
+.byte L1 >> 2;L1 = 1e10 & 1
+.byte L1;L1 = 1e10 & 1
+.word L1;L1 = 1e10 ^ 32
+.word L1;L1 = 1.5 ^ 32
+.word L1;L1 = 1.5 & 1
+.word L1;L1 = 1.5 | 1
+.word L1;L1 = 1.5 << 1
+.word L1;L1 = 1.5 % 1
+.word L1 >> 2;L1 = 1.5 & 1
+.byte L1 >> 2;x:;.equ x,!y;L1 = 1.5
+.byte L1 >> 2;.equ x,!y;L1 = 1.5
+.byte L1;x:;.equ x,!y;L1 = 1.5
+.word 1;x:;.equ x,!y
+x:;.equ x,!y
+x=!y
+.word L1;L1=1.5&1;x=!y
+.word L1 >> 2;L1 = 1.5*0
+.word (1.5*0) >> 2
+.word L1 >> 2;L1 = 0*1.5
+.word (0*1.5) >> 2
+.word L1 >> 2;L1 = 1.5*0.0
+.word (1.5*0.0) >> 2
+.word L1 >> 2;L1 = 0.0*1.5
+.word (0.0*1.5) >> 2
+.word L1 >> 2;L1 = 0.0*3
+.word (0.0*3) >> 2
+.word L1 >> 2;L1 = 3*0.0
+.word (3*0.0) >> 2
+.word L1 >> 2;L1 = 1.5*(1-1)
+.word (1.5*(1-1)) >> 2
+.word L1 >> 2;L1 = 0*1e10
+.word (0*1e10) >> 2
+.word L1 >> 2;L1 = 1e10*0
+.word (1e10*0) >> 2
+.word L1 >> 2;L1 = -1.5*0
+.word (-1.5*0) >> 2
+.word L1 >> 2;L1 = 1.5*-0
+.word (1.5*-0) >> 2
+.word L1 >> 2;L1 = 0.0*0.0
+.word (0.0*0.0) >> 2
+.word L1 >> 2;L1 = 0.0*0
+.word (0.0*0) >> 2
+.word L1 >> 2;L1 = 0*0.0
+.word (0*0.0) >> 2
+.word L1 >> 2;L1 = 1.5*0+1
+.word (1.5*0+1) >> 2
+.word L1 >> 2;L1 = 1.5/1
+.word (1.5/1) >> 2
+.word L1 >> 2;L1 = 1.5*1
+.word (1.5*1) >> 2
+.word L1 >> 2;L1 = 1*1.5
+.word (1*1.5) >> 2
+.word L1 >> 2;L1 = 1.0*3
+.word (1.0*3) >> 2
+.word L1 >> 2;L1 = 3*1.0
+.word (3*1.0) >> 2
+.word L1 >> 2;L1 = 1.5*0x100000000*0
+.word (1.5*0x100000000*0) >> 2
+.word L1 >> 2;L1 = 1.5-1.5
+.word (1.5-1.5) >> 2
+.word L1 >> 2;L1 = 0.0
+.word (0.0) >> 2
+.word L1 >> 2;L1 = 1.5*0x10000000000000000
+.word (1.5*0x10000000000000000) >> 2
+.dword 1e10*'a' ^ 32 & 0x100000000
+.dword 1e10*'a' ^ 32
+.dword 1e10*'a'
+.dword L1;L1 = 1e10*'a' ^ 32 & 0x100000000
+.dword L1;L1 = 1e10*'a' ^ 32
+.dword L1;L1 = 1e10*'a'
+.dword L1;L1 = 1.5 & 0x100000000
+.dword L1;L1 = 2 * 1.5 & 0x100000000
+.dword L1;L1 = 1e10*97 & 0x100000000
+.dword L1;L1 = 1e10*97 ^ 32 & 0x100000000
+.dword L1;L1 = 1e10*2 ^ 32 & 0x100000000
+.dword L1;L1 = 1e10 ^ 32 & 0x100000000
+.dword L1;L1 = 1e10*2 ^ 32
+.dword L1;L1 = 1e10*2 & 0x100000000
+.dword L1;L1 = 1e10*2 & 1
+.dword L1;L1 = 3*1.5 & 1
+.word L1;L1 = 3*1.5 & 1
+.dword 3*1.5 & 1
+.dword 3*1.5 ^ 1
+.dword 1.5*3 & 1
+.word L1 >> 2;L1 = 1e10*2 & 1
+.word (1e10*2 & 1) >> 2
+L1 = 1e10*2 & 1;.word L1 >> 2
+.word L1 >> 2;L1 = 1e10*2 & 0x100000000
+.word L1 >> 2;L1 = 1e10*2 | 0
+.word L1 >> 2;L1 = 1e10*2 ^ 0
+.word L1 >> 2;L1 = 1e10*2 + 0
+.word L1 >> 2;L1 = 1e10*2
+.word L1 << 2;L1 = 1e10*2 & 1
+.word L1 + 2;L1 = 1e10*2 & 1
+.word L1 | 2;L1 = 1e10*2 & 1
+.word L1 % 2;L1 = 1e10*2 & 1
+.word 2 >> L1;L1 = 1e10*2 & 1
+.float L1;L1 = 1e10*2 & 1
+.word L1 >> 2;L1 = 1.5*3 & 1
+.word L1 >> 2;L1 = 1e10*2 < 1
+.word L1 >> 2;L1 = (1e10*2) / 3

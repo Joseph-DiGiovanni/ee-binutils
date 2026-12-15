@@ -1,0 +1,43 @@
+## header: \t.text
+mtc1 $2,$f0;.set noreorder;addu $3,$3,$3
+mtc1 $2,$f0;.set noreorder;add.s $f1,$f0,$f0
+mtc1 $2,$f0;.data;.word 0;.text;add.s $f1,$f0,$f0
+mtc1 $2,$f0;.section .t2,"ax";addu $3,$3,$3;.text;add.s $f1,$f0,$f0
+mtc1 $2,$f0;.section .t2,"ax";add.s $f1,$f0,$f0
+mtc1 $2,$f0;foo:;add.s $f1,$f0,$f0;.word foo
+mtc1 $2,$f0;.globl foo;foo:;add.s $f1,$f0,$f0
+c.lt.s $f0,$f1;foo:;bc1f 1f;1:;.word foo
+.set noreorder;c.lt.s $f0,$f1;foo:;bc1f 1f;nop;1:;.word foo
+c.lt.s $f0,$f1;.data;.word 0;.text;bc1f 1f;1:
+mtc1 $2,$f0;mfc1 $2,$f0
+mtc1 $2,$f0;mov.s $f1,$f0
+mtc1 $2,$f0;swc1 $f0,0($2)
+mtc1 $2,$f0;s.s $f0,0($2)
+mtc1 $2,$f0;sw $2,0($2)
+mtc1 $2,$f0;mtc1 $3,$f1;add.s $f2,$f0,$f1
+mtc1 $2,$f0;mtc1 $3,$f1;add.s $f2,$f1,$f0
+mtc1 $2,$f0;mtc1 $3,$f1;add.s $f2,$f0,$f0
+mtc1 $0,$f0;c.eq.s $f0,$f1;bc1t 1f;1:
+mtc1 $2,$f0;cvt.s.w $f0,$f0
+lwc1 $f0,0($2);mfc1 $2,$f0
+mtc1 $2,$f0;j $31
+mtc1 $2,$f0;beq $2,$3,1f;add.s $f1,$f0,$f0;1:
+.set noreorder;mtc1 $2,$f0;nop;.set reorder;add.s $f1,$f0,$f0
+ctc1 $2,$31;.set noreorder;nop;bc1f 1f;nop;1:
+ctc1 $2,$31;.set noreorder;bc1f 1f;nop;1:
+.set noreorder;ctc1 $2,$31;nop;bc1f 1f;nop;1:
+.set noreorder;c.lt.s $f0,$f1;bc1f 1f;nop;1:
+.set noreorder;mtc1 $2,$f0;add.s $f1,$f0,$f0
+dmtc1 $2,$f0;add.s $f1,$f0,$f0
+mtc1 $2,$f0;madd.s $f1,$f0,$f2
+mtc1 $2,$f31;add.s $f1,$f31,$f2
+qmtc2 $2,$vf1;vadd.xyzw $vf2,$vf1,$vf1
+ctc2 $2,$vi1;vcallmsr $vi27
+mtc0 $2,$12;eret
+mtsa $2;qfsrv $2,$3,$4
+mthi $2;mfhi $3
+mtlo $2;mflo $3
+mult $2,$3;mflo $4
+mult1 $2,$3;mflo1 $4
+pmthi $2;pmfhi $3
+lw $2,0($3);jr $2

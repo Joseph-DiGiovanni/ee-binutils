@@ -1,0 +1,13 @@
+## header: \t.text
+## opt: -g
+.stabs "x",128,0,0,0;f: nop
+f: nop;.stabs "x",128,0,0,0;g: nop
+.ent f;f: nop;.end f;g: nop
+nop;.ent f;nop;.end f;f: nop
+.ent f;f: nop;.globl f;.end f
+nop;.file 1 "x.c";f: nop
+.file 1 "x.c";jal x;.file 2 "y.c";x: nop
+.file 1 "x.c";.data;x: .word 0;.file 2 "y.c";.word 0;y: .word 0
+.globl f;.type f,@function;f: nop
+.file 1 "x.c";.globl f;.type f,@function;f: nop
+.file 1 "x.c";.comm c,4

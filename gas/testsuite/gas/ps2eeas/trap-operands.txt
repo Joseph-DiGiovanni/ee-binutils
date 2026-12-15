@@ -1,0 +1,75 @@
+# Traps with an immediate operand: the immediate form, or a comparison with
+# $0 for anything else.
+## header: \t.set noreorder\ny: .word 0\nz=8
+teq $2,x
+teq $2,0x10000
+teq $2,y
+teq $2,0x8000
+teq $1,x
+teq $2, x
+tne $2,x
+tne $2,0x10000
+tne $2,y
+tne $2,0x8000
+tne $1,x
+tne $2, x
+tge $2,x
+tge $2,0x10000
+tge $2,y
+tge $2,0x8000
+tge $1,x
+tge $2, x
+tgeu $2,x
+tgeu $2,0x10000
+tgeu $2,y
+tgeu $2,0x8000
+tgeu $1,x
+tgeu $2, x
+tlt $2,x
+tlt $2,0x10000
+tlt $2,y
+tlt $2,0x8000
+tlt $1,x
+tlt $2, x
+tltu $2,x
+tltu $2,0x10000
+tltu $2,y
+tltu $2,0x8000
+tltu $1,x
+tltu $2, x
+teqi $2,x
+teqi $2,0x10000
+teqi $2,y
+teqi $2,4,5
+teqi $2,4($3)
+teqi $2, x
+tnei $2,x
+tnei $2,0x10000
+tnei $2,y
+tnei $2,4,5
+tnei $2,4($3)
+tnei $2, x
+tgei $2,x
+tgei $2,0x10000
+tgei $2,y
+tgei $2,4,5
+tgei $2,4($3)
+tgei $2, x
+tgeiu $2,x
+tgeiu $2,0x10000
+tgeiu $2,y
+tgeiu $2,4,5
+tgeiu $2,4($3)
+tgeiu $2, x
+tlti $2,x
+tlti $2,0x10000
+tlti $2,y
+tlti $2,4,5
+tlti $2,4($3)
+tlti $2, x
+tltiu $2,x
+tltiu $2,0x10000
+tltiu $2,y
+tltiu $2,4,5
+tltiu $2,4($3)
+tltiu $2, x

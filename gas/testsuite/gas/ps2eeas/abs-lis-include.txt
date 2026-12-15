@@ -1,0 +1,45 @@
+## header: \t.set noreorder
+abs $2,$3
+abs $2,$2
+abs $2
+abs $1,$3
+abs $2,$1
+abs $0,$3
+dabs $2,$3
+abs $2,$3,$4
+.set reorder;abs $2,$3
+.set reorder;abs $2,$2
+.set reorder;abs $2
+.set reorder;dabs $2,$3
+.set noat;abs $2,$3
+.set nomacro;abs $2,$3
+b 1f;abs $2,$3;1:
+.set reorder;lw $3,0($4);abs $2,$3
+abs.s $f1,$f2
+li.s $f1,$3
+li.s $f1,($3)
+li.s $f1,$3+1
+li.s $f1,$f2
+li.s $f1,$sp
+li.d $f2,$3
+li.d $f2,$f4
+li.s $f1,$3 x
+li.s $f1,$3,
+li.s $f1,$01
+li.s $f1,$40
+li.s $f1,$f40
+li.d $f2,($f4)
+li.s $f1,-$3
+x=$3;li.s $f1,x
+x=$f3;li.d $f2,x
+li.s $f1,($f2)
+li.s $f1,($fp)
+li.s $f1,($f2)+1
+li.s $f1,(1.5)
+li.s $f1,$f2($3)
+li.d $f2,$3($4)
+li.s $f1,( $f2 )
+.ifndef done;done=1;.include "p.s" x;.endif;.word 1
+.ifndef done;done=1;.include "p.s",x;.endif
+.ifdef done;.word 2;.else;done=1;.include "p.s" junk;.endif
+.ifndef done;done=1;.include "p.s";.endif;.word 3

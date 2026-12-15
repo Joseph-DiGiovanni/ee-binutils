@@ -1,0 +1,52 @@
+# Single quotes, a backslash ending a line, statements starting with
+# anything but a name, and blanks at the end of a quoted line.
+## header: \t.set noreorder
+nop'
+nop'x
+addu $2,$3,$4'
+li $2,1'a'
+lw $2,0($3)''
+syscall'a'
+syscall'ab
+syscall''
+.word 'a'
+.word 'ab'
+.word 'abcd'
+.word 'abcde'
+.word ''
+.word 'a'+1
+.word 'a"b'
+.word "a'b"
+.word 'a,2
+.word 'a#'
+.word '\x41'
+.word '\q'
+.word 'a'b
+.byte 'a b'
+.float 'a'
+.ascii 'abc'
+nop\
+nop\;nop
+nop\;  x
+addu $2,\;  $3,$4
+.word 1,\;2
+nop\;nop\;addu $2,$3
+nop\ 
+nop\x
+addu $2,$3,$4\ 
+syscall\x
+.ascii "ab\;cd"
+'
+'a'
+(
+1
+x: '
+*
+* foo
+*;nop
+  * foo
+j 
+vcallms 
+jal	
+x: j  
+nop, 

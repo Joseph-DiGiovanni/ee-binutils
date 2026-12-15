@@ -1,0 +1,32 @@
+## header: \t.text
+lw $2,0($4);addu $3,$2,$2
+mtc1 $2,$f0;add.s $f1,$f0,$f0
+mtc1 $2,$f0;add.s $f1,$f2,$f2
+mtc1 $2,$f0;nop;add.s $f1,$f0,$f0
+lwc1 $f0,0($4);add.s $f1,$f0,$f0
+add.s $f0,$f1,$f2;add.s $f1,$f0,$f0
+add.s $f0,$f1,$f2;div.s $f1,$f0,$f0
+add.s $f0,$f1,$f2;div.s $f1,$f2,$f0
+add.s $f0,$f1,$f2;div.s $f1,$f2,$f3
+mul.s $f0,$f1,$f2;div.s $f1,$f0,$f3
+div.s $f0,$f1,$f2;div.s $f1,$f3,$f3
+div.s $f0,$f1,$f2;add.s $f1,$f0,$f3
+c.lt.s $f0,$f1;bc1f 1f;1:
+c.lt.s $f0,$f1;nop;bc1f 1f;1:
+mfc1 $2,$f0;addu $3,$2,$2
+mfhi $2;mult $3,$4
+mflo $2;mult $3,$4
+mflo $2;div $0,$3,$4
+mult $3,$4;mflo $2
+mtc0 $2,$12;addu $3,$3,$3
+cfc1 $2,$31;addu $3,$2,$2
+ctc1 $2,$31;addu $3,$2,$2
+addu $2,$3,$4;j $31
+lw $2,0($4);j $31
+mtc1 $2,$f0
+add.s $f0,$f1,$f2
+c.lt.s $f0,$f1
+mfhi $2
+mult $3,$4
+lw $2,0($4)
+mtc0 $2,$12

@@ -1,0 +1,78 @@
+# VU0 instructions written with two operands (and vabs and the like
+# with one), and those that cannot be.
+## header: \t.set noreorder
+vadd.xyz $vf1,$vf2
+vsub.xyz $vf1xyz,$vf2xyz
+vmul.xyz $vf1,$vf2
+vmadd.xyz $vf1,$vf2
+vmsub.xyz $vf1,$vf2
+vmax.xyz $vf1,$vf2
+vmini.xyz $vf1,$vf2
+vadd $vf1,$vf2
+vaddx.xyz $vf1,$vf2
+vsuby.xyz $vf1,$vf2y
+vmulz.xyz $vf1,$vf2z
+vmaddw.xyz $vf1,$vf2w
+vmaxx.xyz $vf1,$vf2
+vminiw.xyz $vf1,$vf2
+vaddx.xyz $vf1xyz,$vf2xyz
+vadd.xyz $vf1,I
+vsub.xyz $vf1,Q
+vaddi.xyz $vf1,I
+vmaddq.xyz $vf1,Q
+vmaxi.xyz $vf1,I
+vmax.xyz $vf1,Q
+vminii.xyz $vf1,$vf2
+vaddi.xyz $vf1,$vf2
+vaddq.xyz $vf1,$vf2
+vadd.xyz $vf1xy,I
+vadd.xyz $vf1,I x
+vadd.xyz $vf1,Ix
+vadda.xyz ACC,$vf2
+vsuba.xyz ACC,$vf2
+vmula.xyz ACC,$vf2
+vmadda.xyz ACC,$vf2
+vmsuba.xyz ACC,$vf2
+vadda ACC,$vf2
+vadda.xyz ACC xyz,$vf2
+vadda.xyz ACCxy,$vf2
+vadda.xyz ACC,$vf2x
+vmula.xyz ACC,$vf2w
+vadda.xyz ACC,$vf2 x
+vadda.xyz ACC,I
+vaddai.xyz ACC,I
+vaddax.xyz ACC,$vf3x
+vaddaq.xyz ACC,$vf2
+vopmula.xyz ACC,$vf2
+vopmsub.xyz $vf1,$vf2
+vabs.xyz $vf1
+vabs $vf1
+vmove.xyz $vf1
+vmr32.xyz $vf1
+vftoi0.xyz $vf1
+vitof15.xyz $vf1
+vabs.xyz $vf1 x
+vabs.xyz $vf1xy x
+vmove.xyz $vf1 xy
+vabs.xyz $vf1,
+vclipw.xyz $vf1
+vmfir.xyz $vf1
+vrget.xyz $vf1
+vlqi.xyz $vf1
+viadd $vi1,$vi2
+visub $vi1,$vi2
+viand $vi1,$vi2
+vior $vi1,$vi2
+viadd $vi1
+viadd $vi1,$vi2 x
+viaddi $vi1,$vi2
+vdiv Q,$vf1x
+vrsqrt Q,$vf1x
+vsqrt Q
+vadd.xyz $vf1,$vf2 x
+vadd.xyz $vf1 x,$vf2,$vf3
+vadd.xyz $vf1,$vf2 x,$vf3
+vabs.xyz $vf1 x,$vf2
+vadd.xyz $vf1xy,$vf2
+vadd.xyz $vf1,$vf2xy
+vadd.xyz $vf1,$vf2;vadd.xyz $vf3,$vf4

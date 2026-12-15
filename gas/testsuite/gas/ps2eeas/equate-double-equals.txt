@@ -1,0 +1,40 @@
+## header: \t.set noreorder
+x==4
+x==4;.word x
+x == 4
+x ==4
+x== 4
+x= =4
+x = = 4
+x===4
+x==y
+x==-4
+x==(4)
+x=4==4
+x=(4==4)
+.word x==4
+.word 4==4
+x==
+x=
+x=;.word x
+.word =4
+li $2,=4
+li $2,==4
+.equ x,=4
+.set x,=4
+.equ x,==4
+x:==4
+ x==4
+x=\=4
+x=!4
+x=~4
+x=-4
+x=+4
+x=4=4
+x=4 =4
+x=4;x==5
+x==4;x=5
+.word 1;x==.
+x==.
+x=.=4
+x=. ==4

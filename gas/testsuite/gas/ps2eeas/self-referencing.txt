@@ -1,0 +1,35 @@
+# Symbols set to expressions with themselves in them: the error where
+# they are used, or in the second pass.
+## header: \t.set noreorder
+x=x;.word x
+x=x+0;.word x
+x=x+1;.word x
+x=y;y=x;.word x
+x=y+1;y=x;.word y
+x=x
+x=x;nop
+x=x;li $2,x
+x=x;lw $2,x
+x=x;j x
+x=x;.word 1
+x=-x;.word x
+x=x*2;.word x
+x=x;.space x
+x=x;.globl x
+x=%lo(x);.word x
+z=x;x=x;.word z
+x=x;addiu $2,$3,x
+x=x;lui $2,%hi(x)
+x=x;.word x,x
+x=x;.word x;.word x
+x=x;x=x
+x=x;y=x;.word 1
+x=x;.word 1+x
+x=x;.float x
+x=x;.byte x
+x=x;beq $2,$3,x
+x=x;vcallms x
+x=x;.align x
+x=x;break x
+x=x;.word y;y=x
+a=b;b=c;c=a;.word a

@@ -1,0 +1,34 @@
+## header: \t.text\n\t.set noreorder\n\t.set nomacro
+sw $3,r
+sw $3,r+4
+sw $3,r-4
+.data;r: .word 0;.text;sw $3,r+4
+.sdata;r: .word 0;.text;sw $3,r+4
+.sdata;.word 0;r: .word 0;.text;sw $3,r
+.sdata;.word 0;r: .word 0;.text;sw $3,r+4
+.globl r;.sdata;.word 0;r: .word 0;.text;sw $3,r
+.globl r;.sdata;.word 0;r: .word 0;.text;sw $3,r+4
+.globl r;.data;.word 0;r: .word 0;.text;sw $3,r
+.weak r;.sdata;.word 0;r: .word 0;.text;sw $3,r
+.extern r,4;sw $3,r+4
+.extern r;sw $3,r
+.extern r,100;sw $3,r
+.comm r,4;sw $3,r+4
+.comm r,400;sw $3,r
+.lcomm r,4;sw $3,r
+sw $3,r;.sdata;r: .word 0
+sw $3,r;.sdata;.word 0;r: .word 0
+sw $3,r+4;.sdata;.word 0;r: .word 0
+sw $3,r;.globl r;.sdata;.word 0;r: .word 0
+sw $3,r;.data;.word 0;r: .word 0
+sw $3,r;.globl r;.data;.word 0;r: .word 0
+sw $3,r;.weak r
+sw $3,r;.globl r
+sw $3,r;.comm r,4
+sw $3,0x1234
+sw $3,r($0)
+sw $3,($4)
+sw $3,r+0x10000
+la $2,r
+dla $2,r
+lw $2,%lo(r)($3)

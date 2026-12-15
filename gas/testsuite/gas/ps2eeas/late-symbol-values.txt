@@ -1,0 +1,325 @@
+## header: \t.set noreorder
+.word %lo(z)+bar;z=1
+.word %lo(z)+bar;z=L;L:
+.word %lo(z)+bar;z=y
+.word %lo(z)+bar
+.word %hi(z)+bar;z=0x18000
+.half %lo(z)+bar;z=1
+.half %lo(z)+bar;z=0xffff
+.dword %lo(z)+bar;z=1
+.byte %lo(z)+bar;z=1
+.word bar-%lo(z);z=1
+.word %lo(z)-bar;z=1
+.word bar+%lo(z)+1;z=1
+.word bar+1+%lo(z);z=1
+.word (bar+1)-%lo(z);z=1
+.word bar-1+%lo(z);z=1
+.word bar+%lo(z)*2;z=1
+.word bar*%lo(z);z=1
+.word bar+%lo(z)+%hi(z);z=0x18000
+.word bar+z+%lo(z);z=1
+.word L+%lo(z);L:;z=1
+.word %lo(z)+L;z=1;L:
+L:;.word %lo(z)+L;z=1
+.word bar+%lo(L2-L1);L1:;nop;L2:
+.word bar+%lo(z);z=L2-L1;L1:;nop;L2:
+.word bar+%lo(z)-%lo(z);z=5
+.word bar+(%lo(z)-%lo(z))
+.word bar+%lo(z);z=1.5
+.word bar+%lo(z);z='abcde'
+.word bar+%lo(z);z=0x123456789
+.word bar+%hi(z);z=0x123456789
+.word bar+%lo(z)+0xffff0000;z=0xffff
+.word bar+%lo(z)+0xffff0001;z=0xffff
+.word -%lo(z)+bar;z=1
+.word ~%lo(z)+bar;z=1
+.word (%lo(z))+bar;z=1
+.word bar+(%lo(z));z=1
+.word bar+%lo(z+1);z=1
+.word bar+%lo(z*2);z=1
+.word bar+%lo(%hi(z));z=0x10000
+.word %lo(z)+%lo(y)+bar;z=1;y=2
+.word bar+%lo(z);.globl bar;z=1
+.word bar+%lo(z);bar=4;z=1
+.word bar+%lo(z);bar=y;z=1
+.word bar+%lo(z);.comm bar,4;z=1
+.word .+%lo(z);z=1
+.word %lo(z)+.;z=1
+li $2,bar+%lo(z);z=1
+lw $2,bar+%lo(z);z=1
+.word (bar+1)-z;z=1
+.word (bar+1)-(z);z=1
+.word bar+z-z;z=5
+.word bar*z;z=1
+.word bar*z;z=2
+.word bar*1
+.word L+z;L:;z=1
+.word z+L;z=1;L:
+.word L+1;L:
+.word bar+z;z=1.5
+.word %lo(z);z=1.5
+.word bar+%hi(z);z=1.5
+lw $2,bar+z;z=1
+lw $2,%lo(z)+bar;z=1
+la $2,bar+%lo(z);z=1
+sw $2,bar+%hi(z);z=0x18000
+lw $2,bar+%lo(z)($3);z=1
+.word t;t=bar+%lo(z)
+.word t;t=%lo(z)+1;z=1
+.word z*bar;z=1
+.word bar/z;z=1
+.word bar*z;z=1.0
+.word bar*z;z=1.5
+.word bar*z;z=0
+.word z*bar;z=0
+.word bar*z;z=0.0
+.word 0*bar
+.word bar/z;z=1.0
+.word bar%z;z=1
+.word bar<<z;z=0
+.word bar>>z;z=0
+.word bar|z;z=0
+.word bar&z;z=-1
+.word bar^z;z=0
+.word bar*z+1;z=1
+.word (bar*z)+1;z=1
+.word 1+bar*z;z=1
+.word bar*z-1;z=1
+.word bar+1*z;z=1
+.word (bar+1)*z;z=1
+.word (bar-1)*z;z=1
+.word bar*z*y;z=1;y=1
+.word bar*z;z=y;y=1
+.word bar*(z);z=1
+.word bar*%lo(z);z=0x10001
+.half bar*z;z=1
+.dword bar*z;z=1
+.word bar*z;z=1;.globl bar
+L:;.word L*z;z=1
+.word -bar*z;z=1
+.word bar*-z;z=-1
+.word bar+(2<<z);z=1.5
+.word (2<<z)+bar;z=1.5
+.word %lo(z)+bar;z=1.5
+.word bar*(2<<z);z=1.5
+.word bar|%lo(z);z=1.5
+.word y+(2<<z);z=1.5
+.word bar+(~z);z=1.5
+.word bar+(z|1);z=1.5
+.word bar+(z%2);z=1.5
+.word bar+(z/0);z=1
+.word bar+(z%0);z=1
+.word (z/0)+bar;z=1
+.half bar+%lo(z);z=1.5
+.dword bar+%hi(z);z=1.5
+.word bar+%lo(z)+%hi(y);z=1.5;y=1.5
+.word %lo(z)-65536+bar+0x123456789abcdef
+.word bar+0x123456789abcdef
+.word bar+0x123456789
+.word bar+0x100000000
+.word bar+0xffffffff
+.word bar-0x100000000
+.word bar-0x80000001
+.word bar-65536+0x123456789abcdef
+.word %lo(z)+bar+0x123456789
+.word %lo(z)-65536+bar
+.word z+bar+0x123456789
+.word z+0x123456789
+.word 0x123456789+bar
+.word 0x123456789+z+bar
+.word %lo(z)-65536+bar+0x123456789abcdef;z=1
+.word bar+0x123456789;bar=1
+.half bar+0x123456789
+.half bar+0x10000
+.byte bar+0x100
+.dword bar+0x123456789abcdef01
+.word bar*2+0x123456789
+.word (bar+0x123456789)*2
+.word bar+0x123456789-0x123456789
+.word 0x123456789abcdef+bar
+.word z+bar;z=1
+.word z+bar+0x123456789;z=1
+.word z+bar+0x123456789;z=-0x23456789
+.word z+bar+0x123456789;z=-0x123456789
+.word z*2+bar;z=1
+.word z*2+bar+0x100000000;z=1
+.word %lo(z)+bar+0x123456789;z=1
+.word bar+%lo(z);z=0x12345678
+.word bar+%lo(z)+0xffffffff;z=1
+.word bar+%hi(z)+0xffffffff;z=0x10000
+.word bar-z;z=0x100000000
+.word bar+z;z=0x100000000
+.word z+bar;z=0x100000000
+.word bar+(z+0x100000000);z=1
+.word bar+z+0x100000000;z=0
+.word bar+z+0x100000000;z=-1
+.half bar+z;z=0x10000
+.half z+bar+0x10000;z=-1
+.half z+bar+0x10000;z=1
+.byte z+bar;z=0x100
+.dword z+bar+0x123456789abcdef01;z=1
+.dword bar+0x12345678abcdef01
+.dword 0x123456789abcdef01
+.dword bar-0x123456789abcdef01
+.dword bar+0x10000000000000000
+.dword bar+0xffffffffffffffff
+.dword bar+z;z=0x123456789abcdef01
+.dword z+bar;z=0x123456789abcdef01
+.octa bar+0x123456789abcdef01
+.word bar+0x123456789abcdef01
+.dword 0x123456789abcdef01+bar
+.dword bar+(0x123456789abcdef01)
+.dword bar+0x80000000000000000
+.dword bar+0xfffffffffffffffff
+.dword bar
+.dword bar+0x7fffffff
+.dword bar+0x80000000
+.dword bar+0xffffffff
+.dword bar+0x100000000
+.dword bar-0x80000000
+.dword bar-0x80000001
+.dword bar-0xffffffff
+.dword bar-0x100000000
+.dword bar+0x7fffffffffffffff
+.dword bar-0x8000000000000000
+.dword bar+z;z=0x100000000
+.dword bar+z;z=0xffffffff
+.dword L+0x100000000;L:
+L:;.dword L+0x100000000
+.dword .+0x100000000
+.dword bar+1.5e10
+.dword bar+'abcdefghi'
+.dword bar+'abcdefgh'
+.dword bar+'abcde'
+.word bar+'abcde'
+.dword bar+0x100000000-0x100000000
+.dword (bar+0x100000000)-0x100000000
+.word .+0x100000000
+.word .-0x80000001
+.half .+0x10000
+.dword .+0x7fffffffffffffff
+.dword .-0x100000000
+.data;.dword .+0x100000000
+.word 0;.dword .+0x100000000
+.dword .+z;z=0x100000000
+.word bar+0xffffffffffffffff
+.word bar+0xffffffff00000000
+.dword bar+0xffffffff80000000
+.dword bar+(-1)
+.dword bar-1
+.dword bar+0x8000000000000000
+.word bar+0x8000000000000000
+.word bar+0x10000000000000000
+.word bar-0x10000000000000000
+.word bar+z;z=0xffffffffffffffff
+.dword bar+z;z=0xffffffffffffffff
+.dword bar+z;z=0x10000000000000000
+.dword bar+z;z=-1
+.half bar+0xffffffffffffffff
+.half bar-1
+.word 2*3|4
+.word 0*x|'a'
+.word 0*%hi(x)
+.word 0*%hi(x)|1
+.word %hi(0)*%hi(x)
+.word %hi(!0x1f)*%hi(x)
+.word %hi(x)*0
+.word 0*%lo(x)
+.word 0.0*%hi(x)
+.word 1*%hi(x)
+.word %hi(x)*1
+.word 0*(%hi(x)+1)
+.word 0*%hi(x+1)
+.half 0*%hi(x)|'a'
+.half 1.5,%hi(!0x1f) * %hi(x)|'a',+255
+.word 0*%hi(x);x=0x12345678
+.word 1*%hi(x);x=0x12345678
+.word 0&%hi(x)
+.word 0/%hi(x)
+.word x*0
+lw $2,z+bar;z=1
+lw $2,bar-z;z=1
+lw $2,(bar+1)-z;z=1
+lw $2,bar+z-z;z=1
+lw $2,bar*z;z=1
+lw $2,bar*z;z=0
+lw $2,bar*z;z=2
+lw $2,bar+z;z=y
+lw $2,bar+z
+lw $2,bar+z;z=0x100000000
+lw $2,bar+z;z=0x12345678
+lw $2,bar+z;z=0xffffffffffffffff
+lw $2,bar+z($3);z=1
+lw $2,bar+z($0);z=1
+lw $2,L+z;L:;z=1
+L:;lw $2,L+z;z=1
+lw $2,L+z;L:;z=-4
+lw $2,.+z;z=1
+sw $2,bar+z;z=1
+lb $2,bar+z;z=1
+sd $2,bar+z;z=1
+ld $2,bar+z;z=1
+lq $2,bar+z;z=1
+lwc1 $f2,bar+z;z=1
+ulw $2,bar+z;z=1
+la $2,bar+z;z=1
+la $2,bar+z($3);z=1
+dla $2,bar+z;z=1
+li $2,bar+z;z=1
+lw $2,bar+%lo(y);z=1
+lw $2,bar+%hi(z);z=0x18000
+lw $2,bar+(2<<z);z=1.5
+lw $2,bar+z;z=1.5
+la $2,bar+z;z=1.5
+lw $2,bar|z;z=0
+addiu $2,$3,bar+z;z=1
+addiu $2,$3,z;z=1
+lui $2,bar+z;z=1
+.set nomacro;lw $2,bar+z;z=1
+lw $2,bar+z;.globl bar;z=1
+lw $2,bar+z;.comm bar,4;z=1
+.comm bar,4;lw $2,bar+z;z=1
+.lcomm bar,4;lw $2,bar+z;z=1
+lw $2,bar+z;.lcomm bar,4;z=1
+.sdata;bar:.word 0;.text;lw $2,bar+z;z=1
+j bar+z;z=1
+jal bar+z;z=4
+b bar+z;z=4
+beq $2,$3,bar+z;z=4
+.set nomacro;lw $2,bar+z($3);z=1
+.set nomacro;lw $2,bar*z;z=1
+.set nomacro;lw $2,bar*z;z=2
+.set nomacro;lw $2,L+z;L:;z=1
+.set nomacro;lw $2,bar+z;.globl bar;z=1
+.set nomacro;lw $2,bar+z;.comm bar,4;z=1
+.set nomacro;lw $2,bar+z;.extern bar;z=1
+.set nomacro;la $2,bar+z;z=1
+.set nomacro;sw $2,bar+z;z=1
+.set nomacro;lw $2,bar+z;z=0x10000
+.sdata;bar:.word 0;.text;.set nomacro;lw $2,bar+z;z=1
+dla $2,bar+z;z=2
+dla $2,bar*z;z=2
+dla $2,L+z;L:;z=2
+dla $2,bar+z;z=0x100000000
+dla $2,bar+z($3);z=1
+.set nomacro;dla $2,bar+z;z=1
+lw $2,bar+z;z=0x8000
+lw $2,bar+z;z=-0x80000000
+lw $2,bar+z;z=0xffffffff
+la $2,bar+z;z=0x100000000
+.set nomacro;lw $2,bar+z;z=0
+.set nomacro;lw $2,bar+0
+.set nomacro;lw $2,bar*1
+.set nomacro;lw $2,(bar)
+.set nomacro;lw $2,bar*z;z=1;.extern bar
+.set nomacro;lw $2,bar*z;z=1;.comm bar,4
+.set nomacro;lw $2,bar*z;z=1;.globl bar
+.set nomacro;lw $2,bar*z;bar:;z=1
+.set nomacro;lw $2,bar*z;.data;bar:;z=1
+.set nomacro;lw $2,bar*z($3);z=1
+.set nomacro;lw $2,bar+z($3);z=0x10000
+.set nomacro;lw $2,bar+z($3);z=0x8000
+.set nomacro;lw $2,bar+z($3);z=-0x8001
+.set nomacro;lw $2,bar*z($3);z=2
+.set nomacro;lw $2,L+z($3);L:;z=4
+.set nomacro;sw $2,bar+z($0);z=4

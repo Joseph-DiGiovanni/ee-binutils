@@ -1,0 +1,40 @@
+## header: \t.text
+.sdata;.globl c;c:;.word 1;.text;lw $2,c
+.sdata;c:;.word 1;.text;lw $2,c
+.sdata;.word 0;.globl c;c:;.word 1;.text;lw $2,c
+.sdata;.word 0;.globl c;c:;.word 1;.text;lw $2,c+4
+.sdata;.word 0;c:;.word 1;.text;lw $2,c+4
+.sbss;.globl c;c:;.space 4;.text;lw $2,c
+.sbss;.space 8;.globl c;c:;.space 4;.text;lw $2,c
+.sbss;.space 8;c:;.space 4;.text;lw $2,c
+.text;lw $2,c;.sdata;.word 0;.globl c;c:;.word 1
+.text;lw $2,c;.sdata;.word 0;c:;.word 1
+.text;lw $2,c
+.extern c,4;.text;lw $2,c
+.comm c,4;.text;lw $2,c
+.lcomm c,4;.text;lw $2,c
+.sdata;.globl c;c:;.word 1;.text;addiu $2,$gp,%gprel(c)
+.sdata;.globl c;c:;.word 1;.text;la $2,c
+.sdata;.globl c;c:;.word 1;.text;sw $2,c
+.sdata;.globl c;c:;.word 1;.text;lw $2,c($3)
+.sdata;.globl c;c:;.word 1;.text;ld $2,c
+.sdata;.globl c;c:;.word 1;.text;lwc1 $f2,c
+.sdata;.globl c;c:;.word 1;.text;lq $2,c
+.sdata;.globl c;c:;.word 1;.data;.word c
+.sdata;.globl c;c:;.word 1;.text;lw $2,c;lw $3,c+4
+.sdata;.weak c;c:;.word 1;.text;lw $2,c
+.sbss;.space 0x10000;.globl c;c:;.word 1;.text;lw $2,c
+.sbss;.space 0x3ff8;.globl c;c:;.word 1;.text;lw $2,c
+.sbss;.space 0x4000;.globl c;c:;.word 1;.text;lw $2,c
+.section .sdata;.globl c;c:;.word 1;.text;lw $2,c
+.data;.globl c;c:;.word 1;.text;lw $2,c
+.sbss;.space 0x4004;.globl c;c:;.space 4;.text;lw $2,c
+.sbss;.space 0x8000;.globl c;c:;.space 4;.text;lw $2,c
+.sbss;.space 0x4000;c:;.space 4;.text;lw $2,c
+.sdata;.word 0;.globl c;c:;.word 1;.text;lw $2,c-4
+.sdata;.word 0;c:;.word 1;.text;lw $2,c-4
+.sdata;.globl c;c:;.word 1;.text;.set noreorder;lw $2,c;.set reorder
+.sdata;.globl c;c:;.word 1;.text;lw $2,c;.sdata;.word 2
+.sdata;.globl c;.word 1;c:;.text;lw $2,c
+.sdata;.globl c;.word 0;c:;.word 1;.text;.set noat;lw $2,c
+.data;.word 0;.sdata;.globl c;.word 0;c:;.word 1;.text;lw $2,c

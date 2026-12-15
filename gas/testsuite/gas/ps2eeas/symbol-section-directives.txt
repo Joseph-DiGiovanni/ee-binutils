@@ -1,0 +1,1394 @@
+## header: \t.set noreorder
+.comm
+.comm x
+.comm x,
+.comm x,4
+.comm x,4,8
+.comm x,4,3
+.comm x 4
+.comm x,-1
+.comm x,0
+.comm x,y
+.comm x,4x
+.comm 1,4
+.comm $3,4
+.comm "x",4
+.comm x.y,4
+.comm x$,4
+.comm .x,4
+.comm x,0x80000000
+.comm x,1.5
+.comm x,'a'
+.comm x,,4
+.comm x ,4
+.comm x, 4
+.comm ,4
+.comm x,4,
+.comm x,4,y
+.comm x,y-x
+.comm x,.
+.comm x;x:
+.lcomm
+.lcomm x
+.lcomm x,
+.lcomm x,4
+.lcomm x,4,8
+.lcomm x,4,3
+.lcomm x 4
+.lcomm x,-1
+.lcomm x,0
+.lcomm x,y
+.lcomm x,4x
+.lcomm 1,4
+.lcomm $3,4
+.lcomm "x",4
+.lcomm x.y,4
+.lcomm x$,4
+.lcomm .x,4
+.lcomm x,1.5
+.lcomm x,'a'
+.lcomm x,,4
+.lcomm x ,4
+.lcomm x, 4
+.lcomm ,4
+.lcomm x,4,
+.lcomm x,4,y
+.lcomm x,y-x
+.lcomm x,.
+.lcomm x;x:
+.xcom
+.xcom x
+.xcom x,
+.xcom x,4
+.xcom x,4,8
+.xcom x,4,3
+.xcom x 4
+.xcom x,-1
+.xcom x,0
+.xcom x,y
+.xcom x,4x
+.xcom 1,4
+.xcom $3,4
+.xcom "x",4
+.xcom x.y,4
+.xcom x$,4
+.xcom .x,4
+.xcom x,0x80000000
+.xcom x,1.5
+.xcom x,'a'
+.xcom x,,4
+.xcom x ,4
+.xcom x, 4
+.xcom ,4
+.xcom x,4,
+.xcom x,4,y
+.xcom x,y-x
+.xcom x,.
+.xcom x;x:
+.size
+.size x
+.size x,
+.size x,4
+.size x,4,8
+.size x,4,3
+.size x 4
+.size x,-1
+.size x,0
+.size x,y
+.size x,4x
+.size 1,4
+.size $3,4
+.size "x",4
+.size x.y,4
+.size x$,4
+.size .x,4
+.size x,0x80000000
+.size x,1.5
+.size x,'a'
+.size x,,4
+.size x ,4
+.size x, 4
+.size ,4
+.size x,4,
+.size x,4,y
+.size x,y-x
+.size x,.
+.size x;x:
+.type
+.type x
+.type x,
+.type x,4
+.type x,4,8
+.type x,4,3
+.type x 4
+.type x,-1
+.type x,0
+.type x,y
+.type x,4x
+.type 1,4
+.type $3,4
+.type "x",4
+.type x.y,4
+.type x$,4
+.type .x,4
+.type x,0x80000000
+.type x,1.5
+.type x,'a'
+.type x,,4
+.type x ,4
+.type x, 4
+.type ,4
+.type x,4,
+.type x,4,y
+.type x,y-x
+.type x,.
+.type x;x:
+.weakext
+.weakext x
+.weakext x,
+.weakext x,4
+.weakext x,4,8
+.weakext x,4,3
+.weakext x 4
+.weakext x,-1
+.weakext x,0
+.weakext x,4x
+.weakext 1,4
+.weakext $3,4
+.weakext "x",4
+.weakext x.y,4
+.weakext x$,4
+.weakext .x,4
+.weakext x,0x80000000
+.weakext x,1.5
+.weakext x,'a'
+.weakext x,,4
+.weakext x ,4
+.weakext x, 4
+.weakext ,4
+.weakext x,4,
+.weakext x,4,y
+.weakext x,y-x
+.weakext x;x:
+.xdef
+.xdef x
+.xdef x,
+.xdef x,4
+.xdef x,4,8
+.xdef x,4,3
+.xdef x 4
+.xdef x,-1
+.xdef x,0
+.xdef x,y
+.xdef x,4x
+.xdef 1,4
+.xdef $3,4
+.xdef "x",4
+.xdef x.y,4
+.xdef x$,4
+.xdef .x,4
+.xdef x,0x80000000
+.xdef x,1.5
+.xdef x,'a'
+.xdef x,,4
+.xdef x ,4
+.xdef x, 4
+.xdef ,4
+.xdef x,4,
+.xdef x,4,y
+.xdef x,y-x
+.xdef x,.
+.xdef x;x:
+.xref
+.xref x
+.xref x,
+.xref x,4
+.xref x,4,8
+.xref x,4,3
+.xref x 4
+.xref x,-1
+.xref x,0
+.xref x,y
+.xref x,4x
+.xref 1,4
+.xref $3,4
+.xref "x",4
+.xref x.y,4
+.xref x$,4
+.xref .x,4
+.xref x,0x80000000
+.xref x,1.5
+.xref x,'a'
+.xref x,,4
+.xref x ,4
+.xref x, 4
+.xref ,4
+.xref x,4,
+.xref x,4,y
+.xref x,y-x
+.xref x,.
+.xref x;x:
+.extern
+.extern x
+.extern x,
+.extern x,4
+.extern x,4,8
+.extern x,4,3
+.extern x 4
+.extern x,-1
+.extern x,0
+.extern x,y
+.extern x,4x
+.extern 1,4
+.extern $3,4
+.extern "x",4
+.extern x.y,4
+.extern x$,4
+.extern .x,4
+.extern x,0x80000000
+.extern x,1.5
+.extern x,'a'
+.extern x,,4
+.extern x ,4
+.extern x, 4
+.extern ,4
+.extern x,4,
+.extern x,4,y
+.extern x,y-x
+.extern x,.
+.extern x;x:
+.globl
+.globl x
+.globl x,
+.globl x,4
+.globl x,4,8
+.globl x,4,3
+.globl x 4
+.globl x,-1
+.globl x,0
+.globl x,y
+.globl x,4x
+.globl 1,4
+.globl $3,4
+.globl "x",4
+.globl x.y,4
+.globl x$,4
+.globl .x,4
+.globl x,0x80000000
+.globl x,1.5
+.globl x,'a'
+.globl x,,4
+.globl x ,4
+.globl x, 4
+.globl ,4
+.globl x,4,
+.globl x,4,y
+.globl x,y-x
+.globl x,.
+.globl x;x:
+.global
+.global x
+.global x,
+.global x,4
+.global x,4,8
+.global x,4,3
+.global x 4
+.global x,-1
+.global x,0
+.global x,y
+.global x,4x
+.global 1,4
+.global $3,4
+.global "x",4
+.global x.y,4
+.global x$,4
+.global .x,4
+.global x,0x80000000
+.global x,1.5
+.global x,'a'
+.global x,,4
+.global x ,4
+.global x, 4
+.global ,4
+.global x,4,
+.global x,4,y
+.global x,y-x
+.global x,.
+.global x;x:
+.weak
+.weak x
+.weak x,
+.weak x,4
+.weak x,4,8
+.weak x,4,3
+.weak x 4
+.weak x,-1
+.weak x,0
+.weak x,y
+.weak x,4x
+.weak 1,4
+.weak $3,4
+.weak "x",4
+.weak x.y,4
+.weak x$,4
+.weak .x,4
+.weak x,0x80000000
+.weak x,1.5
+.weak x,'a'
+.weak x,,4
+.weak x ,4
+.weak x, 4
+.weak ,4
+.weak x,4,
+.weak x,4,y
+.weak x,y-x
+.weak x,.
+.weak x;x:
+.local
+.local x
+.local x,
+.local x,4
+.local x,4,8
+.local x,4,3
+.local x 4
+.local x,-1
+.local x,0
+.local x,y
+.local x,4x
+.local 1,4
+.local $3,4
+.local "x",4
+.local x.y,4
+.local x$,4
+.local .x,4
+.local x,0x80000000
+.local x,1.5
+.local x,'a'
+.local x,,4
+.local x ,4
+.local x, 4
+.local ,4
+.local x,4,
+.local x,4,y
+.local x,y-x
+.local x,.
+.local x;x:
+.common
+.common x
+.common x,
+.common x,4
+.common x,4,8
+.common x,4,3
+.common x 4
+.common x,-1
+.common x,0
+.common x,y
+.common x,4x
+.common 1,4
+.common $3,4
+.common "x",4
+.common x.y,4
+.common x$,4
+.common .x,4
+.common x,0x80000000
+.common x,1.5
+.common x,'a'
+.common x,,4
+.common x ,4
+.common x, 4
+.common ,4
+.common x,4,
+.common x,4,y
+.common x,y-x
+.common x,.
+.common x;x:
+.type x,@object
+x:;.type x,@object
+.type x,@function
+x:;.type x,@function
+.type x,object
+x:;.type x,object
+.type x,"function"
+x:;.type x,"function"
+.type x,%object
+x:;.type x,%object
+.type x,#object
+x:;.type x,#object
+.type x,@foo
+x:;.type x,@foo
+.type x,@notype
+x:;.type x,@notype
+.type x,@common
+x:;.type x,@common
+.type x,STT_OBJECT
+x:;.type x,STT_OBJECT
+.type x,1
+x:;.type x,1
+x:;.size x,4
+x:;.size x,y-x
+x:;.comm x,4
+x:;.lcomm x,4
+x:;.xcom x,4
+x:;.weakext x
+x:;.xdef x
+x:;.xref x
+x:;.globl x
+x:;.extern x,4
+x:;.weak x
+.globl x;.size x,4
+.globl x;.size x,y-x
+.globl x;.comm x,4
+.globl x;.lcomm x,4
+.globl x;.xcom x,4
+.globl x;.weakext x
+.globl x;.xdef x
+.globl x;.xref x
+.globl x;.type x,@object
+.globl x;.globl x
+.globl x;.extern x,4
+.globl x;.weak x
+.comm x,8;.size x,4
+.comm x,8;.comm x,4
+.comm x,8;.lcomm x,4
+.comm x,8;.xcom x,4
+.comm x,8;.weakext x
+.comm x,8;.xdef x
+.comm x,8;.xref x
+.comm x,8;.type x,@object
+.comm x,8;.globl x
+.comm x,8;.extern x,4
+.comm x,8;.weak x
+.lcomm x,8;.size x,4
+.lcomm x,8;.size x,y-x
+.lcomm x,8;.comm x,4
+.lcomm x,8;.lcomm x,4
+.lcomm x,8;.xcom x,4
+.lcomm x,8;.weakext x
+.lcomm x,8;.xdef x
+.lcomm x,8;.xref x
+.lcomm x,8;.type x,@object
+.lcomm x,8;.globl x
+.lcomm x,8;.extern x,4
+.lcomm x,8;.weak x
+x=3;.size x,4
+x=3;.size x,y-x
+x=3;.comm x,4
+x=3;.lcomm x,4
+x=3;.xcom x,4
+x=3;.weakext x
+x=3;.xdef x
+x=3;.xref x
+x=3;.type x,@object
+x=3;.globl x
+x=3;.extern x,4
+x=3;.weak x
+.extern x;.size x,4
+.extern x;.size x,y-x
+.extern x;.comm x,4
+.extern x;.lcomm x,4
+.extern x;.xcom x,4
+.extern x;.weakext x
+.extern x;.xdef x
+.extern x;.xref x
+.extern x;.type x,@object
+.extern x;.globl x
+.extern x;.extern x,4
+.extern x;.weak x
+.abort
+.abort x
+.abort 1
+.abort "x"
+.abort "x",1
+.abort 1,2
+.abort 1,2,3
+.abort x y
+.abort 'a'
+.abort -1
+.abort ""
+.err
+.err x
+.err 1
+.err "x"
+.err "x",1
+.err 1,2
+.err 1,2,3
+.err x y
+.err 'a'
+.err -1
+.err ""
+.fail
+.fail x
+.fail 1
+.fail "x"
+.fail "x",1
+.fail 1,2
+.fail 1,2,3
+.fail x y
+.fail 'a'
+.fail -1
+.fail ""
+.abicalls
+.abicalls x
+.abicalls 1
+.abicalls "x"
+.abicalls "x",1
+.abicalls 1,2
+.abicalls 1,2,3
+.abicalls x y
+.abicalls 'a'
+.abicalls -1
+.abicalls ""
+.option
+.option x
+.option 1
+.option "x"
+.option "x",1
+.option 1,2
+.option 1,2,3
+.option x y
+.option 'a'
+.option -1
+.option ""
+.linkonce
+.linkonce x
+.linkonce 1
+.linkonce "x"
+.linkonce "x",1
+.linkonce 1,2
+.linkonce 1,2,3
+.linkonce x y
+.linkonce 'a'
+.linkonce -1
+.linkonce ""
+.balignw
+.balignw x
+.balignw 1
+.balignw "x"
+.balignw "x",1
+.balignw 1,2
+.balignw 1,2,3
+.balignw x y
+.balignw 'a'
+.balignw -1
+.balignw ""
+.balignl
+.balignl x
+.balignl 1
+.balignl "x"
+.balignl "x",1
+.balignl 1,2
+.balignl 1,2,3
+.balignl x y
+.balignl 'a'
+.balignl -1
+.balignl ""
+.p2alignw
+.p2alignw x
+.p2alignw 1
+.p2alignw "x"
+.p2alignw "x",1
+.p2alignw 1,2
+.p2alignw 1,2,3
+.p2alignw x y
+.p2alignw 'a'
+.p2alignw -1
+.p2alignw ""
+.p2alignl
+.p2alignl x
+.p2alignl 1
+.p2alignl "x"
+.p2alignl "x",1
+.p2alignl 1,2
+.p2alignl 1,2,3
+.p2alignl x y
+.p2alignl 'a'
+.p2alignl -1
+.p2alignl ""
+.balign
+.balign x
+.balign 1
+.balign "x"
+.balign "x",1
+.balign 1,2
+.balign 1,2,3
+.balign x y
+.balign 'a'
+.balign -1
+.balign ""
+.p2align
+.p2align x
+.p2align 1
+.p2align "x"
+.p2align "x",1
+.p2align 1,2
+.p2align 1,2,3
+.p2align x y
+.p2align 'a'
+.p2align -1
+.p2align ""
+.eject
+.eject x
+.eject 1
+.eject "x"
+.eject "x",1
+.eject 1,2
+.eject 1,2,3
+.eject x y
+.eject 'a'
+.eject -1
+.eject ""
+.list
+.list x
+.list 1
+.list "x"
+.list "x",1
+.list 1,2
+.list 1,2,3
+.list x y
+.list 'a'
+.list -1
+.list ""
+.nolist
+.nolist x
+.nolist 1
+.nolist "x"
+.nolist "x",1
+.nolist 1,2
+.nolist 1,2,3
+.nolist x y
+.nolist 'a'
+.nolist -1
+.nolist ""
+.page
+.page x
+.page 1
+.page "x"
+.page "x",1
+.page 1,2
+.page 1,2,3
+.page x y
+.page 'a'
+.page -1
+.page ""
+.llen
+.llen x
+.llen 1
+.llen "x"
+.llen "x",1
+.llen 1,2
+.llen 1,2,3
+.llen x y
+.llen 'a'
+.llen -1
+.llen ""
+.plen
+.plen x
+.plen 1
+.plen "x"
+.plen "x",1
+.plen 1,2
+.plen 1,2,3
+.plen x y
+.plen 'a'
+.plen -1
+.plen ""
+.psize
+.psize x
+.psize 1
+.psize "x"
+.psize "x",1
+.psize 1,2
+.psize 1,2,3
+.psize x y
+.psize 'a'
+.psize -1
+.psize ""
+.title
+.title x
+.title 1
+.title "x"
+.title "x",1
+.title 1,2
+.title 1,2,3
+.title x y
+.title 'a'
+.title -1
+.title ""
+.sbttl
+.sbttl x
+.sbttl 1
+.sbttl "x"
+.sbttl "x",1
+.sbttl 1,2
+.sbttl 1,2,3
+.sbttl x y
+.sbttl 'a'
+.sbttl -1
+.sbttl ""
+.ttl
+.ttl x
+.ttl 1
+.ttl "x"
+.ttl "x",1
+.ttl 1,2
+.ttl 1,2,3
+.ttl x y
+.ttl 'a'
+.ttl -1
+.ttl ""
+.lsym
+.lsym x
+.lsym 1
+.lsym "x"
+.lsym "x",1
+.lsym 1,2
+.lsym 1,2,3
+.lsym x y
+.lsym 'a'
+.lsym -1
+.lsym ""
+.octa
+.octa 1
+.octa "x"
+.octa "x",1
+.octa 1,2
+.octa 1,2,3
+.octa 'a'
+.octa -1
+.octa ""
+.offset
+.offset x
+.offset 1
+.offset "x"
+.offset "x",1
+.offset 1,2
+.offset 1,2,3
+.offset x y
+.offset 'a'
+.offset -1
+.offset ""
+.struct
+.struct x
+.struct 1
+.struct "x"
+.struct "x",1
+.struct 1,2
+.struct 1,2,3
+.struct x y
+.struct 'a'
+.struct -1
+.struct ""
+.rva
+.rva x
+.rva 1
+.rva "x"
+.rva "x",1
+.rva 1,2
+.rva 1,2,3
+.rva x y
+.rva 'a'
+.rva -1
+.rva ""
+.sleb128
+.sleb128 x
+.sleb128 1
+.sleb128 "x"
+.sleb128 "x",1
+.sleb128 1,2
+.sleb128 1,2,3
+.sleb128 x y
+.sleb128 'a'
+.sleb128 -1
+.sleb128 ""
+.uleb128
+.uleb128 x
+.uleb128 1
+.uleb128 "x"
+.uleb128 "x",1
+.uleb128 1,2
+.uleb128 1,2,3
+.uleb128 x y
+.uleb128 'a'
+.uleb128 -1
+.uleb128 ""
+.ident
+.ident x
+.ident 1
+.ident "x"
+.ident "x",1
+.ident 1,2
+.ident 1,2,3
+.ident x y
+.ident 'a'
+.ident -1
+.ident ""
+.insn
+.insn x
+.insn 1
+.insn "x"
+.insn "x",1
+.insn 1,2
+.insn 1,2,3
+.insn x y
+.insn 'a'
+.insn -1
+.insn ""
+.func
+.func x
+.func 1
+.func "x"
+.func "x",1
+.func 1,2
+.func 1,2,3
+.func x y
+.func 'a'
+.func -1
+.func ""
+.endfunc
+.endfunc x
+.endfunc 1
+.endfunc "x"
+.endfunc "x",1
+.endfunc 1,2
+.endfunc 1,2,3
+.endfunc x y
+.endfunc 'a'
+.endfunc -1
+.endfunc ""
+.previous
+.previous x
+.previous 1
+.previous "x"
+.previous "x",1
+.previous 1,2
+.previous 1,2,3
+.previous x y
+.previous 'a'
+.previous -1
+.previous ""
+.section
+.section x
+.section 1
+.section "x"
+.section "x",1
+.section 1,2
+.section 1,2,3
+.section x y
+.section 'a'
+.section -1
+.section ""
+.spc
+.spc x
+.spc 1
+.spc "x"
+.spc "x",1
+.spc 1,2
+.spc 1,2,3
+.spc x y
+.spc 'a'
+.spc -1
+.spc ""
+.name
+.name x
+.name 1
+.name "x"
+.name "x",1
+.name 1,2
+.name 1,2,3
+.name x y
+.name 'a'
+.name -1
+.name ""
+.format
+.format x
+.format 1
+.format "x"
+.format "x",1
+.format 1,2
+.format 1,2,3
+.format x y
+.format 'a'
+.format -1
+.format ""
+.noformat
+.noformat x
+.noformat 1
+.noformat "x"
+.noformat "x",1
+.noformat 1,2
+.noformat 1,2,3
+.noformat x y
+.noformat 'a'
+.noformat -1
+.noformat ""
+.lflags
+.lflags x
+.lflags 1
+.lflags "x"
+.lflags "x",1
+.lflags 1,2
+.lflags 1,2,3
+.lflags x y
+.lflags 'a'
+.lflags -1
+.lflags ""
+.livereg
+.livereg x
+.livereg 1
+.livereg "x"
+.livereg "x",1
+.livereg 1,2
+.livereg 1,2,3
+.livereg x y
+.livereg 'a'
+.livereg -1
+.livereg ""
+.weakext 1
+.weakext "x"
+.weakext "x",1
+.weakext 1,2
+.weakext 1,2,3
+.weakext 'a'
+.weakext -1
+.weakext ""
+.xdef 1
+.xdef "x"
+.xdef "x",1
+.xdef 1,2
+.xdef 1,2,3
+.xdef x y
+.xdef 'a'
+.xdef -1
+.xdef ""
+.exitm
+.exitm x
+.exitm 1
+.exitm "x"
+.exitm "x",1
+.exitm 1,2
+.exitm 1,2,3
+.exitm x y
+.exitm 'a'
+.exitm -1
+.exitm ""
+.mexit
+.mexit x
+.mexit 1
+.mexit "x"
+.mexit "x",1
+.mexit 1,2
+.mexit 1,2,3
+.mexit x y
+.mexit 'a'
+.mexit -1
+.mexit ""
+.purgem
+.purgem x
+.purgem 1
+.purgem "x"
+.purgem "x",1
+.purgem 1,2
+.purgem 1,2,3
+.purgem x y
+.purgem 'a'
+.purgem -1
+.purgem ""
+.2byte
+.2byte x
+.2byte 1
+.2byte "x"
+.2byte "x",1
+.2byte 1,2
+.2byte 1,2,3
+.2byte x y
+.2byte 'a'
+.2byte -1
+.2byte ""
+.4byte
+.4byte x
+.4byte 1
+.4byte "x"
+.4byte "x",1
+.4byte 1,2
+.4byte 1,2,3
+.4byte x y
+.4byte 'a'
+.4byte -1
+.4byte ""
+.8byte
+.8byte x
+.8byte 1
+.8byte "x"
+.8byte "x",1
+.8byte 1,2
+.8byte 1,2,3
+.8byte x y
+.8byte 'a'
+.8byte -1
+.8byte ""
+.hword
+.hword x
+.hword 1
+.hword "x"
+.hword "x",1
+.hword 1,2
+.hword 1,2,3
+.hword x y
+.hword 'a'
+.hword -1
+.hword ""
+.int
+.int x
+.int 1
+.int "x"
+.int "x",1
+.int 1,2
+.int 1,2,3
+.int x y
+.int 'a'
+.int -1
+.int ""
+.long
+.long x
+.long 1
+.long "x"
+.long "x",1
+.long 1,2
+.long 1,2,3
+.long x y
+.long 'a'
+.long -1
+.long ""
+.short
+.short x
+.short 1
+.short "x"
+.short "x",1
+.short 1,2
+.short 1,2,3
+.short x y
+.short 'a'
+.short -1
+.short ""
+.quad
+.quad x
+.quad 1
+.quad "x"
+.quad "x",1
+.quad 1,2
+.quad 1,2,3
+.quad x y
+.quad 'a'
+.quad -1
+.quad ""
+.zero
+.zero x
+.zero 1
+.zero "x"
+.zero "x",1
+.zero 1,2
+.zero 1,2,3
+.zero x y
+.zero 'a'
+.zero ""
+.skip
+.skip x
+.skip 1
+.skip "x"
+.skip "x",1
+.skip 1,2
+.skip 1,2,3
+.skip x y
+.skip 'a'
+.skip ""
+.single
+.single x
+.single 1
+.single "x"
+.single "x",1
+.single 1,2
+.single 1,2,3
+.single x y
+.single 'a'
+.single -1
+.single ""
+.string
+.string x
+.string 1
+.string "x"
+.string "x",1
+.string 1,2
+.string 1,2,3
+.string x y
+.string 'a'
+.string -1
+.string ""
+.asciz
+.asciz x
+.asciz 1
+.asciz "x"
+.asciz "x",1
+.asciz 1,2
+.asciz 1,2,3
+.asciz x y
+.asciz 'a'
+.asciz -1
+.asciz ""
+.fail 0
+.fail 500
+.fail x;x=1
+.err;.word 1
+.abort;.word 1
+.word 1;.abort
+.balign 4,1
+.balign 4,1,2
+.balignw 4,0x1234
+.balignl 8,0x12345678
+.balignw 4,1,2
+.balign 3
+.balign 0
+.p2alignw 2,0x1234
+.p2alignl 3,0x12345678
+.word 1;.balign 8
+.word 1;.balignw 8,0x1234
+.word 1;.balignl 16,0x12345678
+.byte 1;.balignw 4,0x1234
+.byte 1;.balignl 8,1
+.byte 1;.balign 4,7
+.data;.byte 1;.balignw 4,0x1234
+.section .foo
+.section .foo,"aw"
+.section .foo,"ax"
+.section .foo,"a"
+.section .foo,"w"
+.section .foo,""
+.section .foo,"z"
+.section .foo,"aw",@progbits
+.section .foo,"aw",@nobits
+.section .foo,aw
+.section .foo,#alloc
+.section .foo x
+.section "foo"
+.section .text,"aw"
+.section .data
+.section .bss
+.section .bss,"aw"
+.section .rdata
+.section .sdata
+.section .sbss
+.section .foo;.word 1
+.section .foo,"aw";.word 1
+.section .foo,"a";.word 1
+.section .foo,"ax";.word 1
+.section .foo;.previous;.word 1
+.data;.previous;.word 1
+.data;.text;.previous;.word 1
+.section .foo;.section .bar;.previous;.word 1
+.section .foo;.previous;.previous;.word 1
+.data;.section .foo;.previous;.word 1
+.option pic0
+.option pic2
+.option O1
+.ident "x";.ident "y"
+.ident "GCC: (GNU) 2.95"
+.linkonce discard
+.linkonce one_only
+.linkonce same_size
+.linkonce same_contents
+.octa 0x123456789abcdef0123456789abcdef
+.octa 1.5
+.sleb128 300
+.uleb128 300
+.sleb128 x;x=3
+.uleb128 1.5
+.rva x;x:
+.insn;nop
+.lsym x,4
+.lsym x,4;.word x
+.struct 4;x:;.text;.word x
+.offset 4;x:;.text;.word x
+.struct;x:
+.offset 8;x:.word 1
+.func f
+.func f,g
+.func f;.endfunc
+.endfunc;.endfunc
+.abicalls;.word 1
+.exitm;.word 1
+.purgem m;.word 1
+.abort;nop x
+nop x;.abort;nop x
+.abort;.err
+.err;nop x
+.fail 499
+.fail 500;.word 1
+.fail 0x100000000
+.fail 1.5
+.fail '
+.fail 1;nop x
+.option pic1
+.option pic3
+.option PIC0
+.option pic0 x
+.option pic2,x
+.option pic0;.word 1
+.option O0
+.option O2
+.option nopic
+.option pic
+.option arch=x
+.p2align 15
+.p2align 16
+.p2align 17
+.p2align 20
+.p2align 23
+.p2align 24
+.p2align 30
+.p2align 31
+.p2align 32
+.p2align 33
+.p2align 47
+.p2align -31
+.p2align 0x80000000
+.balign 0x8000
+.balign 0x10000
+.balign 0x20000
+.balign 0x800000
+.balign 0x1000000
+.balign 0x80000000
+.balign 2,0x12345
+.balign 4,0x12345
+.balign 4,-1
+.balign 4,x
+.balign 4,1,x
+.balign 4,1,1
+.balign 4,1,0
+.balign 8,1,3
+.balign 8,,3
+.balign 4,
+.balign 4,1,
+.byte 1;.balign 8,7,3
+.byte 1;.balign 8,7,6
+.byte 1;.balign 8,7,7
+.byte 1;.balign 8,,7
+.byte 1;.balignw 8,0x1234
+.byte 1;.balignw 8,0x1234,3
+.byte 1;.balignl 16,0x12345678
+.byte 1;.byte 2;.balignl 16,0x12345678
+.byte 1;.byte 2;.byte 3;.balignl 16,0x12345678
+.half 1;.balignl 16,0x12345678
+.half 1;.balignw 16,0x1234
+.byte 1;.p2alignw 3,0x1234
+.byte 1;.p2alignl 4,0x12345678
+.byte 1;.p2alignl 4,0x12345678,8
+.byte 1;.balignl 4,0x12345678
+.byte 1;.balignw 2,0x1234
+.byte 1;.balignw 4
+.byte 1;.balignl 8
+.byte 1;.balignl 8,
+.byte 1;.balignw 4,x
+.byte 1;.balignw 4,0x123456
+.byte 1;.balignl 8,0x123456789
+.bss;.byte 1;.balignl 8,1
+.data;.byte 1;.balign 8,7
+.byte 1;.p2align 3,7
+.byte 1;.p2align 3,7,2
+.sleb128 1 2
+.sleb128 1,
+.sleb128 ,1
+.sleb128 (
+.sleb128 1/0
+.uleb128 $3
+.sleb128 1.5
+.uleb128 "abc"
+.uleb128 1;.word 2
+.octa 1 2
+.octa 0x123456789abcdef01
+.section .foo,"aw";.word 1;.section .foo;.word 2
+.section .foo,"aw";.section .foo,"ax"
+.section .foo,"AW"
+.section .foo,"wa"
+.section .foo,"x"
+.section .foo,"axw"
+.section .foo,"aa"
+.section .foo,"a" x
+.section .foo, "a"
+.section .foo ,"a"
+.section .foo,
+.section .foo,"a",
+.section .foo,"a",@nobits;.word 1
+.section .foo,"aw",@progbits;.word 1
+.section .foo,"aw",@foo
+.section .foo,"aw",progbits
+.section .foo,"aw",@progbits,x
+.section .foo,"a,w"
+.section .foo,"a w"
+.section .foo,"a\x"
+.section .foo,'a'
+.section .foo.bar
+.section foo
+.section _foo;.word 1
+.section $foo
+.section .foo$x
+.section .foo-x
+.section .foo+x
+.section .data,"a";.word 1
+.section .text,"w";.word 1
+.section .text,"ax"
+.section .bss,"aw";.word 1
+.section .sbss;.word 1
+.section .rodata;.word 1
+.section .rdata;.word 1
+.section .lit4;.word 1
+.section .comment;.word 1
+.section .mdebug;.word 1
+.section .shstrtab;.word 1
+.section .symtab;.word 1
+.section .rel.text;.word 1
+.section .FOO;.word 1
+.section .Text;.word 1
+.section .text x
+.section .text;.previous
+.data;.data;.previous;.word 1
+.data;.sdata;.previous;.word 1
+.data;.section .foo;.previous;.previous;.word 1
+.section .foo;.section .bar;.previous;.previous;.word 1
+.data;.text;.previous;.previous;.previous;.word 1
+.previous;.previous
+.rdata;.previous;.word 1
+.bss;.previous;.word 1
+.sbss;.previous;.word 1
+.lit8;.previous;.word 1
+.section .data;.previous;.word 1
+.word 1<<1.5
+.word 1>>1.5
+.word 1.5<<1
+.word 1.5>>1
+.word 1.5<<1.5
+.word 2<<x;x=1
+.word 1<<0.0
+.word 0.0<<1
+.byte 1<<1.5
+.half 1<<1.5
+.dword 1<<1.5
+.float 1<<1.5
+.double 1<<1.5
+li $2,1<<1.5
+addiu $2,$3,1<<1.5
+x=1<<1.5
+x=1<<1.5;.word x
+x=1<<y;y=1.5;.word x
+.word 1<<-1.5
+.word 1<<(1.5)
+.word 1<<1e10
+.word 1<<1.5+1
+.word 1+1<<1.5
+.word (1<<1.5)+1
+.word 1<<1.5,2
+.if 1<<1.5;.endif
+.space 1<<1.5
+.word 1<<'a'
+lui $2,1<<1.5
+.fill 1,4,1<<1.5
+.word -1.5>>1
+.word 1<<%hi(1.5)

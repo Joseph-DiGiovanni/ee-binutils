@@ -1,0 +1,143 @@
+## header: \t.set noreorder
+.word t;t=bar+z;z=1
+.word t;t=z+bar;z=1
+.word t;t=bar+z;z=bar
+.word t;t=bar-z;z=1
+.word t;t=bar*z;z=1
+.word t;t=bar+1
+.word t;t=bar+z;z=0
+.word t;z=1;t=bar+z
+.word t;t=a+z;z=1;a:
+.word t;t=a+z;a:;z=1
+.word t+1;t=bar+z;z=1
+.word t;t=(bar+z);z=1
+.word t;t=bar+z+1;z=1
+.word t;t=z+1;z=bar
+.word t;t=u;u=bar+z;z=1
+lw $2,t;t=bar+z;z=1
+la $2,t;t=bar+z;z=1
+.half t;t=bar+z;z=1
+.dword t;t=bar+z;z=1
+.word bar+z;z=1
+.word t;t=bar+z;z=1;.globl t
+.word t;t=bar+z;z=1.5
+.word t;t=bar+z;z=y;y=1
+.word t;t=1b+z;z=1
+t=bar+z;z=1;.word t
+z=1;t=bar+z;.word t
+.word t;t=x+z;x=1;z=1
+.word t;t=z+y;z=1;y=bar
+.word t;t=bar+z-0;z=1
+.word t;t=bar+z+0;z=1
+.word t;t=bar+(z+1);z=1
+.word t;t=(bar+1)+z;z=1
+.word t;t=bar+z*1;z=1
+.word t;t=bar+z;z=1;.word t
+.word t;t=bar+z-1;z=1
+.word t;t=bar-z+1;z=1
+.word t;t=bar+z+0.0;z=1
+.word t;t=bar+z+1.5;z=1
+.word t;t=-bar+z;z=1
+.word t;t=bar+-z;z=1
+.word t;t=bar+$3
+.word t;t=bar|z;z=1
+.word t;t=bar+z;z=1;bar=2
+.word t;t=bar+z;z=1;bar:
+.word t;t=a-b;a:;b:
+.word t;t=b-a;a:;nop;b:
+.word t;t=z-y;z=1;y=1
+li $2,t;t=bar+z;z=1
+.word 4;.word t;t=bar+z;z=1
+.word t;t=bar+(z-1);z=2
+.word t;t=(z+1)+bar;z=1
+.word t;t=bar-(z+1);z=1
+.word t;t=bar+(1+z);z=1
+.word bar+(z+1);z=1
+.word t;t=bar+(z+0);z=1
+.word t;t=bar+(z-0);z=1
+.word t;t=(bar+z)+(1);z=1
+.word t;t=(bar+1)+(z+1);z=1
+.word t;t=bar+(z+1)+1;z=1
+.word t;t=a+(z+1);z=1;a:
+.word t;t=a+(z+1);a:;z=1
+.word t;t=bar+(z+1);z=bar
+.word t;t=(z+1)-bar;z=1
+.word t;t=bar+(z*2);z=1
+.word t;t=bar+(z+1.5);z=1
+.word t;t=bar-(z-1);z=2
+.word t;t=(bar-1)+z;z=2
+.word t;t=(bar+1)-z;z=2
+.word t;t=(bar+1)+z;z=2
+.word t;t=(bar-1)-z;z=2
+.word t;t=1+bar+z;z=1
+.word t;t=1+(bar+z);z=1
+.word t;t=(bar+z)+(w+1);z=1;w=1
+.word t;t=(bar+z)+(w);z=1;w=1
+.word t;t=(bar+z)+w;z=1;w=1
+.word t;t=bar+z+w;z=1;w=1
+.word t;t=(bar*1)+z;z=1
+.word t;t=(z+bar)+1;z=1
+.word t;t=(1+bar)+z;z=1
+.word t;t=(z+bar)+w;z=1;w=1
+.word t;t=(bar+z)-w;z=1;w=1
+.word t;t=(bar+1+1)+z;z=1
+.word t;t=(bar+(1))+z;z=1
+.word t;t=(+bar)+z;z=1
+.word t;t=(bar+z)+(w-1);z=1;w=1
+.word t;t=(z+1)+(bar+1);z=1
+.word t;t=(z+w)+bar;z=1;w=1
+.word t;t=bar*z;z=0
+.word t;t=z*bar;z=1
+.word t;t=z*bar;z=0
+.word t;t=bar/z;z=1
+.word t;t=bar*z+1;z=1
+.word t+1;t=bar*z;z=1
+.word t;t=bar*z;z=1;.globl t
+.word t;t=bar*z;z=2
+.word t;t=a*z;z=1;a:
+.word t;t=bar*z;z=1.0
+.word t;t=bar*z;z=y;y=1
+t=bar*z;z=1;.word t
+.word t;t=(bar*z);z=1
+.word t;t=bar*z*z;z=1
+.word t;t=bar*z*1;z=1
+lw $2,t;t=bar*z;z=1
+la $2,t;t=bar*z;z=1
+.half t;t=bar*z;z=1
+.word t;t=bar*z;z=1;.word t
+.word t;t=u;u=bar*z;z=1
+.word t;t=bar*z-0;z=1
+.word t;t=bar*z+0;z=1
+t=bar*z;z=1
+t=bar+z;z=1
+t=bar*z+1;z=1
+t=bar+1
+t=bar*z;z=0
+t=bar*2
+t=bar*z;z=1;.globl t
+t=bar+z;z=1;.globl t
+t=bar*z;.word t;z=1
+t=bar*z;z=1;.word t+1
+t=bar*z;z=1;u=t;.word u
+.set nomacro;lw $2,bar*z;z=1;.globl bar
+.set nomacro;lw $2,bar*z;z=1
+.set nomacro;lw $2,bar;.globl bar
+.set nomacro;lw $2,bar+z;z=1;.globl bar
+.set nomacro;lw $2,bar*z;.globl bar;z=1
+.set nomacro;.globl bar;lw $2,bar*z;z=1
+.set nomacro;sw $2,bar*z;z=1;.globl bar
+.set nomacro;lw $2,bar*z($3);z=1;.globl bar
+.set nomacro;addiu $2,$3,bar*z;z=1;.globl bar
+.set nomacro;lw $2,z*bar;z=1;.globl bar
+.set nomacro;lw $2,bar/z;z=1;.globl bar
+.set nomacro;lw $2,bar*z;z=0;.globl bar
+.set nomacro;lw $2,bar*z;z=1;.extern bar
+.set nomacro;lw $2,bar*z;z=1;.extern bar,4
+.set nomacro;lw $2,bar*z;z=1;.comm bar,4
+.set nomacro;lw $2,bar*z;z=1;.weak bar
+.set nomacro;lw $2,bar*z;z=1;.globl bar;bar:
+.set nomacro;lw $2,t;t=bar*z;z=1;.globl bar
+lw $2,bar*z;z=1;.globl bar
+.set nomacro;lb $2,bar*z;z=1;.globl bar
+.set nomacro;lwc1 $f2,bar*z;z=1;.globl bar
+.set nomacro;la $2,bar*z;z=1;.globl bar

@@ -1,0 +1,183 @@
+.word 0x123456789abcdef0123/0x10000000000000000
+  exit 0
+  object 420
+.word 0x123456789abcdef01/0x10000000000000000
+  exit 0
+  object 420
+.word 0x10000000000000000
+  msg p.s(2) : error: Value out of range, ".word 0x10000000000000000"
+  exit 3
+.word 0x10000000000000000/0x100000000
+  exit 0
+  object 420
+.word 0x123456789abcdef01>>32
+  msg p.s(2) : error: Value out of range, ".word 0x123456789abcdef01>>32"
+  exit 3
+.word 0x123456789abcdef01>>64
+  exit 0
+  object 420
+.word 0x123456789abcdef0123456789abcdef0>>96
+  exit 0
+  object 420
+.word 0x123456789abcdef0123456789abcdef01>>96
+  exit 0
+  object 420
+.word 0x123456789abcdef0123456789abcdef01
+  msg p.s(2) : error: Value out of range, ".word 0x123456789abcdef0123456789abcdef01"
+  exit 3
+.word 0x123456789abcdef0123456789abcdef01>>100
+  exit 0
+  object 420
+.word 0xffffffffffffffffffffffffffffffff>>96
+  exit 0
+  object 420
+.word 0x1ffffffffffffffffffffffffffffffff>>96
+  exit 0
+  object 420
+.word 0x100000000000000000000000000000000>>96
+  exit 0
+  object 420
+.word 0x100000000000000000000000000000000
+  exit 0
+  object 420
+.word (0x10000000000000000-1)>>32
+  msg p.s(2) : error: Value out of range, ".word (0x10000000000000000-1)>>32"
+  exit 3
+.word 0x10000000000000000-1
+  msg p.s(2) : error: Value out of range, ".word 0x10000000000000000-1"
+  exit 3
+.word 0x10000000000000000*2>>64
+  msg p.s(2) : error: Value out of range, ".word 0x10000000000000000*2>>64"
+  exit 3
+.word -0x10000000000000000>>64
+  exit 0
+  object 420
+.word 18446744073709551616/65536
+  exit 0
+  object 420
+.word 18446744073709551616>>64
+  exit 0
+  object 420
+.word 340282366920938463463374607431768211455>>96
+  exit 0
+  object 420
+.word 340282366920938463463374607431768211456>>96
+  exit 0
+  object 420
+.word 0123456701234567012345670>>64
+  exit 0
+  object 420
+.word 01777777777777777777777>>32
+  exit 0
+  object 420
+.word 0b11111111111111111111111111111111111111111111111111111111111111111>>64
+  exit 0
+  object 420
+.word 0x123456789abcdef01%0x100
+  exit 0
+  object 420
+.word 0x123456789abcdef01&0xffff
+  exit 0
+  object 420
+.word 0x123456789abcdef01==0x123456789abcdef01
+  exit 0
+  object 420
+.word 0x123456789abcdef01!=0x123456789abcdef00
+  exit 0
+  object 420
+.word 0x123456789abcdef01>0x123456789abcdef00
+  exit 0
+  object 420
+.word ~0x123456789abcdef01>>64
+  msg p.s(2) : error: Value out of range, ".word ~0x123456789abcdef01>>64"
+  exit 3
+.dword 0x123456789abcdef01>>8
+  exit 0
+  object 428
+.dword 0x123456789abcdef01
+  msg p.s(2) : error: Value out of range, ".dword 0x123456789abcdef01"
+  exit 3
+li $2,0x123456789abcdef01>>48
+  exit 0
+  object 424
+li $2,0x123456789abcdef01
+  msg p.s(2) : error: Value out of range, "li $2,0x123456789abcdef01"
+  exit 3
+dli $2,0x123456789abcdef01>>8
+  exit 0
+  object 444
+.byte 0x10000000000000000>>64
+  exit 0
+  object 420
+.half 0x10000000000000000>>60
+  exit 0
+  object 420
+.word 0x1234567890abcdef1234567890abcdef1234>>128
+  exit 0
+  object 420
+.word 0x1234567890abcdef1234567890abcdef1234>>136
+  exit 0
+  object 420
+.word 0x1234567890abcdef1234567890abcdef1234/0x100000000000000000000000000000000
+  msg p.s(2) : error: Division by zero, ".word 0x1234567890abcdef1234567890abcdef1234/0x100000000000000000000000000000000"
+  exit 3
+x=0x123456789abcdef01
+  exit 0
+  object 352
+x=0x123456789abcdef01;.word x>>64
+  exit 0
+  object 420
+x=0x123456789abcdef01;.word x
+  msg p.s(3) : error: Value out of range, ".word x"
+  exit 3
+x=0x123456789abcdef01;.dword x>>8
+  exit 0
+  object 428
+.globl x;x=0x123456789abcdef01
+  exit 0
+  object 368
+.globl x;x=0x123456789abcdef01>>32
+  exit 0
+  object 368
+.globl x;x=0x12345678123456781234567812345678
+  exit 0
+  object 368
+.globl x;x=0x1234567812345678123456781234567
+  exit 0
+  object 368
+.globl x;x=0x8765432112345678
+  exit 0
+  object 368
+.globl x;x=0x12345678
+  exit 0
+  object 368
+.globl x;x=-1
+  exit 0
+  object 368
+.globl x;x='abcdefghi'
+  exit 0
+  object 368
+.globl x;x='abcdefghijklmnopq'
+  exit 0
+  object 368
+.globl x;x='abcdefgh'
+  exit 0
+  object 368
+.globl x;x='abcdefghij'>>16
+  exit 0
+  object 368
+.globl x;x=0x123456789abcdef01-0x100000000
+  exit 0
+  object 368
+.globl x;x=1.5
+  exit 0
+  object 368
+.globl x;x=-2.5
+  exit 0
+  object 368
+.globl x;x=1.5*2
+  exit 0
+  object 368
+.globl x;x=1e10
+  exit 0
+  object 368

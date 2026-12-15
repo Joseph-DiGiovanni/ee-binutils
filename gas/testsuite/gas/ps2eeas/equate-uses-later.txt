@@ -1,0 +1,119 @@
+## header: \t.set noreorder
+x=y+4;y=a;a:;.word x
+x=y+4;y=a;a:
+x=y+4;y=a;a:;.word y
+x=y;y=a;a:;.word x
+x=y+4;y=a+0;a:;.word x
+x=y+4;a:;y=a;.word x
+a:;y=a;x=y+4;.word x
+a:;x=y+4;y=a;.word x
+x=y+4;y=a;.word x;a:
+x=y+4;y=5;.word x
+x=a+4;a:;.word x
+x=a+4;.word x;a:
+a:;x=a+4;.word x
+x=y+4;y=a;a:;la $2,x
+x=y+4;y=a;a:;lw $2,x
+x=y*2;y=a;a:;.word x
+x=y+4;y=z;z=a;a:;.word x
+x=y+4;y=z;z=5;.word x
+x=y+4;y=a;.data;a:;.text;.word x
+x=y+4;y=a;.globl a;a:;.word x
+x=y+4;y=a;.word x
+x=y+4;y=a;.extern a;.word x
+x=y+4;y=a;.globl a;.word x
+x=y+4;y=a;.lcomm a,4;.word x
+x=y+4;y=a;.comm a,4;.word x
+x=y-4;y=a;a:;.word x
+x=4+y;y=a;a:;.word x
+x=y+4;y=.;.word x
+x=y+4;y=a;a=b;b:;.word x
+x=y+4;y=a;a:;.word x-a
+x=y+4;y=a;a:;.word x;x=5
+x=y+4;y=a;a:;b=x
+x=y+4;y=a;a:;.word x+0
+x=y+0;y=a;a:;.word x
+x=y+4;y=a;a:;.word 0
+x=y+4;y=a;a:;j x
+x=y+4;y=a;a:;b x
+x=y+4;y=a;nop;a:;.word x;x=5
+x=y+4;y=a;nop;a:;lw $2,x;x=5
+x=y+4;y=a;nop;a:;.word x;x=b;b:
+x=y+4;y=a;nop;a:;.word x;.word x;x=5
+x=y+4;y=a;.word x;a:;x=5
+x=a+4;a:;.word x;x=5
+x=a+4;a:;la $2,x;x=5
+x=a-4;.data;a:;.text;.word x;x=5
+x=a+4;.globl a;a:;.word x;x=5
+x=a+4;.lcomm a,4;.word x;x=5
+x=a+4;.comm a,4;.word x;x=5
+x=a+4;.extern a;.word x;x=5
+x=a+4;a:;.word x+1;x=5
+x=a+4;a:;.word -x;x=5
+x=a+4;a:;.word x*2;x=5
+x=a+4;a:;y=x;.word y;x=5
+x=a+4;a:;j x;x=5
+x=a+4;a:;b x;x=5
+x=a+4;a:;li $2,x;x=5
+x=a+4;a:;addiu $2,$3,x;x=5
+x=a+4;a:;addiu $2,$3,%lo(x);x=5
+x=a+4;a:;.word %lo(x);x=5
+x=y+4;.word x;y=5
+x=y+4;.word x;y=a;a:
+x=y+4;.word x;y=5;x=3
+x=y+4;.word x;x=3
+x=y+4;.word x;x=3;y=5
+x=y+4;.word x;y=a;a:;x=3
+x=y+4;y=a;.word x;x=3
+x=y+4;y=a;.word x;x=3;a:
+x=y+4;y=a;.word x;x=3;y=b;b:
+x=a+4;.word x;x=3;a:
+x=a+4;.word x;x=3
+x=a+4;a:;.word x-a;x=5
+x=a+4;nop;a:;.word x-a;x=5
+x=a+4;a:;.word a-x;x=5
+x=a+4;a:;.word x-x;x=5
+x=a+4;a:;b x
+x=a;a:;b x
+x=y;y=a;a:;b x
+x=a+4;a:;jal x;x=5
+x=a+4;a:;lw $2,x-a;x=5
+x=a+4;a:;li $2,x-a;x=5
+a:;.word a-a;x=y
+a:;nop;b:;.word b-a;x=y
+a:;x=a+4;.word x-a;x=5
+x=y+4;y=a;a:;.word x-a;x=5
+a:;.word a+4-a
+a:;.word (a+4)-a
+x=y+4;y=a;.word x;x=3;y=b;nop;b:
+x=y+4;y=a;nop;a:;.word x;x=3;y=b;nop;b:
+x=y+4;y=z;.word x;x=3;z=b;nop;b:
+x=y+4;y=z;.word x;y=c;x=3;z=b;nop;b:;c:
+x=y*2;.word x;x=3;y=5
+x=y*2;y=5;.word x;x=3
+x=y;.word x;x=3;y=b;nop;b:
+x=y;.word x;x=3
+x=y+4;.word x;y=5;.word x;y=6;.word x
+x=y+4;.word x;y=5;y=6
+x=y+4;.word x;x=3;y=a;a:
+x=y;.word x;x=3;y=a;a:
+x=y;.word x;y=5;.word x;y=6;.word x
+x=y*2;.word x;y=5;.word x;y=6;.word x
+x=y+4;.word x;y=a;nop;a:;.word x;x=3
+a:;.word a-(a+4)
+a:;.word a+0-a
+a:;.word a-a+4
+a:;.word 4+a-a
+a:;.word (a-a)+4
+a:;nop;b:;.word b+4-a
+a:;nop;b:;.word b-a+4
+a:;nop;b:;.word (b+4)-(a+4)
+a:;.word a-4-a
+a:;nop;b:;li $2,(b+4)-a
+a:;.word a-b;b:
+a:;.word a+4-b;b:
+.word b+4-a;a:;b:
+a:;.word (a)-a
+a:;.word a*1-a
+a:;y=a;.word y-a
+a:;y=a+4;.word y-a

@@ -1,0 +1,574 @@
+ulh $2,8($3)
+  exit 0
+  object 432
+ulh $2,($3)
+  exit 0
+  object 432
+ulh $2,0($0)
+  exit 0
+  object 432
+ulh $2,8
+  exit 0
+  object 432
+ulh $2,x
+  exit 0
+  object 524
+ulh $2,x($3)
+  exit 0
+  object 520
+ulh $2,0x12345($3)
+  exit 0
+  object 440
+ulh $2,-1($3)
+  exit 0
+  object 432
+ulh $2,0x7fff($3)
+  exit 0
+  object 436
+ulh $2,0x7ffe($3)
+  exit 0
+  object 432
+ulh $1,8($3)
+  msg p.s(2) : warning: Use of AT register, "ulh $1,8($3)"
+  exit 0
+  object 432
+ulh $2,8($2)
+  exit 0
+  object 432
+ulh $3,8($3)
+  exit 0
+  object 432
+ulhu $2,8($3)
+  exit 0
+  object 432
+ulhu $2,x($3)
+  exit 0
+  object 520
+ulhu $2,0x12345($3)
+  exit 0
+  object 440
+ulw $2,8($3)
+  exit 0
+  object 424
+ulw $2,x($3)
+  exit 0
+  object 516
+uld $2,8($3)
+  exit 0
+  object 424
+ush $2,8($3)
+  exit 0
+  object 428
+ush $2,x($3)
+  exit 0
+  object 532
+usw $2,8($3)
+  exit 0
+  object 424
+usd $2,8($3)
+  exit 0
+  object 424
+ulh $2,8($3);.set reorder;ulh $2,8($3)
+  exit 0
+  object 448
+mulo $2,$3,$4
+  exit 0
+  object 448
+mulo $2,$3,0x12345
+  exit 0
+  object 456
+mulou $2,$3,0x12345
+  exit 0
+  object 448
+mulo $2,$3
+  exit 0
+  object 448
+mulou $2,$3
+  exit 0
+  object 440
+dmulo $2,$3,$4
+  msg p.s(2) : error: Opcode not available for this processor, "dmulo $2,$3,$4"
+  exit 3
+dmulou $2,$3,$4
+  msg p.s(2) : error: Opcode not available for this processor, "dmulou $2,$3,$4"
+  exit 3
+.set reorder;mulo $2,$3,$4
+  exit 0
+  object 448
+.set reorder;mulou $2,$3,$4
+  exit 0
+  object 440
+mulo $1,$3,$4
+  msg p.s(2) : warning: Use of AT register, "mulo $1,$3,$4"
+  exit 0
+  object 448
+mulou $2,$2,$2
+  exit 0
+  object 440
+dla $2,4($3)
+  exit 0
+  object 420
+dla $2,x($3)
+  exit 0
+  object 508
+dla $2,0x12345($3)
+  exit 0
+  object 428
+dla $2,($3)
+  exit 0
+  object 420
+dla $2,4
+  exit 0
+  object 420
+la $2,4($3)
+  exit 0
+  object 420
+dla $2,x
+  exit 0
+  object 620
+dli $2,4($3)
+  msg p.s(2) : error: Illegal addressing mode, "dli $2,4($3)"
+  exit 3
+ulh $5,8($7)
+  exit 0
+  object 432
+ulh $5,x($7)
+  exit 0
+  object 520
+ulh $5,x
+  exit 0
+  object 524
+ulh $5,x($0)
+  exit 0
+  object 520
+ulh $5,0x12345
+  exit 0
+  object 444
+ulh $5,0x12345($7)
+  exit 0
+  object 440
+ulh $5,0x7fff($7)
+  exit 0
+  object 436
+ulh $5,0x8000($7)
+  exit 0
+  object 436
+ulh $5,-0x8000($7)
+  exit 0
+  object 432
+ulh $5,-0x8001($7)
+  exit 0
+  object 440
+ulhu $5,8($7)
+  exit 0
+  object 432
+ulhu $5,x($7)
+  exit 0
+  object 520
+ulhu $5,x
+  exit 0
+  object 524
+ulw $5,x($7)
+  exit 0
+  object 516
+ulw $5,x
+  exit 0
+  object 512
+ulw $5,8($7)
+  exit 0
+  object 424
+ulw $5,0x12345($7)
+  exit 0
+  object 436
+uld $5,x($7)
+  exit 0
+  object 516
+ush $5,x($7)
+  exit 0
+  object 532
+ush $5,x
+  exit 0
+  object 528
+ush $5,0x12345($7)
+  exit 0
+  object 452
+usw $5,x($7)
+  exit 0
+  object 516
+usd $5,x($7)
+  exit 0
+  object 516
+ulw $5,0x7ffd($7)
+  exit 0
+  object 428
+ulw $5,0x7ffc($7)
+  exit 0
+  object 424
+ush $5,0x7fff($7)
+  exit 0
+  object 444
+ush $5,0x7ffe($7)
+  exit 0
+  object 428
+ulh $5,%lo(x)($7)
+  exit 0
+  object 512
+ulh $5,8($7);nop
+  exit 0
+  object 436
+mulo $5,$6,$7
+  exit 0
+  object 448
+mulou $5,$6,$7
+  exit 0
+  object 440
+mulo $5,$6,$1
+  msg p.s(2) : warning: Use of AT register, "mulo $5,$6,$1"
+  exit 0
+  object 448
+la $5,x($7)
+  exit 0
+  object 508
+la $5,0x12345($7)
+  exit 0
+  object 428
+la $1,x($7)
+  msg p.s(2) : warning: Use of AT register, "la $1,x($7)"
+  exit 0
+  object 508
+la $5,x($5)
+  exit 0
+  object 508
+dla $5,x($7)
+  exit 0
+  object 508
+dla $5,0x12345($7)
+  exit 0
+  object 428
+ulw $5,0x7ffd
+  exit 0
+  object 428
+ulw $5,0x8000($7)
+  exit 0
+  object 432
+ulw $5,-0x8001($7)
+  exit 0
+  object 436
+ulw $5,x+4($7)
+  exit 0
+  object 516
+ulw $5,x($0)
+  exit 0
+  object 512
+ulw $5,($7)
+  exit 0
+  object 424
+ulw $5,0x12345
+  exit 0
+  object 432
+ulw $5,0x7ff8($7)
+  exit 0
+  object 424
+ulw $5,0x7ff9($7)
+  exit 0
+  object 424
+ulw $5,0x7ffe($7)
+  exit 0
+  object 428
+ulw $5,-0x8000($7)
+  exit 0
+  object 424
+ulw $5,-0x7ffd($7)
+  exit 0
+  object 424
+ulw $5,8($0)
+  exit 0
+  object 424
+ulw $5,8
+  exit 0
+  object 424
+uld $5,0x7ffd($7)
+  exit 0
+  object 428
+uld $5,0x7ffd
+  exit 0
+  object 428
+uld $5,0x8000($7)
+  exit 0
+  object 432
+uld $5,-0x8001($7)
+  exit 0
+  object 436
+uld $5,x+4($7)
+  exit 0
+  object 516
+uld $5,x
+  exit 0
+  object 512
+uld $5,x($0)
+  exit 0
+  object 512
+uld $5,($7)
+  exit 0
+  object 424
+uld $5,0x12345
+  exit 0
+  object 432
+uld $5,0x7ff8($7)
+  exit 0
+  object 424
+uld $5,0x7ff9($7)
+  exit 0
+  object 428
+uld $5,0x7ffe($7)
+  exit 0
+  object 428
+uld $5,-0x8000($7)
+  exit 0
+  object 424
+uld $5,-0x7ffd($7)
+  exit 0
+  object 424
+uld $5,8($0)
+  exit 0
+  object 424
+uld $5,8
+  exit 0
+  object 424
+usw $5,0x7ffd($7)
+  exit 0
+  object 428
+usw $5,0x7ffd
+  exit 0
+  object 428
+usw $5,0x8000($7)
+  exit 0
+  object 432
+usw $5,-0x8001($7)
+  exit 0
+  object 436
+usw $5,x+4($7)
+  exit 0
+  object 516
+usw $5,x
+  exit 0
+  object 512
+usw $5,x($0)
+  exit 0
+  object 512
+usw $5,($7)
+  exit 0
+  object 424
+usw $5,0x12345
+  exit 0
+  object 432
+usw $5,0x7ff8($7)
+  exit 0
+  object 424
+usw $5,0x7ff9($7)
+  exit 0
+  object 424
+usw $5,0x7ffe($7)
+  exit 0
+  object 428
+usw $5,-0x8000($7)
+  exit 0
+  object 424
+usw $5,-0x7ffd($7)
+  exit 0
+  object 424
+usw $5,8($0)
+  exit 0
+  object 424
+usw $5,8
+  exit 0
+  object 424
+usd $5,0x7ffd($7)
+  exit 0
+  object 428
+usd $5,0x7ffd
+  exit 0
+  object 428
+usd $5,0x8000($7)
+  exit 0
+  object 432
+usd $5,-0x8001($7)
+  exit 0
+  object 436
+usd $5,x+4($7)
+  exit 0
+  object 516
+usd $5,x
+  exit 0
+  object 512
+usd $5,x($0)
+  exit 0
+  object 512
+usd $5,($7)
+  exit 0
+  object 424
+usd $5,0x12345
+  exit 0
+  object 432
+usd $5,0x7ff8($7)
+  exit 0
+  object 424
+usd $5,0x7ff9($7)
+  exit 0
+  object 428
+usd $5,0x7ffe($7)
+  exit 0
+  object 428
+usd $5,-0x8000($7)
+  exit 0
+  object 424
+usd $5,-0x7ffd($7)
+  exit 0
+  object 424
+usd $5,8($0)
+  exit 0
+  object 424
+usd $5,8
+  exit 0
+  object 424
+ush $5,0x7ffd($7)
+  exit 0
+  object 428
+ush $5,0x7ffd
+  exit 0
+  object 428
+ush $5,0x8000($7)
+  exit 0
+  object 448
+ush $5,-0x8001($7)
+  exit 0
+  object 452
+ush $5,x+4($7)
+  exit 0
+  object 532
+ush $5,x($0)
+  exit 0
+  object 528
+ush $5,($7)
+  exit 0
+  object 428
+ush $5,0x12345
+  exit 0
+  object 448
+ush $5,0x7ff8($7)
+  exit 0
+  object 428
+ush $5,0x7ff9($7)
+  exit 0
+  object 428
+ush $5,-0x8000($7)
+  exit 0
+  object 428
+ush $5,-0x7ffd($7)
+  exit 0
+  object 428
+ush $5,8($0)
+  exit 0
+  object 428
+ush $5,8
+  exit 0
+  object 428
+ulh $5,0x7ffd($7)
+  exit 0
+  object 432
+ulh $5,0x7ffd
+  exit 0
+  object 432
+ulh $5,x+4($7)
+  exit 0
+  object 520
+ulh $5,($7)
+  exit 0
+  object 432
+ulh $5,0x7ff8($7)
+  exit 0
+  object 432
+ulh $5,0x7ff9($7)
+  exit 0
+  object 432
+ulh $5,0x7ffe($7)
+  exit 0
+  object 432
+ulh $5,-0x7ffd($7)
+  exit 0
+  object 432
+ulh $5,8($0)
+  exit 0
+  object 432
+ulh $5,8
+  exit 0
+  object 432
+ulhu $5,0x7ffd($7)
+  exit 0
+  object 432
+ulhu $5,0x7ffd
+  exit 0
+  object 432
+ulhu $5,0x8000($7)
+  exit 0
+  object 436
+ulhu $5,-0x8001($7)
+  exit 0
+  object 440
+ulhu $5,x+4($7)
+  exit 0
+  object 520
+ulhu $5,x($0)
+  exit 0
+  object 520
+ulhu $5,($7)
+  exit 0
+  object 432
+ulhu $5,0x12345
+  exit 0
+  object 444
+ulhu $5,0x7ff8($7)
+  exit 0
+  object 432
+ulhu $5,0x7ff9($7)
+  exit 0
+  object 432
+ulhu $5,0x7ffe($7)
+  exit 0
+  object 432
+ulhu $5,-0x8000($7)
+  exit 0
+  object 432
+ulhu $5,-0x7ffd($7)
+  exit 0
+  object 432
+ulhu $5,8($0)
+  exit 0
+  object 432
+ulhu $5,8
+  exit 0
+  object 432
+ulw $7,8($7)
+  exit 0
+  object 424
+ulw $7,x($7)
+  exit 0
+  object 516
+ush $7,x($7)
+  exit 0
+  object 532
+ulh $7,8($7)
+  exit 0
+  object 432
+ulh $1,x($7)
+  msg p.s(2) : warning: Use of AT register, "ulh $1,x($7)"
+  exit 0
+  object 520
+ush $1,x($7)
+  msg p.s(2) : warning: Use of AT register, "ush $1,x($7)"
+  exit 0
+  object 532
+ulw $5,x($1)
+  msg p.s(2) : warning: Use of AT register, "ulw $5,x($1)"
+  exit 0
+  object 516

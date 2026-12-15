@@ -1,0 +1,12 @@
+## header: \t.text
+lui $2,%hi(g);lw $2,%lo(g)($2);jal x;lw $3,%lo(g)($21);nop;lui $6,%hi(g);lw $5,%lo(g)($6)
+jal x;lw $3,%lo(g)($21);nop;lui $6,%hi(g);lw $5,%lo(g)($6)
+lw $3,%lo(g)($21);nop;lui $6,%hi(g);lw $5,%lo(g)($6)
+lw $3,%lo(g)($21);lui $6,%hi(g)
+lw $3,%lo(g)($21);lui $6,%hi(g);nop
+jal x;lw $3,%lo(g)($21);lui $6,%hi(g)
+lui $2,%hi(g);lui $3,%hi(h);lw $3,%lo(h)($3);lw $2,%lo(g)($2)
+lui $2,%hi(g);lui $3,%hi(h);lw $3,%lo(h)($3);lw $2,%lo(g)($2);nop
+lui $2,%hi(g);lui $3,%hi(h);lw $3,%lo(h)($3);lw $2,%lo(g)($2);lui $2,%hi(g);lw $2,%lo(g)($2)
+lw $3,%lo(g)($21);lui $6,%hi(g);lw $5,%lo(g)($6)
+lw $3,%lo(g)($21);lui $6,%hi(g);lw $5,%lo(g)($6);lw $5,%lo(g)($6)

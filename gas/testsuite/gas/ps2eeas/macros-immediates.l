@@ -1,0 +1,206 @@
+addu $2,$3,0x12345
+  exit 0
+  object 428
+addu $2,$2,0x12345
+  exit 0
+  object 428
+addu $2,$3,0x8000
+  exit 0
+  object 424
+add $2,$3,0x8000
+  exit 0
+  object 424
+dadd $2,$3,0x8000
+  exit 0
+  object 424
+daddu $2,$3,0x8000
+  exit 0
+  object 424
+and $2,$3,0x12345
+  exit 0
+  object 428
+and $2,$3,-1
+  exit 0
+  object 424
+or $2,$3,0x12345
+  exit 0
+  object 428
+xor $2,$3,0x12345
+  exit 0
+  object 428
+nor $2,$3,5
+  exit 0
+  object 424
+nor $2,$3,0x12345
+  exit 0
+  object 428
+slt $2,$3,0x12345
+  exit 0
+  object 428
+sltu $2,$3,0x12345
+  exit 0
+  object 428
+sltu $2,$2,0x12345
+  exit 0
+  object 428
+slt $2,$3,-0x8000
+  exit 0
+  object 420
+subu $2,$3,0x12345
+  exit 0
+  object 428
+subu $2,$3,-0x8000
+  exit 0
+  object 424
+dsubu $2,$3,-0x8000
+  exit 0
+  object 424
+sub $2,$3,0x8001
+  exit 0
+  object 424
+.set noat;addu $2,$2,0x12345
+  msg p.s(3) : error: Assembler does not have AT register available, "addu $2,$2,0x12345"
+  exit 3
+.set noat;addiu $2,$2,0x12345
+  msg p.s(3) : error: Assembler does not have AT register available, "addiu $2,$2,0x12345"
+  exit 3
+.set noat;addiu $2,$3,0x12345
+  exit 0
+  object 428
+addiu $2,$3,0xffff
+  exit 0
+  object 424
+addiu $2,$3,r
+  exit 0
+  object 508
+ori $2,$3,r
+  exit 0
+  object 508
+ori $2,$3,0xffff
+  exit 0
+  object 420
+andi $2,$3,0x8000
+  exit 0
+  object 420
+addiu $0,$3,0x12345
+  exit 0
+  object 428
+addiu $2,$3,%lo(r)
+  exit 0
+  object 492
+addiu $2,$3,%hi(r)
+  msg Second pass... patching
+  msg p.s(2) : error: Could not pair all HI relocs with LOs
+  exit 3
+lui $2,%hi(r)
+  msg Second pass... patching
+  msg p.s(2) : error: Could not pair all HI relocs with LOs
+  exit 3
+ori $2,$3,%lo(r)
+  exit 0
+  object 492
+blt $2,$0,f;f:
+  exit 0
+  object 444
+blt $0,$2,f;f:
+  exit 0
+  object 444
+bge $2,$0,f;f:
+  exit 0
+  object 444
+bge $0,$2,f;f:
+  exit 0
+  object 444
+bgt $2,$0,f;f:
+  exit 0
+  object 444
+bgt $0,$2,f;f:
+  exit 0
+  object 444
+ble $2,$0,f;f:
+  exit 0
+  object 444
+ble $0,$2,f;f:
+  exit 0
+  object 444
+bltu $2,$0,f;f:
+  exit 0
+  object 444
+bltu $0,$2,f;f:
+  exit 0
+  object 444
+bgeu $2,$0,f;f:
+  exit 0
+  object 444
+bgeu $0,$2,f;f:
+  exit 0
+  object 444
+bgtu $2,$0,f;f:
+  exit 0
+  object 444
+bgtu $0,$2,f;f:
+  exit 0
+  object 444
+bleu $2,$0,f;f:
+  exit 0
+  object 444
+bleu $0,$2,f;f:
+  exit 0
+  object 444
+bltl $2,$0,f;f:
+  exit 0
+  object 444
+bgel $2,$0,f;f:
+  exit 0
+  object 444
+blt $2,5,f;f:
+  exit 0
+  object 444
+blt $2,0,f;f:
+  exit 0
+  object 444
+bge $2,0,f;f:
+  exit 0
+  object 444
+bgt $2,0,f;f:
+  exit 0
+  object 444
+ble $2,0,f;f:
+  exit 0
+  object 444
+bgt $2,5,f;f:
+  exit 0
+  object 444
+ble $2,5,f;f:
+  exit 0
+  object 444
+bltu $2,0,f;f:
+  exit 0
+  object 444
+bgeu $2,0,f;f:
+  exit 0
+  object 444
+bgtu $2,0,f;f:
+  exit 0
+  object 444
+bleu $2,0,f;f:
+  exit 0
+  object 444
+blt $2,$3,f;f:
+  exit 0
+  object 444
+bge $2,$3,f;f:
+  exit 0
+  object 444
+bgeu $2,$3,f;f:
+  exit 0
+  object 444
+bleu $2,$3,f;f:
+  exit 0
+  object 444
+beq $2,0,f;f:
+  exit 0
+  object 440
+bne $2,5,f;f:
+  exit 0
+  object 444

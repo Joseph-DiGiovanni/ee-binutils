@@ -1,0 +1,44 @@
+## header: \t.text
+lw $2,4(
+lw $2,4($3
+lw $2,4($
+lw $2,x(
+lw $2,(
+lw $2,%lo(x
+lw $2,%lo(
+lw $2,4( )
+lw $2,4()
+lw $2,4(x)
+lw $2,4($x)
+lw $2,4(3)
+lw $2,4($3 )
+lw $2,4( $3)
+lw $2,4($3,$4)
+lw $2,4($3 x)
+lw $2,4($3x)
+lw $2,4($f3)
+lw $2,4($f31)
+lw $2,4($f32)
+lw $2,4($f3
+lw $2,4($vf3)
+lw $2,4($sp)
+lw $2,4($s8)
+lw $2,4($32)
+lwc1 $f2,4($f3)
+sw $2,4(
+lq $2,4(x)
+la $2,4(x)
+addiu $2,$3,(
+addiu $2,$3,(4
+li $2,(
+li $2,-
+j (
+.word (
+.word (1
+.word 1+
+.word 1*
+.word -
+.word ~
+.float (
+.float 1+
+li.s $f2,1+

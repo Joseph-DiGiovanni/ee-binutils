@@ -1,0 +1,162 @@
+.word 1<2
+  exit 0
+  object 420
+.word 1.5<2
+  exit 0
+  object 420
+.word 2.5==2.5
+  exit 0
+  object 420
+.word 1&&0
+  msg p.s(2) : error: Syntax error in expression, ".word 1&&0"
+  exit 3
+.word 1||0
+  msg p.s(2) : error: Syntax error in expression, ".word 1||0"
+  exit 3
+.word !1.5
+  exit 0
+  object 420
+.word ~1.5
+  msg p.s(2) : error: Cannot perform bitwise operation on a floating point value, ".word ~1.5"
+  exit 3
+.word 1!=2
+  exit 0
+  object 420
+.word 1<>2
+  exit 0
+  object 420
+.word 1!2
+  msg p.s(2) : error: Unexpected text at end of line, ".word 1!2"
+  exit 3
+.word 2!!3
+  msg p.s(2) : error: Unexpected text at end of line, ".word 2!!3"
+  exit 3
+.word 1/0
+  msg p.s(2) : error: Division by zero, ".word 1/0"
+  exit 3
+.word 5%0
+  msg p.s(2) : error: Remainder by zero, ".word 5%0"
+  exit 3
+.word 5/0.0
+  msg p.s(2) : error: Division by zero, ".word 5/0.0"
+  exit 3
+.word 1+2<<1
+  exit 0
+  object 420
+.word 2|1+1
+  exit 0
+  object 420
+.word 1==1+1
+  exit 0
+  object 420
+.word 6&3==3
+  exit 0
+  object 420
+.word 7^2*2
+  exit 0
+  object 420
+.word 2*3^1
+  exit 0
+  object 420
+.word 3^1<<1
+  exit 0
+  object 420
+.word 6&3+1
+  exit 0
+  object 420
+.word 6&3<<1
+  exit 0
+  object 420
+.word 1|2&2
+  exit 0
+  object 420
+.word 3^1&1
+  exit 0
+  object 420
+.word 1&1^3
+  exit 0
+  object 420
+.word 1|2^3
+  exit 0
+  object 420
+.word 2&3==2
+  exit 0
+  object 420
+.word 8>>1+1
+  exit 0
+  object 420
+.word -2>>1
+  exit 0
+  object 420
+.word -1>>31
+  exit 0
+  object 420
+.word 0xffffffff>>31
+  exit 0
+  object 420
+.word 1<<31>>31
+  exit 0
+  object 420
+.word 1<<32
+  exit 0
+  object 420
+.word 65536*65536
+  exit 0
+  object 420
+.word 0x7fffffff+1
+  exit 0
+  object 420
+.word 2147483648*2
+  msg p.s(2) : error: Value out of range, ".word 2147483648*2"
+  exit 3
+.word 0x100000000
+  msg p.s(2) : error: Value out of range, ".word 0x100000000"
+  exit 3
+.word -2147483648/-1
+  exit 0
+  object 420
+.dword 0x7fffffff+1
+  exit 0
+  object 428
+.dword 0xffffffff+1
+  exit 0
+  object 428
+.dword 65536*65536
+  exit 0
+  object 428
+.dword 0x100000000*2
+  exit 0
+  object 428
+.dword 1<<32
+  exit 0
+  object 428
+.dword 1<<63
+  exit 0
+  object 428
+.dword 1<<-1
+  exit 0
+  object 428
+.dword -0x100000000>>4
+  exit 0
+  object 428
+.dword 0xffffffffffffffff>>60
+  exit 0
+  object 428
+.dword 0x100000000<<64
+  exit 0
+  object 428
+.dword -0x100000000>>64
+  exit 0
+  object 428
+.dword -7/2
+  exit 0
+  object 428
+.dword 7%-2
+  exit 0
+  object 428
+.word (1<<31)/-1
+  exit 0
+  object 420
+.word (1<<31)%-1
+  exit 0
+  object 420

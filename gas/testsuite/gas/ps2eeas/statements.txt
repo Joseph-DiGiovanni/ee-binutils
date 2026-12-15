@@ -1,0 +1,138 @@
+# Statements on a line and lines joined: the statement a message quotes,
+# and the line it gives.
+## header: \t.set noreorder\nj 1f\;1:
+nop
+## header: \t.set noreorder\nnop\;nop
+nop
+## header: \t.set noreorder\nnop\;addu $2,$3 x
+nop
+## header: \t.set noreorder\naddu $2,$3 x\;nop
+nop
+## header: \t.set noreorder\n.word 1\;.word 2
+nop
+## header: \t.set noreorder\nx:\;nop
+nop
+## header: \t.set noreorder\nnop \;nop
+nop
+## header: \t.set noreorder\nnop\ ;nop
+nop
+## header: \t.set noreorder\nnop\\;nop
+nop
+## header: \t.set noreorder\n.word 1\;
+nop
+## header: \t.set noreorder\nnop\; addu $2,$3 x
+nop
+## header: \t.set noreorder\nj 1f \;1:
+nop
+## header: \t.set noreorder\nli $2,1\;li $3,2
+nop
+## header: \t.set noreorder\nnop;\
+addu $2,$3 x
+## header: \t.set noreorder\naddu $2,$3 x;\
+nop
+## header: \t.set noreorder\nnop; \
+addu $2,$3 x
+## header: \t.set noreorder\nnop;nop;\
+addu $2,$3 x
+## header: \t.set noreorder\nnop;\\naddu $2,\
+$3 x
+## header: \t.set noreorder\naddu $2,$3 x;nop
+nop
+## header: \t.set noreorder\nnop;addu $2,$3 x
+nop
+## header: \t.set noreorder\nnop;addu $2,$3 x;nop
+nop
+## header: \t.set noreorder\nnop;\\naddu $2,$3 x;nop
+nop
+## header: \t.set noreorder\n.word 1;\
+.word x y
+## header: \t.set noreorder\nx: nop;\
+addu $2,$3 x
+## header: \t.set noreorder\nnop;\
+ addu $2,$3 x
+## header: \t.set noreorder\naddu $2,$3 x;\
+nop
+## header: \t.set noreorder\nnop;;\
+addu $2,$3 x
+## header: \t.set noreorder\nnop;\\n;addu $2,$3 x
+nop
+## header: \t.set noreorder\nnop;\\nnop;\
+addu $2,$3 x
+## header: \t.set noreorder\n.ascii "a";\
+addu $2,$3 x
+## header: \t.set noreorder\nnop;\\naddu $2,$3 x\nnop
+addu $4,$5 y
+## header: \t.set noreorder\nnop x\\n;nop
+nop
+## header: \t.set noreorder\nnop x\\n ;nop
+nop
+## header: \t.set noreorder\nnop;x: addu $2,$3 x
+nop
+## header: \t.set noreorder\nx: addu $2,$3 x;nop
+nop
+## header: \t.set noreorder\n  addu $2,$3 x ; nop
+nop
+## header: \t.set noreorder\nnop ; addu $2,$3 x 
+nop
+## header: \t.set noreorder\nnop;\taddu $2,$3 x
+nop
+## header: \t.set noreorder\n.ascii "a;b";addu $2,$3 x
+nop
+## header: \t.set noreorder\n.word 1;.ascii "a\nb";addu $2,$3 x
+nop
+## header: \t.set noreorder\n.word 1 x;.ascii "a
+b"
+## header: \t.set noreorder\naddu $2,$3 x;.ascii "a
+b"
+## header: \t.set noreorder\nnop;add $1,$2,$3
+nop
+## header: \t.set noreorder\nadd $1,$2,$3;nop
+nop
+## header: \t.set noreorder\nnop;.set noat;add $1 x,$2,$3
+nop
+## header: \t.set noreorder\naddu $2,$3 x;# c
+nop
+## header: \t.set noreorder\nnop;.word x y z
+nop
+## header: \t.set noreorder\nli $2,'a;b';addu $2,$3 x
+nop
+## header: \t.set noreorder\nnop;;;addu $2,$3 x
+nop
+## header: \t.set noreorder\nnop;addu $2,$3 x;addu $4,$5 y
+nop
+## header: \t.set noreorder\naddu $2,\\n$3 x;nop
+nop
+## header: \t.set noreorder\nnop;\\nnop;\
+nop x
+## header: \t.set noreorder\nnop x;\\nnop;\
+nop
+## header: \t.set noreorder\nnop;\\nnop x;\
+nop
+## header: \t.set noreorder\nx: \
+nop y
+## header: \t.set noreorder\nnop;.ent f x
+nop
+## header: \t.set noreorder\n.word 'a;b'
+nop
+## header: \t.set noreorder\n.word 'a;.word 2
+nop
+## header: \t.set noreorder\n.word "a;b";.word x y
+nop
+## header: \t.set noreorder\nli $2,'a;b';addu $2,$3 x
+nop
+## header: \t.set noreorder\nli $2,"a;b";nop x
+nop
+## header: \t.set noreorder\n.byte 'a','b;c'
+nop
+## header: \t.set noreorder\n.ascii "a;b";.word 'c;d';nop x
+nop
+## header: \t.set noreorder\nj 'a;b'
+nop
+## header: \t.set noreorder\n.word 'a\';nop x
+nop
+## header: \t.set noreorder\n.word "a\";nop x
+nop
+## header: \t.set noreorder\nli $2,'a\';nop x
+nop
+## header: \t.set noreorder\nnop;\
+addu $2,$3 x

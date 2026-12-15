@@ -1,0 +1,2 @@
+## header: \t.text
+1:;nop;bne $2,$3,1b

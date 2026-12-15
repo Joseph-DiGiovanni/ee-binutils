@@ -1,0 +1,15 @@
+# The symbols of local labels never defined ("1f", "1b").
+## header: \t.set noreorder
+.word 1f
+.word 2f
+.word 12f
+1:;.word 1f
+1:;1:;.word 1f
+.word 1f;.word 2f
+.word 1b
+j 1f
+lw $2,1f
+la $2,1b
+.word 1b;1:;.word 1f
+addiu $2,$3,%lo(1f)
+.word 1f+4

@@ -1,0 +1,145 @@
+## header: \t.set noreorder
+.lcomm x,4;.lcomm y,4;y=4
+.lcomm x,4;.lcomm y,4;y=4;.word y
+.lcomm x,4;.lcomm y,4;y=4;lw $2,y
+.lcomm x,8;.lcomm y,4;.lcomm z,2;z=7;y=1
+.lcomm x,4;.lcomm y,4;y=x
+.lcomm x,4;.lcomm y,4;y=x+0
+.lcomm x,4;.lcomm y,4;y=x+4
+.lcomm x,4;.lcomm y,4;y=z;z=6
+.lcomm x,4;.lcomm y,4;.word y;y=4
+.comm x,4;.comm y,4;y=4
+.lcomm x,4;.lcomm y,4;y=1.5
+.lcomm x,4;.lcomm y,4;y=-1
+.lcomm x,4;x=y;y=5
+.lcomm x,4;x=y;y=5;.word x
+.lcomm x,4;x=y;y=5;lw $2,x
+.lcomm x,4;x=y
+.lcomm x,4;x=y;.word x
+.lcomm x,4;x=y;.globl y
+.lcomm x,4;x=y;.extern y
+.lcomm x,4;y=5;x=y
+.lcomm x,4;x=y+1;y=5
+.lcomm x,4;x=y*2;y=5
+.lcomm x,4;x=y;y:
+.lcomm x,4;x=y;.word 0;y:
+.lcomm x,4;x=y;.data;.word 0;y:
+.lcomm x,4;x=y;y=z;z=5
+.lcomm x,4;x=y;.lcomm y,8
+.lcomm x,4;.lcomm y,8;x=y
+.lcomm x,4;x=y;.comm y,8
+.lcomm x,4;x=y;y=.
+.lcomm x,4;x=y;y=$3
+.lcomm x,4;x=$3
+.lcomm x,4;x=y;y=1.5
+.lcomm x,4;x=.
+.lcomm x,4;x=.;.word x
+.lcomm x,4;.word 0;x=.
+.lcomm x,4;.word 0;x=.;.word x
+.lcomm x,4;x=.+4
+.lcomm x,4;.data;.word 0;x=.
+.lcomm x,4;.data;.word 0;x=.;.word x
+.lcomm x,4;x=.-4
+.lcomm x,4;.word 0;x=.-.
+.lcomm x,4;x=.;.globl x
+.lcomm x,4;.globl x;x=.
+.lcomm x,4;x=1.5
+.lcomm x,4;x=1.5;.word x
+.lcomm x,4;x=1.5;.float x
+.lcomm x,4;x=-1.5
+.lcomm x,4;x=1e3
+.lcomm x,4;x='abcdefghi'
+.lcomm x,4;x='abcdefghi';.word x
+.lcomm x,4;x='abcd'
+.lcomm x,4;x='abcdefgh'
+.lcomm x,4;x='abcdefghijklmnopq'
+.lcomm x,4;x=0x123456789
+.lcomm x,4;x=0x123456789abcdef01
+.lcomm x,4;x=%hi(y)
+.lcomm x,4;x=%lo(y)
+.size x,4;x=y;y=5
+.type x,@object;x=y;y=5
+.weak x;x=y;y=5
+.globl x;x=y;y=5
+.size x,4;x=.
+.size x,4;x=1.5
+.size x,4;x='abcdefghi'
+.weak x;x=1.5
+.type x,@object;x=1.5
+x=1.5
+x='abcdefghi'
+x=1.5;.size x,4
+x=y;y=5;.size x,4
+x=y;.size x,4;y=5
+x=.;.size x,4
+.size x,4;.word 0;x=.
+.size y,4;.word 0;.word 0;y=4
+.word 0;y:;y=4
+.word 0;.size y,8;y:;.word 0
+.data;.word 0;.word 0;.size y,4;y=4
+.size y,4;.data;.word 0;y:;y=5
+.word 0;x:;x=3;.word x
+.word 0;x:;.word x;x=3
+.word 0;x:;x=3
+.globl x;.word 0;x:;x=3
+.data;.word 0;.word 0;x:;x=3;.word x
+.word 0;x=.;x=3;.word x
+.word 0;x=.;.word x;x=3
+.globl x;y=5;x=y
+.globl x;x=y;y=5;.word x
+.globl x;x=y;y:
+.globl x;x=y;.word 0;y:
+.globl x;x=y;.word 0;y:;.word x
+.globl x;.word 0;y:;x=y
+.globl x;.word 0;y:;x=y;.word x
+.globl x;x=y;.globl y;y:
+.globl x;x=y
+.globl x;x=y;.word x
+.globl x;x=y;.extern y
+.globl x;x=y;.globl y
+.globl x;x=y;.comm y,4
+.globl x;x=y;.lcomm y,4
+.globl x;x=y;.lcomm y,4;.word x
+.globl x;x=y;y=z;z=5
+.globl x;x=y;y=z;z:
+.globl x;x=y+1;y=5
+.globl x;x=y+1;y:
+.globl x;x=y+0;y:
+.globl x;x=y-y
+.globl x;x=y;y=1.5
+.globl x;x=y;y='abcdefghi'
+.globl x;x=y;y=$3
+.globl x;x=y;y=x
+.globl x;x=x
+.weak x;x=y;y:
+.weak x;x=y
+.size x,4;x=y;y:
+.size x,4;x=y;.word 0;y:
+.size x,4;x=y;.size y,8;y:
+.type x,@object;x=y;y:
+.type x,@function;x=y;y=5
+.size x,4;x=y
+.lcomm x,4;x=y;.data;y:;.word 0
+.lcomm x,4;.lcomm y,8;x=y;.word x
+.lcomm x,4;.lcomm y,8;y=x
+.lcomm x,4;x=y;.size y,8;y:
+.lcomm x,4;.size y,8;y:;x=y
+.lcomm x,4;x=y;y=5;la $2,x
+.lcomm x,4;x=y;y=5;li $2,x
+.lcomm x,4;x=y;y=5;addiu $2,$3,x
+.lcomm x,4;x=y;y=5;lw $2,x+4
+.lcomm x,4;x=5;lw $2,x
+.lcomm x,4;x=5;la $2,x
+.lcomm x,4;la $2,x;x=3
+.lcomm x,4;lw $2,x;x=3
+.lcomm x,4;.word x;x=3
+.lcomm x,4;lw $2,x;x=y;y=3
+.lcomm x,4;la $2,x;x=y;y=3
+.lcomm x,4;.word x;x=y;y=3
+.size x,4;la $2,x;x=3
+.globl x;la $2,x;x=3
+.globl x;lw $2,x;x=3
+la $2,x;x=3
+lw $2,x;x=3
+.word x;x=3
+.globl x;x=3;la $2,x

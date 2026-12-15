@@ -1,0 +1,22 @@
+## header: \t.file 1 "a.c"
+$foo:;nop
+$L:;nop
+$Lx:;nop
+$l1:;nop
+L$1:;nop
+_$L1:;nop
+$L1:;.globl $L1;nop
+.globl $L1;nop
+.word $L9
+x=y
+x=y;.word 0
+.word ext-ext
+.word f-g;f:;nop;g:
+b f;nop;f:
+f:;.size g,4
+.word 1f;1:
+$L1:;.word $L1;$L2:
+.data;$L1:;.text;la $2,$L1+4
+.globl x;x:;.word x;.text
+.word x;.globl x;x:
+.word x;x:;.globl x

@@ -1,0 +1,1161 @@
+dli $3,0x4a8e00fa
+  exit 0
+  object 424
+dli $3,0x4c6800d8
+  exit 0
+  object 424
+dli $3,0x4dbc00b1
+  exit 0
+  object 424
+dli $3,0x56ea0008
+  exit 0
+  object 424
+dli $3,0x6d4f1085
+  exit 0
+  object 424
+dli $3,0x8f4a0092
+  exit 0
+  object 428
+dli $3,0x9320daf7
+  exit 0
+  object 428
+dli $3,0x94a60079
+  exit 0
+  object 428
+dli $3,0x9a4bbd66
+  exit 0
+  object 428
+dli $3,0x9ffc0070
+  exit 0
+  object 428
+dli $3,0xb00e0a92
+  exit 0
+  object 428
+dli $3,0xbab80081
+  exit 0
+  object 428
+dli $3,0xbb2edb20
+  exit 0
+  object 428
+dli $3,0xdbc000f1
+  exit 0
+  object 428
+dli $3,0x1359eeefb
+  exit 0
+  object 428
+dli $3,0x16a5d89bd
+  exit 0
+  object 436
+dli $3,0x18c8f95ef
+  exit 0
+  object 436
+dli $3,0x1ab880000
+  exit 0
+  object 424
+dli $3,0x1cd39e158
+  exit 0
+  object 432
+dli $3,0x1d45e0023
+  exit 0
+  object 428
+dli $3,0x206f00000
+  exit 0
+  object 424
+dli $3,0x2243800cf
+  exit 0
+  object 428
+dli $3,0x2c3040000
+  exit 0
+  object 424
+dli $3,0x31b400000
+  exit 0
+  object 424
+dli $3,0x3c87c0035
+  exit 0
+  object 428
+dli $3,0x3e6807fa0
+  exit 0
+  object 428
+dli $3,0x46f880023
+  exit 0
+  object 428
+dli $3,0x516dd35c0
+  exit 0
+  object 432
+dli $3,0x528600000
+  exit 0
+  object 424
+dli $3,0x557f7db98
+  exit 0
+  object 432
+dli $3,0x675e0001c
+  exit 0
+  object 428
+dli $3,0x6c7a7e44f
+  exit 0
+  object 436
+dli $3,0x78a4d2c90
+  exit 0
+  object 432
+dli $3,0x7b7000000
+  exit 0
+  object 424
+dli $3,0x8459000ce
+  exit 0
+  object 428
+dli $3,0x88d540165
+  exit 0
+  object 436
+dli $3,0x89b60006c
+  exit 0
+  object 428
+dli $3,0x90f825960
+  exit 0
+  object 432
+dli $3,0xa076000b8
+  exit 0
+  object 428
+dli $3,0xa27a0007b
+  exit 0
+  object 428
+dli $3,0xc84000000
+  exit 0
+  object 424
+dli $3,0xee1f93bc0
+  exit 0
+  object 432
+dli $3,0xf469cf72c
+  exit 0
+  object 436
+dli $3,0xf7ce0009b
+  exit 0
+  object 428
+dli $3,0x1477ccc400
+  exit 0
+  object 432
+dli $3,0x149192edbb
+  exit 0
+  object 436
+dli $3,0x1756600008
+  exit 0
+  object 428
+dli $3,0x17db597d20
+  exit 0
+  object 432
+dli $3,0x1d7401f5ce
+  exit 0
+  object 432
+dli $3,0x1d8803df53
+  exit 0
+  object 436
+dli $3,0x222ed17100
+  exit 0
+  object 432
+dli $3,0x2a03800000
+  exit 0
+  object 424
+dli $3,0x2c9e7f9b80
+  exit 0
+  object 432
+dli $3,0x2ccd000000
+  exit 0
+  object 424
+dli $3,0x303812e299
+  exit 0
+  object 436
+dli $3,0x331f1b6040
+  exit 0
+  object 432
+dli $3,0x3369f7b9c0
+  exit 0
+  object 432
+dli $3,0x37deb280e6
+  exit 0
+  object 436
+dli $3,0x57658000a4
+  exit 0
+  object 428
+dli $3,0x6afc00004a
+  exit 0
+  object 428
+dli $3,0x7552457680
+  exit 0
+  object 432
+dli $3,0x9262000000
+  exit 0
+  object 424
+dli $3,0xac2cf71a33
+  exit 0
+  object 436
+dli $3,0xbfe6000000
+  exit 0
+  object 424
+dli $3,0xe063cd591a
+  exit 0
+  object 436
+dli $3,0xe172000000
+  exit 0
+  object 424
+dli $3,0xe24791a000
+  exit 0
+  object 432
+dli $3,0x12544000000
+  exit 0
+  object 424
+dli $3,0x13f58000000
+  exit 0
+  object 424
+dli $3,0x157536e816b
+  exit 0
+  object 436
+dli $3,0x1a012000000
+  exit 0
+  object 424
+dli $3,0x1b948000000
+  exit 0
+  object 424
+dli $3,0x1ecc8138e08
+  exit 0
+  object 436
+dli $3,0x313ec000061
+  exit 0
+  object 428
+dli $3,0x3465af84e6b
+  exit 0
+  object 436
+dli $3,0x35540000000
+  exit 0
+  object 424
+dli $3,0x3b77de3a31c
+  exit 0
+  object 436
+dli $3,0x3e37ac56992
+  exit 0
+  object 436
+dli $3,0x570f0cbe000
+  exit 0
+  object 432
+dli $3,0x5ca17a9c000
+  exit 0
+  object 432
+dli $3,0x5fe800000de
+  exit 0
+  object 428
+dli $3,0x638f0000000
+  exit 0
+  object 424
+dli $3,0x7aa980000d1
+  exit 0
+  object 428
+dli $3,0x7b0a0000084
+  exit 0
+  object 428
+dli $3,0x7fe90000000
+  exit 0
+  object 424
+dli $3,0x808c0000005
+  exit 0
+  object 428
+dli $3,0xaf9a0000000
+  exit 0
+  object 424
+dli $3,0xbc9740df956
+  exit 0
+  object 436
+dli $3,0xbebae87eb6f
+  exit 0
+  object 436
+dli $3,0xd3a90000003
+  exit 0
+  object 428
+dli $3,0xdbc000000fa
+  exit 0
+  object 428
+dli $3,0xf92b384ffaf
+  exit 0
+  object 436
+dli $3,0x156340000000
+  exit 0
+  object 424
+dli $3,0x171f800000fa
+  exit 0
+  object 428
+dli $3,0x179c40000059
+  exit 0
+  object 428
+dli $3,0x188600000000
+  exit 0
+  object 424
+dli $3,0x198fc00000f7
+  exit 0
+  object 428
+dli $3,0x1b63200000dd
+  exit 0
+  object 428
+dli $3,0x1e6782fbc000
+  exit 0
+  object 432
+dli $3,0x1ea17c4e2000
+  exit 0
+  object 432
+dli $3,0x2417d0201a41
+  exit 0
+  object 436
+dli $3,0x2b6193110000
+  exit 0
+  object 432
+dli $3,0x2d2b40000026
+  exit 0
+  object 428
+dli $3,0x33aec7441601
+  exit 0
+  object 436
+dli $3,0x36d544978000
+  exit 0
+  object 432
+dli $3,0x5dc680000000
+  exit 0
+  object 424
+dli $3,0x70e000000000
+  exit 0
+  object 424
+dli $3,0x71d3000000a9
+  exit 0
+  object 428
+dli $3,0x721cf6c38000
+  exit 0
+  object 432
+dli $3,0x77fc00000048
+  exit 0
+  object 428
+dli $3,0x7814e8a20000
+  exit 0
+  object 432
+dli $3,0x7c0000000000
+  exit 0
+  object 424
+dli $3,0x7e1e00000000
+  exit 0
+  object 424
+dli $3,0x92486c5590f3
+  exit 0
+  object 436
+dli $3,0xa3dc00000070
+  exit 0
+  object 428
+dli $3,0xaca9c3e10000
+  exit 0
+  object 432
+dli $3,0xb7b3f5b67e6e
+  exit 0
+  object 436
+dli $3,0xb85a2959fea3
+  exit 0
+  object 436
+dli $3,0xbb3400000006
+  exit 0
+  object 428
+dli $3,0xc2f20000001a
+  exit 0
+  object 428
+dli $3,0xf9504616f203
+  exit 0
+  object 436
+dli $3,0x113b6bc000000
+  exit 0
+  object 432
+dli $3,0x19f1ad1880000
+  exit 0
+  object 432
+dli $3,0x1a1f000000000
+  exit 0
+  object 424
+dli $3,0x1a2aa7c400000
+  exit 0
+  object 432
+dli $3,0x2492c16000000
+  exit 0
+  object 432
+dli $3,0x2b30000000000
+  exit 0
+  object 424
+dli $3,0x395980004ef70
+  exit 0
+  object 432
+dli $3,0x3f028000000fe
+  exit 0
+  object 428
+dli $3,0x41bb4a8000000
+  exit 0
+  object 432
+dli $3,0x4a5aced800000
+  exit 0
+  object 432
+dli $3,0x4e8982fa80000
+  exit 0
+  object 432
+dli $3,0x52fe9494ef5af
+  exit 0
+  object 436
+dli $3,0x56c6800000000
+  exit 0
+  object 424
+dli $3,0x5850000000000
+  exit 0
+  object 424
+dli $3,0x59428b4903027
+  exit 0
+  object 436
+dli $3,0x5ebd937026ea7
+  exit 0
+  object 436
+dli $3,0x6012f5c800000
+  exit 0
+  object 432
+dli $3,0x97c0000000000
+  exit 0
+  object 424
+dli $3,0xb7b0000000082
+  exit 0
+  object 428
+dli $3,0xba04000000032
+  exit 0
+  object 428
+dli $3,0xe4712cb5e41f4
+  exit 0
+  object 440
+dli $3,0xeb07c5cd5061c
+  exit 0
+  object 444
+dli $3,0x1027000000005b
+  exit 0
+  object 428
+dli $3,0x131240000000b5
+  exit 0
+  object 428
+dli $3,0x1352c5dd0d2149
+  exit 0
+  object 444
+dli $3,0x1c6a000000008b
+  exit 0
+  object 428
+dli $3,0x1e78000000003e
+  exit 0
+  object 428
+dli $3,0x2edec000000077
+  exit 0
+  object 428
+dli $3,0x301c7c9f800000
+  exit 0
+  object 432
+dli $3,0x309deb08c9196d
+  exit 0
+  object 444
+dli $3,0x32daef9f000000
+  exit 0
+  object 432
+dli $3,0x3e4459f8c00000
+  exit 0
+  object 432
+dli $3,0x41990000000000
+  exit 0
+  object 424
+dli $3,0x460fb60c6e0a5b
+  exit 0
+  object 444
+dli $3,0x4e420000000000
+  exit 0
+  object 424
+dli $3,0x5270a8ac000000
+  exit 0
+  object 432
+dli $3,0x6b380000000000
+  exit 0
+  object 424
+dli $3,0x6f3f0240000000
+  exit 0
+  object 432
+dli $3,0x7980000000005b
+  exit 0
+  object 428
+dli $3,0x8c5050ea000000
+  exit 0
+  object 432
+dli $3,0x93335280000000
+  exit 0
+  object 432
+dli $3,0x960afe90000000
+  exit 0
+  object 432
+dli $3,0xa46d0000000000
+  exit 0
+  object 424
+dli $3,0xb3c20000000000
+  exit 0
+  object 424
+dli $3,0xb8dc0000000000
+  exit 0
+  object 424
+dli $3,0xbaf871abbd5e94
+  exit 0
+  object 444
+dli $3,0xc151aa10000000
+  exit 0
+  object 432
+dli $3,0xcb91ce5bc8fbbc
+  exit 0
+  object 444
+dli $3,0xe0e29066061874
+  exit 0
+  object 444
+dli $3,0xecad000000005e
+  exit 0
+  object 428
+dli $3,0xf04406ef000000
+  exit 0
+  object 432
+dli $3,0x10dcc0000000000
+  exit 0
+  object 424
+dli $3,0x142481846000000
+  exit 0
+  object 432
+dli $3,0x16aa60000000000
+  exit 0
+  object 424
+dli $3,0x173341290000000
+  exit 0
+  object 432
+dli $3,0x189460000000000
+  exit 0
+  object 424
+dli $3,0x197920000000000
+  exit 0
+  object 424
+dli $3,0x2fdb49d8c181ea8
+  exit 0
+  object 444
+dli $3,0x3a533be30000000
+  exit 0
+  object 432
+dli $3,0x3ba3cf530f1209f
+  exit 0
+  object 444
+dli $3,0x48587ea84d93fce
+  exit 0
+  object 444
+dli $3,0x4cf000000000000
+  exit 0
+  object 424
+dli $3,0x54b13a0e4ba40d5
+  exit 0
+  object 444
+dli $3,0x5735bb300000000
+  exit 0
+  object 432
+dli $3,0x98fadbe621aef57
+  exit 0
+  object 444
+dli $3,0xa19997800000000
+  exit 0
+  object 432
+dli $3,0xcdf3ebb20000000
+  exit 0
+  object 432
+dli $3,0x10e6d8e6568068b9
+  exit 0
+  object 444
+dli $3,0x1184000000000000
+  exit 0
+  object 424
+dli $3,0x13c22bc960000000
+  exit 0
+  object 432
+dli $3,0x142ea4cdb101446a
+  exit 0
+  object 444
+dli $3,0x1606c00000000000
+  exit 0
+  object 424
+dli $3,0x1e4c73df9343f55b
+  exit 0
+  object 444
+dli $3,0x25403aa300000000
+  exit 0
+  object 432
+dli $3,0x272d000000000000
+  exit 0
+  object 424
+dli $3,0x2b1fc00000000000
+  exit 0
+  object 424
+dli $3,0x2c14b40c76531737
+  exit 0
+  object 444
+dli $3,0x36bf800000000000
+  exit 0
+  object 424
+dli $3,0x3b37800000000000
+  exit 0
+  object 424
+dli $3,0x3fd4235992edcf45
+  exit 0
+  object 444
+dli $3,0x4164d8399f767c45
+  exit 0
+  object 444
+dli $3,0x4b730c46b2820251
+  exit 0
+  object 444
+dli $3,0x4b78dc3d6baf71d7
+  exit 0
+  object 444
+dli $3,0x4d0167e900000000
+  exit 0
+  object 432
+dli $3,0x4f2e84fcb06dbee0
+  exit 0
+  object 444
+dli $3,0x5938730bc2a6200b
+  exit 0
+  object 444
+dli $3,0x598a2ea576dec5ce
+  exit 0
+  object 444
+dli $3,0x59e2be571740b6ae
+  exit 0
+  object 444
+dli $3,0x5b8c95fe8a2564da
+  exit 0
+  object 444
+dli $3,0x63ee800000000000
+  exit 0
+  object 424
+dli $3,0x6700e717a3fb5579
+  exit 0
+  object 444
+dli $3,0x677fd139d84a1d3a
+  exit 0
+  object 444
+dli $3,0x6b4a439921109d0d
+  exit 0
+  object 444
+dli $3,0x6de8e224f3b8fd46
+  exit 0
+  object 444
+dli $3,0x6ecd4c51c76c6515
+  exit 0
+  object 444
+dli $3,0x7418a947980eb273
+  exit 0
+  object 444
+dli $3,0x77b6000000000000
+  exit 0
+  object 424
+dli $3,0x783ba488e15e25d3
+  exit 0
+  object 444
+dli $3,0x7bb47f944fccb885
+  exit 0
+  object 444
+dli $3,0x7e50219339f125a5
+  exit 0
+  object 444
+dli $3,0x7f56c9cf0ceacc6f
+  exit 0
+  object 444
+dli $3,0x834c1b69573ac59a
+  exit 0
+  object 444
+dli $3,0x84aa0116798171f9
+  exit 0
+  object 444
+dli $3,0x885628277af4b7ac
+  exit 0
+  object 444
+dli $3,0x8a99993895fa699b
+  exit 0
+  object 444
+dli $3,0x8c5ebf8731800c21
+  exit 0
+  object 444
+dli $3,0x96655f23b1d117b7
+  exit 0
+  object 444
+dli $3,0x97b663f0094e45a7
+  exit 0
+  object 444
+dli $3,0x9c5110712edeb6cd
+  exit 0
+  object 444
+dli $3,0xa080000000000000
+  exit 0
+  object 424
+dli $3,0xa36939efea83854a
+  exit 0
+  object 444
+dli $3,0xa66e12779fc32bb5
+  exit 0
+  object 444
+dli $3,0xaa928f7293b5250f
+  exit 0
+  object 444
+dli $3,0xb058d2ee1d7584ad
+  exit 0
+  object 444
+dli $3,0xb6fd96eb337634d6
+  exit 0
+  object 444
+dli $3,0xc4ee5ac4c097dc2b
+  exit 0
+  object 444
+dli $3,0xc61251908c07985b
+  exit 0
+  object 444
+dli $3,0xc69d944e29d18400
+  exit 0
+  object 444
+dli $3,0xd1ca4dc4edfde416
+  exit 0
+  object 444
+dli $3,0xd272324860831ef2
+  exit 0
+  object 444
+dli $3,0xd5e5d6f68c65024f
+  exit 0
+  object 444
+dli $3,0xd7c6f4e2ec1e07d7
+  exit 0
+  object 444
+dli $3,0xdd0e82233c02f833
+  exit 0
+  object 444
+dli $3,0xdf1461aaf8eb18b9
+  exit 0
+  object 444
+dli $3,0xdfffffffffffffff
+  exit 0
+  object 444
+dli $3,0xee37deaf5550dc2d
+  exit 0
+  object 444
+dli $3,0xefffffffffffffff
+  exit 0
+  object 444
+dli $3,0xf01cf87e50e9a0fd
+  exit 0
+  object 444
+dli $3,0xf1f70efb51b3fb36
+  exit 0
+  object 444
+dli $3,0xf7108e96f770c226
+  exit 0
+  object 444
+dli $3,0xf7ffffffffffffff
+  exit 0
+  object 444
+dli $3,0xfbffffffffffffff
+  exit 0
+  object 444
+dli $3,0xff7fffffffffffff
+  exit 0
+  object 444
+dli $3,0xff92d93f1196a010
+  exit 0
+  object 444
+dli $3,0xffdfffffffffffff
+  exit 0
+  object 444
+dli $3,0xffefffffffffffff
+  exit 0
+  object 444
+dli $3,0xfff7ffffffffffff
+  exit 0
+  object 444
+dli $3,0xfffdffffffffffff
+  exit 0
+  object 444
+dli $3,0xfffea0e78b5ce624
+  exit 0
+  object 444
+dli $3,0xfffeffffffffffff
+  exit 0
+  object 444
+dli $3,0xffff012f1c7ecf7c
+  exit 0
+  object 432
+dli $3,0xffff0c84a91ed4aa
+  exit 0
+  object 436
+dli $3,0xffff53e74abeb914
+  exit 0
+  object 432
+dli $3,0xffff595fdbfb0d9a
+  exit 0
+  object 436
+dli $3,0xffff8839e8762f10
+  exit 0
+  object 432
+dli $3,0xffffbfffffffffff
+  exit 0
+  object 432
+dli $3,0xffffc31ccbaea724
+  exit 0
+  object 432
+dli $3,0xffffd2b4f409b109
+  exit 0
+  object 432
+dli $3,0xffffd2c382aae683
+  exit 0
+  object 436
+dli $3,0xffffd4e35a419294
+  exit 0
+  object 432
+dli $3,0xffffd57505114bf4
+  exit 0
+  object 436
+dli $3,0xffffd801e86de193
+  exit 0
+  object 432
+dli $3,0xffffde020cda0041
+  exit 0
+  object 436
+dli $3,0xffffe75ebc323ca9
+  exit 0
+  object 432
+dli $3,0xffffe8a74fa83e9d
+  exit 0
+  object 436
+dli $3,0xffffea2a9baeb0bd
+  exit 0
+  object 436
+dli $3,0xffffed3dc126e447
+  exit 0
+  object 436
+dli $3,0xfffff2eedb45737c
+  exit 0
+  object 432
+dli $3,0xfffff5c0b1ad5577
+  exit 0
+  object 432
+dli $3,0xfffff690e456a5ab
+  exit 0
+  object 436
+dli $3,0xfffff7ffffffffff
+  exit 0
+  object 432
+dli $3,0xfffff85e6fa6ed62
+  exit 0
+  object 432
+dli $3,0xfffff8c2052e7395
+  exit 0
+  object 436
+dli $3,0xfffff93b2ded689b
+  exit 0
+  object 432
+dli $3,0xfffffa99e4b3db3e
+  exit 0
+  object 436
+dli $3,0xfffffcf3d7242da1
+  exit 0
+  object 432
+dli $3,0xfffffd32ffd4b4b4
+  exit 0
+  object 432
+dli $3,0xfffffd7be89788b3
+  exit 0
+  object 436
+dli $3,0xfffffda15a23e698
+  exit 0
+  object 436
+dli $3,0xfffffda223eb12a9
+  exit 0
+  object 436
+dli $3,0xfffffdad28a4e1db
+  exit 0
+  object 436
+dli $3,0xfffffdb5ea2d7dd2
+  exit 0
+  object 436
+dli $3,0xfffffdcfa6f10a6c
+  exit 0
+  object 432
+dli $3,0xfffffdff2c77e5b0
+  exit 0
+  object 432
+dli $3,0xfffffdffffffffff
+  exit 0
+  object 432
+dli $3,0xfffffe1b0b098e84
+  exit 0
+  object 432
+dli $3,0xfffffe2fb57a6d35
+  exit 0
+  object 436
+dli $3,0xfffffe6789c10dde
+  exit 0
+  object 436
+dli $3,0xfffffee7855d7954
+  exit 0
+  object 436
+dli $3,0xfffffeffffffffff
+  exit 0
+  object 432
+dli $3,0xffffff014792ead3
+  exit 0
+  object 432
+dli $3,0xffffff04424c1b06
+  exit 0
+  object 436
+dli $3,0xffffff156f26f1a5
+  exit 0
+  object 432
+dli $3,0xffffff1a4fb7904d
+  exit 0
+  object 432
+dli $3,0xffffff361d4de9dd
+  exit 0
+  object 432
+dli $3,0xffffff377c1d3cd8
+  exit 0
+  object 436
+dli $3,0xffffff4ab19ec5ca
+  exit 0
+  object 432
+dli $3,0xffffff6051c91e07
+  exit 0
+  object 432
+dli $3,0xffffff7fffffffff
+  exit 0
+  object 432
+dli $3,0xffffff84afb48b45
+  exit 0
+  object 432
+dli $3,0xffffff95beed6337
+  exit 0
+  object 432
+dli $3,0xffffffabef530100
+  exit 0
+  object 432
+dli $3,0xffffffb96052c40b
+  exit 0
+  object 436
+dli $3,0xffffffbfffffffff
+  exit 0
+  object 432
+dli $3,0xffffffc775f5736a
+  exit 0
+  object 432
+dli $3,0xffffffd6d867554c
+  exit 0
+  object 432
+dli $3,0xffffffdb7b5b36c0
+  exit 0
+  object 432
+dli $3,0xffffffdcefd30880
+  exit 0
+  object 428
+dli $3,0xffffffe153f8b97b
+  exit 0
+  object 432
+dli $3,0xffffffe2fe64e9ca
+  exit 0
+  object 432
+dli $3,0xffffffe3f223af05
+  exit 0
+  object 432
+dli $3,0xffffffe619e8c538
+  exit 0
+  object 432
+dli $3,0xffffffeb62ac7d83
+  exit 0
+  object 432
+dli $3,0xffffffed19e1dfe9
+  exit 0
+  object 432
+dli $3,0xffffffefffffffff
+  exit 0
+  object 432
+dli $3,0xfffffff0474ea40c
+  exit 0
+  object 436
+dli $3,0xfffffff4882ebaf6
+  exit 0
+  object 436
+dli $3,0xfffffff4e304ef0a
+  exit 0
+  object 436
+dli $3,0xfffffff64c6b2e11
+  exit 0
+  object 436
+dli $3,0xfffffff7828792db
+  exit 0
+  object 436
+dli $3,0xfffffff7f168630d
+  exit 0
+  object 436
+dli $3,0xfffffff7ffffffff
+  exit 0
+  object 432
+dli $3,0xfffffff8499d4fcb
+  exit 0
+  object 432
+dli $3,0xfffffff9cc2f0542
+  exit 0
+  object 432
+dli $3,0xfffffffb342d791f
+  exit 0
+  object 432
+dli $3,0xfffffffb6778ff52
+  exit 0
+  object 432
+dli $3,0xfffffffbffffffff
+  exit 0
+  object 432
+dli $3,0xfffffffc46fba82a
+  exit 0
+  object 436
+dli $3,0xfffffffc561e37ec
+  exit 0
+  object 432
+dli $3,0xfffffffc56fc5daa
+  exit 0
+  object 432
+dli $3,0xfffffffc84cedf20
+  exit 0
+  object 428
+dli $3,0xfffffffce1d06f41
+  exit 0
+  object 428
+dli $3,0xfffffffce92e4a53
+  exit 0
+  object 432
+dli $3,0xfffffffd66d6b1e2
+  exit 0
+  object 432
+dli $3,0xfffffffdd7dd9063
+  exit 0
+  object 432
+dli $3,0xfffffffddc79bd16
+  exit 0
+  object 432
+dli $3,0xfffffffddec48a63
+  exit 0
+  object 432
+dli $3,0xfffffffe106fe46c
+  exit 0
+  object 428
+dli $3,0xfffffffe341af66a
+  exit 0
+  object 432
+dli $3,0xfffffffe59dccdaa
+  exit 0
+  object 428
+dli $3,0xfffffffe84994b40
+  exit 0
+  object 432
+dli $3,0xfffffffe8c05f880
+  exit 0
+  object 432
+dli $3,0xfffffffeb305fee9
+  exit 0
+  object 436
+dli $3,0xfffffffeb4687150
+  exit 0
+  object 428
+dli $3,0xfffffffed5a51ba0
+  exit 0
+  object 432
+dli $3,0xfffffffeffffffff
+  exit 0
+  object 432
+dli $3,0xffffffff1ffa789f
+  exit 0
+  object 428
+dli $3,0xffffffff354fd6b3
+  exit 0
+  object 432
+dli $3,0xffffffff45a07801
+  exit 0
+  object 428
+dli $3,0xffffffff7538e101
+  exit 0
+  object 428
+dli $3,0xffffffff75439c85
+  exit 0
+  object 432
+dli $3,0xffffffff874494c3
+  exit 0
+  object 424
+dli $3,0xffffffffb8e5037f
+  exit 0
+  object 424
+dli $3,0xffffffffc5916dfa
+  exit 0
+  object 424
+dli $3,0xffffffffd6144138
+  exit 0
+  object 424
+dli $3,0xffffffffe19ef443
+  exit 0
+  object 424
+dli $3,0xffffffffefd84d69
+  exit 0
+  object 424
+dli $3,0xffffffffefffffff
+  exit 0
+  object 424
+dli $3,0xfffffffff6807830
+  exit 0
+  object 424
+dli $3,0xfffffffff7ffffff
+  exit 0
+  object 424
+dli $3,0xfffffffff8330504
+  exit 0
+  object 424
+dli $3,0xffffffffff7fffff
+  exit 0
+  object 424
+dli $3,0xffffffffffdfffff
+  exit 0
+  object 424
+dli $3,0xffffffffffefffff
+  exit 0
+  object 424
+dli $3,0xfffffffffffeffff
+  exit 0
+  object 424
+dli $3,0xffffffffffff7fff
+  exit 0
+  object 424
+dli $3,0xffffffffffffdfff
+  exit 0
+  object 420
+dli $3,0xfffffffffffffbff
+  exit 0
+  object 420
+dli $3,0xfffffffffffffdff
+  exit 0
+  object 420
+dli $3,0xfffffffffffffeff
+  exit 0
+  object 420
+dli $3,0xffffffffffffffbf
+  exit 0
+  object 420
+dli $3,0xffffffffffffffdf
+  exit 0
+  object 420
+dli $3,0xffffffffffffffef
+  exit 0
+  object 420
+dli $3,0xfffffffffffffff7
+  exit 0
+  object 420
+dli $3,0xfffffffffffffffb
+  exit 0
+  object 420
+dli $3,0xfffffffffffffffd
+  exit 0
+  object 420

@@ -1,0 +1,115 @@
+## header: \t.set noreorder
+xor.ob $2,$3,$4
+xor.x $2,$3,$4
+xor.ob $f2,$f4,$f6
+addu.ob $2,$3,$4
+addu.x $2,$3,$4
+addu.x
+nop.x
+nop.ob
+sll.ob $2,$3,4
+sll.x $2,$3,4
+and.ob
+and.x
+lw.x $2,0($3)
+xor.s $2,$3,$4
+xor.d $2,$3,$4
+and.ob $2,$3,4
+or.ob $2,$3,$4
+foo.ob $2
+mul.ob $2,$3,$4
+mul.x $2,$3,$4
+add.ob $f2,$f4,$f6
+add.ob $2,$3,$4
+sub.ob $2,$3,$4
+max.ob $2,$3,$4
+min.ob $2,$3,$4
+alni.ob $2,$3,$4,1
+shfl.mixh.ob $f2,$f4,$f6
+c.eq.ob $f2,$f4
+pickf.ob $2,$3,$4
+xor.ob
+xor.
+xor.ob.x $2,$3,$4
+j.x 1f;1:
+beq.x $2,$3,1f;1:
+mfhi.x $2
+break.x
+lwc1 $5,8($2)
+swc1 $5,8($2)
+lwc1 $0,8($2)
+lwc1 $31,8($2)
+lwc1 $sp,8($2)
+l.s $5,8($2)
+s.s $5,8($2)
+mtc1 $2,$5
+mfc1 $2,$5
+ctc1 $2,$5
+cfc1 $2,$5
+add.s $5,$f2,$f4
+add.s $f2,$5,$f4
+mov.s $5,$f2
+cvt.s.w $5,$f2
+c.eq.s $5,$f2
+madd.s $f1,$5,$f2
+li.s $5,1.5
+lwc1 $f5,8($2)
+mtc1 $2,$f5
+mfpc $2,0
+mfpc $2,1
+mfpc $2,2
+mfpc $2,3
+mfpc $2,-1
+mfps $2,0
+mfps $2,1
+mtpc $2,1
+mtps $2,0
+mtps $2,1
+mfpc $2
+mfps $2
+mtpc $2
+mtps $2
+mfpc $2,31
+rsqrt.s $f2,$f4
+rsqrt.s $f2,$f4,$f6
+sqrt.s $f2,$f4
+add.s $f2,$f4
+sub.s $f2,$f4
+mul.s $f2,$f4
+div.s $f2,$f4
+max.s $f2,$f4
+min.s $f2,$f4
+madd.s $f2,$f4
+msub.s $f2,$f4
+adda.s $f2
+mula.s $f2
+abs.s $f2
+neg.s $f2
+mov.s $f2
+rsqrt.s $f2
+c.eq.s $fcc1,$f2,$f4
+c.eq.s $fcc0,$f2,$f4
+c.eq.s 1,$f2,$f4
+c.eq.s 0,$f2,$f4
+c.eq.s $f2,$f4,$f6
+c.eq.s $2,$f2,$f4
+c.eq.s x,$f2,$f4
+c.eq.s $fcc1,$f2
+c.eq.s $f2
+c.f.s 0,$f2,$f4
+c.lt.s $fcc7,$f2,$f4
+bc1t $fcc1,1f;1:
+bc1t 1,1f;1:
+mfpc $2,32
+mfpc $2,0x10000
+mfpc $2,0x80000000
+mfpc $2,-2
+mfpc $2,1.5
+mfpc $2,'a'
+mfpc $2,%lo(1)
+mtps $2,2
+mtps $2,-1
+mfpc $2,2;nop
+mfpc $2,(1)
+mfpc $2,1+1
+mfpc $2,4 x

@@ -1,0 +1,50 @@
+## header: \t.file 1 "x.c"\n\t.text
+## opt: -g
+.stabs "s",100,0,0,L;L: nop
+.stabs "s",128,0,0,L;L: nop
+.stabs "s",128,0,0,L;.data;L: .word 0
+.stabs "s",100,0,0,L;.data;L: .word 0
+.stabs "s",36,0,0,L;L: nop
+.stabs "s",38,0,0,L;L: nop
+.stabs "s",32,0,0,L;L: nop
+.stabs "s",132,0,0,L;L: nop
+.stabs "s",68,0,0,L;L: nop
+.stabs "u",36,0,0,u
+.globl u;.stabs "u",36,0,0,u
+L: nop;.stabs "v",36,0,0,L+4
+L: nop;M: nop;.stabs "w",36,0,0,M-L
+L: nop;.stabs "w",36,0,0,M-L;M: nop
+L: nop;M: nop;.stabs "w",36,0,0,L-M
+.data;L: .word 0;.text;M: nop;.stabs "w",36,0,0,M-L
+L: nop;M: nop;.stabs "w",36,0,0,L+M
+.ent g;g: nop;.end g;$Ls: .stabs "",36,0,0,$Ls-g
+L: nop;.stabs "w",36,0,0,L*2
+.comm c,4;.stabs "c:G1",32,0,1,c
+.globl e;.stabs "e",38,0,0,e
+.stabs "s",100,0,0,$L;$L: nop
+.stabs "s",128,0,0,$L;$L: nop
+.stabs "s",128,0,0,$L;.data;$L: .word 0
+L: nop;.stabn 192,0,0,L
+L: nop;.stabn 68,0,0x123456,L
+L: nop;.stabn 68,0,-1,L
+L: nop;.stabn 68,0,5,L+4
+.stabn 68,0,5,L;L: nop
+.data;L: .word 0;.stabn 68,0,5,L
+.stabs "abc",128,1,2,3
+.stabs "abc",128,0,2,3,4
+.stabs "abc",128,0,2
+.stabs "abc"
+.stabs abc,128,0,0,0
+.stabd 68,0,5
+.stabn 68,0,5
+.stabs "a\"b\\c\nd\x41\101",128,0,0,0
+.stabs "s",255,0,0,0
+.stabs "s",256,0,0,0
+.stabs "s",-1,0,0,0
+.stabs "s",0,0,0,0
+.stabs "s",0x64,0,0,0
+.stabs "s",128,0,70000,0
+.stabs "s",128,0,-5,0
+.stabs "s" , 128 , 0 , 0 , 0
+.stabs "s",128,0,0,1+2
+.stabs "s",128,0,0,(1<<20)

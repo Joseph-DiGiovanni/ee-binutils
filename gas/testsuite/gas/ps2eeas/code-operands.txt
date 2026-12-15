@@ -1,0 +1,28 @@
+# The codes of break, syscall, the traps and cache: their range, and
+# one not a constant.
+## header: \t.set noreorder
+break 0xfffff
+break -1
+break 0x100000
+break 1,1023
+break 1,1024
+break 1,0xfffff
+break 1,0x100000
+break 1,-1
+break 1024,1
+break -1,1
+break x
+break x,1
+break 1,x
+syscall 0xfffff
+syscall 0x100000
+syscall -1
+syscall x
+teq $2,$3,1023
+teq $2,$3,0x400
+tge $2,$3,-1
+tgeu $2,$3,x
+cache 31,0($2)
+cache 32,0($2)
+cache -1,0($2)
+cache x,0($2)

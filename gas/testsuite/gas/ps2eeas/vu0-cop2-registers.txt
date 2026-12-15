@@ -1,0 +1,106 @@
+# Moves to and from COP2 and its loads and stores: VU0 registers, register
+# numbers and general registers, Use of AT register.
+## header: \t.set noreorder
+qmfc2 $1,$1
+qmfc2 $2,$at
+qmfc2 $2, $1
+qmfc2 $2,$16
+qmfc2 $1,$f1
+qmfc2 $1,($2)
+qmfc2 $1, $1
+qmfc2 $2,VI1
+qmfc2 $2 ,$1
+qmtc2 $1,$1
+qmtc2 $1,$at
+qmtc2 $1,$vi1
+qmtc2 $2,$vf1x
+qmtc2 $2,$16
+qmtc2 $1,$vf1x
+qmtc2 $1,1
+qmtc2 $1,$vi01
+qmtc2 $1, $1
+cfc2 $1,$1
+cfc2 $2,$at
+cfc2 $1,$vf32
+cfc2 $1,$vi1x
+cfc2 $1,$vf1 x
+cfc2 $1,$vf01
+cfc2 $1,
+cfc2 $1,$vfx
+cfc2 $2,$vi01x
+ctc2 $1,$1
+ctc2 $2,$at
+ctc2 $2,$1+1
+ctc2 $1,$1x
+ctc2 $1,$zero
+ctc2 $1,$1+1
+ctc2 $1,$vf01
+ctc2 $1,$vf1,$2
+ctc2 $1,$31
+qmfc2.i $1,$1
+qmfc2.i $1,$2
+qmfc2.i $at,$1
+qmfc2.i $2,$0
+qmfc2.i $2,$vi1
+qmfc2.i $2,$1 x
+qmfc2.i $2,$01
+qmfc2.i $2,$vf32
+qmfc2.i $2,$vi31
+qmtc2.ni $1,$1
+qmtc2.ni $2,$2
+qmtc2.ni $2,$0
+qmtc2.ni $2,$1 x
+qmtc2.ni $2,$vf1x
+qmtc2.ni $2,$vi31
+qmtc2.ni $2,VI1
+qmtc2.ni $2,$vi1x
+qmtc2.ni $2,$vi01x
+cfc2.ni $1,$1
+cfc2.ni $1,$2
+cfc2.ni $at,$1
+cfc2.ni $1,$at
+cfc2.ni $2,$at
+cfc2.ni $1,$vf1
+cfc2.ni $1,$1 x
+cfc2.ni $2,$vi32
+cfc2.ni $2,$1+1
+ctc2.i $1,$1
+ctc2.i $1,$2
+ctc2.i $1,$at
+ctc2.i $1,$vf1
+ctc2.i $2,$vi32
+ctc2.i $2,VI1
+ctc2.i $2,$vi1x
+ctc2.i $1,$vf1x
+ctc2.i $1,$vf 1
+lqc2 $1,0($2)
+lqc2 $vf32,0($2)
+lqc2 $sp,0($2)
+lqc2 $1 ,0($1)
+lqc2 $1,0
+lqc2 $at,0($2) x
+lqc2 $2,sym
+lqc2 $vf1x ,0($2)
+lqc2 $vf1x
+sqc2 $1,0($2)
+sqc2 $vf32,0($2)
+sqc2 $zero,0($1)
+sqc2 $1 ,0($1)
+sqc2 $1,($2)
+sqc2 $at,0($2) x
+sqc2 $2,4
+sqc2 $vf1x ,0($2)
+sqc2 $vf1x,4
+add $01,$2,$3
+lw $2,0($01)
+move $2,$01
+## header: \t.set noreorder\n\t.set noat
+qmfc2 $1,$1
+qmfc2 $1,$vf1x
+qmfc2 $1,$vi01
+qmtc2 $1,$1
+qmtc2 $1,$vf1x
+qmtc2 $1,$vi01
+lqc2 $vf32,0($2)
+lqc2 $1 ,0($1)
+lqc2 $at,sym

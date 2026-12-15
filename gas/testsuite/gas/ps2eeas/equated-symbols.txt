@@ -1,0 +1,23 @@
+## header: \t.text
+_f:;nop;f=_f;jal f
+_f:;nop;.globl f;f=_f;jal f
+_f:;nop;.weak f;f=_f;jal f
+_f:;nop;.weak f;f=_f
+_f:;nop;f=_f
+_f:;nop;f=_f;.word f
+_f:;nop;f=_f+4;.word f
+_f:;nop;f=_f+4
+f=_f;jal f
+f=_f;.globl f;jal f
+f=_f
+nop;x=.;.word x
+nop;x=.
+nop;x=.+4;.word x
+_f:;nop;f=_f;g=f;jal g
+_f:;nop;.set f,_f;jal f
+_f:;nop;.equ f,_f;jal f
+.data;$L1:;.word 0;f=$L1;.word f
+_f:;nop;f=_f;b f
+_f:;nop;f=_f;lui $2,%hi(f);addiu $2,$2,%lo(f)
+x=5;.word x
+x=5;.globl x;.word x

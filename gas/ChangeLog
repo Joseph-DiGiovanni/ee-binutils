@@ -1,5 +1,10 @@
 2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* Makefile.am (RUNTESTFLAGS): Run only ps2eeas.exp.
+	* Makefile.in: Regenerate.
+
+2026-12-15  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* sn-read.c: New file.
 	* ps2eeas.h: Declare its functions.
 	* read.c (get_line_sb, s_irp, s_macro, s_mexit, s_purgem)

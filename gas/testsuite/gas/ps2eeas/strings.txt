@@ -1,0 +1,30 @@
+## header: \t.text
+.word "a"
+.word "ab"+1
+.half "ab"
+.byte "ab"
+.word "abcd"
+.word "abcde"
+.dword "abcdefgh"
+.dword "abcdefghi"
+.word "\n\t\r\b\f\v\a\e"
+.word "\x41\x4142"
+.word "\101\08"
+.word "\q"
+.word "\xg"
+.word ""
+.word "a" "b"
+.word "a;b"
+.word "a;;b";nop
+.word "a
+.ascii "a;b"
+.ascii "ab;nop
+.ascii "\a\e\'\q"
+.ascii "\x4142"
+.ascii "\xg"
+.byte 255;.byte -128;.half 0xffff;.half -0x8000
+.byte 256
+.byte -129
+.half 0x10000
+.word 0x100000000
+.word -0x80000001

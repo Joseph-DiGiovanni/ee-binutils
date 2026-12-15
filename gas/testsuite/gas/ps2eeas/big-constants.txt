@@ -1,0 +1,22 @@
+## header: \t.set noreorder
+.float 'abcdefghi'
+.double 'abcdefghi'
+.float 'abcdefgh'
+.double 'abcdefghijklmnop'
+li.s $f0,'abcdefghi'
+li.d $f0,'abcdefghi'
+li.s $f0,'abcdefgh'
+li.d $f0,'abcdefghijkl'
+.word 'abcdefghi'/256
+.word 'abcdefghi'%256
+.word 'abcdefghi'/0x10000000000
+.dword 'abcdefghi'>>16
+li $2,'abcdefghi'/256
+li $2,'abcdefghi'%256
+.word '\377\377\377\377\377\377\377\377\377'-'\377\377\377\377\377\377\377\377\377'
+li $2,'\377\377\377\377\377\377\377\377\377'-'\377\377\377\377\377\377\377\377\377'
+.word 'abcdefghi'*0
+.word -'abcdefghi'+'abcdefghi'
+.word ('abcdefghi'<'abcdefghj')
+.word ('abcdefghi'=='abcdefghi')
+x='abcdefghi'/256;.word x

@@ -1,0 +1,60 @@
+# Commas after, before and between operands, mnemonics ending at a
+# comma, and mnemonics alone.
+## header: \t.set noreorder
+nop,
+nop ,
+nop, 
+nop,x
+nop,,
+vnop ,
+vnop,
+vwaitq ,
+eret,$5
+sync,
+sync.l ,x
+sync.l,
+sync.p,x
+sync.
+sync.x
+ssnop,x
+foo,x
+syscall,
+syscall ,
+syscall 1,
+break 1,,
+addu $2,$3,$4,
+addu $2,$3,$4 ,
+addu $2,$3,$4, ,
+addu $2,$3,$4,,
+addu $2,$3,$4,x
+addu $2,,$4
+addu ,$2,$3,$4
+addu,$2,$3,$4
+addu
+addu 
+lw
+lw $2,0($3),
+lw $2,(,$3)
+jr $31,
+jr $31,,
+mfhi $2,
+mult $2,
+j 1f,;1:
+beq $2,$3,1f,,;1:
+add.s $f0,$f1,$f2,
+mfc0 $2,$12,
+mfc1 $2,$f1,
+neg $2,$3,
+neg $2,$3,x
+neg $2,$3,$4
+teq $2,$3,
+teq $2,$3,,
+qmtc2 $2,$vf1,
+qmfc2.i $2,$vf1,x
+cfc2 $2,$vi1,$3
+cfc2 $2,$1,
+lqc2 $vf1,0($2),
+sqc2 $vf1,0($2),,
+bc2f 1f,;1:
+c.eq.s $f0,$f1,x
+c.eq.s $f0,$f1 x

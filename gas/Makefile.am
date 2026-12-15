@@ -439,7 +439,9 @@ EXPECT = `if [ -f $${rootme}/../expect/expect ] ; then \
 RUNTEST = `if [ -f $${srcdir}/../dejagnu/runtest ] ; then \
 		echo $${srcdir}/../dejagnu/runtest ; else echo runtest; \
 	   fi`
-RUNTESTFLAGS=
+# The tests of GNU as's own options, listings and messages do not apply
+# to ps2eeas: make check runs those of gas/ps2eeas.
+RUNTESTFLAGS = ps2eeas.exp
 
 check-DEJAGNU: site.exp
 	if [ -d testsuite ]; then \

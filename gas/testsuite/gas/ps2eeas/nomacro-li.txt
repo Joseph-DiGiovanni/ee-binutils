@@ -1,0 +1,81 @@
+## header: \t.text\n\t.set nomacro
+li $2,5
+li $2,0x10000
+li $2,-5
+li $2,0x8000
+la $2,4
+la $2,0x12345
+la $2,4($3)
+lw $2,4
+lw $2,0x12345
+lw $2,r+4
+.data;r: .word 0;.text;lw $2,r
+.data;.globl r;r: .word 0;.text;lw $2,r
+.sdata;r: .word 0;.text;lw $2,r
+lw $2,r;.data;r: .word 0
+lw $2,r;.data;.globl r;r: .word 0
+.comm r,4;lw $2,r
+.comm r,40;lw $2,r
+ld $2,r
+sd $2,r
+lwc1 $f2,r
+swc1 $f2,r
+lq $2,r
+sq $2,r
+lb $2,r
+lbu $2,r
+lh $2,r
+lhu $2,r
+lwl $2,r
+sb $2,r
+ulw $2,0($3)
+ulw $2,r
+div $3,$4
+divu $3,$4
+div $0,$3,$4
+rem $2,$3,$4
+addu $2,$3,5
+addu $2,$3,0x12345
+subu $2,$3,5
+and $2,$3,5
+and $2,$3,0x12345
+beq $2,5,f;f:
+beq $2,$0,f;f:
+bgt $2,$3,f;f:
+blt $2,$0,f;f:
+beqz $2,f;f:
+b f;f:
+bal f;f:
+neg $2,$3
+not $2,$3
+move $2,$3
+abs $2,$3
+mfc0 $2,$3
+sll $2,$3,40
+dsll $2,$3,40
+seq $2,$3,$4
+sne $2,$3,$4
+slt $2,$3,5
+sltu $2,$3,0x12345
+jal f;f:
+jal $3
+j $3
+jalr $3
+dli $2,0x123456789
+li.s $f2,1.0
+li.d $f2,1.0
+l.s $f2,r
+s.s $f2,r
+lw $2,%lo(r)($3)
+lui $2,%hi(r)
+lw $2,%gp_rel(r)($28)
+mtc1 $2,$f3;add.s $f3,$f3,$f4
+ld $2,0($3)
+sd $2,0x12345($3)
+nop
+lw $2,r($3)
+lw $2,r+4($3)
+.data;r: .word 0;.text;lw $2,r($3)
+lw $2,-0x8000($3)
+lw $2,0x7fff($3)
+lw $2,0x8000($3)

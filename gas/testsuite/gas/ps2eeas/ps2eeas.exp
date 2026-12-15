@@ -1,0 +1,404 @@
+#
+# Tests of the ps2eeas assembler.
+#
+# Statement lists, NAME.txt: every line that is not empty and does not
+# start with "#" is a test, statements separated by ";", assembled on
+# its own after the header of the list ("## header: TEXT", with \n and
+# \t for a new line and a tab) and with its options ("## opt:
+# OPTIONS").  ps2eeas lays out the sections, symbols and .mdebug of an
+# object from the whole input, so each test is an assembly of its own.
+#
+# NAME.l gives for each test the statement, the messages (without the
+# directory of the source file), the exit status and the size of the
+# object if one was written; NAME.ob holds the objects of the tests one
+# after the other, which must be identical byte for byte.  For an
+# assembler configured with --with-short-loop=N, short-loop-N/NAME.l
+# and short-loop-N/NAME.ob replace them where the results differ.  The
+# results of a list that fails are left in NAME.l and NAME.ob in the
+# build directory.
+#
+
+# Read FILE whole, as bytes.
+
+proc ps2eeas_read { file } {
+    set f [open $file r]
+    fconfigure $f -translation binary
+    set data [read $f]
+    close $f
+    return $data
+}
+
+proc ps2eeas_write { file data } {
+    set f [open $file w]
+    fconfigure $f -translation binary
+    puts -nonewline $f $data
+    close $f
+}
+
+# The short loop length the assembler was configured with, from
+# config.h in the build directory.
+
+proc ps2eeas_short_loop { } {
+    set n 6
+    if [file exists ../config.h] then {
+	regexp {#define SHORT_LOOP_LENGTH ([0-9]+)} [ps2eeas_read ../config.h] \
+	    all n
+    }
+    return $n
+}
+
+# Assemble TEST after HEADER with OPTS.  Return the lines of NAME.l for
+# it and the object, if any.
+
+proc ps2eeas_run { opts header test } {
+    global AS
+    global errorCode
+
+    ps2eeas_write p.s "$header\n[join [split $test ";"] "\n"]\n"
+    file delete -force p.o ps2eeas.out ps2eeas.err
+    set status 0
+    if [catch "exec $AS $opts -o p.o p.s > ps2eeas.out 2> ps2eeas.err"] then {
+	if { [lindex $errorCode 0] == "CHILDSTATUS" } then {
+	    set status [lindex $errorCode 2]
+	} else {
+	    set status -1
+	}
+    }
+    set msgs "[ps2eeas_read ps2eeas.out][ps2eeas_read ps2eeas.err]"
+    regsub -all "\r" $msgs "" msgs
+    set out "$test\n"
+    foreach m [split [string trimright $msgs "\n"] "\n"] {
+	# The banner names the program; the progress line says nothing.
+	if { [string match "ps2eeas version*" $m] || $m == "First pass..." } {
+	    continue
+	}
+	regsub {^.*[\\/]p\.s\(} $m "p.s(" m
+	append out "  msg $m\n"
+    }
+    append out "  exit $status\n"
+    set obj ""
+    if [file exists p.o] then {
+	set obj [ps2eeas_read p.o]
+	append out "  object [string length $obj]\n"
+    }
+    return [list $out $obj]
+}
+
+# Run the statement list NAME.txt; WHAT says what it tests.
+
+proc ps2eeas_list_test { name what } {
+    global srcdir subdir
+
+    set header ""
+    set opts ""
+    set got ""
+    set objs ""
+    set sizes {}
+    set f [open $srcdir/$subdir/$name.txt r]
+    while { [gets $f line] >= 0 } {
+	if [regexp {^## header:(.*)$} $line all text] then {
+	    regsub -all {\\n} [string trim $text] "\n" text
+	    regsub -all {\\t} $text "\t" header
+	} elseif [regexp {^## opt:(.*)$} $line all text] then {
+	    set opts [string trim $text]
+	} elseif { [string trim $line] != "" && ![string match "#*" $line] } {
+	    set r [ps2eeas_run $opts $header $line]
+	    append got [lindex $r 0]
+	    append objs [lindex $r 1]
+	    lappend sizes [list $line [string length [lindex $r 1]]]
+	}
+    }
+    close $f
+
+    set dir $srcdir/$subdir
+    set n [ps2eeas_short_loop]
+    if { $n != 6 && [file exists $dir/short-loop-$n/$name.l] } then {
+	set dir $dir/short-loop-$n
+    }
+    set testname "$what ($name)"
+    if { ![file exists $dir/$name.l] || ![file exists $dir/$name.ob] } then {
+	send_log "$dir/$name.l or .ob: missing\n"
+	ps2eeas_write $name.l $got
+	ps2eeas_write $name.ob $objs
+	fail $testname
+	return
+    }
+    set want [ps2eeas_read $dir/$name.l]
+    set wantobjs [ps2eeas_read $dir/$name.ob]
+    if { $got == $want && $objs == $wantobjs } then {
+	pass $testname
+	return
+    }
+    ps2eeas_write $name.l $got
+    ps2eeas_write $name.ob $objs
+    if { $got != $want } then {
+	set a [split $want "\n"]
+	set b [split $got "\n"]
+	set shown 0
+	for { set i 0 } { $i < [llength $a] || $i < [llength $b] } { incr i } {
+	    if { [lindex $a $i] != [lindex $b $i] } then {
+		send_log "$name.l:[expr $i + 1]: expected: [lindex $a $i]\n"
+		send_log "$name.l:[expr $i + 1]: got:      [lindex $b $i]\n"
+		if { [incr shown] == 20 } then {
+		    break
+		}
+	    }
+	}
+    } else {
+	# The first test whose object differs.
+	set off 0
+	foreach t $sizes {
+	    set end [expr $off + [lindex $t 1] - 1]
+	    if { [string range $objs $off $end]
+		 != [string range $wantobjs $off $end] } then {
+		send_log "$name.ob: the object of `[lindex $t 0]' differs\n"
+		break
+	    }
+	    incr off [lindex $t 1]
+	}
+    }
+    fail $testname
+}
+
+if [istarget mips64r5900*-*-*] then {
+    ps2eeas_list_test "addr-forms" "base registers and truncated operands"
+    ps2eeas_list_test "align-after-directives" \
+	"alignment of a label followed by directives"
+    ps2eeas_list_test "align-labels" "alignment of labels"
+    ps2eeas_list_test "at-errors" "Use of AT register before an error"
+    ps2eeas_list_test "bss-data" "data in bss sections"
+    ps2eeas_list_test "code-operands" \
+	"codes of break, syscall, the traps and cache"
+    ps2eeas_list_test "directive-operands" \
+	"missing and extra operands of directives"
+    ps2eeas_list_test "directives" ".file, .type, .stabs, labels and sections"
+    ps2eeas_list_test "divide" "divide and remainder macros"
+    ps2eeas_list_test "dli" "dli of constants"
+    ps2eeas_list_test "dli-constants" "dli of 32-bit constants"
+    ps2eeas_list_test "dli-lit8" "dli and dla of addresses"
+    ps2eeas_list_test "dli-lit8-g0" "dli and dla of addresses with -G0"
+    ps2eeas_list_test "equated-symbols" "symbols set to symbols"
+    ps2eeas_list_test "expr-int" "integer expressions"
+    ps2eeas_list_test "extern" ".extern"
+    ps2eeas_list_test "file-symbol" "the file symbol and .file"
+    ps2eeas_list_test "float-expr" "floating point expressions"
+    ps2eeas_list_test "globl" "names of .globl, .weak and .extern"
+    ps2eeas_list_test "gp" "\$gp relative addressing"
+    ps2eeas_list_test "gpweak" "\$gp relative addressing of weak symbols"
+    ps2eeas_list_test "hazards-condition-codes" "nops before bc1 branches"
+    ps2eeas_list_test "hazards-division-branch" \
+	"nops before divisions after branches"
+    ps2eeas_list_test "hazards-division-delay-slot" \
+	"divisions in branch delay slots"
+    ps2eeas_list_test "hazards-division-label" \
+	"nops before divisions after labels"
+    ps2eeas_list_test "hazards-labels" "hazard nops and labels"
+    ps2eeas_list_test "hazards-mtc1" "nops after mtc1"
+    ps2eeas_list_test "hazards-pairs" "hazard nops between two instructions"
+    ps2eeas_list_test "hazards-pairs-noreorder" \
+	"hazard nops between two instructions, noreorder"
+    ps2eeas_list_test "hazards-sections" "hazard nops across sections"
+    ps2eeas_list_test "hilo-addends" "%hi and %lo with addends"
+    ps2eeas_list_test "hilo-pairing" "pairing of %hi and %lo"
+    ps2eeas_list_test "hilo-several" "several %hi for one %lo"
+    ps2eeas_list_test "immediates" "symbols as immediates"
+    ps2eeas_list_test "insn-align" "word alignment of instructions"
+    ps2eeas_list_test "jump-const" "jumps to constants and symbols"
+    ps2eeas_list_test "la" "la with a base register"
+    ps2eeas_list_test "li-d" "li.d"
+    ps2eeas_list_test "li-d-g0" "li.d with -G0"
+    ps2eeas_list_test "li-float" "constants of li.s and li.d"
+    ps2eeas_list_test "linkonce" "fixups against symbols in .linkonce sections"
+    ps2eeas_list_test "lit-lcomm" ".lit4, .lit8 and the alignment of .lcomm"
+    ps2eeas_list_test "lit-noat" "li.s and li.d after .set noat"
+    ps2eeas_list_test "lit-noat-g0" "li.s and li.d after .set noat with -G 0"
+    ps2eeas_list_test "lit-sections" "the .lit4 and .lit8 sections"
+    ps2eeas_list_test "local-label-names" "symbols of undefined local labels"
+    ps2eeas_list_test "macros-fpu-memory" "loads and stores of the FPU"
+    ps2eeas_list_test "macros-immediates" "immediates out of range"
+    ps2eeas_list_test "mdebug-addr" ".mdebug: stab values"
+    ps2eeas_list_test "mdebug-alias" ".mdebug: symbols set to symbols"
+    ps2eeas_list_test "mdebug-ent" ".mdebug: directives without -g"
+    ps2eeas_list_test "mdebug-file" ".mdebug: file descriptors"
+    ps2eeas_list_test "mdebug-files" ".mdebug: several files"
+    ps2eeas_list_test "mdebug-lines" ".mdebug: line numbers"
+    ps2eeas_list_test "mdebug-locals" ".mdebug: local and global symbols"
+    ps2eeas_list_test "mdebug-nofile" ".mdebug: no .file"
+    ps2eeas_list_test "mdebug-parse" ".mdebug: .stabs syntax"
+    ps2eeas_list_test "mdebug-stab" ".mdebug: stabs"
+    ps2eeas_list_test "mips1" "-mips1"
+    ps2eeas_list_test "noat" ".set noat"
+    ps2eeas_list_test "nomacro" ".set nomacro"
+    ps2eeas_list_test "nomacro-dropped-branch" \
+	"branches left out after a .set nomacro error"
+    ps2eeas_list_test "nomacro-dropped-hazard" \
+	"instructions left out after a .set nomacro error"
+    ps2eeas_list_test "nomacro-hazards" ".set nomacro and hazard nops"
+    ps2eeas_list_test "nomacro-li" ".set nomacro and li"
+    ps2eeas_list_test "nomacro-loops" ".set nomacro and short loops"
+    ps2eeas_list_test "nomacro-quadwords" ".set nomacro, lq and sq"
+    ps2eeas_list_test "nomacro-stores" ".set nomacro and stores"
+    ps2eeas_list_test "operand-commas" "commas around operands"
+    ps2eeas_list_test "operand-errors" "errors in operands"
+    ps2eeas_list_test "operand-parentheses" \
+	"parentheses in operands and bc1 with a condition code"
+    ps2eeas_list_test "procedure-symbols" ".ent, .end and symbol sizes"
+    ps2eeas_list_test "quoted-lines" "the source line in messages"
+    ps2eeas_list_test "quotes-continuation" \
+	"single quotes, continued lines and blanks at the end"
+    ps2eeas_list_test "r5900-forms" "older MMI names and two-operand div1"
+    ps2eeas_list_test "register-names" "register names"
+    ps2eeas_list_test "register-values" "registers where a value goes"
+    ps2eeas_list_test "reloc-operators" "%lo and %hi in expressions"
+    ps2eeas_list_test "relocation-symbols" "relocations against symbols"
+    ps2eeas_list_test "reloc-expr" "expressions that cannot be relocated"
+    ps2eeas_list_test "section-flags" "flags of sections"
+    ps2eeas_list_test "self-referencing" "symbols set to themselves"
+    ps2eeas_list_test "short-loop-branches" "short loops of each branch"
+    ps2eeas_list_test "short-loop-six" "a loop of six instructions"
+    ps2eeas_list_test "short-loops-noreorder" "short loops, noreorder"
+    ps2eeas_list_test "space-large" ".space counts from 0x80000000 on"
+    ps2eeas_list_test "statements" \
+	"statements on a line and joined lines in messages"
+    ps2eeas_list_test "strings" "string constants"
+    ps2eeas_list_test "symbol-offsets" "symbols with offsets"
+    ps2eeas_list_test "dollar-symbols" "symbols starting with \$"
+    ps2eeas_list_test "syntax" "syntax errors in operands"
+    ps2eeas_list_test "trap-operands" "immediate operands of traps"
+    ps2eeas_list_test "unavailable-instructions" \
+	"instructions the R5900 does not have"
+    ps2eeas_list_test "vu0-accumulator" "VU0 instructions with ACC"
+    ps2eeas_list_test "vu0-cop2-registers" \
+	"registers of the COP2 moves, loads and stores"
+    ps2eeas_list_test "vu0-div-third-operand" \
+	"div after VU0 instructions"
+    ps2eeas_list_test "vu0-fields" "VU0 fields, broadcast fields and suffixes"
+    ps2eeas_list_test "vu0-i-q-operands" "VU0 instructions with I and Q"
+    ps2eeas_list_test "vu0-integer-operands" \
+	"VU0 integer registers, immediates and vcallms"
+    ps2eeas_list_test "vu0-operand-syntax" "VU0 operand syntax"
+    ps2eeas_list_test "vu0-register-forms" "VU0 register names"
+    ps2eeas_list_test "vu0-short-forms" "VU0 instructions with fewer operands"
+    ps2eeas_list_test "cache-pref-offsets" "offsets of cache and pref"
+    ps2eeas_list_test "compare-macros" "comparison macros with any immediate"
+    ps2eeas_list_test "equate-operators" "symbols set to %lo and %hi"
+    ps2eeas_list_test "equate-text" "text after the expression of an equate"
+    ps2eeas_list_test "label-redefinition" "labels of symbols defined before"
+    ps2eeas_list_test "register-numbers" "digits of register numbers"
+    ps2eeas_list_test "symbol-evaluation" "evaluation of symbols and reach of branches"
+    ps2eeas_list_test "wide-strings" "strings of more than 8 characters"
+    ps2eeas_list_test "big-constants" "constants wider than 64 bits"
+    ps2eeas_list_test "constant-symbols" "constants given a size or a type"
+    ps2eeas_list_test "cop2-move-registers" \
+	"general registers of the COP2 moves"
+    ps2eeas_list_test "delay-slot-forms" \
+	"wide constants and shifts in a delay slot"
+    ps2eeas_list_test "delay-slot-instructions" \
+	"instructions in the delay slots of b and jr"
+    ps2eeas_list_test "delay-slots" "branches and macros in a delay slot"
+    ps2eeas_list_test "delay-slots-nomacro" "delay slots under .set nomacro"
+    ps2eeas_list_test "fill-sizes" ".fill of each size"
+    ps2eeas_list_test "frame-operands" ".frame, .mask and .fmask without .ent"
+    ps2eeas_list_test "frame-registers" "registers of .frame"
+    ps2eeas_list_test "likely-branch-zero" "unsigned branch macros with \$0"
+    ps2eeas_list_test "register-name-slots" "register names out of place"
+    ps2eeas_list_test "equate-double-equals" "x==4 and other equates"
+    ps2eeas_list_test "lcomm-equates" ".lcomm, .size and labels set with ="
+    ps2eeas_list_test "forward-equates" "symbols set to symbols defined later"
+    ps2eeas_list_test "gp-relative-constants" \
+	"\$gp relative symbols set later to constants"
+    ps2eeas_list_test "patch-high-word" "high words patched in the second pass"
+    ps2eeas_list_test "wide-literals" "literals wider than 64 bits"
+    ps2eeas_list_test "seq-sne-zero" "seq and sne with \$0"
+    ps2eeas_list_test "fpu-formats" "formats of FPU mnemonics"
+    ps2eeas_list_test "traps-cache-formats" \
+	"traps under nomacro, cache mnemonics, formats"
+    ps2eeas_list_test "include-errors" ".include errors"
+    ps2eeas_list_test "fill-counts" ".fill counts and fills in bss"
+    ps2eeas_list_test "register-equates" "symbols set to registers"
+    ps2eeas_list_test "equ-directives" ".equ and .equiv"
+    ps2eeas_list_test "equate-uses" "symbols set to others, as used"
+    ps2eeas_list_test "label-differences" "differences of labels across frags"
+    ps2eeas_list_test "gp-undefined-pic" \
+	"\$gp relative undefined symbols, SVR4 PIC directives"
+    ps2eeas_list_test "hi-lo-patches" "%hi and %lo patched in the second pass"
+    ps2eeas_list_test "fill-patched-values" ".fill values patched later"
+    ps2eeas_list_test "abs-lis-include" \
+	"abs, li.s of registers, .include with trailing text"
+    ps2eeas_list_test "deferred-operators" \
+	"expressions known in the second pass"
+    ps2eeas_list_test "hi-lo-values" "%hi and %lo in expressions"
+    ps2eeas_list_test "register-names-set" "names of registers set to values"
+    ps2eeas_list_test "equate-uses-later" \
+	"symbols used before they are set again"
+    ps2eeas_list_test "second-pass-order" \
+	"order of the errors of the second pass"
+    ps2eeas_list_test "register-equate-chains" \
+	"symbols set to registers whose names are set again"
+    ps2eeas_list_test "unaligned-mulo-macros" \
+	"unaligned loads and stores, mulo and mulou"
+    ps2eeas_list_test "mnemonic-forms" \
+	"mnemonics ps2eeas lacks, FPU and performance counter operands"
+    ps2eeas_list_test "directive-forms" \
+	"unknown directives, .align, .set mips, * and .space values"
+    ps2eeas_list_test "conditional-blocks" \
+	"conditionals, and the blocks skipped in them"
+    ps2eeas_list_test "repeats-macros" \
+	"repeats and macros, and where their messages are"
+    ps2eeas_list_test "symbol-section-directives" \
+	"operands and messages of symbol, section and other directives"
+    ps2eeas_list_test "repeat-reading" \
+	"repeats assembled as they are read, string symbols, .ifc"
+    ps2eeas_list_test "late-values" \
+	"large .lcomm, commons, .octa, .reginfo, late operations, cop"
+    ps2eeas_list_test "operand-forms" \
+	"base \$0, branch macros to constants, c.cond forms, base messages"
+    ps2eeas_list_test "relocation-forms" \
+	"relocations ps2eeas cannot represent, late range checks, operand syntax"
+    ps2eeas_list_test "vu0-forms" \
+	"VU0 fields without a suffix, vmtir suffixes, products with a float"
+    ps2eeas_list_test "late-floats" \
+	"floating point values with symbols known later, local labels"
+    ps2eeas_list_test "operand-ranges" \
+	"operand values out of range, wide constants and extra operands"
+    ps2eeas_list_test "data-alignment" \
+	"data after a value out of range, . before an instruction"
+    ps2eeas_list_test "big-symbols" \
+	"symbols set later to big constants"
+    ps2eeas_list_test "substitution" \
+	"text with \\NAME replaced, quotes and doubled quotes"
+    ps2eeas_list_test "failed-equates" \
+	"equates with an error, .comm of defined symbols"
+    ps2eeas_list_test "mmi-at-delay" \
+	"two-operand MMI forms, AT warnings, delay slots after errors"
+    ps2eeas_list_test "patch-lines" \
+	"lines of late errors, products of floating point values"
+    ps2eeas_list_test "float-integers" \
+	"floating point values made integers, .ent with one open"
+    ps2eeas_list_test "break-hint-codes" \
+	"codes of break, hints and offsets of pref and cache"
+    ps2eeas_list_test "bss-partial" \
+	"objects left by a bss section, lines of its error, common types"
+    ps2eeas_list_test "late-symbol-values" \
+	"values worked out in the second pass as a symbol plus a constant"
+    ps2eeas_list_test "late-float-order" \
+	"products with a floating point 0, message order, late .octa floats"
+    ps2eeas_list_test "equated-sums" \
+	"symbols set to sums and products of symbols known later"
+    ps2eeas_list_test "delay-slot-targets" \
+	"short loops and divisions in delay slots, base register expressions"
+    ps2eeas_list_test "extern-sections" \
+	"sections an .extern size assumes, \$gp for sizes of 0 or less"
+    ps2eeas_list_test "extern-options" \
+	".extern sizes with -G0, -G16 and -g"
+    ps2eeas_list_test "trailing-text-errors" \
+	"errors before text after the operands, mtsab and mtsah operands"
+    ps2eeas_list_test "nomacro-trailing" \
+	"macros with text after the operands under .set nomacro"
+    ps2eeas_list_test "jump-targets" \
+	"constant jump targets, in delay slots and as floating point values"
+    ps2eeas_list_test "section-operations" \
+	"operations on symbols of different sections, PC relative values"
+    ps2eeas_list_test "named-equates" \
+	"symbols named before they are set to values that fail"
+}

@@ -1,0 +1,337 @@
+## header: \t.set noreorder
+.rept 2;.word 1;.endr
+.rept 0;.word 1;.endr
+.rept -1;.word 1;.endr
+.rept 3;.word 1;.endr;.word 2
+.rep 2;.word 1;.endr
+.rept 2;.word 1;.endm
+.rept 2;.word 1;.endif
+.rept 2;.word 1
+.rept 2
+.rept 2 x;.word 1;.endr
+.rept 2,3;.word 1;.endr
+.rept x;.word 1;.endr
+.rept 1.5;.word 1;.endr
+.rept 'a'/32;.word 1;.endr
+.rept y;.word 1;.endr;y=2
+y=2;.rept y;.word 1;.endr
+.endr
+.endr x
+.rept 2;.rept 2;.word 1;.endr;.endr
+.rept 2;.rept 2;.word 1;.endr
+.rept 2;x:;.endr
+.rept 2;1:;.endr;.word 1b
+.rept 2;.if 1;.word 1;.endif;.endr
+.rept 2;.if 1;.word 1;.endr;.endif
+.rept 2;.if 1;.word 1;.endr
+.rept 2;.endif;.endr
+.rept 2;.else;.endr
+.rept 2;.exitm;.word 1;.endr
+.rept 2;.mexit;.word 1;.endr
+.rept 2;"x";.endr
+.rept 2;.word \1;.endr
+.rept 2;.macro m;.endm;.endr
+.rept 2;.macro m;.endr;.endm
+.rept 0;.bogus;.endr
+.rept 2;.bogus;.endr
+.rept 2;nop x;.endr
+.rept 0x100000002;.word 1;.endr
+.rept 0x80000001;.endr
+.REPT 2;.WORD 1;.ENDR
+.rept 2;.word 1;.ENDR
+.rept 2;  .endr;.word 1
+.rept 2;.endr;.endr
+.rept 2;.end;.endr
+.rept 2;.word 1 # .endr;.endr
+.rept 2;.ascii ".endr";.endr
+.rept 2;.endrx;.endr
+.rept 2;.endr2;.word 1
+.rept 2;.endrep;.word 1
+.irp x,1,2;.word x;.endr
+.irp x,1,2;.word \x;.endr
+.irp x;.word \x;.endr
+.irp x,;.word \x;.endr
+.irp x 1,2;.word \x;.endr
+.irp x,1 2;.word \x;.endr
+.irp x,(1,2);.word \x;.endr
+.irp x,<1,2>;.word \x;.endr
+.irp x,"1,2";.word \x;.endr
+.irp x,1,,2;.word \x+0;.endr
+.irp 1,2;.word 1;.endr
+.irp $3,1;.word 1;.endr
+.irp x,1,2;.word \y;.endr
+.irp x,1,2;.word \x\x;.endr
+.irp x,a,b;.word \x;.endr;a=1;b=2
+.irp x,1,2;.endr
+.irp x,1,2
+.irp x,1,2;.word \x
+.irpc x,12;.word \x;.endr
+.irpc x,1,2;.word \x;.endr
+.irpc x,"12";.word \x;.endr
+.irep x,1,2;.word \x;.endr
+.irepc x,12;.word \x;.endr
+.irp x,1,2;.irp y,3,4;.word \x*10+\y;.endr;.endr
+.irp x,1,2;.word \x;.endm
+.irp xy,1;.word \xy;.endr
+.irp xy,1;.word \x;.endr
+.irp X,1;.word \x;.endr
+.irp x,1;.word \X;.endr
+.irp x,1;.ascii "\x";.endr
+.irp x,1;.word 1\x;.endr
+.irp x,1;.word \x\();.endr
+.irp x,1;.word \(x);.endr
+.irp x,1;.word \@;.endr
+.rept 2;.word \@;.endr
+.irp x,1;.word \0;.endr
+.irp x,1;.word \1;.endr
+.irp x,1;.word \\x;.endr
+.macro m;.word 1;.endm;m;m
+.macro m;.word 1;.endm
+.macro m;.word 1;.endm;m x
+.macro m a;.word \a;.endm;m 3
+.macro m a;.word a;.endm;m 3
+.macro m a,b;.word \a,\b;.endm;m 3,4
+.macro m a b;.word \a,\b;.endm;m 3,4
+.macro m a,b;.word \a,\b;.endm;m 3 4
+.macro m a,b;.word \a,\b;.endm;m 3
+.macro m a,b;.word \a+0,\b+0;.endm;m 3
+.macro m a,b;.word \a,\b;.endm;m 3,4,5
+.macro m a=5;.word \a;.endm;m
+.macro m a=5;.word \a;.endm;m 2
+.macro m a;.word \a;.endm;m a=7
+.macro m a,b;.word \a,\b;.endm;m b=1,a=2
+.macro m;.word \1;.endm;m 3
+.macro m;.word \0;.endm;m 3
+.macro m;.word \@;.endm;m;m
+.macro m;.word \1,\2;.endm;m 3,4
+.macro m;.word narg;.endm;m 3,4
+.macro m;.word \narg;.endm;m 3,4
+.macro m a;.exitm;.word 1;.endm;m 1
+.macro m a;.mexit;.word 1;.endm;m 1
+.macro m a;.word 2;.exitm x;.word 1;.endm;m 1
+.macro m;.endm;.macro m;.endm
+.macro m;.endm;.purgem m;.macro m;.endm
+.macro m;.endm;.purgem m;m
+.macro m;.endm;.purgem m;.purgem m
+.purgem x
+.purgem 1
+.purgem m x
+.macro m;.endm;.purgem m x
+.macro nop;.word 7;.endm;nop
+.macro addu;.word 7;.endm;addu
+.macro word;.word 7;.endm;word
+.macro .word;.word 7;.endm
+.macro .x;.word 7;.endm;.x
+.macro M;.word 7;.endm;m
+.macro m;.word 7;.endm;M
+.macro m;.word 7;.endm;m.x
+.macro 1m;.endm
+.macro m$;.endm
+.macro $m;.endm
+.macro m_x.y;.word 1;.endm;m_x.y
+.macro m;.endm x
+.macro m;.endm;.endm
+.endm
+.endm x
+.macro m;.macro n;.word 2;.endm;.word 1;.endm;m;n
+.macro m;.macro n;.word 2;.endm;.endm;.word 1
+.macro m;.word 1;.endm;.macro n;m;m;.endm;n
+.macro m;.if 1;.word 1;.endm;m;.endif
+.macro m;.endif;.endm;.if 1;m
+.macro m a;.irp x,\a;.word \x;.endr;.endm;m 5
+.macro m;.word 1;nop x;.endm;m;m
+.macro m;.word 1;.endm;m;nop x
+.macro m;.word \a;.endm;m
+.macro m a;.word \a;.endm;m "1,2"
+.macro m a;.word \a;.endm;m <1,2>
+.macro m a;.word \a;.endm;m (1,2)
+.macro m a;.ascii "\a";.endm;m xyz
+.macro m a;.ascii "\a";.endm;m "xyz"
+.macro m a;.word \a;.endm;m  5
+.macro m a;.word \a;.endm;m 5 
+.macro m a,b;.word \a;.word \b;.endm;m ,6
+.macro m a,a;.endm
+.macro m a,;.endm
+.macro m ,a;.endm
+.macro m a b c;.word \a+\b+\c;.endm;m 1,2,3
+.macro m a=;.word \a+0;.endm;m
+.macro m a:req;.word \a;.endm;m
+.macro m a:vararg;.word \a;.endm;m 1,2
+.macro m 1;.endm
+.macro m a;x\a:;.endm;m 1;.word x1
+.macro m a;.word \a\a;.endm;m 2
+.macro m a;.word \ab;.endm;m 2
+.macro m ab;.word \a;.endm;m 2
+.macro m a;.word \A;.endm;m 2
+.macro m;.word 1
+.macro m
+.macro
+.macro m;"x";.endm
+.macro m;.endm;.rept 2;m;.endr
+.macro m;.word 1;.endm;.irp x,1,2;m;.endr
+.macro m;.word 1;.endm;.if 0;m;.endif
+.macro m;.word 1;.endm;.if 0;.purgem m;.endif;m
+.macro m;.word 1;.endm;.rept 0;m;.endr
+.macro m a;.ifc \a,x;.word 1;.else;.word 2;.endif;.endm;m x;m y
+.macro m a;.ifb \a;.word 1;.endif;.endm;m
+.macro m a;.ifnb \a;.word 1;.endif;.endm;m 1
+.macro m;.word 1;.endm;x: m
+.macro m;.word 1;.endm;x:m
+.macro m;x:;.endm;m;m
+.macro m;1:;.word 1b;.endm;m;m
+.irp x,1;.endr;.word x
+.irp x,1;.endr;.irp x,2;.word \x;.endr
+x:;.irp x,1;.word \x;.endr
+x=3;.irp x,1;.word \x;.endr
+.irp x,1;.endr;x:
+.irp x,1;.endr;x=3;.word x
+.irp x,1;.word x+1;.endr
+.irp x,1;nop;.endr;.globl x
+.irpc x,1;.endr;.word x
+.irp x,1;.word \x;.endr;.irp x,1;.word \x;.endr
+.macro m a;.endm;.word a
+.macro m a;.endm;a:
+.macro m a;.endm;m 1;.word a
+.macro m a;.word a;.endm
+.macro m a;.endm;.irp a,1;.word \a;.endr
+.macro m,a;.word \a;.endm;m 1
+.macro m a b,c;.word \a,\b,\c;.endm;m 1,2,3
+.macro m a=1,b=2;.word \a,\b;.endm;m ,5
+.macro m a=1,b=2;.word \a,\b;.endm;m b=5
+.macro m a=1,b=2;.word \a,\b;.endm;m c=5
+.macro m a=1,b=2;.word \a,\b;.endm;m a = 5
+.macro m a;.word \a;.endm;m 'a,b'
+.macro m a;.word \a;.endm;m "a",1
+.macro m a,b;.word \a;.word \b;.endm;m "1" ,2
+.macro m a,b;.word \a;.word \b;.endm;m (1),2
+.macro m a;.ascii "\a";.endm;m a\b
+.macro m a;.word \a;.endm;m \a
+.macro m;.word \9;.endm;m 1,2,3,4,5,6,7,8,9
+.macro m;.word \10;.endm;m 1,2,3,4,5,6,7,8,9,10
+.macro m a;.word \1;.endm;m 5
+.macro m a;.word \1+\a;.endm;m 5
+.macro m;.word \@;.endm;m;.irp x,1;m;.endr;m
+.macro m;.word \@;.word \@;.endm;m;m
+.macro m;.ascii "\@";.endm;m
+.macro m a;.word \a;.endm;m;m 1;m
+.macro m;.word 1;.endm;M;m;mM
+.macro m;.word 1;.endm;.m
+.macro .m;.word 1;.endm;.m
+.macro .m;.word 1;.endm;m
+.macro .text;.word 1;.endm;.text
+.macro m.x;.word 1;.endm;m.x
+.macro m.x;.word 1;.endm;m
+.macro m;.word 1;.endm;m.xyz 1
+.macro m a;.word \a;.endm;m.q 7
+.macro lw;.word 1;.endm;lw
+.macro li;.word 1;.endm;li
+.macro b;.word 1;.endm;b
+.macro vadd;.word 1;.endm;vadd
+.macro foo;.word 1;.endm;foo:
+.macro m;.word 1;.endm;x: m;.word x
+.macro m;.endm;.macro M;.endm
+.macro m;.endm;.purgem M;m
+.macro m;.endm;.purgem m,n
+.macro m;.endm;.macro n;.endm;.purgem m,n;m
+.macro m a;.word \a;.endm;.rept 2;m 1;.endr
+.macro m;.rept 2;.word 1;.endr;.endm;m
+.macro m;.rept 2;.word 1;.endm;m;.endr
+.macro m a;.irpc c,\a;.word \c;.endr;.endm;m 12
+.macro m;.word 1;.exitm;.word 2;.endm;.rept 2;m;.endr
+.macro m;.if 1;.exitm;.endif;.word 2;.endm;m;.word 3
+.macro m;.if 1;.exitm;.endif;.word 2;.endm;m;.endif;.word 3
+.rept 2;.exitm;.endr
+.word 1;.macro m
+.macro m;nop x;.endm;m;.rept 2;m;.endr
+.macro m;.rept 2;nop x;.endr;.endm;m
+.macro m;nop x;.endm;.macro n;.rept 2;m;.endr;.endm;n
+.macro m;.word x;.endm;m
+.macro m;.word 1;.endm;m;m;m
+.macro m;.fail 600;.endm;m
+.macro m;.err;.endm;m
+.macro m;.endm;.rept 2;.endm;.endr
+.macro .byte;.word 7;.endm
+.macro .half;.word 7;.endm
+.macro .dword;.word 7;.endm
+.macro .float;.word 7;.endm
+.macro .double;.word 7;.endm
+.macro .ascii;.word 7;.endm
+.macro .asciiz;.word 7;.endm
+.macro .align;.word 7;.endm
+.macro .space;.word 7;.endm
+.macro .data;.word 7;.endm
+.macro .text;.word 7;.endm
+.macro .bss;.word 7;.endm
+.macro .globl;.word 7;.endm
+.macro .set;.word 7;.endm
+.macro .equ;.word 7;.endm
+.macro .ent;.word 7;.endm
+.macro .end;.word 7;.endm
+.macro .if;.word 7;.endm
+.macro .else;.word 7;.endm
+.macro .endif;.word 7;.endm
+.macro .rept;.word 7;.endm
+.macro .endr;.word 7;.endm
+.macro .macro;.word 7;.endm
+.macro .endm;.word 7;.endm
+.macro .include;.word 7;.endm
+.macro .section;.word 7;.endm
+.macro .rdata;.word 7;.endm
+.macro .sdata;.word 7;.endm
+.macro .comm;.word 7;.endm
+.macro .lcomm;.word 7;.endm
+.macro .extern;.word 7;.endm
+.macro .file;.word 7;.endm
+.macro .frame;.word 7;.endm
+.macro .mask;.word 7;.endm
+.macro .org;.word 7;.endm
+.macro .fill;.word 7;.endm
+.macro .quad;.word 7;.endm
+.macro .octa;.word 7;.endm
+.macro .int;.word 7;.endm
+.macro .long;.word 7;.endm
+.macro .short;.word 7;.endm
+.macro .single;.word 7;.endm
+.macro .string;.word 7;.endm
+.macro .zero;.word 7;.endm
+.macro .skip;.word 7;.endm
+.macro .hword;.word 7;.endm
+.macro .sbss;.word 7;.endm
+.macro .lit4;.word 7;.endm
+.macro .err;.word 7;.endm
+.macro .fail;.word 7;.endm
+.macro .abort;.word 7;.endm
+.macro .weak;.word 7;.endm
+.macro .type;.word 7;.endm
+.macro .size;.word 7;.endm
+.macro .gpword;.word 7;.endm
+.macro .cpload;.word 7;.endm
+.macro .option;.word 7;.endm
+.macro .previous;.word 7;.endm
+.macro .irp;.word 7;.endm
+.macro .exitm;.word 7;.endm
+.macro .purgem;.word 7;.endm
+.macro .eject;.word 7;.endm
+.macro .list;.word 7;.endm
+x:;.macro x;.endm
+x=1;.macro x;.endm
+.globl x;.macro x;.endm
+.extern x;.macro x;.endm
+.comm x,4;.macro x;.endm
+.irp x,1;.endr;.macro x;.endm
+.macro .rodata;.endm
+.macro .lit8;.endm
+.macro .comment;.endm
+.section .foo;.macro .foo;.endm
+.macro .foo;.endm;.section .foo
+.macro x;.endm;x=1
+.macro x;.endm;.globl x
+.macro x;.endm;.word x
+.macro x;.endm;.irp x,1;.endr
+.macro x;.endm;.equ x,1
+.macro x;.endm;.comm x,4
+.macro x;.endm;.ifdef x;.word 1;.endif
+.macro X;.endm;X:
+.macro X;.endm;x:
+.macro $x;.endm;$x
+.macro m;.endm;.purgem m;m:

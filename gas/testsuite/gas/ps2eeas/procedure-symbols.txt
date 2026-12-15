@@ -1,0 +1,23 @@
+## header: \t.file 1 "a.c"
+.ent f;f:;nop;nop;.end f
+.globl f;.ent f;f:;nop;nop;.end f
+.ent f;f:;nop;nop
+f:;.ent f;nop;nop;.end f
+.ent f;nop;f:;nop;nop;.end f
+.ent f;f:;nop;nop;.end f;nop
+.ent f;f:;nop;nop;.end f;.align 3;g:;nop
+.ent f;f:;nop;nop;.end
+.data;.type x,@object;.size x,4;x:;.word 1
+.data;.globl x;.type x,@object;.size x,8;x:;.word 1
+.data;.size x,8;x:;.word 1
+.data;.type x,@object;x:;.word 1
+.type x,@function;x:;nop
+.data;x:;.word 1;.type x,@object;.size x,4
+.data;.type x,@object;.size x,4
+.data;.globl x;.type x,@object;.size x,4
+.type x,@object;.size x,4;.globl x;.data;.word 1
+.data;.type x,object;.size x,4;x:;.word 1
+.data;.type x,#object;.size x,4;x:;.word 1
+.data;.type x,@object;.size x,4*2;x:;.word 1
+.data;x:;.word 1;y:;.size x,y-x
+.data;.type x,@notype;x:;.word 1

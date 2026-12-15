@@ -1,0 +1,112 @@
+## header: \t.set noreorder
+.dword 1e10 * 0x100000000
+.dword 1e19
+.dword 2e19
+.dword 1.8446744073709552e19
+.dword 1.8446744073709550e19
+.dword 9.3e18
+.dword -9.3e18
+.dword -1e19
+.dword -2e19
+.dword 1e30
+.dword -1e30
+.dword 9.2233720368547758e18
+.dword 1e10*1e10
+.word 1e10 * 0x100000000
+.word 1e19
+.word 2e19
+.word 1.8446744073709552e19
+.word 1.8446744073709550e19
+.word 9.3e18
+.word -9.3e18
+.word -1e19
+.word -2e19
+.word 1e30
+.word -1e30
+.word 9.2233720368547758e18
+.word 1e10*1e10
+.half 1e10 * 0x100000000
+.half 1e19
+.half 2e19
+.half 1.8446744073709552e19
+.half 1.8446744073709550e19
+.half 9.3e18
+.half -9.3e18
+.half -1e19
+.half -2e19
+.half 1e30
+.half -1e30
+.half 9.2233720368547758e18
+.half 1e10*1e10
+.byte 1e10 * 0x100000000
+.byte 1e19
+.byte 2e19
+.byte 1.8446744073709552e19
+.byte 1.8446744073709550e19
+.byte 9.3e18
+.byte -9.3e18
+.byte -1e19
+.byte -2e19
+.byte 1e30
+.byte -1e30
+.byte 9.2233720368547758e18
+.byte 1e10*1e10
+.octa 1e10 * 0x100000000
+.octa 1e19
+.octa 2e19
+.octa 1.8446744073709552e19
+.octa 1.8446744073709550e19
+.octa 9.3e18
+.octa -9.3e18
+.octa -1e19
+.octa -2e19
+.octa 1e30
+.octa -1e30
+.octa 9.2233720368547758e18
+.octa 1e10*1e10
+li $2,1e19
+addiu $2,$3,1e19
+x=1e19;.dword x
+.dword x;x=1e19
+li $2,2e19
+addiu $2,$3,2e19
+x=2e19;.dword x
+.dword x;x=2e19
+li $2,-2e19
+addiu $2,$3,-2e19
+x=-2e19;.dword x
+.dword x;x=-2e19
+.octa -3.7
+.octa 3.7
+.octa -1.5e10
+.octa -9.2e18
+.octa 9.2e18
+.octa 1e38
+.octa 3.5e38
+.octa 1e40
+.octa -1e40
+.octa 0.0
+.octa -0.5
+x=1e19;.octa x
+.octa 1e19+1
+.octa 1e19*1
+.octa -(1e19)
+.octa 1e19-0x100000000
+.dword 1e19-1
+.word 5e9
+.word -5e9
+.dword 1.5e19;.dword 9.3e18
+.ent x;.ent
+.ent
+.ent x;.ent 1
+.ent x;.ent y
+.ent x;.end x;.ent
+.ent x;.ent ,
+.ent x;.ent $3
+.ent x;.ent y,1
+.ent 1
+.ent x;.ent 'a'
+.ent x;.ent y;.end y
+.ent x;.ent y;.end x
+.ent x;.ent;nop;.end x
+.ent x;.ent y junk;.end x
