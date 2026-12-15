@@ -807,7 +807,7 @@ fi
 
 PACKAGE=gas
 
-VERSION=2.9-ee-991111
+VERSION=2.9-ee-991111b
 
 if test "`cd $srcdir && pwd`" != "`pwd`" && test -f $srcdir/config.status; then
   { echo "configure: error: source directory already configured; run "make distclean" there first" 1>&2; exit 1; }

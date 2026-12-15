@@ -16,7 +16,7 @@ case "${host}" in
   *-*-cygwin* | *-*-mingw32*) ac_exeext=.exe ;;
 esac
 
-AM_INIT_AUTOMAKE(gas, 2.9-ee-991111)
+AM_INIT_AUTOMAKE(gas, 2.9-ee-991111b)
 
 AM_PROG_LIBTOOL
 
