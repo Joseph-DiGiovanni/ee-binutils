@@ -1,5 +1,10 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* configure.in: Set the version to 2.9-ee-991111.
+	* configure: Regenerate.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* emulparams/elf32l5900.sh: New file.
 	* configure.tgt (mips64r5900*-*-elf*): Use it.
 	* Makefile.am (ALL_EMULATIONS): Add eelf32l5900.o.

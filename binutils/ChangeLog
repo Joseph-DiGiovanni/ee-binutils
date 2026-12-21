@@ -1,3 +1,8 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* configure.in: Set the version to 2.9-ee-991111.
+	* configure: Regenerate.
+
 1999-04-26  Tom Tromey  <tromey@cygnus.com>
 
 	* aclocal.m4, configure: Updated for new version of libtool.
