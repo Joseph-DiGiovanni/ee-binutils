@@ -1,0 +1,9 @@
+warn.s: Assembler messages:
+warn.s:21: Warning: .EndDmaData encountered outside a DmaData block -- ignored.
+warn.s:2: Warning: specified length value doesn't match computed value
+warn.s:5: Warning: misaligned vu address
+warn.s:8: Warning: specified length value doesn't match computed value
+warn.s:12: Warning: specified length value doesn't match computed value
+warn.s:17: Warning: nloop value does not match amount of data
+warn.s:20: Warning: nloop value does not match amount of data
+warn.s:22: Warning: operand out of range (0000000000012345 not between 0 and 0)

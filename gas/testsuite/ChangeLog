@@ -1,3 +1,11 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* gas/dvp/dvp.exp: New file.
+	* gas/dvp/*.s, gas/dvp/*.o, gas/dvp/*.err: New files: sources, their
+	objects and messages.
+	* gas/dvp/itbl.itbl: New file: an instruction table.
+	* gas/vtable/vtable.exp: Return for dvp-*-*.
+
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* gas/ee/loop-words-G0-EB.o, gas/ee/reorder-debug-moves.out,

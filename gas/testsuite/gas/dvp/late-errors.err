@@ -1,0 +1,7 @@
+late-errors.s: Assembler messages:
+late-errors.s:2: Error: unresolved expression that must be resolved
+late-errors.s:3: Error: unresolved expression that must be resolved
+late-errors.s:4: Error: unresolved expression that must be resolved
+late-errors.s:7: Error: can't handle mpg loaded vu code with branch relocations
+late-errors.s:8: Error: unresolved expression that must be resolved
+late-errors.s:12: Error: `direct' data length must be between 1 and 65536

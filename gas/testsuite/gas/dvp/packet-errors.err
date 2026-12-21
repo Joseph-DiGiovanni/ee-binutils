@@ -1,0 +1,89 @@
+packet-errors.s: Assembler messages:
+packet-errors.s:2: Error: bad instruction `nop'
+packet-errors.s:3: Error: junk at end of line: `[i]'
+packet-errors.s:4: Error: bad instruction `pkenop'
+packet-errors.s:5: Error: bad instruction `stcycl[q] 1,2'
+packet-errors.s:6: Error: bad instruction `stcycl[ i]1,2'
+packet-errors.s:7: Error: bad instruction `stcycl 1'
+packet-errors.s:8: Error: junk at end of line: `,3'
+packet-errors.s:9: Error: bad instruction `stcycl ,1'
+packet-errors.s:10: Error: bad instruction `offset'
+packet-errors.s:11: Error: junk at end of line: `2'
+packet-errors.s:12: Error: bad instruction `stmod 3'
+packet-errors.s:13: Error: bad instruction `stmod 4'
+packet-errors.s:14: Error: bad instruction `stmod -1'
+packet-errors.s:15: Error: bad instruction `stmod +1'
+packet-errors.s:16: Error: junk at end of line: `x'
+packet-errors.s:17: Error: bad instruction `stmod adding'
+packet-errors.s:18: Error: bad instruction `stmod foo'
+packet-errors.s:19: Error: junk at end of line: `+1'
+packet-errors.s:20: Error: bad instruction `mskpath3 0'
+packet-errors.s:21: Error: bad instruction `mskpath3 1'
+packet-errors.s:22: Error: junk at end of line: `d'
+packet-errors.s:23: Error: bad instruction `vifmark 5'
+packet-errors.s:24: Error: bad instruction `pkemark 5'
+packet-errors.s:25: Error: junk at end of line: `1'
+packet-errors.s:26: Error: bad instruction `vifmscal 5'
+packet-errors.s:27: Error: bad instruction `vifmscnt'
+packet-errors.s:28: Error: bad instruction `strow 1,2,3'
+packet-errors.s:29: Error: junk at end of line: `,5'
+packet-errors.s:30: Error: bad instruction `mskpath3'
+packet-errors.s:31: Error: bad instruction `xitop'
+packet-errors.s:32: Error: bad instruction `itops 5'
+packet-errors.s:33: Error: bad instruction `stcyclx 1,2'
+packet-errors.s:34: Error: junk at end of line: `x'
+packet-errors.s:35: Error: junk at end of line: `x'
+packet-errors.s:36: Error: junk at end of line: `.5'
+packet-errors.s:37: Error: junk at end of line: `.5e3'
+packet-errors.s:38: Error: Missing ')' assumed
+packet-errors.s:39: Error: junk at end of line: `)'
+packet-errors.s:40: Error: Bad expression
+packet-errors.s:40: Error: Missing ')' assumed
+packet-errors.s:41: Error: bad instruction `base'
+packet-errors.s:41: Error: Rest of line ignored. First ignored character is `0'.
+packet-errors.s:42: Error: Bad expression
+packet-errors.s:43: Error: bad instruction `dmaret'
+packet-errors.s:44: Error: bad instruction `dmacnt'
+packet-errors.s:45: Error: bad instruction `dmatag 1'
+packet-errors.s:46: Error: bad instruction `dmacnt[x] 1'
+packet-errors.s:47: Error: bad instruction `dmanext 1'
+packet-errors.s:48: Error: junk at end of line: `,16'
+packet-errors.s:49: Error: bad instruction `dmaref 1 16'
+packet-errors.s:50: Error: Bad expression
+packet-errors.s:50: Error: bad instruction `dmaref *,'
+packet-errors.s:51: Error: DmaData blocks cannot be nested.
+packet-errors.s:52: Error: DmaData blocks cannot be nested.
+packet-errors.s:53: Error: DmaData blocks cannot be nested.
+packet-errors.s:55: Error: invalid identifier for ".DmaData"
+packet-errors.s:56: Error: DmaData blocks cannot be nested.
+packet-errors.s:56: Error: Rest of line ignored. First ignored character is `5'.
+packet-errors.s:58: Error: bad instruction `gifpacked'
+packet-errors.s:59: Error: bad instruction `gifpacked nloop=2'
+packet-errors.s:60: Error: bad instruction `gifpacked regs={unknown}'
+packet-errors.s:61: Error: bad instruction `gifpacked regs={rgbaq'
+packet-errors.s:62: Error: bad instruction `gifpacked regs={rgbaq st}'
+packet-errors.s:63: Error: bad instruction `gifpacked prim=foo,regs={nop}'
+packet-errors.s:64: Error: bad instruction `gifreglist prim=3,regs={rgbaq}'
+packet-errors.s:65: Error: junk at end of line: `,nloop=2'
+packet-errors.s:68: Error: missing .endgif
+packet-errors.s:69: Error: .endgif doesn't follow a gif tag
+packet-errors.s:70: Error: `.enddirect' has no matching `direct' instruction
+packet-errors.s:71: Error: `.endmpg' has no matching `mpg' instruction
+packet-errors.s:72: Error: `.endunpack' has no matching `unpack' instruction
+packet-errors.s:73: Error: bad instruction `mpg 1'
+packet-errors.s:74: Error: unable to read file `no such file'
+packet-errors.s:75: Error: bad instruction `direct'
+packet-errors.s:76: Error: bad instruction `unpack v4-32,0,*'
+packet-errors.s:77: Error: bad instruction `unpack[q] v4_32,0,*'
+packet-errors.s:78: Error: bad instruction `unpack 1,2,3,v4_32,0,*'
+packet-errors.s:79: Error: bad instruction `unpack v5_32,0,*'
+packet-errors.s:80: Error: bad instruction `stcycl ,'
+packet-errors.s:83: Error: bad instruction `mpg 0,*'
+packet-errors.s:84: Error: bad instruction `flush'
+packet-errors.s:85: Error: `.endmpg' has no matching `mpg' instruction
+packet-errors.s:87: Error: illegal argument to `.dmapackvif'
+packet-errors.s:89: Error: bad instruction `flush'
+packet-errors.s:91: Error: `direct' data length must be between 1 and 65536
+packet-errors.s:93: Error: `mpg' data length must be between 1 and 256
+packet-errors.s:95: Error: invalid data length
+packet-errors.s:97: Error: missing `.endunpack'

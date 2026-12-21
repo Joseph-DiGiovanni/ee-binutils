@@ -1,0 +1,137 @@
+#
+# Tests of the DVP: the vector units and DMA, VIF and GIF packets of the
+# Emotion Engine.
+#
+# Object tests, NAME.s: the object gas makes of NAME.s must be
+# identical to NAME.o, or NAME-OPTIONS.o for a run with options, and gas
+# must print what is in NAME.err, if there is one.
+#
+# Error tests, NAME.s: gas must reject NAME.s and print NAME.err.
+#
+# Names of overlay sections depend on the name of the source file as it
+# is given to gas, so the source is copied to the current directory.
+#
+
+# Read FILE whole, as bytes.
+
+proc dvp_read { file } {
+    set f [open $file r]
+    fconfigure $f -translation binary
+    set data [read $f]
+    close $f
+    return $data
+}
+
+# Assemble NAME.s with OPTS.  Return the exit status and the messages.
+
+proc dvp_assemble { name opts } {
+    global AS srcdir subdir errorCode
+
+    file copy -force $srcdir/$subdir/$name.s $name.s
+    file delete -force $name.o dvp.out dvp.err
+    set status 0
+    if [catch "exec $AS $opts $name.s -o $name.o > dvp.out 2> dvp.err"] then {
+	if { [lindex $errorCode 0] == "CHILDSTATUS" } then {
+	    set status [lindex $errorCode 2]
+	} else {
+	    set status -1
+	}
+    }
+    return [list $status "[dvp_read dvp.out][dvp_read dvp.err]"]
+}
+
+# Compare GOT with the file WANT; none is the same as an empty one.
+
+proc dvp_same { got want } {
+    global srcdir subdir
+
+    set exp ""
+    if [file exists $srcdir/$subdir/$want] then {
+	set exp [dvp_read $srcdir/$subdir/$want]
+    }
+    if { [string compare $got $exp] == 0 } then {
+	return 1
+    }
+    send_log "$want: differs\n"
+    return 0
+}
+
+# Assemble NAME.s once with each option list of RUNS and compare the
+# object with the expected one.
+
+proc dvp_object_test { name runs what } {
+    foreach opts $runs {
+	set tag ""
+	foreach o $opts {
+	    regsub -all {^-+|=} $o "" o
+	    append tag "-$o"
+	}
+	set testname "$what ($name.s"
+	if { $opts != "" } then {
+	    append testname " $opts"
+	}
+	append testname ")"
+	set result [dvp_assemble $name $opts]
+	send_log [lindex $result 1]
+	if { [lindex $result 0] == 0 && [file exists $name.o]
+	     && [dvp_same [lindex $result 1] $name.err]
+	     && [dvp_same [dvp_read $name.o] $name$tag.o] } then {
+	    pass $testname
+	} else {
+	    fail $testname
+	}
+    }
+}
+
+proc dvp_error_test { name what } {
+    set result [dvp_assemble $name ""]
+    if { [lindex $result 0] == 1
+	 && [dvp_same [lindex $result 1] $name.err] } then {
+	pass "$what ($name.s)"
+    } else {
+	send_log [lindex $result 1]
+	fail "$what ($name.s)"
+    }
+}
+
+# Assemble NAME.s with the instruction table NAME.itbl.  The DVP has no
+# instruction tables: gas must print NAME.err and stop without an
+# object, but with exit status 0.
+
+proc dvp_itbl_test { name what } {
+    global srcdir subdir
+
+    file copy -force $srcdir/$subdir/$name.itbl $name.itbl
+    set result [dvp_assemble $name "--itbl $name.itbl"]
+    send_log [lindex $result 1]
+    if { [lindex $result 0] == 0 && ![file exists $name.o]
+	 && [dvp_same [lindex $result 1] $name.err] } then {
+	pass "$what ($name.itbl)"
+    } else {
+	fail "$what ($name.itbl)"
+    }
+}
+
+if [istarget dvp-*-*] then {
+    dvp_object_test "upper" {{}} "upper VU instructions"
+    dvp_object_test "lower" {{}} "lower VU instructions"
+    dvp_object_test "vu-reloc" {{}} "branches and relocations of VU code"
+    dvp_object_test "vif" {{}} "VIF codes"
+    dvp_object_test "unpack" {{}} "unpack formats and lengths"
+    dvp_object_test "mpg" {{} {--gstabs}} "microprograms and their labels"
+    dvp_object_test "mpg-long" {{}} "splitting of long microprograms"
+    dvp_object_test "dma" {{} {-no-dma}} "DMA tags"
+    dvp_object_test "gif" {{}} "GIF tags"
+    dvp_object_test "align" {{} {-L}} "alignment and labels"
+    dvp_object_test "labels" {{}} "labels, lengths and loop counts"
+    dvp_object_test "macro" {{}} "macros"
+    dvp_object_test "registers" {{}} "forms of register numbers"
+    dvp_object_test "warn" {{}} "warnings"
+
+    dvp_error_test "vu-errors" "VU errors"
+    dvp_error_test "packet-errors" "packet errors"
+    dvp_error_test "operand-errors" "operand errors"
+    dvp_error_test "late-errors" "errors found after reading the source"
+
+    dvp_itbl_test "itbl" "instruction table"
+}

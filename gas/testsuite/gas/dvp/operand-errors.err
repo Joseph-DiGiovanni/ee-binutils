@@ -1,0 +1,12 @@
+operand-errors.s: Assembler messages:
+operand-errors.s:3: Warning: missing operand; zero assumed
+operand-errors.s:3: Warning: missing operand; zero assumed
+operand-errors.s:6: Error: Bad expression
+operand-errors.s:6: Error: Bad expression
+operand-errors.s:6: Error: bad instruction `unpack v4_32,%1,1'
+operand-errors.s:7: Error: Bad expression
+operand-errors.s:7: Error: Bad expression
+operand-errors.s:7: Error: bad instruction `unpack v4_32,%1,*'
+operand-errors.s:8: Error: bad instruction `unpack 1,$1,v4_32,0,1'
+operand-errors.s:13: Error: bad instruction `f nop'
+operand-errors.s:14: Error: bad instruction `add vf1,vf2,vf-1 nop'
