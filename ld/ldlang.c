@@ -2024,7 +2024,7 @@ print_padding_statement (s)
   addr = s->output_offset;
   if (s->output_section != NULL)
     addr += s->output_section->vma;
-  minfo ("0x%V %W", addr, s->size);
+  minfo ("0x%V %W", addr, (bfd_vma) s->size);
 
   if (s->fill != 0)
     minfo (" %u", s->fill);

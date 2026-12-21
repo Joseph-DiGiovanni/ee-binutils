@@ -1,5 +1,9 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* ldlang.c (print_padding_statement): Cast the size to bfd_vma.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* ldgram.y (yyerror): Print "parse error" for "syntax error".
 
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
