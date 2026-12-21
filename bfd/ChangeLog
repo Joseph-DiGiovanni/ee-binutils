@@ -1,5 +1,10 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config.bfd (mips64r5900*-*-elf*): New, with elf32-bigmips as the
+	default target.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config.bfd (mips64r5900*-*-*): Add bfd_dvp_arch.
 	(dvp-*-*): New target.
 	* configure.in (selarchs): Turn dvp into mips.
