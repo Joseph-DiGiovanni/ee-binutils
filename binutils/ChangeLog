@@ -1,5 +1,16 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* readelf.c: Restore the version of 1999-02-02.
+	(dump_sects, num_dump_sects, request_dump): New, from 1999-03-10.
+	(parse_args, process_section_headers, process_section_contents):
+	Use them.
+	(get_dynamic_type, process_dynamic_segment): Add the entries of
+	1999-03-10.
+	(process_dynamic_segment): Print the value of DT_PLTREL only with
+	the dynamic section.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* objcopy.c (filter_symbols): Revert the change of 1999-03-23: do not
 	check the symbol of the section of a BSF_SECTION_SYM symbol.
 

@@ -57,7 +57,6 @@
 #include "elf/hppa.h"
 #include "elf/arc.h"
 #include "elf/fr30.h"
-#include "elf/mcore.h"
 
 #include "bucomm.h"
 #include "getopt.h"
@@ -105,6 +104,8 @@ int                     do_debug_pubnames;
 int                     do_debug_aranges;
 int			binary_class;
 
+static unsigned long (* byte_get) PARAMS ((unsigned char *, int));
+
 /* A dynamic array of flags indicating which sections require dumping.  */
 char *			dump_sects = NULL;
 unsigned int		num_dump_sects = 0;
@@ -114,7 +115,6 @@ unsigned int		num_dump_sects = 0;
 #define DEBUG_DUMP	(1 << 2)
 
 /* Forward declarations for dumb compilers.  */
-static unsigned long (*   byte_get)                   PARAMS ((unsigned char *, int));
 static const char *       get_mips_dynamic_type       PARAMS ((unsigned long type));
 static const char *       get_dynamic_type            PARAMS ((unsigned long type));
 static int                dump_relocations            PARAMS ((FILE *, unsigned long, unsigned long, Elf_Internal_Sym *, char *));
@@ -146,9 +146,7 @@ static int                get_section_headers         PARAMS ((FILE * file));
 static int                get_file_header             PARAMS ((FILE * file));
 static Elf_Internal_Sym * get_elf_symbols             PARAMS ((FILE * file, unsigned long offset, unsigned long number));
 static int *              get_dynamic_data            PARAMS ((FILE * file, unsigned int number));
-#ifdef SUPPORT_DISASSEMBLY
 static int 	          disassemble_section         PARAMS ((Elf32_Internal_Shdr *, FILE *));
-#endif
 static int 	          dump_section                PARAMS ((Elf32_Internal_Shdr *, FILE *));
 static int 	          display_debug_section       PARAMS ((Elf32_Internal_Shdr *, FILE *));
 static int                display_debug_info          PARAMS ((Elf32_Internal_Shdr *, unsigned char *, FILE *));
@@ -158,8 +156,7 @@ static int                display_debug_abbrev        PARAMS ((Elf32_Internal_Sh
 static int                display_debug_aranges       PARAMS ((Elf32_Internal_Shdr *, unsigned char *, FILE *));
 static unsigned char *    process_abbrev_section      PARAMS ((unsigned char *, unsigned char *));
 static unsigned long      read_leb128                 PARAMS ((unsigned char *, int *, int));
-static int                process_extended_line_op    PARAMS ((unsigned char *, int));
-static void               reset_state_machine         PARAMS ((int));
+static int                process_extended_line_op    PARAMS ((unsigned char *, long *));
 static char *             get_TAG_name                PARAMS ((unsigned long));
 static char *             get_AT_name                 PARAMS ((unsigned long));
 static char *             get_FORM_name               PARAMS ((unsigned long));
@@ -170,9 +167,6 @@ static unsigned char *    read_and_display_attr       PARAMS ((unsigned long, un
 static unsigned char *    display_block               PARAMS ((unsigned char *, unsigned long));
 static void               decode_location_expression  PARAMS ((unsigned char *, unsigned int));
 static void		  request_dump                PARAMS ((unsigned int, char));
-static const char *       get_elf_class               PARAMS ((unsigned char));
-static const char *       get_data_encoding           PARAMS ((unsigned char));
-static const char *       get_osabi_name              PARAMS ((unsigned char));
 
 typedef int Elf32_Word;
 
@@ -347,7 +341,6 @@ dump_relocations (file, rel_offset, rel_size, symtab, strtab)
   /* Compute number of relocations and read them in.  */
   switch (elf_header.e_machine)
     {
-      /* Targets that use REL relocations.  */
     case EM_ARM:
     case EM_386:
     case EM_486:
@@ -379,7 +372,6 @@ dump_relocations (file, rel_offset, rel_size, symtab, strtab)
       }
     break;
 
-      /* Targets that use RELA relocations.  */
     case EM_68K:
     case EM_SPARC:
     case EM_PPC:
@@ -390,7 +382,6 @@ dump_relocations (file, rel_offset, rel_size, symtab, strtab)
     case EM_CYGNUS_FR30:
     case EM_SH:
     case EM_ALPHA:
-    case EM_MCORE:
       {
 	Elf32_External_Rela * erelas;
 
@@ -499,10 +490,6 @@ dump_relocations (file, rel_offset, rel_size, symtab, strtab)
 	  rtype = elf_fr30_reloc_type (ELF32_R_TYPE (info));
 	  break;
 
-	case EM_MCORE:
-	  rtype = elf_mcore_reloc_type (ELF32_R_TYPE (info));
-	  break;
-
 	case EM_PPC:
 	  rtype = elf_ppc_reloc_type (ELF32_R_TYPE (info));
 	  break;
@@ -530,7 +517,7 @@ dump_relocations (file, rel_offset, rel_size, symtab, strtab)
 	}
 
       if (rtype == NULL)
-	printf (_("unrecognised: %-7lx"), ELF32_R_TYPE (info));
+	printf (_("unrecognised: %-7x"), ELF32_R_TYPE (info));
       else
 	printf ("%-21.21s", rtype);
 
@@ -548,7 +535,7 @@ dump_relocations (file, rel_offset, rel_size, symtab, strtab)
 	    printf ("%-25.25s",
 		    SECTION_NAME (section_headers + psym->st_shndx));
 	  else if (strtab == NULL)
-	    printf (_("<string table index %3ld>"), psym->st_name);
+	    printf (_("<string table index %3d>"), psym->st_name);
 	  else
 	    printf ("%-25.25s", strtab + psym->st_name);
 
@@ -650,63 +637,46 @@ get_dynamic_type (type)
     case DT_DEBUG:	return "DEBUG";
     case DT_TEXTREL:	return "TEXTREL";
     case DT_JMPREL:	return "JMPREL";
-    case DT_BIND_NOW:   return "BIND_NOW";
-    case DT_INIT_ARRAY: return "INIT_ARRAY";
-    case DT_FINI_ARRAY: return "FINI_ARRAY";
-    case DT_INIT_ARRAYSZ: return "INIT_ARRAYSZ";
-    case DT_FINI_ARRAYSZ: return "FINI_ARRAYSZ";
-      
+    case DT_VERDEF:	return "VERDEF";
+    case DT_VERDEFNUM:	return "VERDEFNUM";
+    case DT_VERNEED:	return "VERNEED";
+    case DT_VERNEEDNUM:	return "VERNEEDNUM";
+    case DT_VERSYM:	return "VERSYN";
+    case DT_AUXILIARY:	return "AUXILARY";
+    case DT_FILTER:	return "FILTER";
     case DT_PLTPADSZ:	return "PLTPADSZ";
     case DT_MOVEENT:	return "MOVEENT";
     case DT_MOVESZ:	return "MOVESZ";
     case DT_FEATURE_1:	return "FEATURE_1";
     case DT_POSFLAG_1:	return "POSFLAG_1";
     case DT_SYMINSZ:	return "SYMINSZ";
-    case DT_SYMINENT:	return "SYMINENT"; /* aka VALRNGHI */
-      
-    case DT_ADDRRNGLO:  return "ADDRRNGLO";
-    case DT_SYMINFO:	return "SYMINFO"; /* aka ADDRRNGHI */
-      
-    case DT_VERSYM:	return "VERSYM";
-      
+    case DT_SYMINENT:	return "SYMINENT";
+    case DT_SYMINFO:	return "SYMINFO";
     case DT_RELACOUNT:	return "RELACOUNT";
     case DT_RELCOUNT:	return "RELCOUNT";
     case DT_FLAGS_1:	return "FLAGS_1";
-    case DT_VERDEF:	return "VERDEF";
-    case DT_VERDEFNUM:	return "VERDEFNUM";
-    case DT_VERNEED:	return "VERNEED";
-    case DT_VERNEEDNUM:	return "VERNEEDNUM";
-      
-    case DT_AUXILIARY:	return "AUXILARY";
     case DT_USED:	return "USED";
-    case DT_FILTER:	return "FILTER";
-      
+
     default:
       if ((type >= DT_LOPROC) && (type <= DT_HIPROC))
 	{
-	  const char * result;
-	  
+	  const char *result = NULL;
 	  switch (elf_header.e_machine)
 	    {
 	    case EM_MIPS:
 	    case EM_MIPS_RS4_BE:
 	      result = get_mips_dynamic_type (type);
-	      break;
-	    default:
-	      result = NULL;
-	      break;
 	    }
 
-	  if (result != NULL)
-	    return result;
-
-	  sprintf (buff, _("Processor Specific: %lx"), type);
+	  if (result == NULL)
+	    {
+	      sprintf (buff, _("Processor Specific"), type);
+	      result = buff;
+	    }
+	  return result;
 	}
-      else if ((type >= DT_LOOS) && (type <= DT_HIOS))
-	sprintf (buff, _("Operating System specific: %lx"), type);
       else
-	sprintf (buff, _("<unknown>: %lx"), type);
-      
+	sprintf (buff, _("<unknown>: %x"), type);
       return buff;
     }
 }
@@ -728,8 +698,6 @@ get_file_type (e_type)
     default:
       if ((e_type >= ET_LOPROC) && (e_type <= ET_HIPROC))
 	sprintf (buff, _("Processor Specific: (%x)"), e_type);
-      else if ((e_type >= ET_LOOS) && (e_type <= ET_HIOS))
-	sprintf (buff, _("OS Specific: (%x)"), e_type);
       else
 	sprintf (buff, _("<unknown>: %x"), e_type);
       return buff;
@@ -764,30 +732,20 @@ get_machine_name (e_machine)
     case EM_V800:         	return "NEC V800";
     case EM_FR20:         	return "Fujitsu FR20";
     case EM_RH32:         	return "TRW RH32";
-    case EM_MCORE:	        return "MCORE";
+    case EM_MCORE:	        return "Fujitsu MMA";
     case EM_ARM:	 	return "ARM";
     case EM_OLD_ALPHA:	 	return "Digital Alpha (old)";
     case EM_SH:		 	return "Hitachi SH";
     case EM_SPARCV9:     	return "Sparc v9";
-    case EM_TRICORE:    	return "Siemens Tricore";
-    case EM_ARC:		return "Argonaut RISC Core";
-    case EM_H8_300:		return "Hitachi H8/300";
-    case EM_H8_300H:		return "Hitachi H8/300H";
-    case EM_H8S:		return "Hitachi H8S";
-    case EM_H8_500:		return "Hitachi H8/500";
-    case EM_IA_64:		return "Intel Merced";
-    case EM_MIPS_X:		return "Stanford MIPS-X";
-    case EM_COLDFIRE:		return "Motorola Coldfire";
-    case EM_68HC12:		return "Motorola M68HC12";
     case EM_ALPHA:       	return "Alpha";
     case EM_CYGNUS_D10V:        return "d10v";
     case EM_CYGNUS_D30V:        return "d30v";
     case EM_CYGNUS_ARC:		return "Arc";
-    case EM_CYGNUS_M32R:	return "Mitsubishi M32r";
-    case EM_CYGNUS_V850:	return "NEC v850";
+    case EM_CYGNUS_M32R:	return "M32r";
+    case EM_CYGNUS_V850:	return "v850";
     case EM_CYGNUS_MN10300:	return "mn10300";
     case EM_CYGNUS_MN10200:	return "mn10200";
-    case EM_CYGNUS_FR30:	return "Fujitsu FR30";
+    case EM_CYGNUS_FR30:	return "FR30";
 
     default:
       sprintf (buff, _("<unknown>: %x"), e_machine);
@@ -838,7 +796,7 @@ get_machine_flags (e_flags, e_machine)
 	      break;
 	    }
 	  break;
-
+	  
 	case EM_CYGNUS_M32R:
 	  if ((e_flags & EF_M32R_ARCH) == E_M32R_ARCH)
 	    strcat (buf, ", m32r");
@@ -931,8 +889,7 @@ get_segment_type (p_type)
     default:
       if ((p_type >= PT_LOPROC) && (p_type <= PT_HIPROC))
 	{
-	  const char * result;
-	  
+	  const char *result;
 	  switch (elf_header.e_machine)
 	    {
 	    case EM_MIPS:
@@ -943,18 +900,18 @@ get_segment_type (p_type)
 	      result = NULL;
 	      break;
 	    }
-	  
-	  if (result != NULL)
-	    return result;
-	  
-	  sprintf (buff, "LOPROC+%lx", p_type - PT_LOPROC);
+	  if (result == NULL)
+	    {
+	      sprintf (buff, "LOPROC+%d", p_type - PT_LOPROC);
+	      result = buff;
+	    }
+	  return result;
 	}
-      else if ((p_type >= PT_LOOS) && (p_type <= PT_HIOS))
-	sprintf (buff, "LOOS+%lx", p_type - PT_LOOS);
       else
-	sprintf (buff, _("<unknown>: %lx"), p_type);
-
-      return buff;
+	{
+	  sprintf (buff, _("<unknown>: %x"), p_type);
+	  return buff;
+	}
     }
 }
 
@@ -1040,7 +997,7 @@ get_section_type_name (sh_type)
     default:
       if ((sh_type >= SHT_LOPROC) && (sh_type <= SHT_HIPROC))
 	{
-	  const char * result;
+	  const char *result;
 
 	  switch (elf_header.e_machine)
 	    {
@@ -1053,18 +1010,17 @@ get_section_type_name (sh_type)
 	      break;
 	    }
 
-	  if (result != NULL)
-	    return result;
-
-	  sprintf (buff, "SHT_LOPROC+%x", sh_type - SHT_LOPROC);
+	  if (result == NULL)
+	    {
+	      sprintf (buff, _("SHT_LOPROC+%d"), sh_type - SHT_LOPROC);
+	      result = buff;
+	    }
+	  return result;
 	}
-      else if ((sh_type >= SHT_LOOS) && (sh_type <= SHT_HIOS))
-	sprintf (buff, "SHT_LOOS+%x", sh_type - SHT_LOOS);
       else if ((sh_type >= SHT_LOUSER) && (sh_type <= SHT_HIUSER))
-	sprintf (buff, "SHT_LOUSER+%x", sh_type - SHT_LOUSER);
+	sprintf (buff, _("SHT_LOUSER+%d"), sh_type - SHT_LOUSER);
       else
 	sprintf (buff, _("<unknown>: %x"), sh_type);
-      
       return buff;
     }
 }
@@ -1243,12 +1199,12 @@ parse_args (argc, argv)
 		case 'I':
 		  do_debug_info = 1;
 		  break;
-
+		  
 		case 'a':
 		case 'A':
 		  do_debug_abbrevs = 1;
 		  break;
-
+		  
 		case 'l':
 		case 'L':
 		  do_debug_lines = 1;
@@ -1258,12 +1214,12 @@ parse_args (argc, argv)
 		case 'P':
 		  do_debug_pubnames = 1;
 		  break;
-
+		  
 		case 'r':
 		case 'R':
 		  do_debug_aranges = 1;
 		  break;
-
+		  
 		default:
 		  warn (_("Unrecognised debug option '%s'\n"), optarg);
 		  break;
@@ -1308,45 +1264,6 @@ parse_args (argc, argv)
     }
 }
 
-static const char *
-get_elf_class (elf_class)
-     unsigned char elf_class;
-{
-  switch (elf_class)
-    {
-    case ELFCLASSNONE: return _("none");
-    case ELFCLASS32:   return _("ELF32");
-    case ELFCLASS64:   return _("ELF64");
-    default:           return _("<unknown>");
-    }
-}
-
-static const char *
-get_data_encoding (encoding)
-     unsigned char encoding;
-{
-  switch (encoding)
-    {
-    case ELFDATANONE: return _("none");
-    case ELFDATA2LSB: return _("2's compilment, little endian");
-    case ELFDATA2MSB: return _("2's compilment, big endian");
-    default:          return _("<unknown>");
-    }
-}
-
-static const char *
-get_osabi_name (osabi)
-     unsigned char osabi;
-{
-  switch (osabi)
-    {
-    case ELFOSABI_SYSV:       return _("UNIX - System V");
-    case ELFOSABI_HPUX:       return _("UNIX - HP-UX");
-    case ELFOSABI_STANDALONE: return _("Standalone App");
-    default:                  return _("<unknown>");
-    }
-}
-
 /* Decode the data held in 'elf_header'.  */
 static int
 process_file_header ()
@@ -1361,6 +1278,13 @@ process_file_header ()
       return 0;
     }
 
+  binary_class = elf_header.e_ident [EI_CLASS];
+  if (binary_class != ELFCLASS32)
+    {
+      error (_("Not a 32 bit ELF file\n"));
+      return 0;
+    }
+
   if (do_header)
     {
       int i;
@@ -1370,18 +1294,6 @@ process_file_header ()
       for (i = 0; i < EI_NIDENT; i ++)
 	printf ("%2.2x ", elf_header.e_ident [i]);
       printf ("\n");
-      printf (_("  Class:                             %s\n"),
-	      get_elf_class (elf_header.e_ident [EI_CLASS]));
-      printf (_("  Data:                              %s\n"),
-	      get_data_encoding (elf_header.e_ident [EI_DATA]));
-      printf (_("  Version:                           %d %s\n"),
-	      elf_header.e_ident [EI_VERSION],
-	      elf_header.e_ident [EI_VERSION] == EV_CURRENT ? "(current)" :
-	      elf_header.e_ident [EI_VERSION] != EV_NONE ? "<unknown>" : "");
-      printf (_("  OS/ABI:                            %s\n"),
-	      get_osabi_name (elf_header.e_ident [EI_OSABI]));
-      printf (_("  ABI Version:                       %d\n"),
-	      elf_header.e_ident [EI_ABIVERSION]);
       printf (_("  Type:                              %s\n"),
 	      get_file_type (elf_header.e_type));
       printf (_("  Machine:                           %s\n"),
@@ -1411,16 +1323,6 @@ process_file_header ()
 	      (long) elf_header.e_shnum);
       printf (_("  Section header string table index: %ld\n"),
 	      (long) elf_header.e_shstrndx);
-    }
-
-  /* Test class after dumping header so that at least the header can be
-     display on 64 bit binaries.  */
-  
-  binary_class = elf_header.e_ident [EI_CLASS];
-  if (binary_class != ELFCLASS32)
-    {
-      error (_("Not a 32 bit ELF file\n"));
-      return 0;
     }
 
   return 1;
@@ -1682,7 +1584,7 @@ process_section_headers (file)
 {
   Elf32_Internal_Shdr * section;
   int        i;
-
+  
   section_headers = NULL;
 
   if (elf_header.e_shnum == 0)
@@ -1694,8 +1596,8 @@ process_section_headers (file)
     }
 
   if (do_sections && !do_header)
-    printf (_("There are %d section headers, starting at offset %lx:\n"),
-	    elf_header.e_shnum, (unsigned long) elf_header.e_shoff);
+    printf (_("There are %d section headers, starting at offset %x:\n"),
+	    elf_header.e_shnum, elf_header.e_shoff);
 
   if (! get_section_headers (file))
     return 0;
@@ -1723,7 +1625,7 @@ process_section_headers (file)
        i ++, section ++)
     {
       char * name = SECTION_NAME (section);
-
+      
       if (section->sh_type == SHT_DYNSYM)
 	{
 	  if (dynamic_symbols != NULL)
@@ -1753,7 +1655,7 @@ process_section_headers (file)
 	       && strncmp (name, ".debug_", 7) == 0)
 	{
 	  name += 7;
-
+	  
 	  if (do_debugging
 	      || (do_debug_info     && (strcmp (name, "info") == 0))
 	      || (do_debug_abbrevs  && (strcmp (name, "abbrev") == 0))
@@ -1835,7 +1737,7 @@ process_relocs (file)
       if (rel_size)
 	{
 	  printf
-	    (_("\nRelocation section at offset 0x%lx contains %ld bytes:\n"),
+	    (_("\nRelocation section at offset 0x%x contains %d bytes:\n"),
 	     rel_offset, rel_size);
 
 	  dump_relocations (file, rel_offset - loadaddr, rel_size,
@@ -1875,8 +1777,8 @@ process_relocs (file)
 	      else
 		printf ("'%s'", SECTION_NAME (section));
 
-	      printf (_(" at offset 0x%lx contains %lu entries:\n"),
-		 rel_offset, (unsigned long) (rel_size / section->sh_entsize));
+	      printf (_(" at offset 0x%x contains %d entries:\n"),
+		 rel_offset, rel_size / section->sh_entsize);
 
 	      symsec = section_headers + section->sh_link;
 
@@ -1910,71 +1812,72 @@ process_relocs (file)
 
 static void
 dynamic_segment_mips_val (entry)
-     Elf_Internal_Dyn * entry;
+     Elf_Internal_Dyn *entry;
 {
-  switch (entry->d_tag)
-    {
-    case DT_MIPS_FLAGS:
-      if (entry->d_un.d_val == 0)
-	printf ("NONE\n");
-      else
-	{
-	  static const char * opts[] =
-	  {
-	    "QUICKSTART", "NOTPOT", "NO_LIBRARY_REPLACEMENT",
-	    "NO_MOVE", "SGI_ONLY", "GUARANTEE_INIT", "DELTA_C_PLUS_PLUS",
-	    "GUARANTEE_START_INIT", "PIXIE", "DEFAULT_DELAY_LOAD",
-	    "REQUICKSTART", "REQUICKSTARTED", "CORD", "NO_UNRES_UNDEF",
-	    "RLD_ORDER_SAFE"
-	  };
-	  unsigned int cnt;
-	  int first = 1;
-	  for (cnt = 0; cnt < NUM_ELEM (opts); ++ cnt)
-	    if (entry->d_un.d_val & (1 << cnt))
-	      {
-		printf ("%s%s", first ? "" : " ", opts[cnt]);
-		first = 0;
-	      }
-	  puts ("");
-	}
-      break;
-      
-    case DT_MIPS_IVERSION:
-      if (dynamic_strings != NULL)
-	printf ("Interface Version: %s\n",
-		dynamic_strings + entry->d_un.d_val);
-      else
-	printf ("%ld\n", (long) entry->d_un.d_ptr);
-      break;
-      
-    case DT_MIPS_TIME_STAMP:
+  if (do_dynamic)
+    switch (entry->d_tag)
       {
-	char timebuf[20];
-	time_t time = entry->d_un.d_val;
-	strftime (timebuf, 20, "%Y-%m-%dT%H:%M:%S", gmtime (&time));
-	printf ("Time Stamp: %s\n", timebuf);
+      case DT_MIPS_FLAGS:
+	if (entry->d_un.d_val == 0)
+	  printf ("NONE\n");
+	else
+	  {
+	    static const char *opts[] =
+	    {
+	      "QUICKSTART", "NOTPOT", "NO_LIBRARY_REPLACEMENT",
+	      "NO_MOVE", "SGI_ONLY", "GUARANTEE_INIT", "DELTA_C_PLUS_PLUS",
+	      "GUARANTEE_START_INIT", "PIXIE", "DEFAULT_DELAY_LOAD",
+	      "REQUICKSTART", "REQUICKSTARTED", "CORD", "NO_UNRES_UNDEF",
+	      "RLD_ORDER_SAFE"
+	    };
+	    unsigned int cnt;
+	    int first = 1;
+	    for (cnt = 0; cnt < sizeof (opts) / sizeof (opts[0]); ++cnt)
+	      if (entry->d_un.d_val & (1 << cnt))
+		{
+		  printf ("%s%s", first ? "" : " ", opts[cnt]);
+		  first = 0;
+		}
+	    puts ("");
+	  }
+	break;
+
+      case DT_MIPS_IVERSION:
+	if (dynamic_strings != NULL)
+	  printf ("Interface Version: %s\n",
+		  dynamic_strings + entry->d_un.d_val);
+	else
+	  printf ("%#ld\n", (long) entry->d_un.d_ptr);
+	break;
+
+      case DT_MIPS_TIME_STAMP:
+	{
+	  char timebuf[20];
+	  time_t time = entry->d_un.d_val;
+	  strftime (timebuf, 20, "%Y-%m-%dT%H:%M:%S", gmtime (&time));
+	  printf ("Time Stamp: %s\n", timebuf);
+	}
+	break;
+
+      case DT_MIPS_RLD_VERSION:
+      case DT_MIPS_LOCAL_GOTNO:
+      case DT_MIPS_CONFLICTNO:
+      case DT_MIPS_LIBLISTNO:
+      case DT_MIPS_SYMTABNO:
+      case DT_MIPS_UNREFEXTNO:
+      case DT_MIPS_HIPAGENO:
+      case DT_MIPS_DELTA_CLASS_NO:
+      case DT_MIPS_DELTA_INSTANCE_NO:
+      case DT_MIPS_DELTA_RELOC_NO:
+      case DT_MIPS_DELTA_SYM_NO:
+      case DT_MIPS_DELTA_CLASSSYM_NO:
+      case DT_MIPS_COMPACT_SIZE:
+	printf ("%#ld\n", (long) entry->d_un.d_ptr);
+	break;
+
+      default:
+	printf ("%#lx\n", (long) entry->d_un.d_ptr);
       }
-      break;
-      
-    case DT_MIPS_RLD_VERSION:
-    case DT_MIPS_LOCAL_GOTNO:
-    case DT_MIPS_CONFLICTNO:
-    case DT_MIPS_LIBLISTNO:
-    case DT_MIPS_SYMTABNO:
-    case DT_MIPS_UNREFEXTNO:
-    case DT_MIPS_HIPAGENO:
-    case DT_MIPS_DELTA_CLASS_NO:
-    case DT_MIPS_DELTA_INSTANCE_NO:
-    case DT_MIPS_DELTA_RELOC_NO:
-    case DT_MIPS_DELTA_SYM_NO:
-    case DT_MIPS_DELTA_CLASSSYM_NO:
-    case DT_MIPS_COMPACT_SIZE:
-      printf ("%ld\n", (long) entry->d_un.d_ptr);
-      break;
-      
-    default:
-      printf ("%#lx\n", (long) entry->d_un.d_ptr);
-    }
 }
 
 /* Parse the dynamic segment */
@@ -1996,7 +1899,7 @@ process_dynamic_segment (file)
 
   GET_DATA_ALLOC (dynamic_addr, dynamic_size,
 		  edyn, Elf32_External_Dyn *, "dynamic segment");
-  
+
   /* SGI's ELF has more than one section in the DYNAMIC segment.  Determine
      how large .dynamic is now.  We can do this even before the byte
      swapping since the DT_NULL tag is recognizable.  */
@@ -2110,11 +2013,7 @@ process_dynamic_segment (file)
 	   ++i, ++ entry)
 	{
 	  if (entry->d_tag == DT_SYMINENT)
-	    {
-	      /* Note: these braces are necessary to avoid a syntax
-		 error from the SunOS4 C compiler.  */
-	      assert (sizeof (Elf_External_Syminfo) == entry->d_un.d_val);
-	    }
+	    assert (sizeof (Elf_External_Syminfo) == entry->d_un.d_val);
 	  else if (entry->d_tag == DT_SYMINSZ)
 	    syminsz = entry->d_un.d_val;
 	  else if (entry->d_tag == DT_SYMINFO)
@@ -2372,12 +2271,10 @@ process_dynamic_segment (file)
 	case DT_SYMENT	:
 	case DT_RELENT	:
 	case DT_PLTPADSZ:
-	case DT_MOVEENT	:
-	case DT_MOVESZ	:
-	case DT_INIT_ARRAYSZ:
-	case DT_FINI_ARRAYSZ:
+	case DT_MOVEENT:
+	case DT_MOVESZ:
 	  if (do_dynamic)
-	    printf ("%lu (bytes)\n", (unsigned long) entry->d_un.d_val);
+	    printf ("%ld (bytes)\n", entry->d_un.d_val);
 	  break;
 
 	case DT_VERDEFNUM:
@@ -2385,55 +2282,61 @@ process_dynamic_segment (file)
 	case DT_RELACOUNT:
 	case DT_RELCOUNT:
 	  if (do_dynamic)
-	    printf ("%lu\n", (unsigned long) entry->d_un.d_val);
+	    printf ("%ld\n", entry->d_un.d_val);
 	  break;
 
-	case DT_SYMINSZ:
+	case DT_SYMINSZ	:
 	case DT_SYMINENT:
-	case DT_SYMINFO:
+	case DT_SYMINFO	:
 	case DT_USED:
-	case DT_INIT_ARRAY:
-	case DT_FINI_ARRAY:
 	  if (do_dynamic)
 	    {
-	      if (dynamic_strings != NULL && entry->d_tag == DT_USED)
+	      char * name;
+
+	      if (dynamic_strings == NULL)
+		name = NULL;
+	      else
+		name = dynamic_strings + entry->d_un.d_val;
+
+
+
+	      if (name)
 		{
-		  char * name;
-
-		  name = dynamic_strings + entry->d_un.d_val;
-
-		  if (* name)
+		  switch (entry->d_tag)
 		    {
+		    case DT_USED:
 		      printf (_("Not needed object: [%s]\n"), name);
 		      break;
+
+		    default:
+		      printf ("%#lx\n", (long) entry->d_un.d_val);
 		    }
 		}
-	      
-	      printf ("%#lx\n", (long) entry->d_un.d_val);
+	      else
+		printf ("%#lx\n", (long) entry->d_un.d_val);
 	    }
 	  break;
 
-	case DT_BIND_NOW:
-	  /* The value of this entry is ignored.  */
-	  break;
-	  
 	default:
 	  if ((entry->d_tag >= DT_VERSYM) && (entry->d_tag <= DT_VERNEEDNUM))
-	    version_info [DT_VERSIONTAGIDX (entry->d_tag)] =
-	      entry->d_un.d_val;
-
-	  if (do_dynamic)
 	    {
-	      switch (elf_header.e_machine)
-		{
-		case EM_MIPS:
-		case EM_MIPS_RS4_BE:
-		  dynamic_segment_mips_val (entry);
-		  break;
-		default:
-		  printf ("%#lx\n", (long) entry->d_un.d_ptr);
-		}
+	      version_info [DT_VERSIONTAGIDX (entry->d_tag)] =
+		entry->d_un.d_val;
+
+	      if (do_dynamic)
+		printf ("%#lx\n", (long) entry->d_un.d_ptr);
 	    }
+	  else
+	    switch (elf_header.e_machine)
+	      {
+	      case EM_MIPS:
+	      case EM_MIPS_RS4_BE:
+		dynamic_segment_mips_val (entry);
+		break;
+	      default:
+		if (do_dynamic)
+		  printf ("%#lx\n", (long) entry->d_un.d_ptr);
+	      }
 	  break;
 	}
     }
@@ -2496,13 +2399,11 @@ process_version_sections (file)
 	    found = 1;
 
 	    printf
-	      (_("\nVersion definition section '%s' contains %ld entries:\n"),
+	      (_("\nVersion definition section '%s' contains %d entries:\n"),
 	       SECTION_NAME (section), section->sh_info);
 
-	    printf (_("  Addr: 0x"));
-	    printf_vma (section->sh_addr);
-	    printf (_("  Offset: %#08lx  Link: %lx (%s)\n"),
-		    section->sh_offset, section->sh_link,
+	    printf (_("  Addr: %#08x  Offset: %#08x  Link: %x (%s)\n"),
+		    section->sh_addr, section->sh_offset, section->sh_link,
 		    SECTION_NAME (section_headers + section->sh_link));
 
 	    GET_DATA_ALLOC (section->sh_offset, section->sh_size,
@@ -2518,7 +2419,7 @@ process_version_sections (file)
 		Elf_Internal_Verdaux   aux;
 		int                    j;
 		int                    isum;
-		
+
 		vstart = ((char *) edefs) + idx;
 
 		edef = (Elf_External_Verdef *) vstart;
@@ -2534,7 +2435,7 @@ process_version_sections (file)
 		printf (_("  %#06x: Rev: %d  Flags: %s"),
 			idx, ent.vd_version, get_ver_flags (ent.vd_flags));
 
-		printf (_("  Index: %d  Cnt: %d  "),
+		printf (_("  Index: %ld  Cnt: %ld  "),
 			ent.vd_ndx, ent.vd_cnt);
 
 		vstart += ent.vd_aux;
@@ -2574,8 +2475,8 @@ process_version_sections (file)
 
 	    free (edefs);
 	  }
-	  break;
-	  
+	break;
+
 	case SHT_GNU_verneed:
 	  {
 	    Elf_External_Verneed *  eneed;
@@ -2584,14 +2485,13 @@ process_version_sections (file)
 
 	    found = 1;
 
-	    printf (_("\nVersion needs section '%s' contains %ld entries:\n"),
+	    printf (_("\nVersion needs section '%s' contains %d entries:\n"),
 		    SECTION_NAME (section), section->sh_info);
 
-	    printf (_(" Addr: 0x"));
-	    printf_vma (section->sh_addr);
-	    printf (_("  Offset: %#08lx  Link to section: %ld (%s)\n"),
-		    section->sh_offset, section->sh_link,
-		    SECTION_NAME (section_headers + section->sh_link));
+	    printf
+	      (_(" Addr: %#08x  Offset: %#08x  Link to section: %d (%s)\n"),
+	       section->sh_addr, section->sh_offset, section->sh_link,
+	       SECTION_NAME (section_headers + section->sh_link));
 
 	    GET_DATA_ALLOC (section->sh_offset, section->sh_size,
 			    eneed, Elf_External_Verneed *,
@@ -2655,10 +2555,10 @@ process_version_sections (file)
 
 		idx += ent.vn_next;
 	      }
-	    
+
 	    free (eneed);
 	  }
-	  break;
+	break;
 
 	case SHT_GNU_versym:
 	  {
@@ -2688,16 +2588,14 @@ process_version_sections (file)
 	    printf (_("\nVersion symbols section '%s' contains %d entries:\n"),
 		    SECTION_NAME (section), total);
 
-	    printf (_(" Addr: "));
-	    printf_vma (section->sh_addr);
-	    printf (_("  Offset: %#08lx  Link: %lx (%s)\n"),
-		    section->sh_offset, section->sh_link,
+	    printf (_(" Addr: %#08x  Offset: %#08x  Link: %x (%s)\n"),
+		    section->sh_addr, section->sh_offset, section->sh_link,
 		    SECTION_NAME (link_section));
 
 	    GET_DATA_ALLOC (version_info [DT_VERSIONTAGIDX (DT_VERSYM)]
 			    - loadaddr,
 			    total * sizeof (short), edata,
-			    unsigned char *, "version symbol data");
+			    char *, "version symbol data");
 
 	    data = (unsigned short *) malloc (total * sizeof (short));
 
@@ -2936,10 +2834,10 @@ process_version_sections (file)
 	    free (strtab);
 	    free (symbols);
 	  }
-	  break;
-	
+	break;
+
 	default:
-	  break;
+	break;
 	}
     }
 
@@ -2963,8 +2861,6 @@ get_symbol_binding (binding)
     default:
       if (binding >= STB_LOPROC && binding <= STB_HIPROC)
 	sprintf (buff, _("<processor specific>: %d"), binding);
-      else if (binding >= STB_LOOS && binding <= STB_HIOS)
-	sprintf (buff, _("<OS specific>: %d"), binding);
       else
 	sprintf (buff, _("<unknown>: %d"), binding);
       return buff;
@@ -2987,8 +2883,6 @@ get_symbol_type (type)
     default:
       if (type >= STT_LOPROC && type <= STT_HIPROC)
 	sprintf (buff, _("<processor specific>: %d"), type);
-      else if (type >= STT_LOOS && type <= STT_HIOS)
-	sprintf (buff, _("<OS specific>: %d"), type);
       else
 	sprintf (buff, _("<unknown>: %d"), type);
       return buff;
@@ -3009,8 +2903,6 @@ get_symbol_index_type (type)
 	return "PRC";
       else if (type >= SHN_LORESERVE && type <= SHN_HIRESERVE)
 	return "RSV";
-      else if (type >= SHN_LOOS && type <= SHN_HIOS)
-	return "OS ";
       else
 	{
 	  static char buff [32];
@@ -3086,13 +2978,13 @@ process_symbol_table (file)
 	  return 0;
 	}
 
-      if (fread (nb, sizeof (nb), 1, file) != 1)
+      if (fread (& nb, sizeof (nb), 1, file) != 1)
 	{
 	  error (_("Failed to read in number of buckets\n"));
 	  return 0;
 	}
 
-      if (fread (nc, sizeof (nc), 1, file) != 1)
+      if (fread (& nc, sizeof (nc), 1, file) != 1)
 	{
 	  error (_("Failed to read in number of chains\n"));
 	  return 0;
@@ -3160,9 +3052,9 @@ process_symbol_table (file)
 	      && section->sh_type != SHT_DYNSYM)
 	    continue;
 
-	  printf (_("\nSymbol table '%s' contains %lu entries:\n"),
+	  printf (_("\nSymbol table '%s' contains %d entries:\n"),
 		  SECTION_NAME (section),
-		  (unsigned long) (section->sh_size / section->sh_entsize));
+		  section->sh_size / section->sh_entsize);
 	  fputs (_("  Num:    Value  Size Type    Bind   Ot  Ndx Name\n"),
 		 stdout);
 
@@ -3384,7 +3276,7 @@ process_symbol_table (file)
 	}
 
       for (hn = 0; hn < nbuckets; ++hn)
-	++ counts [lengths [hn]];
+	++counts[lengths[hn]];
 
       printf ("      0  %-10d (%5.1f%%)\n",
 	      counts[0], (counts[0] * 100.0) / nbuckets);
@@ -3425,7 +3317,7 @@ process_syminfo (file)
     return 0;
 
   if (dynamic_addr)
-    printf (_("\nDynamic info segment at offset 0x%lx contains %d entries:\n"),
+    printf (_("\nDynamic info segment at offset 0x%x contains %d entries:\n"),
 	    dynamic_syminfo_offset, dynamic_syminfo_nent);
 
   printf (_(" Num: Name                           BoundTo     Flags\n"));
@@ -3493,10 +3385,10 @@ dump_section (section, file)
   int             bytes;
   int             addr;
   unsigned char * data;
-  unsigned char * start;
-
+  char *          start;
+  
   bytes = section->sh_size;
-
+  
   if (bytes == 0)
     {
       printf (_("\nSection '%s' has no data to dump.\n"),
@@ -3505,24 +3397,24 @@ dump_section (section, file)
     }
   else
     printf (_("\nHex dump of section '%s':\n"), SECTION_NAME (section));
-
-  addr = section->sh_addr;
-
-  GET_DATA_ALLOC (section->sh_offset, bytes, start, unsigned char *,
+  
+  addr  = section->sh_addr;
+  
+  GET_DATA_ALLOC (section->sh_offset, bytes, start, char *,
 		  "section data");
-
+  
   data = start;
-
+  
   while (bytes)
     {
       int j;
       int k;
       int lbytes;
-
+      
       lbytes = (bytes > 16 ? 16 : bytes);
-
+      
       printf ("  0x%8.8x ", addr);
-
+      
       switch (elf_header.e_ident [EI_DATA])
 	{
 	case ELFDATA2LSB:
@@ -3532,12 +3424,12 @@ dump_section (section, file)
 		printf ("%2.2x", data [j]);
 	      else
 		printf ("  ");
-
+	      
 	      if (!(j & 0x3))
 		printf (" ");
 	    }
 	  break;
-
+	  
 	case ELFDATA2MSB:
 	  for (j = 0; j < 16; j++)
 	    {
@@ -3545,13 +3437,13 @@ dump_section (section, file)
 		printf ("%2.2x", data [j]);
 	      else
 		printf ("  ");
-
+	      
 	      if ((j & 3) == 3)
 		printf (" ");
 	    }
 	  break;
 	}
-
+      
       for (j = 0; j < lbytes; j++)
 	{
 	  k = data [j];
@@ -3560,14 +3452,14 @@ dump_section (section, file)
 	  else
 	    printf (".");
 	}
-
+      
       putchar ('\n');
-
+      
       data  += lbytes;
       addr  += lbytes;
       bytes -= lbytes;
     }
-
+  
   free (start);
 
   return 1;
@@ -3584,7 +3476,7 @@ read_leb128 (data, length_return, sign)
   unsigned int      num_read = 0;
   int               shift = 0;
   unsigned char     byte;
-
+  
   do
     {
       byte = * data ++;
@@ -3593,7 +3485,7 @@ read_leb128 (data, length_return, sign)
       result |= (byte & 0x7f) << shift;
 
       shift += 7;
-
+      
     }
   while (byte & 0x80);
 
@@ -3602,102 +3494,56 @@ read_leb128 (data, length_return, sign)
 
   if (sign && (shift < 32) && (byte & 0x40))
     result |= -1 << shift;
-
+  
   return result;
 }
 
-typedef struct State_Machine_Registers
-{
-  unsigned long	address;
-  unsigned int  file;
-  unsigned int  line;
-  unsigned int  column;
-  int           is_stmt;
-  int           basic_block;
-  int	        end_sequence;
-/* This variable hold the number of the last entry seen
-   in the File Table.  */
-  unsigned int  last_file_entry;
-} SMR;
 
-static SMR state_machine_regs;
-
-static void
-reset_state_machine (is_stmt)
-     int is_stmt;
-{
-  state_machine_regs.address = 0;
-  state_machine_regs.file = 1;
-  state_machine_regs.line = 1;
-  state_machine_regs.column = 0;
-  state_machine_regs.is_stmt = is_stmt;
-  state_machine_regs.basic_block = 0;
-  state_machine_regs.end_sequence = 0;
-  state_machine_regs.last_file_entry = 0;
-}
-
-/* Handled an extend line op.  Returns true if this is the end
-   of sequence.  */
 static int
-process_extended_line_op (data, is_stmt)
+process_extended_line_op (data, address)
      unsigned char * data;
-     int is_stmt;
+     long *          address;
 {
   unsigned char   op_code;
   int             bytes_read;
-  unsigned int    len;
-  unsigned char * name;
-  unsigned long   adr;
+  int             length;
+  unsigned char * orig_data = data;
+
+  length  = read_leb128 (data, & bytes_read, 0);
+  data   += bytes_read;
+  length += bytes_read;
   
-  len = read_leb128 (data, & bytes_read, 0);
-  data += bytes_read;
-
-  if (len == 0)
-    {
-      warn (_("badly formed extended line op encountered!"));
-      return bytes_read;
-    }
-
-  len += bytes_read;
   op_code = * data ++;
 
-  printf (_("  Extended opcode %d: "), op_code);
-  
   switch (op_code)
     {
     case DW_LNE_end_sequence:
-      printf (_("End of Sequence\n\n"));
-      reset_state_machine (is_stmt);
+      printf (_("  End Sequence\n\n"));
       break;
-
+      
     case DW_LNE_set_address:
       /* XXX - assumption here that address size is 4! */
-      adr = byte_get (data, 4);
-      printf (_("set Address to 0x%lx\n"), adr);
-      state_machine_regs.address = adr;
+      * address = byte_get (data, 4);
+      printf (_("  Set Address to %lx\n"), * address);
       break;
-
+      
     case DW_LNE_define_file:
-      printf (_("  define new File Table entry\n"));
-      printf (_("  Entry\tDir\tTime\tSize\tName\n"));
-	 
-      printf (_("   %d\t"), ++ state_machine_regs.last_file_entry);
-      name = data;
+      printf (_("  Define File: %s"), data);
       data += strlen (data) + 1;
-      printf (_("%lu\t"), read_leb128 (data, & bytes_read, 0));
+      printf (_(" Dir: %d"), read_leb128 (data, & bytes_read, 0));
       data += bytes_read;
-      printf (_("%lu\t"), read_leb128 (data, & bytes_read, 0));
+      printf (_(" Time: %d"), read_leb128 (data, & bytes_read, 0));
       data += bytes_read;
-      printf (_("%lu\t"), read_leb128 (data, & bytes_read, 0));
-      printf (_("%s\n\n"), name);
+      printf (_(" Size: %d"), read_leb128 (data, & bytes_read, 0));
       break;
-
+      
     default:
-      printf (_("UNKNOWN: length %d\n"), len - bytes_read);
+      warn (_("Unknown extended line op: %d of length %d\n"),
+	    op_code, length - bytes_read);
       break;
     }
 
-  return len;
+  return length;
 }
 
 
@@ -3710,214 +3556,199 @@ display_debug_lines (section, start, file)
   DWARF2_External_LineInfo * external;
   DWARF2_Internal_LineInfo   info;
   unsigned char *            standard_opcodes;
+  int                        i;
   unsigned char *            data = start;
   unsigned char *            end  = start + section->sh_size;
-  unsigned char *            end_of_sequence;
-  int                        i;
-
+  unsigned long              address;
+  unsigned int               line;
+  int                        is_stmt;
+  
+  
   printf (_("\nDump of debug contents of section %s:\n\n"),
 	  SECTION_NAME (section));
+  
+  external = (DWARF2_External_LineInfo *) start;
 
+  /* Check the length of the block.  */
+  info.li_length = BYTE_GET (external->li_length);
+  if (info.li_length > section->sh_size)
+    {
+      warn
+	(_("The line info appears to be corrupt - the section is too small\n"));
+      return 0;
+    }
+
+  /* Check its version number.  */
+  info.li_version = BYTE_GET (external->li_version);
+  if (info.li_version != 2)
+    {
+      warn (_("Only DWARF version 2 line info is currently supported.\n"));
+      return 0;
+    }
+
+  info.li_prologue_length = BYTE_GET (external->li_prologue_length);
+  info.li_min_insn_length = BYTE_GET (external->li_min_insn_length);
+  info.li_default_is_stmt = BYTE_GET (external->li_default_is_stmt);
+  info.li_line_base       = BYTE_GET (external->li_line_base);
+  info.li_line_range      = BYTE_GET (external->li_line_range);
+  info.li_opcode_base     = BYTE_GET (external->li_opcode_base);
+
+  /* Sign extend the line base field.  */
+  info.li_line_base <<= 24;
+  info.li_line_base >>= 24;
+  
+  printf (_("  Length:                      %d\n"), info.li_length);
+  printf (_("  DWARF Version:               %d\n"), info.li_version);
+  printf (_("  Prolgue Length:              %d\n"), info.li_prologue_length);
+  printf (_("  Minimum Instruction Length:  %d\n"), info.li_min_insn_length);
+  printf (_("  Initial value of 'is_stmt':  %d\n"), info.li_default_is_stmt);
+  printf (_("  Line Base:                   %d\n"), info.li_line_base);
+  printf (_("  Line Range:                  %d\n"), info.li_line_range);
+  printf (_("  Opcode Base:                 %d\n"), info.li_opcode_base);
+	  
+  /* Display the contents of the Opcodes table.  */
+  standard_opcodes = start + sizeof (* external);
+
+  printf (_("\n Opcodes:\n"));
+
+  for (i = 1; i < info.li_opcode_base; i++)
+    printf (_("  Opcode %d has %d args\n"), i, standard_opcodes[i]);
+
+
+  /* Display the contents of the Directory table.  */
+  data = standard_opcodes + info.li_opcode_base - 1;
+
+  if (* data == 0)
+    printf (_("\n The Directory Table is empty\n"));
+  else
+    {
+      printf (_("\n The Directory Table:\n"));
+      
+      while (* data != 0)
+	{
+	  printf (_("  %s\n"), data);
+
+	  data += strlen (data) + 1;
+	}
+    }
+
+  /* Skip the NUL at the end of the table.  */
+  data ++;
+  
+  /* Display the contents of the File Name table.  */
+  if (* data == 0)
+    printf (_("\n The File Name Table is empty\n"));
+  else
+    {
+      printf (_("\n The File Name Table:\n"));
+      printf (_("  Name\t\tDir\tTime\tSize\n"));
+      
+      while (* data != 0)
+	{
+	  int bytes_read;
+	  
+	  printf (_("  %s"), data);
+
+	  data += strlen (data) + 1;
+
+	  printf (_("\t%lu"), read_leb128 (data, & bytes_read, 0));
+	  data += bytes_read;
+	  printf (_("\t%lu"), read_leb128 (data, & bytes_read, 0));
+	  data += bytes_read;
+	  printf (_("\t%lu\n"), read_leb128 (data, & bytes_read, 0));
+	  data += bytes_read;
+	}
+    }
+
+  /* Skip the NUL at the end of the table.  */
+  data ++;
+
+  /* Now display the statements:  */
+  printf (_("\n Line Number Statements:\n"));
+  
+  address = 0;
+  line    = 1;
+  is_stmt = info.li_default_is_stmt;
+  
   while (data < end)
     {
-      external = (DWARF2_External_LineInfo *) data;
+      unsigned char op_code;
+      int           adv;
+      int           bytes_read;
+      
+      op_code = * data ++;
 
-      /* Check the length of the block.  */
-      info.li_length = BYTE_GET (external->li_length);
-      if (info.li_length > section->sh_size)
+      switch (op_code)
 	{
-	  warn
-	    (_("The line info appears to be corrupt - the section is too small\n"));
-	  return 0;
-	}
-      
-      /* Check its version number.  */
-      info.li_version = BYTE_GET (external->li_version);
-      if (info.li_version != 2)
-	{
-	  warn (_("Only DWARF version 2 line info is currently supported.\n"));
-	  return 0;
-	}
-      
-      info.li_prologue_length = BYTE_GET (external->li_prologue_length);
-      info.li_min_insn_length = BYTE_GET (external->li_min_insn_length);
-      info.li_default_is_stmt = BYTE_GET (external->li_default_is_stmt);
-      info.li_line_base       = BYTE_GET (external->li_line_base);
-      info.li_line_range      = BYTE_GET (external->li_line_range);
-      info.li_opcode_base     = BYTE_GET (external->li_opcode_base);
-      
-      /* Sign extend the line base field.  */
-      info.li_line_base <<= 24;
-      info.li_line_base >>= 24;
-      
-      printf (_("  Length:                      %ld\n"), info.li_length);
-      printf (_("  DWARF Version:               %d\n"), info.li_version);
-      printf (_("  Prolgue Length:              %d\n"), info.li_prologue_length);
-      printf (_("  Minimum Instruction Length:  %d\n"), info.li_min_insn_length);
-      printf (_("  Initial value of 'is_stmt':  %d\n"), info.li_default_is_stmt);
-      printf (_("  Line Base:                   %d\n"), info.li_line_base);
-      printf (_("  Line Range:                  %d\n"), info.li_line_range);
-      printf (_("  Opcode Base:                 %d\n"), info.li_opcode_base);
-
-      end_of_sequence = data + info.li_length + sizeof (info.li_length);
-
-      reset_state_machine (info.li_default_is_stmt);
-      
-      /* Display the contents of the Opcodes table.  */
-      standard_opcodes = data + sizeof (* external);
-      
-      printf (_("\n Opcodes:\n"));
-      
-      for (i = 1; i < info.li_opcode_base; i++)
-	printf (_("  Opcode %d has %d args\n"), i, standard_opcodes[i]);
-      
-      /* Display the contents of the Directory table.  */
-      data = standard_opcodes + info.li_opcode_base - 1;
-      
-      if (* data == 0)
-	printf (_("\n The Directory Table is empty.\n"));
-      else
-	{
-	  printf (_("\n The Directory Table:\n"));
+	case DW_LNS_extended_op:
+	  data += process_extended_line_op (data, & address);
+	  break;
 	  
-	  while (* data != 0)
-	    {
-	      printf (_("  %s\n"), data);
-	      
-	      data += strlen (data) + 1;
-	    }
-	}
-      
-      /* Skip the NUL at the end of the table.  */
-      data ++;
-      
-      /* Display the contents of the File Name table.  */
-      if (* data == 0)
-	printf (_("\n The File Name Table is empty.\n"));
-      else
-	{
-	  printf (_("\n The File Name Table:\n"));
-	  printf (_("  Entry\tDir\tTime\tSize\tName\n"));
+	case DW_LNS_copy:
+	  printf (_("  Copy\n"));
+	  break;
 	  
-	  while (* data != 0)
-	    {
-	      char * name;
-	      int bytes_read;
-	      
-	      printf (_("  %d\t"), ++ state_machine_regs.last_file_entry);
-	      name = data;
-	      
-	      data += strlen (data) + 1;
-	      
-	      printf (_("%lu\t"), read_leb128 (data, & bytes_read, 0));
-	      data += bytes_read;
-	      printf (_("%lu\t"), read_leb128 (data, & bytes_read, 0));
-	      data += bytes_read;
-	      printf (_("%lu\t"), read_leb128 (data, & bytes_read, 0));
-	      data += bytes_read;
-	      printf (_("%s\n"), name);
-	    }
-	}
-      
-      /* Skip the NUL at the end of the table.  */
-      data ++;
-      
-      /* Now display the statements.  */
-      printf (_("\n Line Number Statements:\n"));
-      
-      
-      while (data < end_of_sequence)
-	{
-	  unsigned char op_code;
-	  int           adv;
-	  int           bytes_read;
+	case DW_LNS_advance_pc:
+	  adv = info.li_min_insn_length * read_leb128 (data, & bytes_read, 0);
+	  data += bytes_read;
+	  address += adv;
+	  printf (_("  Advance PC by %x to %x\n"), adv, address);
+	  break;
 	  
-	  op_code = * data ++;
+	case DW_LNS_advance_line:
+	  adv = read_leb128 (data, & bytes_read, 0);
+	  data += bytes_read;
+	  line += adv;
+	  printf (_("  Advance Line by %d to %d\n"), adv, line);
+	  break;
 	  
-	  switch (op_code)
-	    {
-	    case DW_LNS_extended_op:
-	      data += process_extended_line_op (data, info.li_default_is_stmt);
-	      break;
-	      
-	    case DW_LNS_copy:
-	      printf (_("  Copy\n"));
-	      break;
-	      
-	    case DW_LNS_advance_pc:
-	      adv = info.li_min_insn_length * read_leb128 (data, & bytes_read, 0);
-	      data += bytes_read;
-	      state_machine_regs.address += adv;
-	      printf (_("  Advance PC by %d to %lx\n"), adv,
-		      state_machine_regs.address);
-	      break;
-	      
-	    case DW_LNS_advance_line:
-	      adv = read_leb128 (data, & bytes_read, 1);
-	      data += bytes_read;
-	      state_machine_regs.line += adv;
-	      printf (_("  Advance Line by %d to %d\n"), adv,
-		      state_machine_regs.line);
-	      break;
-	      
-	    case DW_LNS_set_file:
-	      adv = read_leb128 (data, & bytes_read, 0);
-	      data += bytes_read;
-	      printf (_("  Set File Name to entry %d in the File Name Table\n"),
-		      adv);
-	      state_machine_regs.file = adv;
-	      break;
-	      
-	    case DW_LNS_set_column:
-	      adv = read_leb128 (data, & bytes_read, 0);
-	      data += bytes_read;
-	      printf (_("  Set column to %d\n"), adv);
-	      state_machine_regs.column = adv;
-	      break;
-	      
-	    case DW_LNS_negate_stmt:
-	      adv = state_machine_regs.is_stmt;
-	      adv = ! adv;
-	      printf (_("  Set is_stmt to %d\n"), adv);
-	      state_machine_regs.is_stmt = adv;
-	      break;
-	      
-	    case DW_LNS_set_basic_block:
-	      printf (_("  Set basic block\n"));
-	      state_machine_regs.basic_block = 1;
-	      break;
-	      
-	    case DW_LNS_const_add_pc:
-	      adv = (255 - info.li_opcode_base) / info.li_line_range;
-	      state_machine_regs.address += adv;
-	      printf (_("  Advance PC by constant %d to 0x%lx\n"), adv,
-		      state_machine_regs.address);
-	      break;
-	      
-	    case DW_LNS_fixed_advance_pc:
-	      adv = byte_get (data, 2);
-	      data += 2;
-	      state_machine_regs.address += adv;
-	      printf (_("  Advance PC by fixed size amount %d to 0x%lx\n"),
-		      adv, state_machine_regs.address);
-	      break;
-	      
-	    default:
-	      op_code -= info.li_opcode_base;
-	      adv      = (op_code / info.li_line_range) * info.li_min_insn_length;
-	      state_machine_regs.address += adv;
-	      printf (_("  Special opcode %d: advance Address by %d to 0x%lx"),
-		      op_code, adv, state_machine_regs.address);
-	      adv    += (op_code % info.li_line_range) + info.li_line_base;
-	      state_machine_regs.line += adv;
-	      printf (_(" and Line by %d to %d\n"),
-		      adv, state_machine_regs.line);
-	      break;
-	    }
+	case DW_LNS_set_file:
+	  adv = read_leb128 (data, & bytes_read, 0);
+	  data += bytes_read;
+	  printf (_("  Set File Name to entry %d in the File Name Table\n"),
+		  adv);
+	  break;
+	  
+	case DW_LNS_set_column:
+	  adv = read_leb128 (data, & bytes_read, 0);
+	  data += bytes_read;
+	  printf (_("  Set column to %d\n"), adv);
+	  break;
+	  
+	case DW_LNS_negate_stmt:
+	  printf (_("  Set is_stmt to %d\n"), is_stmt);
+	  break;
+	  
+	case DW_LNS_set_basic_block:
+	  printf (_("  Set basic block\n"));
+	  break;
+	  
+	case DW_LNS_const_add_pc:
+	  adv = (255 - info.li_opcode_base) / info.li_line_range;
+	  address += adv;
+	  printf (_("  Advance PC by constant %d to %x\n"), adv, address);
+	  break;
+	  
+	case DW_LNS_fixed_advance_pc:
+	  adv = byte_get (data, 2);
+	  data += 2;
+	  address += adv;
+	  printf (_("  Advance PC by fixed size amount %d to %x\n"),
+		  adv, address);
+	  break;
+	  
+	default:
+	  op_code -= info.li_opcode_base;
+	  address += (op_code / info.li_line_range) * info.li_min_insn_length,
+	  line    += (op_code % info.li_line_range) + info.li_line_base;
+	  printf
+	    (_("  Increase by %d, setting address to %lx and line to %d:\n"),
+	     op_code, address, line);
+	  break;
 	}
-      printf ("\n");
     }
   
+  printf ("\n");
   return 1;
 }
 
@@ -3934,14 +3765,14 @@ display_debug_pubnames (section, start, file)
   end = start + section->sh_size;
 
   printf (_("Contents of the %s section:\n\n"), SECTION_NAME (section));
-
+  
   while (start < end)
     {
       unsigned char * data;
       unsigned long   offset;
-
+      
       external = (DWARF2_External_PubNames *) start;
-
+  
       pubnames.pn_length  = BYTE_GET (external->pn_length);
       pubnames.pn_version = BYTE_GET (external->pn_version);
       pubnames.pn_offset  = BYTE_GET (external->pn_offset);
@@ -3949,20 +3780,20 @@ display_debug_pubnames (section, start, file)
 
       data   = start + sizeof (* external);
       start += pubnames.pn_length + sizeof (external->pn_length);
-
+      
       if (pubnames.pn_version != 2)
 	{
 	  warn (_("Only DWARF 2 pubnames are currently supported"));
 	  continue;
 	}
-
-      printf (_("  Length:                              %ld\n"),
+      
+      printf (_("  Length:                              %d\n"),
 	      pubnames.pn_length);
       printf (_("  Version:                             %d\n"),
 	      pubnames.pn_version);
-      printf (_("  Offset into .debug_info section:     %ld\n"),
+      printf (_("  Offset into .debug_info section:     %d\n"),
 	      pubnames.pn_offset);
-      printf (_("  Size of area in .debug_info section: %ld\n"),
+      printf (_("  Size of area in .debug_info section: %d\n"),
 	      pubnames.pn_size);
 
       printf (_("\n    Offset\tName\n"));
@@ -3974,13 +3805,13 @@ display_debug_pubnames (section, start, file)
 	  if (offset != 0)
 	    {
 	      data += 4;
-	      printf ("    %ld\t\t%s\n", offset, data);
+	      printf ("    %d\t\t%s\n", offset, data);
 	      data += strlen (data) + 1;
 	    }
 	}
       while (offset != 0);
     }
-
+	  
   printf ("\n");
   return 1;
 }
@@ -4046,8 +3877,8 @@ get_TAG_name (tag)
     default:
       {
 	static char buffer [100];
-
-	sprintf (buffer, _("Unknown TAG value: %lx"), tag);
+	
+	sprintf (buffer, _("Unknown TAG value: %x"), tag);
 	return buffer;
       }
     }
@@ -4141,8 +3972,8 @@ get_AT_name (attribute)
     default:
       {
 	static char buffer [100];
-
-	sprintf (buffer, _("Unknown AT value: %lx"), attribute);
+	
+	sprintf (buffer, _("Unknown AT value: %x"), attribute);
 	return buffer;
       }
     }
@@ -4178,8 +4009,8 @@ get_FORM_name (form)
     default:
       {
 	static char buffer [100];
-
-	sprintf (buffer, _("Unknown FORM value: %lx"), form);
+	
+	sprintf (buffer, _("Unknown FORM value: %x"), form);
 	return buffer;
       }
     }
@@ -4214,20 +4045,20 @@ static void
 free_abbrevs PARAMS ((void))
 {
   abbrev_entry * abbrev;
-
+  
   for (abbrev = first_abbrev; abbrev;)
     {
       abbrev_entry * next = abbrev->next;
       abbrev_attr  * attr;
-
+      
       for (attr = abbrev->first_attr; attr;)
 	{
 	  abbrev_attr * next = attr->next;
-
+	  
 	  free (attr);
 	  attr = next;
 	}
-
+      
       free (abbrev);
       abbrev = next;
     }
@@ -4260,7 +4091,7 @@ add_abbrev (number, tag, children)
     first_abbrev = entry;
   else
     last_abbrev->next = entry;
-
+  
   last_abbrev = entry;
 }
 
@@ -4285,12 +4116,12 @@ add_abbrev_attr (attribute, form)
     last_abbrev->first_attr = attr;
   else
     last_abbrev->last_attr->next = attr;
-
+  
   last_abbrev->last_attr = attr;
 }
 
 /* Processes the (partial) contents of a .debug_abbrev section.
-   Returns NULL if the end of the section was encountered.
+   Returns NULL if the end of the section was encountered. 
    Returns the address after the last byte read if the end of
    an abbreviation set was found.  */
 
@@ -4300,8 +4131,8 @@ process_abbrev_section (start, end)
      unsigned char * end;
 {
   if (first_abbrev != NULL)
-    return NULL;
-
+    return;
+  
   while (start < end)
     {
       int           bytes_read;
@@ -4309,13 +4140,13 @@ process_abbrev_section (start, end)
       unsigned long tag;
       unsigned long attribute;
       int           children;
-
+      
       entry = read_leb128 (start, & bytes_read, 0);
       start += bytes_read;
 
       if (entry == 0)
 	return start;
-
+      
       tag = read_leb128 (start, & bytes_read, 0);
       start += bytes_read;
 
@@ -4326,7 +4157,7 @@ process_abbrev_section (start, end)
       do
 	{
 	  unsigned long form;
-
+	  
 	  attribute = read_leb128 (start, & bytes_read, 0);
 	  start += bytes_read;
 
@@ -4338,7 +4169,7 @@ process_abbrev_section (start, end)
 	}
       while (attribute != 0);
     }
-
+  
   return NULL;
 }
 
@@ -4351,24 +4182,24 @@ display_debug_abbrev (section, start, file)
 {
   abbrev_entry * entry;
   unsigned char * end = start + section->sh_size;
-
+  
   printf (_("Contents of the %s section:\n\n"), SECTION_NAME (section));
 
   do
     {
       start = process_abbrev_section (start, end);
-
+  
       printf (_("  Number TAG\n"));
 
       for (entry = first_abbrev; entry; entry = entry->next)
 	{
 	  abbrev_attr * attr;
-
-	  printf (_("   %ld      %s    [%s]\n"),
-		  entry->entry,
+	  
+	  printf (_("   %d      %s    [%s]\n"),
+		  entry->entry, 
 		  get_TAG_name (entry->tag),
 		  entry->children ? _("has children") : _("no children"));
-
+	  
 	  for (attr = entry->first_attr; attr; attr = attr->next)
 	    {
 	      printf (_("    %-18s %s\n"),
@@ -4378,9 +4209,9 @@ display_debug_abbrev (section, start, file)
 	}
     }
   while (start);
-
+  
   printf ("\n");
-
+  
   return 1;
 }
 
@@ -4390,10 +4221,10 @@ display_block (data, length)
      unsigned char * data;
      unsigned long   length;
 {
-  printf (_(" %lu byte block: "), length);
-
+  printf (_(" %d byte block: "), length);
+  
   while (length --)
-    printf ("%lx ", byte_get (data ++, 1));
+    printf ("%x ", byte_get (data ++, 1));
 
   return data;
 }
@@ -4405,27 +4236,27 @@ decode_location_expression (data, pointer_size)
 {
   unsigned char op;
   int           bytes_read;
-
+    
   op = * data ++;
 
   switch (op)
     {
-    case DW_OP_addr:	printf ("DW_OP_addr: %lx", byte_get (data, pointer_size)); break;
+    case DW_OP_addr:	printf ("DW_OP_addr: %x", byte_get (data, pointer_size)); break;
     case DW_OP_deref:	printf ("DW_OP_deref"); break;
-    case DW_OP_const1u:	printf ("DW_OP_const1u: %lu", byte_get (data, 1)); break;
-    case DW_OP_const1s:	printf ("DW_OP_const1s: %ld", (long) byte_get (data, 1)); break;
-    case DW_OP_const2u:	printf ("DW_OP_const2u: %lu", byte_get (data, 2)); break;
-    case DW_OP_const2s:	printf ("DW_OP_const2s: %ld", (long) byte_get (data, 2)); break;
-    case DW_OP_const4u:	printf ("DW_OP_const4u: %lu", byte_get (data, 4)); break;
-    case DW_OP_const4s:	printf ("DW_OP_const4s: %ld", (long) byte_get (data, 4)); break;
-    case DW_OP_const8u:	printf ("DW_OP_const8u: %lu %lu", byte_get (data, 4), byte_get (data + 4, 4)); break;
-    case DW_OP_const8s:	printf ("DW_OP_const8s: %ld %ld", byte_get (data, 4), byte_get (data + 4, 4)); break;
+    case DW_OP_const1u:	printf ("DW_OP_const1u: %u", byte_get (data, 1)); break;
+    case DW_OP_const1s:	printf ("DW_OP_const1s: %d", byte_get (data, 1)); break;
+    case DW_OP_const2u:	printf ("DW_OP_const2u: %u", byte_get (data, 2)); break;
+    case DW_OP_const2s:	printf ("DW_OP_const2s: %d", byte_get (data, 2)); break;
+    case DW_OP_const4u:	printf ("DW_OP_const4u: %u", byte_get (data, 4)); break;
+    case DW_OP_const4s:	printf ("DW_OP_const4s: %d", byte_get (data, 4)); break;
+    case DW_OP_const8u:	printf ("DW_OP_const8u: %u %u", byte_get (data, 4), byte_get (data, 4)); break;
+    case DW_OP_const8s:	printf ("DW_OP_const8s: %d %d", byte_get (data, 4), byte_get (data, 4)); break;
     case DW_OP_constu:	printf ("DW_OP_constu: %lu", read_leb128 (data, NULL, 0)); break;
     case DW_OP_consts:	printf ("DW_OP_consts: %ld", read_leb128 (data, NULL, 1)); break;
     case DW_OP_dup:	printf ("DW_OP_dup"); break;
     case DW_OP_drop:	printf ("DW_OP_drop"); break;
     case DW_OP_over:	printf ("DW_OP_over"); break;
-    case DW_OP_pick:	printf ("DW_OP_pick: %ld", byte_get (data, 1)); break;
+    case DW_OP_pick:	printf ("DW_OP_pick: %d", byte_get (data, 1)); break;
     case DW_OP_swap:	printf ("DW_OP_swap"); break;
     case DW_OP_rot:	printf ("DW_OP_rot"); break;
     case DW_OP_xderef:	printf ("DW_OP_xderef"); break;
@@ -4444,14 +4275,14 @@ decode_location_expression (data, pointer_size)
     case DW_OP_shr:	printf ("DW_OP_shr"); break;
     case DW_OP_shra:	printf ("DW_OP_shra"); break;
     case DW_OP_xor:	printf ("DW_OP_xor"); break;
-    case DW_OP_bra:	printf ("DW_OP_bra: %ld", byte_get (data, 2)); break;
+    case DW_OP_bra:	printf ("DW_OP_bra: %d", byte_get (data, 2)); break;
     case DW_OP_eq:	printf ("DW_OP_eq"); break;
     case DW_OP_ge:	printf ("DW_OP_ge"); break;
     case DW_OP_gt:	printf ("DW_OP_gt"); break;
     case DW_OP_le:	printf ("DW_OP_le"); break;
     case DW_OP_lt:	printf ("DW_OP_lt"); break;
     case DW_OP_ne:	printf ("DW_OP_ne"); break;
-    case DW_OP_skip:	printf ("DW_OP_skip: %ld", byte_get (data, 2)); break;
+    case DW_OP_skip:	printf ("DW_OP_skip: %d", byte_get (data, 2)); break;
     case DW_OP_lit0:	printf ("DW_OP_lit0"); break;
     case DW_OP_lit1:	printf ("DW_OP_lit1"); break;
     case DW_OP_lit2:	printf ("DW_OP_lit2"); break;
@@ -4552,8 +4383,8 @@ decode_location_expression (data, pointer_size)
     case DW_OP_fbreg:	printf ("DW_OP_fbreg: %ld", read_leb128 (data, NULL, 1)); break;
     case DW_OP_bregx:	printf ("DW_OP_bregx: %lu %ld", read_leb128 (data, & bytes_read, 0), read_leb128 (data + bytes_read, NULL, 1)); break;
     case DW_OP_piece:	printf ("DW_OP_piece: %lu", read_leb128 (data, NULL, 0)); break;
-    case DW_OP_deref_size:	printf ("DW_OP_deref_size: %ld", byte_get (data, 1)); break;
-    case DW_OP_xderef_size:	printf ("DW_OP_xderef_size: %ld", byte_get (data, 1)); break;
+    case DW_OP_deref_size:	printf ("DW_OP_deref_size: %d", byte_get (data, 1)); break;
+    case DW_OP_xderef_size:	printf ("DW_OP_xderef_size: %d", byte_get (data, 1)); break;
     case DW_OP_nop:	printf ("DW_OP_nop"); break;
 
     default:
@@ -4577,110 +4408,98 @@ read_and_display_attr (attribute, form, data, pointer_size)
   unsigned long   uvalue;
   unsigned char * block_start;
   int             bytes_read;
-  int		  is_ref = 0;
-
+  
   printf ("     %-18s:", get_AT_name (attribute));
-
-  switch (form)
-    {
-    case DW_FORM_ref_addr:
-    case DW_FORM_ref1:
-    case DW_FORM_ref2:
-    case DW_FORM_ref4:
-    case DW_FORM_ref8:
-    case DW_FORM_ref_udata:
-      is_ref = 1;
-    }
-
+  
   switch (form)
     {
     case DW_FORM_ref_addr:
     case DW_FORM_addr:
       uvalue = byte_get (data, pointer_size);
-      printf (is_ref ? " <%x>" : " %#x", uvalue);
+      printf (" %x", uvalue);
       data += pointer_size;
       break;
-
-    case DW_FORM_ref1:
-    case DW_FORM_flag:
+      
+    case DW_FORM_ref1: 
+    case DW_FORM_flag: 
     case DW_FORM_data1:
       uvalue = byte_get (data ++, 1);
-      printf (is_ref ? " <%x>" : " %d", uvalue);
+      printf (" %x", uvalue);
       break;
-
-    case DW_FORM_ref2:
+      
+    case DW_FORM_ref2: 
     case DW_FORM_data2:
       uvalue = byte_get (data, 2);
       data += 2;
-      printf (is_ref ? " <%x>" : " %d", uvalue);
+      printf (" %x", uvalue);
       break;
-
-    case DW_FORM_ref4:
+      
+    case DW_FORM_ref4: 
     case DW_FORM_data4:
       uvalue = byte_get (data, 4);
       data += 4;
-      printf (is_ref ? " <%x>" : " %d", uvalue);
+      printf (" %x", uvalue);
       break;
-
-    case DW_FORM_ref8:
+      
+    case DW_FORM_ref8: 
     case DW_FORM_data8:
       uvalue = byte_get (data, 4);
-      printf (" %lx", uvalue);
-      printf (" %lx", byte_get (data + 4, 4));
+      printf (" %x", uvalue);
+      printf (" %x", byte_get (data + 4, 4));
       data += 8;
       break;
-
+      
     case DW_FORM_string:
       printf (" %s", data);
       data += strlen (data) + 1;
       break;
-
+      
     case DW_FORM_sdata:
       uvalue = read_leb128 (data, & bytes_read, 1);
       data += bytes_read;
       printf (" %ld", (long) uvalue);
       break;
-
-    case DW_FORM_ref_udata:
-    case DW_FORM_udata:
+	  
+    case DW_FORM_ref_udata: 
+    case DW_FORM_udata: 
       uvalue = read_leb128 (data, & bytes_read, 0);
       data += bytes_read;
-      printf (is_ref ? " <%lx>" : " %ld", uvalue);
+      printf (" %lx", uvalue);
       break;
-
+      
     case DW_FORM_block:
       uvalue = read_leb128 (data, & bytes_read, 0);
       block_start = data + bytes_read;
       data = display_block (block_start, uvalue);
       uvalue = * block_start;
       break;
-
-    case DW_FORM_block1:
+	    
+    case DW_FORM_block1: 
       uvalue = byte_get (data, 1);
       block_start = data + 1;
       data = display_block (block_start, uvalue);
       uvalue = * block_start;
       break;
-
+	    
     case DW_FORM_block2:
       uvalue = byte_get (data, 2);
       block_start = data + 2;
       data = display_block (block_start, uvalue);
       uvalue = * block_start;
       break;
-
+	    
     case DW_FORM_block4:
       uvalue = byte_get (data, 4);
       block_start = data + 4;
       data = display_block (block_start, uvalue);
       uvalue = * block_start;
       break;
-
-    case DW_FORM_strp:
-    case DW_FORM_indirect:
+      
+    case DW_FORM_strp: 
+    case DW_FORM_indirect: 
       warn (_("Unable to handle FORM: %d"), form);
       break;
-
+      
     default:
       warn (_("Unrecognised form: %d"), form);
       break;
@@ -4689,7 +4508,7 @@ read_and_display_attr (attribute, form, data, pointer_size)
   /* For some attributes we can display futher information.  */
 
   printf ("\t");
-
+  
   switch (attribute)
     {
     case DW_AT_inline:
@@ -4698,16 +4517,16 @@ read_and_display_attr (attribute, form, data, pointer_size)
 	case DW_INL_not_inlined:          printf (_("(not inlined)")); break;
 	case DW_INL_inlined:              printf (_("(inlined)")); break;
 	case DW_INL_declared_not_inlined: printf (_("(declared as inline but ignored)")); break;
-	case DW_INL_declared_inlined:     printf (_("(declared as inline and inlined)")); break;
-	default: printf (_("  (Unknown inline attribute value: %lx)"), uvalue); break;
+	case DW_INL_declared_inlined:     printf (_("(declared as inline and implemented)")); break;
+	defailt: printf (_("  (Unknown inline attribute value: %x)"), uvalue); break;
 	}
       break;
-
+      
     case DW_AT_frame_base:
       if (uvalue >= DW_OP_reg0 && uvalue <= DW_OP_reg31)
-	printf ("(reg %ld)", uvalue - DW_OP_reg0);
+	printf ("(reg %d)", uvalue - DW_OP_reg0);
       break;
-
+      
     case DW_AT_language:
       switch (uvalue)
 	{
@@ -4722,7 +4541,7 @@ read_and_display_attr (attribute, form, data, pointer_size)
 	case DW_LANG_Cobol74:        printf ("(Cobol 74)"); break;
 	case DW_LANG_Cobol85:        printf ("(Cobol 85)"); break;
 	case DW_LANG_Mips_Assembler: printf ("(MIPS assembler)"); break;
-	default:                     printf ("(Unknown: %lx)", uvalue); break;
+	default:                     printf ("(Unknown: %x)", uvalue); break;
 	}
       break;
 
@@ -4747,7 +4566,7 @@ read_and_display_attr (attribute, form, data, pointer_size)
 	  break;
 	}
       break;
-
+      
     case DW_AT_accessibility:
       switch (uvalue)
 	{
@@ -4757,7 +4576,7 @@ read_and_display_attr (attribute, form, data, pointer_size)
 	default:		        printf ("(unknown accessibility)"); break;
 	}
       break;
-
+      
     case DW_AT_visibility:
       switch (uvalue)
 	{
@@ -4767,7 +4586,7 @@ read_and_display_attr (attribute, form, data, pointer_size)
 	default:		printf ("(unknown visibility)"); break;
 	}
       break;
-
+      
     case DW_AT_virtuality:
       switch (uvalue)
 	{
@@ -4777,7 +4596,7 @@ read_and_display_attr (attribute, form, data, pointer_size)
 	default:		        printf ("(unknown virtuality)"); break;
 	}
       break;
-
+      
     case DW_AT_identifier_case:
       switch (uvalue)
 	{
@@ -4788,7 +4607,7 @@ read_and_display_attr (attribute, form, data, pointer_size)
 	default:		        printf ("(unknown case)"); break;
 	}
       break;
-
+      
     case DW_AT_calling_convention:
       switch (uvalue)
 	{
@@ -4803,15 +4622,13 @@ read_and_display_attr (attribute, form, data, pointer_size)
 	    printf ("(unknown convention)");
 	}
       break;
-
+      
     case DW_AT_location:
-    case DW_AT_data_member_location:
-    case DW_AT_vtable_elem_location:
       printf ("(");
       decode_location_expression (block_start, pointer_size);
       printf (")");
       break;
-
+      
     default:
       break;
     }
@@ -4828,7 +4645,7 @@ display_debug_info (section, start, file)
 {
   unsigned char * end = start + section->sh_size;
   unsigned char * section_begin = start;
-
+  
   printf (_("The section %s contains:\n\n"), SECTION_NAME (section));
 
   while (start < end)
@@ -4837,8 +4654,8 @@ display_debug_info (section, start, file)
       DWARF2_Internal_CompUnit   compunit;
       unsigned char *            tags;
       int                        i;
-      int			 level;
-
+      int                        extra = 0;
+      
       external = (DWARF2_External_CompUnit *) start;
 
       compunit.cu_length        = BYTE_GET (external->cu_length);
@@ -4848,7 +4665,7 @@ display_debug_info (section, start, file)
 
       tags = start + sizeof (* external);
       start += compunit.cu_length + sizeof (external->cu_length);
-
+      
       if (compunit.cu_version != 2)
 	{
 	  warn (_("Only version 2 DWARF debug information is currently supported.\n"));
@@ -4856,60 +4673,63 @@ display_debug_info (section, start, file)
 	}
 
       printf (_("  Compilation Unit:\n"));
-      printf (_("   Length:        %ld\n"), compunit.cu_length);
+      printf (_("   Length:        %d\n"), compunit.cu_length);
       printf (_("   Version:       %d\n"), compunit.cu_version);
-      printf (_("   Abbrev Offset: %ld\n"), compunit.cu_abbrev_offset);
+      printf (_("   Abbrev Offset: %d\n"), compunit.cu_abbrev_offset);
       printf (_("   Pointer Size:  %d\n"), compunit.cu_pointer_size);
-
+      
       if (first_abbrev != NULL)
 	free_abbrevs ();
 
       /* Read in the abbrevs used by this compilation unit.  */
-
+      
       {
 	Elf32_Internal_Shdr * sec;
 	unsigned char *       begin;
-
+	
 	/* Locate the .debug_abbrev section and process it.  */
 	for (i = 0, sec = section_headers;
 	     i < elf_header.e_shnum;
 	     i ++, sec ++)
 	  if (strcmp (SECTION_NAME (sec), ".debug_abbrev") == 0)
 	    break;
-
+	
 	if (i == -1 || sec->sh_size == 0)
 	  {
 	    warn (_("Unable to locate .debug_abbrev section!\n"));
 	    return 0;
 	  }
-
-	GET_DATA_ALLOC (sec->sh_offset, sec->sh_size, begin, unsigned char *,
+	
+	GET_DATA_ALLOC (sec->sh_offset, sec->sh_size, begin, char *,
 			"debug_abbrev section data");
-
+	
 	process_abbrev_section (begin + compunit.cu_abbrev_offset,
 				begin + sec->sh_size);
-
+	
 	free (begin);
       }
-
-      level = 0;
+  
       while (tags < start)
 	{
 	  int            bytes_read;
 	  int            abbrev_number;
 	  abbrev_entry * entry;
 	  abbrev_attr  * attr;
-
+	  
 	  abbrev_number = read_leb128 (tags, & bytes_read, 0);
 	  tags += bytes_read;
 
-	  /* A null DIE marks the end of a list of children.  */
 	  if (abbrev_number == 0)
 	    {
-	      --level;
+	      if (tags < start && ! extra)
+		{
+		  printf (_("\n   Extra data at end of comp unit:\n"));
+		  extra = 1;
+		}
+	      
 	      continue;
 	    }
-
+	  
 	  /* Scan through the abbreviation list until we reach the
 	     correct entry.  */
 	  for (entry = first_abbrev;
@@ -4924,24 +4744,27 @@ display_debug_info (section, start, file)
 	      return 0;
 	    }
 
-	  printf (_(" <%d><%x>: Abbrev Number: %d (%s)\n"),
-		  level, tags - section_begin - bytes_read,
-		  abbrev_number,
-		  get_TAG_name (entry->tag));
+	  if (extra)
+	    printf (_(" %x: Abbrev Number: %d (%s)\n"),
+		    tags - section_begin - bytes_read,
+		    abbrev_number,
+		    get_TAG_name (entry->tag));
+	  else
+	    printf (_("    Abbrev Number: %d (%s)\n"),
+		    abbrev_number,
+		    get_TAG_name (entry->tag));
+	    
 
 	  for (attr = entry->first_attr; attr; attr = attr->next)
 	    tags = read_and_display_attr (attr->attribute,
 					  attr->form,
 					  tags,
 					  compunit.cu_pointer_size);
-
-	  if (entry->children)
-	    ++level;
 	}
     }
 
   printf ("\n");
-
+  
   return 1;
 }
 
@@ -4960,9 +4783,10 @@ display_debug_aranges (section, start, file)
       DWARF2_External_ARange * external;
       DWARF2_Internal_ARange   arange;
       unsigned char *          ranges;
+      int                      i;
       unsigned long            length;
       unsigned long            address;
-
+      
       external = (DWARF2_External_ARange *) start;
 
       arange.ar_length       = BYTE_GET (external->ar_length);
@@ -4971,37 +4795,37 @@ display_debug_aranges (section, start, file)
       arange.ar_pointer_size = BYTE_GET (external->ar_pointer_size);
       arange.ar_segment_size = BYTE_GET (external->ar_segment_size);
 
-      printf (_("  Length:                   %ld\n"), arange.ar_length);
+      printf (_("  Length:                   %d\n"), arange.ar_length);
       printf (_("  Version:                  %d\n"), arange.ar_version);
-      printf (_("  Offset into .debug_info:  %lx\n"), arange.ar_info_offset);
+      printf (_("  Offset into .debug_info:  %x\n"), arange.ar_info_offset);
       printf (_("  Pointer Size:             %d\n"), arange.ar_pointer_size);
       printf (_("  Segment Size:             %d\n"), arange.ar_segment_size);
 
       printf (_("\n    Address  Length\n"));
-
+      
       ranges = start + sizeof (* external);
-
+      
       for (;;)
 	{
 	  address = byte_get (ranges, arange.ar_pointer_size);
 
 	  if (address == 0)
 	    break;
-
+	  
 	  ranges += arange.ar_pointer_size;
-
+	  
 	  length  = byte_get (ranges, arange.ar_pointer_size);
 
 	  ranges += arange.ar_pointer_size;
-
-	  printf ("    %8.8lx %lu\n", address, length);
+	  
+	  printf ("    %8.8x %d\n", address, length);
 	}
 
       start += arange.ar_length + sizeof (external->ar_length);
     }
 
   printf ("\n");
-
+  
   return 1;
 }
 
@@ -5014,7 +4838,7 @@ display_debug_not_supported (section, start, file)
 {
   printf (_("Displaying the debug contents of section %s is not yet supported.\n"),
 	    SECTION_NAME (section));
-
+  
   return 1;
 }
 
@@ -5050,7 +4874,7 @@ display_debug_section (section, file)
   bfd_size_type   length;
   unsigned char * start;
   int             i;
-
+  
   length = section->sh_size;
   if (length == 0)
     {
@@ -5058,9 +4882,9 @@ display_debug_section (section, file)
       return 0;
     }
 
-  GET_DATA_ALLOC (section->sh_offset, length, start, unsigned char *,
+  GET_DATA_ALLOC (section->sh_offset, length, start, char *,
 		  "debug section data");
-
+  
   /* See if we know how to display the contents of this section.  */
   for (i = NUM_ELEM (debug_displays); i--;)
     if (strcmp (debug_displays[i].name, name) == 0)
@@ -5071,14 +4895,14 @@ display_debug_section (section, file)
 
   if (i == -1)
     printf (_("Unrecognised debug section: %s\n"), name);
-
+  
   free (start);
 
   /* If we loaded in the abbrev section at some point,
      we must release it here.  */
   if (first_abbrev != NULL)
     free_abbrevs ();
-
+  
   return 1;
 }
 
@@ -5233,7 +5057,7 @@ process_mips_specific (file)
 		    flags ^= l_flags_vals[fcnt].bit;
 		  }
 	      if (flags != 0)
-		printf (" %#x", (unsigned int) flags);
+		printf (" %#lx", flags);
 
 	      puts ("");
 	    }
@@ -5296,7 +5120,7 @@ process_mips_specific (file)
 	    {
 	    case ODK_NULL:
 	      /* This shouldn't happen.  */
-	      printf (" NULL       %d %lx", option->section, option->info);
+	      printf (" NULL       %d %x", option->section, option->info);
 	      break;
 	    case ODK_REGINFO:
 	      printf (" REGINFO    ");
@@ -5314,9 +5138,8 @@ process_mips_specific (file)
 		  reginfo.ri_cprmask[3] = BYTE_GET (ereg->ri_cprmask[3]);
 		  reginfo.ri_gp_value = BYTE_GET (ereg->ri_gp_value);
 
-		  printf ("GPR %08lx  GP 0x%lx\n",
-			  reginfo.ri_gprmask,
-			  (unsigned long) reginfo.ri_gp_value);
+		  printf ("GPR %08lx  GP %ld\n",
+			  reginfo.ri_gprmask, reginfo.ri_gp_value);
 		  printf ("            CPR0 %08lx  CPR1 %08lx  CPR2 %08lx  CPR3 %08lx\n",
 			  reginfo.ri_cprmask[0], reginfo.ri_cprmask[1],
 			  reginfo.ri_cprmask[2], reginfo.ri_cprmask[3]);
@@ -5335,11 +5158,8 @@ process_mips_specific (file)
 		  reginfo.ri_cprmask[3] = BYTE_GET (ereg->ri_cprmask[3]);
 		  reginfo.ri_gp_value = BYTE_GET (ereg->ri_gp_value);
 
-		  printf ("GPR %08lx  GP 0x",
-			  reginfo.ri_gprmask);
-		  printf_vma (reginfo.ri_gp_value);
-		  printf ("\n");
-
+		  printf ("GPR %08lx  GP %ld\n",
+			  reginfo.ri_gprmask, reginfo.ri_gp_value);
 		  printf ("            CPR0 %08lx  CPR1 %08lx  CPR2 %08lx  CPR3 %08lx\n",
 			  reginfo.ri_cprmask[0], reginfo.ri_cprmask[1],
 			  reginfo.ri_cprmask[2], reginfo.ri_cprmask[3]);
@@ -5405,18 +5225,18 @@ process_mips_specific (file)
 		fputs (" R4KEOP_CLEAN", stdout);
 	      break;
 	    case ODK_GP_GROUP:
-	      printf (" GP_GROUP  %#06lx  self-contained %#06lx",
+	      printf (" GP_GROUP  %#06x  self-contained %#06x",
 		      option->info & OGP_GROUP,
 		      (option->info & OGP_SELF) >> 16);
 	      break;
 	    case ODK_IDENT:
-	      printf (" IDENT     %#06lx  self-contained %#06lx",
+	      printf (" IDENT     %#06x  self-contained %#06x",
 		      option->info & OGP_GROUP,
 		      (option->info & OGP_SELF) >> 16);
 	      break;
 	    default:
 	      /* This shouldn't happen.  */
-	      printf (" %3d ???     %d %lx",
+	      printf (" %3d ???     %d %x",
 		      option->kind, option->section, option->info);
 	      break;
 	    }
@@ -5480,7 +5300,7 @@ process_mips_specific (file)
 	{
 	  Elf_Internal_Sym *psym = &dynamic_symbols[iconf[cnt]];
 
-	  printf ("%5u: %8lu  %#10lx  %s\n",
+	  printf ("%5u: %8u  %#10x  %s\n",
 		  cnt, iconf[cnt], (unsigned long) psym->st_value,
 		  dynamic_strings + psym->st_name);
 	}
@@ -5661,12 +5481,6 @@ main (argc, argv)
      int     argc;
      char ** argv;
 {
-#if defined (HAVE_SETLOCALE) && defined (HAVE_LC_MESSAGES)
-  setlocale (LC_MESSAGES, "");
-#endif
-  bindtextdomain (PACKAGE, LOCALEDIR);
-  textdomain (PACKAGE);
-
   parse_args (argc, argv);
 
   if (optind < (argc - 1))
@@ -5674,9 +5488,6 @@ main (argc, argv)
 
   while (optind < argc)
     process_file (argv [optind ++]);
-
-  if (dump_sects != NULL)
-    free (dump_sects);
 
   return 0;
 }
