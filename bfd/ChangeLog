@@ -1,5 +1,11 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* srec.c (srec_scan): Revert the change of 1999-04-05: do not accept
+	\r in symbol definitions.
+	(srec_object_p, symbolsrec_object_p): Do not set HAS_SYMS.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* elf32-mips.c (_bfd_mips_elf_print_private_bfd_data): Remove.
 	(bfd_elf32_bfd_print_private_bfd_data): Do not define.
 

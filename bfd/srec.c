@@ -387,7 +387,7 @@ srec_scan (abfd)
 		     && (c == ' ' || c == '\t'))
 		;
 
-	      if (c == '\n' || c == '\r')
+	      if (c == '\n')
 		break;
 
 	      if (c == EOF)
@@ -469,14 +469,13 @@ srec_scan (abfd)
 	    }
 	  while (c == ' ' || c == '\t');
 
-	  if (c == '\n')
-	    ++lineno;
-	  else if (c != '\r')
+	  if (c != '\n')
 	    {
 	      srec_bad_byte (abfd, lineno, c, error);
 	      goto error_return;
 	    }
 
+	  ++lineno;
 	  break;
     
 	case 'S':
@@ -643,9 +642,6 @@ srec_object_p (abfd)
       || ! srec_scan (abfd))
     return NULL;
 
-  if (abfd->symcount > 0)
-    abfd->flags |= HAS_SYMS;
-
   return abfd->xvec;
 }
 
@@ -672,9 +668,6 @@ symbolsrec_object_p (abfd)
   if (! srec_mkobject (abfd)
       || ! srec_scan (abfd))
     return NULL;
-
-  if (abfd->symcount > 0)
-    abfd->flags |= HAS_SYMS;
 
   return abfd->xvec;
 }
