@@ -86,6 +86,8 @@ static bfd_reloc_status_type mips16_jump_reloc
   PARAMS ((bfd *, arelent *, asymbol *, PTR, asection *, bfd *, char **));
 static bfd_reloc_status_type mips16_gprel_reloc
   PARAMS ((bfd *, arelent *, asymbol *, PTR, asection *, bfd *, char **));
+static bfd_reloc_status_type dvp_u15_s3_reloc
+  PARAMS ((bfd *, arelent *, asymbol *, PTR, asection *, bfd *, char **));
 static boolean mips_elf_adjust_dynindx
   PARAMS ((struct elf_link_hash_entry *, PTR));
 static boolean mips_elf_relocate_section
@@ -758,6 +760,65 @@ static reloc_howto_type elf_mips15_s3_howto =
 	 0x001fffc0,		/* dst_mask */
 	 false);		/* pcrel_offset */
 
+/* DVP relocations.
+   Note that partial_inplace and pcrel_offset are backwards from the
+   mips port.  This is intentional as it seems more reasonable.  */
+static reloc_howto_type elf_mips_dvp_11_pcrel_howto =
+  HOWTO (R_MIPS_DVP_11_PCREL,	/* type */
+	 3,			/* rightshift */
+	 2,			/* size (0 = byte, 1 = short, 2 = long) */
+	 11,			/* bitsize */
+	 true,			/* pc_relative */
+	 0,			/* bitpos */
+	 complain_overflow_signed, /* complain_on_overflow */
+	 bfd_elf_generic_reloc,	/* special_function */
+	 "R_MIPS_DVP_11_PCREL",	/* name */
+	 false,			/* partial_inplace */
+	 0x7ff,			/* src_mask */
+	 0x7ff,			/* dst_mask */
+	 true);			/* pcrel_offset */
+static reloc_howto_type elf_mips_dvp_27_s4_howto =
+  HOWTO (R_MIPS_DVP_27_S4,	/* type */
+	 4,			/* rightshift */
+	 2,			/* size (0 = byte, 1 = short, 2 = long) */
+	 27,			/* bitsize */
+	 false,			/* pc_relative */
+	 4,			/* bitpos */
+	 complain_overflow_unsigned, /* complain_on_overflow */
+	 bfd_elf_generic_reloc,	/* special_function */
+	 "R_MIPS_DVP_27_S4",	/* name */
+	 false,			/* partial_inplace */
+	 0x7ffffff0,		/* src_mask */
+	 0x7ffffff0,		/* dst_mask */
+	 false);		/* pcrel_offset */
+static reloc_howto_type elf_mips_dvp_11_s4_howto =
+  HOWTO (R_MIPS_DVP_11_S4,	/* type */
+	 4,			/* rightshift */
+	 2,			/* size (0 = byte, 1 = short, 2 = long) */
+	 11,			/* bitsize */
+	 false,			/* pc_relative */
+	 0,			/* bitpos */
+	 complain_overflow_signed, /* complain_on_overflow */
+	 bfd_elf_generic_reloc,	/* special_function */
+	 "R_MIPS_DVP_11_S4",	/* name */
+	 false,			/* partial_inplace */
+	 0x03ff,		/* src_mask */
+	 0x03ff,		/* dst_mask */
+	 false);		/* pcrel_offset */
+static reloc_howto_type elf_mips_dvp_u15_s3_howto =
+  HOWTO (R_MIPS_DVP_U15_S3,	/* type */
+	 3,			/* rightshift */
+	 2,			/* size (0 = byte, 1 = short, 2 = long) */
+	 15,			/* bitsize */
+	 false,			/* pc_relative */
+	 0,			/* bitpos */
+	 complain_overflow_unsigned, /* complain_on_overflow */
+	 dvp_u15_s3_reloc,	/* special_function */
+	 "R_MIPS_DVP_U15_S3",	/* name */
+	 false,			/* partial_inplace */
+	 0xf03ff,		/* src_mask */
+	 0xf03ff,		/* dst_mask */
+	 false);		/* pcrel_offset */
 
 /* GNU extension to record C++ vtable hierarchy */
 static reloc_howto_type elf_mips_gnu_vtinherit_howto =
@@ -1508,6 +1569,58 @@ mips16_gprel_reloc (abfd, reloc_entry, symbol, data, input_section,
   return ret;
 }
 
+/* Handle a dvp R_MIPS_DVP_U15_S3 reloc.
+   This is needed because the bits aren't contiguous.  */
+
+static bfd_reloc_status_type
+dvp_u15_s3_reloc (abfd, reloc_entry, symbol, data, input_section,
+		  output_bfd, error_message)
+     bfd *abfd;
+     arelent *reloc_entry;
+     asymbol *symbol;
+     PTR data;
+     asection *input_section;
+     bfd *output_bfd;
+     char **error_message;
+{
+  bfd_vma relocation;
+  bfd_vma x;
+
+  /* If we're relocating, and this is an external symbol with no
+     addend, we don't want to change anything.  We will only have an
+     addend if this is a newly created reloc, not read from an ELF
+     file.  See bfd_elf_generic_reloc.  */
+  if (output_bfd != NULL
+      && (symbol->flags & BSF_SECTION_SYM) == 0
+      /* partial_inplace is false, so this test always succeeds,
+	 but for clarity and consistency with bfd_elf_generic_reloc
+	 this is left as is.  */
+      && (! reloc_entry->howto->partial_inplace
+	  || reloc_entry->addend == 0))
+    {
+      reloc_entry->address += input_section->output_offset;
+      return bfd_reloc_ok;
+    }
+
+  if (reloc_entry->address > input_section->_cooked_size)
+    return bfd_reloc_outofrange;
+
+  relocation = (symbol->value
+		+ symbol->section->output_section->vma
+		+ symbol->section->output_offset);
+  relocation += reloc_entry->addend;
+  relocation >>= 3;
+
+  x = bfd_get_32 (abfd, (bfd_byte *) data + reloc_entry->address);
+  x |= (((relocation & 0x7800) << 10)
+	| (relocation & 0x7ff));
+  bfd_put_32 (abfd, x, (bfd_byte *) data + reloc_entry->address);
+
+  if (relocation & ~(bfd_vma) 0x7fff)
+    return bfd_reloc_overflow;
+  return bfd_reloc_ok;
+}
+
 /* Return the ISA for a MIPS e_flags value.  */
 
 static INLINE int
@@ -1672,6 +1785,14 @@ bfd_elf32_bfd_reloc_type_lookup (abfd, code)
       return &elf_mips16_gprel_howto;
     case BFD_RELOC_MIPS15_S3:
       return &elf_mips15_s3_howto;
+    case BFD_RELOC_MIPS_DVP_11_PCREL:
+      return &elf_mips_dvp_11_pcrel_howto;
+    case BFD_RELOC_MIPS_DVP_27_S4:
+      return &elf_mips_dvp_27_s4_howto;
+    case BFD_RELOC_MIPS_DVP_11_S4:
+      return &elf_mips_dvp_11_s4_howto;
+    case BFD_RELOC_MIPS_DVP_U15_S3:
+      return &elf_mips_dvp_u15_s3_howto;
     case BFD_RELOC_VTABLE_INHERIT:
       return &elf_mips_gnu_vtinherit_howto;
     case BFD_RELOC_VTABLE_ENTRY:
@@ -1700,6 +1821,18 @@ mips_info_to_howto_rel (abfd, cache_ptr, dst)
       break;
     case R_MIPS15_S3:
       cache_ptr->howto = &elf_mips15_s3_howto;
+      break;
+    case R_MIPS_DVP_11_PCREL:
+      cache_ptr->howto = &elf_mips_dvp_11_pcrel_howto;
+      break;
+    case R_MIPS_DVP_27_S4:
+      cache_ptr->howto = &elf_mips_dvp_27_s4_howto;
+      break;
+    case R_MIPS_DVP_11_S4:
+      cache_ptr->howto = &elf_mips_dvp_11_s4_howto;
+      break;
+    case R_MIPS_DVP_U15_S3:
+      cache_ptr->howto = &elf_mips_dvp_u15_s3_howto;
       break;
     case R_MIPS_GNU_VTINHERIT:
       cache_ptr->howto = &elf_mips_gnu_vtinherit_howto;
@@ -2066,6 +2199,13 @@ _bfd_mips_elf_final_write_processing (abfd, linker)
 	  (*hdrpp)->sh_link = elf_section_data (sec)->this_idx;
 	  break;
 
+	case SHT_DVP_OVERLAY_TABLE:
+	  /* ??? This may not be technically necessary, just going with
+	     the flow ...  */
+	  sec = bfd_get_section_by_name (abfd, SHNAME_DVP_OVERLAY_STRTAB);
+	  if (sec != NULL)
+	    (*hdrpp)->sh_link = elf_section_data (sec)->this_idx;
+	  break;
 	}
     }
 }
@@ -2400,6 +2540,15 @@ _bfd_mips_elf_section_from_shdr (abfd, hdr, name)
 		      sizeof ".MIPS.post_rel" - 1) != 0)
 	return false;
       break;
+    case SHT_DVP_OVERLAY_TABLE:
+      if (strcmp (name, SHNAME_DVP_OVERLAY_TABLE) !=0)
+	return false;
+      break;
+    case SHT_DVP_OVERLAY:
+      if (strncmp (name, SHNAME_DVP_OVERLAY_PREFIX,
+		   sizeof (SHNAME_DVP_OVERLAY_PREFIX) - 1) !=0)
+	return false;
+      break;
     default:
       return false;
     }
@@ -2598,6 +2747,17 @@ _bfd_mips_elf_fake_sections (abfd, hdr, sec)
       hdr->sh_flags |= SHF_MIPS_NOSTRIP;
       /* The sh_link field is set in final_write_processing.  */
     }
+  else if (strcmp (name, SHNAME_DVP_OVERLAY_TABLE) == 0)
+    {
+      hdr->sh_type = SHT_DVP_OVERLAY_TABLE;
+      hdr->sh_entsize = sizeof (Elf32_Dvp_External_Overlay);
+      /* The sh_link field is set in final_write_processing.  */
+    }
+  else if (strcmp (name, SHNAME_DVP_OVERLAY_STRTAB) == 0)
+    hdr->sh_type = SHT_STRTAB;
+  else if (strncmp (name, SHNAME_DVP_OVERLAY_PREFIX,
+		    sizeof (SHNAME_DVP_OVERLAY_PREFIX) - 1) == 0)
+    hdr->sh_type = SHT_DVP_OVERLAY;
 
   return true;
 }
@@ -4861,6 +5021,10 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 	  || r_type == R_MIPS_GNU_VTENTRY)
 	continue;
       if ((r_type < 0 || r_type >= (int) R_MIPS_max)
+	  && r_type != R_MIPS_DVP_11_PCREL
+	  && r_type != R_MIPS_DVP_27_S4
+	  && r_type != R_MIPS_DVP_11_S4
+	  && r_type != R_MIPS_DVP_U15_S3
 	  && r_type != R_MIPS16_26
 	  && r_type != R_MIPS16_GPREL)
 	{
@@ -4871,6 +5035,14 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 	howto = &elf_mips16_jump_howto;
       else if (r_type == R_MIPS16_GPREL)
 	howto = &elf_mips16_gprel_howto;
+      else if (r_type == R_MIPS_DVP_11_PCREL)
+	howto = &elf_mips_dvp_11_pcrel_howto;
+      else if (r_type == R_MIPS_DVP_27_S4)
+	howto = &elf_mips_dvp_27_s4_howto;
+      else if (r_type == R_MIPS_DVP_11_S4)
+	howto = &elf_mips_dvp_11_s4_howto;
+      else if (r_type == R_MIPS_DVP_U15_S3)
+	howto = &elf_mips_dvp_u15_s3_howto;
       else
 	howto = elf_mips_howto_table + r_type;
 
@@ -5571,6 +5743,30 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 			      ((insn & 0xffe0)
 			       | (final & 0x1f)),
 			      contents + rel->r_offset + 2);
+		}
+	    }
+	  else if (r_type == R_MIPS_DVP_U15_S3)
+	    {
+	      if (rel->r_offset > input_section->_raw_size)
+		r = bfd_reloc_outofrange;
+	      else
+		{
+		  bfd_vma x;
+
+		  relocation += rel->r_addend;
+		  relocation >>= 3;
+
+		  x = bfd_get_32 (input_bfd, contents + rel->r_offset);
+		  relocation += ((x & (0xf << 21)) >> 10) + (x & 0x7ff);
+		  x &= ~ ((0xf << 21) | 0x7ff);
+		  x |= (((relocation & 0x7800) << 10)
+			| (relocation & 0x7ff));
+		  bfd_put_32 (input_bfd, x, contents + rel->r_offset);
+
+		  if (relocation & ~ (bfd_vma) 0x7fff)
+		    r = bfd_reloc_overflow;
+		  else
+		    r = bfd_reloc_ok;
 		}
 	    }
 	  else

@@ -1,3 +1,23 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* archures.c (bfd_mach_dvp_dma, bfd_mach_dvp_vif, bfd_mach_dvp_vu)
+	(bfd_mach_dvp_gif, bfd_mach_dvp_p): Define.
+	* cpu-mips.c (I_dvp_dma, I_dvp_vif, I_dvp_vu, I_dvp_gif): New.
+	(arch_info_struct): Add dvp:dma, dvp:vif, dvp:vu and dvp:gif.
+	* reloc.c (BFD_RELOC_MIPS_DVP_11_PCREL, BFD_RELOC_MIPS_DVP_27_S4)
+	(BFD_RELOC_MIPS_DVP_11_S4, BFD_RELOC_MIPS_DVP_U15_S3): New.
+	* bfd-in2.h, libbfd.h: Regenerate.
+	* elf32-mips.c (elf_mips_dvp_11_pcrel_howto)
+	(elf_mips_dvp_27_s4_howto, elf_mips_dvp_11_s4_howto)
+	(elf_mips_dvp_u15_s3_howto): New.
+	(dvp_u15_s3_reloc): New function.
+	(bfd_elf32_bfd_reloc_type_lookup, mips_info_to_howto_rel)
+	(mips_elf_relocate_section): Handle the DVP relocations.
+	(_bfd_mips_elf_final_write_processing): Link the overlay table to
+	its string table.
+	(_bfd_mips_elf_section_from_shdr, _bfd_mips_elf_fake_sections):
+	Handle the DVP sections.
+
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* configure.in: Set the version to 2.9-ee-991111.

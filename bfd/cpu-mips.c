@@ -55,9 +55,12 @@ I_mips5900,
 I_mips6000, 
 I_mips8000, 
 I_mips10000,
+I_dvp_dma,
+I_dvp_vif,
+I_dvp_vu,
+I_dvp_gif,
 I_mips16
 };
-
 
 #define NN(index) (&arch_info_struct[(index)+1])
 
@@ -81,6 +84,10 @@ static const bfd_arch_info_type arch_info_struct[] =
   N (64, 64, bfd_mach_mips10000, "mips:10000", false, NN(I_mips10000)),
 
 
+  N (32, 32, bfd_mach_dvp_dma,  "dvp:dma",   false, NN(I_dvp_dma)),
+  N (32, 32, bfd_mach_dvp_vif,  "dvp:vif",   false, NN(I_dvp_vif)),
+  N (32, 32, bfd_mach_dvp_vu,   "dvp:vu",    false, NN(I_dvp_vu)),
+  N (32, 32, bfd_mach_dvp_gif,  "dvp:gif",   false, NN(I_dvp_gif)),
   N (64, 64, bfd_mach_mips16,   "mips:16",   false, 0),
 };
 
