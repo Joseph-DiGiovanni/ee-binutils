@@ -222,7 +222,7 @@ ldfile_open_file (entry)
 	    return;
 #endif
 	}
-      einfo (_("%F%P: cannot find %s\n"), entry->local_sym_name);
+      einfo (_("%F%P: cannot open %s: %E\n"), entry->local_sym_name);
     }
 }
 

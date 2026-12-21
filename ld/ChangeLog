@@ -1,5 +1,18 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* lexsup.c (OPTION_DEMANGLE, OPTION_NO_DEMANGLE)
+	(OPTION_NO_UNDEFINED): Remove.
+	(ld_options, parse_args): Do not handle them.
+	* ldmain.h (demangling): Remove.
+	* ldmain.c (demangling): Remove.
+	(main): Do not set it.
+	* ldmisc.c (vfinfo): Always demangle.
+	* ld.texinfo, ld.1: Do not document --demangle, --no-demangle,
+	--no-undefined and COLLECT_NO_DEMANGLE.
+	* ldfile.c (ldfile_open_file): Revert the message of 1999-04-05.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	Revert the version script changes of 1999-04-06 and 1999-04-11:
 	* ldgram.y (ldgram_vers_current_lang): Remove.
 	(vers_defns): Do not accept `extern "lang" { }'.

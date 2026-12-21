@@ -83,9 +83,6 @@ boolean version_printed;
 /* Nonzero means link in every member of an archive.  */
 boolean whole_archive;
 
-/* True if we should demangle symbol names.  */
-boolean demangling;
-
 args_type command_line;
 
 ld_config_type config;
@@ -204,13 +201,6 @@ main (argc, argv)
   command_line.rpath = NULL;
   command_line.warn_mismatch = true;
   command_line.check_section_addresses = true;
-
-  /* We initialize DEMANGLING based on the environment variable
-     COLLECT_NO_DEMANGLE.  The gcc collect2 program will demangle the
-     output of the linker, unless COLLECT_NO_DEMANGLE is set in the
-     environment.  Acting the same way here lets us provide the same
-     interface by default.  */
-  demangling = getenv ("COLLECT_NO_DEMANGLE") == NULL;
 
   link_info.callbacks = &link_callbacks;
   link_info.relocateable = false;

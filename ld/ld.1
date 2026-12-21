@@ -42,8 +42,6 @@ ld \- the GNU linker
 \& = \c
 .I expression\c
 \&\|]
-.RB "[\|" \-\-demangle "\|]"
-.RB "[\|" \-\-no\-demangle "\|]"
 .RB "[\|" "\-e\ "\c
 .I entry\c
 \&\|] 
@@ -471,19 +469,6 @@ symbol, or use \c
 \& to add or subtract hexadecimal
 constants or symbols.  If you need more elaborate expressions, consider
 using the linker command language from a script.
-
-.TP
-.B \-\-demangle
-.TP
-.B \-\-no\-demangle
-These options control whether to demangle symbol names in error
-messages and other output.  When the linker is told to demangle, it
-tries to present symbol names in a readable fashion: it strips leading
-underscores if they are used by the object file format, and converts
-C++ mangled symbol names into user readable names.  The linker will
-demangle by default unless the environment variable
-.B COLLECT_NO_DEMANGLE
-is set.  These options may be used to override the default.
 
 .TP
 .BI "-e " "entry"\c

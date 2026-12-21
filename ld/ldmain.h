@@ -28,7 +28,6 @@ extern boolean trace_files;
 extern boolean trace_file_tries;
 extern boolean version_printed;
 extern boolean whole_archive;
-extern boolean demangling;
 extern int g_switch_value;
 extern const char *output_filename;
 extern struct bfd_link_info link_info;

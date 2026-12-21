@@ -176,8 +176,6 @@ vfinfo (fp, fmt, arg)
 
 		if (name == (const char *) NULL || *name == 0)
 		  fprintf (fp, _("no symbol"));
-		else if (! demangling)
-		  fprintf (fp, "%s", name);
 		else
 		  {
 		    char *demangled;
