@@ -1084,6 +1084,9 @@ void
 yyerror(arg) 
      const char *arg;
 { 
+  /* This is what bison said until version 1.875.  */
+  if (strcmp (arg, "syntax error") == 0)
+    arg = "parse error";
   if (ldfile_assumed_script)
     einfo (_("%P:%s: file format not recognized; treating as linker script\n"),
 	   ldfile_input_filename);
