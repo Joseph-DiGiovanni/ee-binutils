@@ -391,11 +391,11 @@ proc do_simple_reloc_tests {} {
 			{ set x [expr $x+1] }
 		-re "^0000000a\[^\n\]*R_V850_HI16\[^\n\]*\n"
 			{ set x [expr $x+1] }
-		-re "^0000000e\[^\n\]*R_V850_ZDA_16_16_OFFSET\[^\n\]*\n"
+		-re "^0000000e\[^\n\]*R_V850_ZDA_OFFSET\[^\n\]*\n"
 			{ set x [expr $x+1] }
-		-re "^00000012\[^\n\]*R_V850_TDA_16_16_OFFSET\[^\n\]*\n"
+		-re "^00000012\[^\n\]*R_V850_TDA_OFFSET\[^\n\]*\n"
 			{ set x [expr $x+1] }
-		-re "^00000016\[^\n\]*R_V850_SDA_16_16_OFFSET\[^\n\]*\n"
+		-re "^00000016\[^\n\]*R_V850_SDA_OFFSET\[^\n\]*\n"
 			{ set x [expr $x+1] }
 		-re "\[^\n\]*\n"				{ }
 		timeout			{ perror "timeout\n"; break }
@@ -434,5 +434,5 @@ if [istarget v850*-*-*] then {
     gas_test "hilo2.s" "" "" "hi/lo regression test"
     gas_test "fepsw.s" "" "" "eqsw regression test"
 
-    gas_test_error "range.s" "-mwarn-signed-overflow" "Check for range error on byte load/store"
+    gas_test_error "range.s" "" "Check for range error on byte load/store"
 }

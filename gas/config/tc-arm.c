@@ -1,5 +1,5 @@
 /* tc-arm.c -- Assemble for the ARM
-   Copyright (C) 1994, 95, 96, 97, 98, 1999 Free Software Foundation, Inc.
+   Copyright (C) 1994, 95, 96, 97, 1998 Free Software Foundation, Inc.
    Contributed by Richard Earnshaw (rwe@pegasus.esprit.ec.org)
 	Modified by David Taylor (dtaylor@armltd.co.uk)
 
@@ -32,8 +32,12 @@
 #include "symbols.h"
 #include "listing.h"
 
-#ifdef OBJ_ELF
-#include "elf/arm.h"
+/* ??? This is currently unused.  */
+#ifdef __STDC__
+#define internalError() \
+  as_fatal ("ARM Internal Error, line %d, %s", __LINE__, __FILE__)
+#else
+#define internalError() as_fatal ("ARM Internal Error")
 #endif
 
 /* Types of processor to assemble for.  */
@@ -43,8 +47,6 @@
 #define ARM_250		ARM_3
 #define ARM_6		0x00000008
 #define ARM_7		ARM_6           /* same core instruction set */
-#define ARM_8		ARM_6           /* same core instruction set */
-#define ARM_9		ARM_6           /* same core instruction set */
 #define ARM_CPU_MASK	0x0000000f
 
 /* The following bitmasks control CPU extensions (ARM7 onwards): */
@@ -83,13 +85,10 @@
 #define FPU_DEFAULT FPU_ALL
 #endif
 
-#define streq(a,b)  (strcmp (a, b) == 0)
-
 static unsigned long	cpu_variant = CPU_DEFAULT | FPU_DEFAULT;
-static int target_oabi = 0;
 
-#if defined OBJ_COFF || defined OBJ_ELF
-/* Flags stored in private area of BFD structure */
+#ifdef OBJ_COFF
+/* Flags stored in private area of BFD COFF structure */
 static boolean		uses_apcs_26 = false;
 static boolean		support_interwork = false;
 static boolean		uses_apcs_float = false;
@@ -109,11 +108,7 @@ CONST char comment_chars[] = "@";
 /* Also note that comments like this one will always work. */
 CONST char line_comment_chars[] = "#";
 
-#ifdef TE_LINUX
-CONST char line_separator_chars[] = ";";
-#else
 CONST char line_separator_chars[] = "";
-#endif
 
 /* Chars that can be used to separate mant from exp in floating point nums */
 CONST char EXP_CHARS[] = "eE";
@@ -123,14 +118,6 @@ CONST char EXP_CHARS[] = "eE";
 /* or    0d1.2345e12 */
 
 CONST char FLT_CHARS[] = "rRsSfFdDxXeEpP";
-
-/* Prefix characters that indicate the start of an immediate
-   value.  */
-#define is_immediate_prefix(C) ((C) == '#' || (C) == '$')
-
-#ifdef OBJ_ELF
-symbolS * GOT_symbol;		/* Pre-defined "_GLOBAL_OFFSET_TABLE_" */
-#endif
 
 CONST int md_reloc_size = 8;		/* Size of relocation record */
 
@@ -143,15 +130,15 @@ typedef struct arm_fix
 
 struct arm_it
 {
-  CONST char *  error;
+  CONST char *error;
   unsigned long instruction;
-  int           suffix;
-  int           size;
+  int suffix;
+  int size;
   struct
     {
       bfd_reloc_code_real_type type;
-      expressionS              exp;
-      int                      pc_rel;
+      expressionS exp;
+      int pc_rel;
     } reloc;
 };
 
@@ -159,7 +146,7 @@ struct arm_it inst;
 
 struct asm_shift
 {
-  CONST char *  template;
+  CONST char *template;
   unsigned long value;
 };
 
@@ -184,7 +171,7 @@ static CONST struct asm_shift shift[] =
 
 #define NUM_FLOAT_VALS 8
 
-CONST char * fp_const[] = 
+CONST char *fp_const[] = 
 {
   "0.0", "1.0", "2.0", "3.0", "4.0", "5.0", "0.5", "10.0", 0
 };
@@ -214,7 +201,7 @@ LITTLENUM_TYPE fp_values[NUM_FLOAT_VALS][MAX_LITTLENUMS];
 
 struct asm_cond
 {
-  CONST char *  template;
+  CONST char *template;
   unsigned long value;
 };
 
@@ -246,7 +233,7 @@ static CONST struct asm_cond conds[] =
    the set_bits: */
 struct asm_flg
 {
-  CONST char *  template;	/* Basic flag string */
+  CONST char *template;		/* Basic flag string */
   unsigned long set_bits;	/* Bits to set */
 };
 
@@ -372,40 +359,23 @@ static CONST struct asm_flg cplong_flag[] =
 
 struct asm_psr
 {
-  CONST char *  template;
+  CONST char *template;
   unsigned long number;
 };
 
-#define PSR_FIELD_MASK  0x000f0000
-
-#define PSR_FLAGS	0x00080000
-#define PSR_CONTROL	0x00010000 /* Undocumented instruction, its use is discouraged by ARM */
-#define PSR_ALL		0x00090000
-
-#define CPSR_ALL	0
-#define SPSR_ALL	1
-#define CPSR_FLG	2
-#define SPSR_FLG	3
-#define CPSR_CTL	4
-#define SPSR_CTL	5
+#define PSR_ALL		0x00010000
 
 static CONST struct asm_psr psrs[] =
 {
   /* Valid <psr>'s */
-  {"cpsr",	CPSR_ALL},
-  {"cpsr_all",	CPSR_ALL},
-  {"spsr",	SPSR_ALL},
-  {"spsr_all",	SPSR_ALL},
+  {"cpsr",	0},
+  {"cpsr_all",	0},
+  {"spsr",	1},
+  {"spsr_all",	1},
 
   /* Valid <psrf>'s */
-  {"cpsr_flg",	CPSR_FLG},
-  {"spsr_flg",	SPSR_FLG},
-  
-  /* Valid <psrc>'s */
-  {"cpsr_c",	CPSR_CTL},
-  {"cpsr_ctl",	CPSR_CTL},
-  {"spsr_c",	SPSR_CTL},
-  {"spsr_ctl",	SPSR_CTL}
+  {"cpsr_flg",	2},
+  {"spsr_flg",	3}
 };
 
 /* Functions called by parser */
@@ -459,7 +429,8 @@ static int validate_offset_imm	PARAMS ((int, int));
 static void opcode_select	PARAMS ((int));
 static void end_of_line		PARAMS ((char *));
 static int reg_required_here	PARAMS ((char **, int));
-static int psr_required_here	PARAMS ((char **, int, int));
+static int psr_required_here	PARAMS ((char **, int));
+static int psrf_required_here	PARAMS ((char **, int));
 static int co_proc_number	PARAMS ((char **));
 static int cp_opc_expr		PARAMS ((char **, int, int));
 static int cp_reg_required_here	PARAMS ((char **, int));
@@ -485,9 +456,6 @@ static void set_constant_flonums	PARAMS ((void));
 static valueT md_chars_to_number	PARAMS ((char *, int));
 static void insert_reg_alias	PARAMS ((char *, int));
 static void output_inst		PARAMS ((char *));
-#ifdef OBJ_ELF
-static bfd_reloc_code_real_type	arm_parse_reloc(void);
-#endif
 
 /* ARM instructions take 4bytes in the object file, Thumb instructions
    take 2: */
@@ -502,13 +470,13 @@ static bfd_reloc_code_real_type	arm_parse_reloc(void);
 
 struct asm_opcode 
 {
-  CONST char *           template;	/* Basic string to match */
-  unsigned long          value;		/* Basic instruction code */
-  CONST char *           comp_suffix;	/* Compulsory suffix that must follow conds */
-  CONST struct asm_flg * flags;	        /* Bits to toggle if flag 'n' set */
-  unsigned long          variants;	/* Which CPU variants this exists for */
+  CONST char *template;		/* Basic string to match */
+  unsigned long value;		/* Basic instruction code */
+  CONST char *comp_suffix;	/* Compulsory suffix that must follow conds */
+  CONST struct asm_flg *flags;	/* Bits to toggle if flag 'n' set */
+  unsigned long variants;	/* Which CPU variants this exists for */
   /* Function to call to parse args */
-  void (*                parms) PARAMS ((char *, unsigned long));
+  void (*parms) PARAMS ((char *, unsigned long));
 };
 
 static CONST struct asm_opcode insns[] = 
@@ -551,10 +519,7 @@ static CONST struct asm_opcode insns[] =
 
 /* ARM 6 Coprocessor instructions */
   {"mrs",   0x010f0000, NULL,   NULL,        ARM_6UP,      do_mrs},
-  {"msr",   0x0120f000, NULL,   NULL,        ARM_6UP,      do_msr},
-/* ScottB: our code uses 0x0128f000 for msr.
-   NickC:  but this is wrong because the bits 16 and 19 are handled
-           by the PSR_xxx defines above.  */
+  {"msr",   0x0128f000, NULL,   NULL,        ARM_6UP,      do_msr},
 
 /* ARM 7M long multiplies - need signed/unsigned flags! */
   {"smull", 0x00c00090, NULL,   s_flag,      ARM_LONGMUL,  do_mull},
@@ -733,7 +698,7 @@ static void do_t_adr		PARAMS ((char *operands));
 
 #define T_OPCODE_BRANCH 0xe7fe
 
-static int thumb_reg		PARAMS ((char ** str, int hi_lo));
+static int thumb_reg		PARAMS ((char **str, int hi_lo));
 
 #define THUMB_SIZE	2	/* Size of thumb instruction */
 #define THUMB_REG_LO	0x1
@@ -762,10 +727,11 @@ static int thumb_reg		PARAMS ((char ** str, int hi_lo));
 
 struct thumb_opcode 
 {
-  CONST char *  template;	/* Basic string to match */
+  CONST char *template;		/* Basic string to match */
   unsigned long value;		/* Basic instruction code */
-  int           size;
-  void (*       parms) PARAMS ((char *));  /* Function to call to parse args */
+  int size;
+  /* Function to call to parse args */
+  void (*parms) PARAMS ((char *));
 };
 
 static CONST struct thumb_opcode tinsns[] =
@@ -831,8 +797,8 @@ static CONST struct thumb_opcode tinsns[] =
 
 struct reg_entry
 {
-  CONST char * name;
-  int          number;
+  CONST char *name;
+  int number;
 };
 
 #define int_register(reg) ((reg) >= 0 && (reg) <= 15)
@@ -870,15 +836,15 @@ static CONST struct reg_entry reg_table[] =
   {NULL, 0}
 };
 
-#define bad_args _("Bad arguments to instruction");
-#define bad_pc _("r15 not allowed here");
+static CONST char *bad_args = "Bad arguments to instruction";
+static CONST char *bad_pc = "r15 not allowed here";
 
-static struct hash_control * arm_ops_hsh = NULL;
-static struct hash_control * arm_tops_hsh = NULL;
-static struct hash_control * arm_cond_hsh = NULL;
-static struct hash_control * arm_shift_hsh = NULL;
-static struct hash_control * arm_reg_hsh = NULL;
-static struct hash_control * arm_psr_hsh = NULL;
+static struct hash_control *arm_ops_hsh = NULL;
+static struct hash_control *arm_tops_hsh = NULL;
+static struct hash_control *arm_cond_hsh = NULL;
+static struct hash_control *arm_shift_hsh = NULL;
+static struct hash_control *arm_reg_hsh = NULL;
+static struct hash_control *arm_psr_hsh = NULL;
 
 /* This table describes all the machine specific pseudo-ops the assembler
    has to support.  The fields are:
@@ -897,34 +863,26 @@ static void s_thumb PARAMS ((int));
 static void s_code PARAMS ((int));
 static void s_force_thumb PARAMS ((int));
 static void s_thumb_func PARAMS ((int));
-#ifdef OBJ_ELF
-static void s_arm_elf_cons PARAMS ((int));
-#endif
 
 static int my_get_expression PARAMS ((expressionS *, char **));
 
 CONST pseudo_typeS md_pseudo_table[] =
 {
-  {"req",         s_req, 0},	/* Never called becasue '.req' does not start line */
-  {"bss",         s_bss, 0},
-  {"align",       s_align, 0},
-  {"arm",         s_arm, 0},
-  {"thumb",       s_thumb, 0},
-  {"code",        s_code, 0},
+  {"req", s_req, 0},	/* Never called becasue '.req' does not start line */
+  {"bss", s_bss, 0},
+  {"align", s_align, 0},
+  {"arm", s_arm, 0},
+  {"thumb", s_thumb, 0},
+  {"code", s_code, 0},
   {"force_thumb", s_force_thumb, 0},
-  {"thumb_func",  s_thumb_func, 0},
-  {"even",        s_even, 0},
-  {"ltorg",       s_ltorg, 0},
-  {"pool",        s_ltorg, 0},
-#ifdef OBJ_ELF  
-  {"word",        s_arm_elf_cons, 4},
-  {"long",        s_arm_elf_cons, 4},
-#else
-  {"word",        cons, 4},
-#endif
-  {"extend",      float_cons, 'x'},
-  {"ldouble",     float_cons, 'x'},
-  {"packed",      float_cons, 'p'},
+  {"thumb_func", s_thumb_func, 0},
+  {"even", s_even, 0},
+  {"ltorg", s_ltorg, 0},
+  {"pool", s_ltorg, 0},
+  {"word", cons, 4},
+  {"extend", float_cons, 'x'},
+  {"ldouble", float_cons, 'x'},
+  {"packed", float_cons, 'p'},
   {0, 0, 0}
 };
 
@@ -948,14 +906,14 @@ static int label_is_thumb_function_name = false;
 typedef struct literalS
 {
   struct expressionS  exp;
-  struct arm_it *     inst;
+  struct arm_it      *inst;
 } literalT;
 
-literalT  literals[MAX_LITERAL_POOL_SIZE];
-int       next_literal_pool_place = 0; /* Next free entry in the pool */
-int       lit_pool_num = 1; /* Next literal pool number */
-symbolS * current_poolP = NULL;
-symbolS * symbol_make_empty PARAMS ((void)); 
+literalT literals[MAX_LITERAL_POOL_SIZE];
+int next_literal_pool_place = 0; /* Next free entry in the pool */
+int lit_pool_num = 1; /* Next literal pool number */
+symbolS *current_poolP = NULL;
+symbolS *symbol_make_empty PARAMS ((void)); 
 
 static int
 add_to_lit_pool ()
@@ -963,7 +921,7 @@ add_to_lit_pool ()
   int lit_count = 0;
 
   if (current_poolP == NULL)
-    current_poolP = symbol_make_empty ();
+    current_poolP = symbol_make_empty();
 
   /* Check if this literal value is already in the pool: */
   while (lit_count < next_literal_pool_place)
@@ -980,7 +938,7 @@ add_to_lit_pool ()
     {
       if (next_literal_pool_place > MAX_LITERAL_POOL_SIZE)
         {
-          inst.error = _("Literal Pool Overflow");
+          inst.error = "Literal Pool Overflow";
           return FAIL;
         }
 
@@ -989,24 +947,24 @@ add_to_lit_pool ()
     }
 
   inst.reloc.exp.X_op = O_symbol;
-  inst.reloc.exp.X_add_number = (lit_count) * 4 - 8;
+  inst.reloc.exp.X_add_number = (lit_count)*4-8;
   inst.reloc.exp.X_add_symbol = current_poolP;
 
   return SUCCESS;
 }
  
 /* Can't use symbol_new here, so have to create a symbol and then at
-   a later date assign it a value. Thats what these functions do.  */
+   a later date assign it a value. Thats what these functions do */
 static void
 symbol_locate (symbolP, name, segment, valu, frag)
-     symbolS *    symbolP; 
-     CONST char * name;		/* It is copied, the caller can modify */
-     segT         segment;	/* Segment identifier (SEG_<something>) */
-     valueT       valu;		/* Symbol value */
-     fragS *      frag;		/* Associated fragment */
+     symbolS *symbolP; 
+     CONST char *name;		/* It is copied, the caller can modify */
+     segT segment;		/* Segment identifier (SEG_<something>) */
+     valueT valu;		/* Symbol value */
+     fragS *frag;		/* Associated fragment */
 {
   unsigned int name_length;
-  char * preserved_copy_of_name;
+  char *preserved_copy_of_name;
 
   name_length = strlen (name) + 1;      /* +1 for \0 */
   obstack_grow (&notes, name, name_length);
@@ -1029,14 +987,16 @@ symbol_locate (symbolP, name, segment, valu, frag)
 
   symbolP->sy_frag = frag;
 
-  /* Link to end of symbol chain.  */
+  /*
+   * Link to end of symbol chain.
+   */
   {
     extern int symbol_table_frozen;
     if (symbol_table_frozen)
       abort ();
   }
 
-  symbol_append (symbolP, symbol_lastP, & symbol_rootP, & symbol_lastP);
+  symbol_append (symbolP, symbol_lastP, &symbol_rootP, &symbol_lastP);
 
   obj_symbol_new_hook (symbolP);
 
@@ -1045,14 +1005,14 @@ symbol_locate (symbolP, name, segment, valu, frag)
 #endif
  
 #ifdef DEBUG_SYMS
-  verify_symbol_chain (symbol_rootP, symbol_lastP);
+  verify_symbol_chain(symbol_rootP, symbol_lastP);
 #endif /* DEBUG_SYMS */
 }
 
 symbolS *
 symbol_make_empty () 
 {
-  symbolS * symbolP; 
+  symbolS *symbolP; 
 
   symbolP = (symbolS *) obstack_alloc (&notes, sizeof (symbolS));
 
@@ -1072,16 +1032,15 @@ static unsigned int
 validate_immediate (val)
      unsigned int val;
 {
-  unsigned int a;
-  unsigned int i;
-  
+    unsigned int a;
+    unsigned int i;
+
 #define rotate_left(v, n) (v << n | v >> (32 - n))
-  
-  for (i = 0; i < 32; i += 2)
-    if ((a = rotate_left (val, i)) <= 0xff)
-      return a | (i << 7); /* 12-bit pack: [shift-cnt,const] */
-  
-  return FAIL;
+    
+    for (i = 0; i < 32; i += 2)
+        if ((a = rotate_left (val, i)) <= 0xff)
+            return a | (i << 7); /* 12-bit pack: [shift-cnt,const] */
+    return FAIL;
 }
 
 static int
@@ -1100,7 +1059,7 @@ static void
 s_req (a)
      int a;
 {
-  as_bad (_("Invalid syntax for .req directive."));
+  as_bad ("Invalid syntax for .req directive.");
 }
 
 static void
@@ -1119,9 +1078,7 @@ s_even (ignore)
 {
   if (!need_pass_2)		/* Never make frag if expect extra pass. */
     frag_align (1, 0, 0);
-  
   record_alignment (now_seg, 1);
-  
   demand_empty_rest_of_line ();
 }
 
@@ -1136,7 +1093,7 @@ s_ltorg (internal)
     {
       /* Nothing to do */
       if (!internal)
-	as_tsktsk (_("Nothing to put in the pool\n"));
+	as_tsktsk ("Nothing to put in the pool\n");
       return;
     }
 
@@ -1148,7 +1105,7 @@ s_ltorg (internal)
   record_alignment (now_seg, 2);
 
   if (internal)
-    as_tsktsk (_("Inserting implicit pool at change of section"));
+    as_tsktsk ("Inserting implicit pool at change of section");
 
   sprintf (sym_name, "$$lit_\002%x", lit_pool_num++);
 
@@ -1157,8 +1114,7 @@ s_ltorg (internal)
   symbol_table_insert (current_poolP);
 
   ARM_SET_THUMB (current_poolP, thumb_mode);
-  
-#if defined OBJ_COFF || defined OBJ_ELF
+#ifdef OBJ_COFF
   ARM_SET_INTERWORK (current_poolP, support_interwork);
 #endif
   
@@ -1170,6 +1126,20 @@ s_ltorg (internal)
   current_poolP = NULL;
 }
 
+#if 0 /* not used */
+static void
+arm_align (power, fill)
+     int power;
+     int fill;
+{
+  /* Only make a frag if we HAVE to ... */
+  if (power && !need_pass_2)
+    frag_align (power, fill, 0);
+
+  record_alignment (now_seg, power);
+}
+#endif
+
 static void
 s_align (unused)	/* Same as s_align_ptwo but align 0 => align 2 */
      int unused;
@@ -1180,10 +1150,10 @@ s_align (unused)	/* Same as s_align_ptwo but align 0 => align 2 */
 
   temp = get_absolute_expression ();
   if (temp > max_alignment)
-    as_bad (_("Alignment too large: %d. assumed."), temp = max_alignment);
+    as_bad ("Alignment too large: %d. assumed.", temp = max_alignment);
   else if (temp < 0)
     {
-      as_bad (_("Alignment negative. 0 assumed."));
+      as_bad ("Alignment negative. 0 assumed.");
       temp = 0;
     }
 
@@ -1235,7 +1205,7 @@ s_thumb_func (ignore)
 
   label_is_thumb_function_name = true;
   
-  demand_empty_rest_of_line ();
+  demand_empty_rest_of_line();
 }
 
 static void
@@ -1248,7 +1218,7 @@ opcode_select (width)
       if (! thumb_mode)
 	{
 	  if (! (cpu_variant & ARM_THUMB))
-	    as_bad (_("selected processor does not support THUMB opcodes"));
+	    as_bad ("selected processor does not support THUMB opcodes");
 	  thumb_mode = 1;
           /* No need to force the alignment, since we will have been
              coming from ARM mode, which is word-aligned. */
@@ -1260,7 +1230,7 @@ opcode_select (width)
       if (thumb_mode)
 	{
           if ((cpu_variant & ARM_ANY) == ARM_THUMB)
-	    as_bad (_("selected processor does not support ARM opcodes"));
+	    as_bad ("selected processor does not support ARM opcodes");
 	  thumb_mode = 0;
           if (!need_pass_2)
             frag_align (2, 0, 0);
@@ -1269,7 +1239,7 @@ opcode_select (width)
       break;
 
     default:
-      as_bad (_("invalid instruction size selected (%d)"), width);
+      as_bad ("invalid instruction size selected (%d)", width);
     }
 }
 
@@ -1300,28 +1270,28 @@ s_code (unused)
     {
     case 16:
     case 32:
-      opcode_select (temp);
+      opcode_select(temp);
       break;
 
     default:
-      as_bad (_("invalid operand to .code directive (%d) (expecting 16 or 32)"), temp);
+      as_bad ("invalid operand to .code directive (%d) (expecting 16 or 32)", temp);
     }
 }
 
 static void
 end_of_line (str)
-     char * str;
+     char *str;
 {
   while (*str == ' ')
     str++;
 
   if (*str != '\0')
-    inst.error = _("Garbage following instruction");
+    inst.error = "Garbage following instruction";
 }
 
 static int
 skip_past_comma (str)
-     char ** str;
+     char **str;
 {
   char *p = *str, c;
   int comma = 0;
@@ -1345,52 +1315,69 @@ skip_past_comma (str)
 
 static int
 reg_required_here (str, shift)
-     char ** str;
-     int     shift;
+     char **str;
+     int shift;
 {
-  static char buff [128]; /* XXX */
-  int    reg;
-  char * start = *str;
+  int reg;
+  char *start = *str;
 
   if ((reg = arm_reg_parse (str)) != FAIL && int_register (reg))
     {
-      if (shift >= 0)
-	inst.instruction |= reg << shift;
+      inst.instruction |= reg << shift;
       return reg;
     }
 
-  /* Restore the start point, we may have got a reg of the wrong class.  */
-  *str = start;
-  
   /* In the few cases where we might be able to accept something else
      this error can be overridden */
-  sprintf (buff, _("Register expected, not '%.100s'"), start);
-  inst.error = buff;
+  inst.error = "Register expected";
 
+  /* Restore the start point, we may have got a reg of the wrong class.  */
+  *str = start;
   return FAIL;
 }
 
 static int
-psr_required_here (str, cpsr, spsr)
-     char ** str;
-     int     cpsr;
-     int     spsr;
+psr_required_here (str, shift)
+     char **str;
+     int shift;
 {
-  int    psr;
-  char * start = *str;
-  psr = arm_psr_parse (str);
-  
-  if  (psr == cpsr || psr == spsr)
+  int psr;
+  char *start = *str;
+
+  if  ((psr = arm_psr_parse (str)) != FAIL && psr < 2)
     {
-      if (psr == spsr)
-	inst.instruction |= 1 << 22;
-      
-      return SUCCESS;
+      if (psr == 1)
+	inst.instruction |= 1 << shift; /* Should be bit 22 */
+      return psr;
     }
 
   /* In the few cases where we might be able to accept something else
      this error can be overridden */
-  inst.error = _("<psr(f)> expected");
+  inst.error = "<psr> expected";
+
+  /* Restore the start point.  */
+  *str = start;
+  return FAIL;
+}
+
+static int
+psrf_required_here (str, shift)
+     char **str;
+     int shift;
+{
+  int psrf;
+  char *start = *str;
+
+  if  ((psrf = arm_psr_parse (str)) != FAIL && psrf > 1)
+    {
+      if (psrf == 1 || psrf == 3)
+	inst.instruction |= 1 << shift; /* Should be bit 22 */
+      return psrf;
+    }
+
+  /* In the few cases where we might be able to accept something else
+     this error can be overridden */
+  inst.error = "<psrf> expected";
 
   /* Restore the start point.  */
   *str = start;
@@ -1421,14 +1408,14 @@ co_proc_number (str)
 	  processor = processor * 10 + *(*str)++ - '0';
 	  if (processor > 15)
 	    {
-	      inst.error = _("Illegal co-processor number");
+	      inst.error = "Illegal co-processor number";
 	      return FAIL;
 	    }
 	}
     }
   else
     {
-      inst.error = _("Bad or missing co-processor number");
+      inst.error = "Bad or missing co-processor number";
       return FAIL;
     }
 
@@ -1438,7 +1425,7 @@ co_proc_number (str)
 
 static int
 cp_opc_expr (str, where, length)
-     char ** str;
+     char **str;
      int where;
      int length;
 {
@@ -1453,13 +1440,13 @@ cp_opc_expr (str, where, length)
     return FAIL;
   if (expr.X_op != O_constant)
     {
-      inst.error = _("bad or missing expression");
+      inst.error = "bad or missing expression";
       return FAIL;
     }
 
   if ((expr.X_add_number & ((1 << length) - 1)) != expr.X_add_number)
     {
-      inst.error = _("immediate co-processor expression too large");
+      inst.error = "immediate co-processor expression too large";
       return FAIL;
     }
 
@@ -1469,11 +1456,11 @@ cp_opc_expr (str, where, length)
 
 static int
 cp_reg_required_here (str, where)
-     char ** str;
-     int     where;
+     char **str;
+     int where;
 {
-  int    reg;
-  char * start = *str;
+  int reg;
+  char *start = *str;
 
   if ((reg = arm_reg_parse (str)) != FAIL && cp_register (reg))
     {
@@ -1484,7 +1471,7 @@ cp_reg_required_here (str, where)
 
   /* In the few cases where we might be able to accept something else
      this error can be overridden */
-  inst.error = _("Co-processor register expected");
+  inst.error = "Co-processor register expected";
 
   /* Restore the start point */
   *str = start;
@@ -1493,11 +1480,11 @@ cp_reg_required_here (str, where)
 
 static int
 fp_reg_required_here (str, where)
-     char ** str;
-     int     where;
+     char **str;
+     int where;
 {
   int reg;
-  char * start = *str;
+  char *start = *str;
 
   if ((reg = arm_reg_parse (str)) != FAIL && fp_register (reg))
     {
@@ -1508,7 +1495,7 @@ fp_reg_required_here (str, where)
 
   /* In the few cases where we might be able to accept something else
      this error can be overridden */
-  inst.error = _("Floating point register expected");
+  inst.error = "Floating point register expected";
 
   /* Restore the start point */
   *str = start;
@@ -1517,37 +1504,34 @@ fp_reg_required_here (str, where)
 
 static int
 cp_address_offset (str)
-     char ** str;
+     char **str;
 {
   int offset;
 
   while (**str == ' ')
     (*str)++;
 
-  if (! is_immediate_prefix (**str))
+  if (**str != '#')
     {
-      inst.error = _("immediate expression expected");
+      inst.error = "immediate expression expected";
       return FAIL;
     }
 
   (*str)++;
-  
-  if (my_get_expression (& inst.reloc.exp, str))
+  if (my_get_expression (&inst.reloc.exp, str))
     return FAIL;
-  
   if (inst.reloc.exp.X_op == O_constant)
     {
       offset = inst.reloc.exp.X_add_number;
-      
       if (offset & 3)
 	{
-	  inst.error = _("co-processor address must be word aligned");
+	  inst.error = "co-processor address must be word aligned";
 	  return FAIL;
 	}
 
       if (offset > 1023 || offset < -1023)
 	{
-	  inst.error = _("offset too large");
+	  inst.error = "offset too large";
 	  return FAIL;
 	}
 
@@ -1566,11 +1550,11 @@ cp_address_offset (str)
 
 static int
 cp_address_required_here (str)
-     char ** str;
+     char **str;
 {
-  char * p = * str;
-  int    pre_inc = 0;
-  int    write_back = 0;
+  char *p = *str;
+  int pre_inc = 0;
+  int write_back = 0;
 
   if (*p == '[')
     {
@@ -1580,8 +1564,11 @@ cp_address_required_here (str)
       while (*p == ' ')
 	p++;
 
-      if ((reg = reg_required_here (& p, 16)) == FAIL)
-	return FAIL;
+      if ((reg = reg_required_here (&p, 16)) == FAIL)
+	{
+	  inst.error = "Register required";
+	  return FAIL;
+	}
 
       while (*p == ' ')
 	p++;
@@ -1589,19 +1576,17 @@ cp_address_required_here (str)
       if (*p == ']')
 	{
 	  p++;
-	  
-	  if (skip_past_comma (& p) == SUCCESS)
+	  if (skip_past_comma (&p) == SUCCESS)
 	    {
 	      /* [Rn], #expr */
 	      write_back = WRITE_BACK;
-	      
 	      if (reg == REG_PC)
 		{
-		  inst.error = _("pc may not be used in post-increment");
+		  inst.error = "pc may not be used in post-increment";
 		  return FAIL;
 		}
 
-	      if (cp_address_offset (& p) == FAIL)
+	      if (cp_address_offset (&p) == FAIL)
 		return FAIL;
 	    }
 	  else
@@ -1611,15 +1596,14 @@ cp_address_required_here (str)
 	{
 	  /* '['Rn, #expr']'[!] */
 
-	  if (skip_past_comma (& p) == FAIL)
+	  if (skip_past_comma (&p) == FAIL)
 	    {
-	      inst.error = _("pre-indexed expression expected");
+	      inst.error = "pre-indexed expression expected";
 	      return FAIL;
 	    }
 
 	  pre_inc = PRE_INDEX;
-	  
-	  if (cp_address_offset (& p) == FAIL)
+	  if (cp_address_offset (&p) == FAIL)
 	    return FAIL;
 
 	  while (*p == ' ')
@@ -1627,7 +1611,7 @@ cp_address_required_here (str)
 
 	  if (*p++ != ']')
 	    {
-	      inst.error = _("missing ]");
+	      inst.error = "missing ]";
 	      return FAIL;
 	    }
 
@@ -1638,7 +1622,7 @@ cp_address_required_here (str)
 	    {
 	      if (reg == REG_PC)
 		{
-		  inst.error = _("pc may not be used with write-back");
+		  inst.error = "pc may not be used with write-back";
 		  return FAIL;
 		}
 
@@ -1666,7 +1650,7 @@ cp_address_required_here (str)
 
 static void
 do_nop (str, flags)
-     char * str;
+     char *str;
      unsigned long flags;
 {
   /* Do nothing really */
@@ -1691,9 +1675,9 @@ do_mrs (str, flags)
     }
 
   if (skip_past_comma (&str) == FAIL
-      || psr_required_here (& str, CPSR_ALL, SPSR_ALL) == FAIL)
+      || psr_required_here (&str, 22) == FAIL)
     {
-      inst.error = _("<psr> expected");
+      inst.error = "<psr> expected";
       return;
     }
 
@@ -1702,21 +1686,20 @@ do_mrs (str, flags)
   return;
 }
 
-/* Three possible forms: "<psr>, Rm", "<psrf>, Rm", "<psrf>, #expression" */
 static void
 do_msr (str, flags)
-     char * str;
+     char *str;
      unsigned long flags;
 {
-  int reg;
+  int psr, psrf, reg;
+  /* Three possible forms: "<psr>, Rm", "<psrf>, Rm", "<psrf>, #expression" */
 
   while (*str == ' ')
-    str ++;
+    str++;
 
-  if (psr_required_here (&str, CPSR_ALL, SPSR_ALL) == SUCCESS)
+  if ((psr = psr_required_here (&str, 22)) != FAIL)
     {
       inst.instruction |= PSR_ALL;
-
       /* Sytax should be "<psr>, Rm" */
       if (skip_past_comma (&str) == FAIL
 	  || (reg = reg_required_here (&str, 0)) == FAIL)
@@ -1725,37 +1708,23 @@ do_msr (str, flags)
 	  return;
 	}
     }
-  else
+  else if ((psrf = psrf_required_here (&str, 22)) != FAIL)
+    /* Syntax could be "<psrf>, rm", "<psrf>, #expression" */
     {
-      if (psr_required_here (& str, CPSR_FLG, SPSR_FLG) == SUCCESS)
-	inst.instruction |= PSR_FLAGS;
-      else if (psr_required_here (& str, CPSR_CTL, SPSR_CTL) == SUCCESS)
-	inst.instruction |= PSR_CONTROL;
-      else
-	{
-	  inst.error = bad_args;
-	  return;
-	}
-      
       if (skip_past_comma (&str) == FAIL)
 	{
 	  inst.error = bad_args;
 	  return;
 	}
-      
-      /* Syntax could be "<psrf>, rm", "<psrf>, #expression" */
-      
-      if ((reg = reg_required_here (& str, 0)) != FAIL)
+      if ((reg = reg_required_here (&str, 0)) != FAIL)
 	;
       /* Immediate expression */
-      else if (is_immediate_prefix (* str))
+      else if (*(str++) == '#')
 	{
-	  str ++;
 	  inst.error = NULL;
-	  
-	  if (my_get_expression (& inst.reloc.exp, & str))
+	  if (my_get_expression (&inst.reloc.exp, &str))
 	    {
-	      inst.error = _("Register or shift expression expected");
+	      inst.error = "Register or shift expression expected";
 	      return;
 	    }
 
@@ -1769,7 +1738,7 @@ do_msr (str, flags)
 	      unsigned value = validate_immediate (inst.reloc.exp.X_add_number);
 	      if (value == FAIL)
 		{
-		  inst.error = _("Invalid constant");
+		  inst.error = "Invalid constant";
 		  return;
 		}
 
@@ -1780,11 +1749,16 @@ do_msr (str, flags)
 	}
       else
 	{
-	  inst.error = _("Error: unrecognised syntax for second argument to msr instruction");
+	  inst.error = "Error: the other";
 	  return;
 	}
     }
-
+  else
+    {
+      inst.error = bad_args;
+      return;
+    }
+     
   inst.error = NULL; 
   inst.instruction |= flags;
   end_of_line (str);
@@ -1799,7 +1773,7 @@ do_msr (str, flags)
 */   
 static void
 do_mull (str, flags)
-     char * str;
+     char *str;
      unsigned long flags;
 {
   int rdlo, rdhi, rm, rs;
@@ -1830,7 +1804,7 @@ do_mull (str, flags)
 
   /* rdhi, rdlo and rm must all be different */
   if (rdlo == rdhi || rdlo == rm || rdhi == rm)
-    as_tsktsk (_("rdhi, rdlo and rm must all be different"));
+    as_tsktsk ("rdhi, rdlo and rm must all be different");
 
   if (skip_past_comma (&str) == FAIL
       || (rs = reg_required_here (&str, 8)) == FAIL)
@@ -1852,7 +1826,7 @@ do_mull (str, flags)
 
 static void
 do_mul (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   int rd, rm;
@@ -1887,7 +1861,7 @@ do_mul (str, flags)
     }
 
   if (rm == rd)
-    as_tsktsk (_("rd and rm should be different in mul"));
+    as_tsktsk ("rd and rm should be different in mul");
 
   if (skip_past_comma (&str) == FAIL
       || (rm = reg_required_here (&str, 8)) == FAIL)
@@ -1909,7 +1883,7 @@ do_mul (str, flags)
 
 static void
 do_mla (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   int rd, rm;
@@ -1944,7 +1918,7 @@ do_mla (str, flags)
     }
 
   if (rm == rd)
-    as_tsktsk (_("rd and rm should be different in mla"));
+    as_tsktsk ("rd and rm should be different in mla");
 
   if (skip_past_comma (&str) == FAIL
       || (rd = reg_required_here (&str, 8)) == FAIL
@@ -1970,13 +1944,12 @@ do_mla (str, flags)
    not in the table.  */
 static int
 my_get_float_expression (str)
-     char ** str;
+     char **str;
 {
   LITTLENUM_TYPE words[MAX_LITTLENUMS];
-  char *         save_in;
-  expressionS    exp;
-  int            i;
-  int            j;
+  char *save_in;
+  expressionS exp;
+  int i, j;
 
   memset (words, 0, MAX_LITTLENUMS * sizeof (LITTLENUM_TYPE));
   /* Look for a raw floating point number */
@@ -2037,7 +2010,7 @@ my_get_float_expression (str)
 /* Return true if anything in the expression is a bignum */
 static int
 walk_no_bignums (sp)
-     symbolS * sp;
+     symbolS *sp;
 {
   if (sp->sy_value.X_op == O_big)
     return 1;
@@ -2054,11 +2027,11 @@ walk_no_bignums (sp)
 
 static int
 my_get_expression (ep, str)
-     expressionS * ep;
-     char ** str;
+     expressionS *ep;
+     char **str;
 {
-  char * save_in;
-  segT   seg;
+  char *save_in;
+  segT seg;
   
   save_in = input_line_pointer;
   input_line_pointer = *str;
@@ -2071,7 +2044,7 @@ my_get_expression (ep, str)
       && seg != bss_section
       && seg != undefined_section)
     {
-      inst.error = _("bad_segment");
+      inst.error = "bad_segment";
       *str = input_line_pointer;
       input_line_pointer = save_in;
       return 1;
@@ -2087,7 +2060,7 @@ my_get_expression (ep, str)
 	      || (ep->X_op_symbol
 		  && walk_no_bignums (ep->X_op_symbol)))))
     {
-      inst.error = _("Invalid constant");
+      inst.error = "Invalid constant";
       *str = input_line_pointer;
       input_line_pointer = save_in;
       return 1;
@@ -2103,12 +2076,12 @@ my_get_expression (ep, str)
 
 static int
 decode_shift (str, unrestrict)
-     char ** str;
-     int     unrestrict;
+     char **str;
+     int unrestrict;
 {
-  struct asm_shift * shft;
-  char * p;
-  char   c;
+  struct asm_shift *shft;
+  char *p;
+  char c;
     
   while (**str == ' ')
     (*str)++;
@@ -2118,7 +2091,7 @@ decode_shift (str, unrestrict)
 
   if (p == *str)
     {
-      inst.error = _("Shift expression expected");
+      inst.error = "Shift expression expected";
       return FAIL;
     }
 
@@ -2145,7 +2118,7 @@ decode_shift (str, unrestrict)
 	  *str = p;
 	  return SUCCESS;
 	}
-      else if (is_immediate_prefix (* p))
+      else if (*p == '#')
 	{
 	  inst.error = NULL;
 	  p++;
@@ -2160,7 +2133,7 @@ decode_shift (str, unrestrict)
 	      /* Reject operations greater than 32, or lsl #32 */
 	      if (num > 32 || (num == 32 && shft->value == 0))
 		{
-		  inst.error = _("Invalid immediate shift");
+		  inst.error = "Invalid immediate shift";
 		  return FAIL;
 		}
 
@@ -2189,14 +2162,14 @@ decode_shift (str, unrestrict)
 	}
       else
 	{
-	  inst.error = unrestrict ? _("shift requires register or #expression")
-	    : _("shift requires #expression");
+	  inst.error = unrestrict ? "shift requires register or #expression"
+	    : "shift requires #expression";
 	  *str = p;
 	  return FAIL;
 	}
     }
 
-  inst.error = _("Shift expression expected");
+  inst.error = "Shift expression expected";
   return FAIL;
 }
 
@@ -2212,8 +2185,8 @@ decode_shift (str, unrestrict)
 */
 static int
 negate_data_op (instruction, value)
-     unsigned long * instruction;
-     unsigned long   value;
+     unsigned long *instruction;
+     unsigned long value;
 {
   int op, new_inst;
   unsigned long negated, inverted;
@@ -2291,7 +2264,7 @@ negate_data_op (instruction, value)
 
 static int
 data_op2 (str)
-     char ** str;
+     char **str;
 {
   int value;
   expressionS expr;
@@ -2311,9 +2284,8 @@ data_op2 (str)
   else
     {
       /* Immediate expression */
-      if (is_immediate_prefix (**str))
+      if (*((*str)++) == '#')
 	{
-	  (*str)++;
 	  inst.error = NULL;
 	  if (my_get_expression (&inst.reloc.exp, str))
 	    return FAIL;
@@ -2333,7 +2305,7 @@ data_op2 (str)
 
 		  if (expr.X_op != O_constant)
 		    {
-		      inst.error = _("Constant expression expected");
+		      inst.error = "Constant expression expected";
 		      return FAIL;
 		    }
  
@@ -2342,7 +2314,7 @@ data_op2 (str)
 		      || (expr.X_add_number & 1) != 0
 		      || ((unsigned) inst.reloc.exp.X_add_number) > 255)
 		    {
-		      inst.error = _("Invalid constant");
+		      inst.error = "Invalid constant";
 		      return FAIL;
 		    }
 		  inst.instruction |= INST_IMMEDIATE;
@@ -2362,7 +2334,7 @@ data_op2 (str)
 					       inst.reloc.exp.X_add_number))
 		      == FAIL)
 		    {
-		      inst.error = _("Invalid constant");
+		      inst.error = "Invalid constant";
 		      return FAIL;
 		    }
 		}
@@ -2374,15 +2346,14 @@ data_op2 (str)
 	  return SUCCESS;
 	}
 
-      (*str)++;
-      inst.error = _("Register or shift expression expected");
+      inst.error = "Register or shift expression expected";
       return FAIL;
     }
 }
 
 static int
 fp_op2 (str)
-     char ** str;
+     char **str;
 {
   while (**str == ' ')
     (*str)++;
@@ -2429,17 +2400,17 @@ fp_op2 (str)
 	      return SUCCESS;
 	    }
 
-	  inst.error = _("Invalid floating point immediate expression");
+	  inst.error = "Invalid floating point immediate expression";
 	  return FAIL;
 	}
-      inst.error = _("Floating point register or immediate expression expected");
+      inst.error = "Floating point register or immediate expression expected";
       return FAIL;
     }
 }
 
 static void
 do_arit (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   while (*str == ' ')
@@ -2463,7 +2434,7 @@ do_arit (str, flags)
 
 static void
 do_adr (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   /* This is a pseudo-op of the form "adr rd, label" to be converted
@@ -2492,7 +2463,7 @@ do_adr (str, flags)
 
 static void
 do_cmp (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   while (*str == ' ')
@@ -2523,7 +2494,7 @@ do_cmp (str, flags)
 
 static void
 do_mov (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   while (*str == ' ')
@@ -2551,17 +2522,16 @@ do_mov (str, flags)
 
 static int
 ldst_extend (str, hwse)
-     char ** str;
-     int     hwse;
+     char **str;
+     int hwse;
 {
   int add = INDEX_UP;
 
   switch (**str)
     {
     case '#':
-    case '$':
       (*str)++;
-      if (my_get_expression (& inst.reloc.exp, str))
+      if (my_get_expression (&inst.reloc.exp, str))
 	return FAIL;
 
       if (inst.reloc.exp.X_op == O_constant)
@@ -2571,7 +2541,7 @@ ldst_extend (str, hwse)
           if ((hwse && (value < -255 || value > 255))
                || (value < -4095 || value > 4095))
 	    {
-	      inst.error = _("address offset too large");
+	      inst.error = "address offset too large";
 	      return FAIL;
 	    }
 
@@ -2607,7 +2577,10 @@ ldst_extend (str, hwse)
       (*str)++;	/* and fall through */
     default:
       if (reg_required_here (str, 0) == FAIL)
-	return FAIL;
+	{
+	  inst.error = "Register expected";
+	  return FAIL;
+	}
 
       if (hwse)
         inst.instruction |= add;
@@ -2624,7 +2597,7 @@ ldst_extend (str, hwse)
 
 static void
 do_ldst (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   int halfword = 0;
@@ -2642,7 +2615,7 @@ do_ldst (str, flags)
       if ((cpu_variant & ARM_HALFWORD) == 0)
         {
           inst.error
-	    = _("Processor does not support halfwords or signed bytes");
+           = "Processor does not support halfwords or signed bytes";
           return;
         }
 
@@ -2655,16 +2628,16 @@ do_ldst (str, flags)
   while (*str == ' ')
     str++;
     
-  if ((conflict_reg = reg_required_here (& str, 12)) == FAIL)
+  if ((conflict_reg = reg_required_here (&str, 12)) == FAIL)
     {
       if (!inst.error)
 	inst.error = bad_args;
       return;
     }
 
-  if (skip_past_comma (& str) == FAIL)
+  if (skip_past_comma (&str) == FAIL)
     {
-      inst.error = _("Address expected");
+      inst.error = "Address expected";
       return;
     }
 
@@ -2677,7 +2650,10 @@ do_ldst (str, flags)
 	str++;
 
       if ((reg = reg_required_here (&str, 16)) == FAIL)
-	return;
+	{
+	  inst.error = "Register required";
+	  return;
+	}
 
       conflict_reg = (((conflict_reg == reg)
 		       && (inst.instruction & LOAD_BIT))
@@ -2695,7 +2671,7 @@ do_ldst (str, flags)
 	      if (ldst_extend (&str, halfword) == FAIL)
 		return;
 	      if (conflict_reg)
-		as_warn (_("destination register same as write-back base\n"));
+		as_warn ("destination register same as write-back base\n");
 	    }
 	  else
 	    {
@@ -2709,7 +2685,7 @@ do_ldst (str, flags)
               if (*str == '!')
                {
                  if (conflict_reg)
-                  as_warn (_("destination register same as write-back base\n"));
+                  as_warn ("destination register same as write-back base\n");
                  str++;
                  inst.instruction |= WRITE_BACK;
                }
@@ -2724,7 +2700,7 @@ do_ldst (str, flags)
 	  /* [Rn,...] */
 	  if (skip_past_comma (&str) == FAIL)
 	    {
-	      inst.error = _("pre-indexed expression expected");
+	      inst.error = "pre-indexed expression expected";
 	      return;
 	    }
 
@@ -2737,7 +2713,7 @@ do_ldst (str, flags)
 
 	  if (*str++ != ']')
 	    {
-	      inst.error = _("missing ]");
+	      inst.error = "missing ]";
 	      return;
 	    }
 
@@ -2747,7 +2723,7 @@ do_ldst (str, flags)
 	  if (*str == '!')
 	    {
 	      if (conflict_reg)
-		as_tsktsk (_("destination register same as write-back base\n"));
+		as_tsktsk ("destination register same as write-back base\n");
 	      str++;
 	      inst.instruction |= WRITE_BACK;
 	    }
@@ -2767,7 +2743,7 @@ do_ldst (str, flags)
       if (inst.reloc.exp.X_op != O_constant
 	  && inst.reloc.exp.X_op != O_symbol)
 	{
-	  inst.error = _("Constant expression expected");
+	  inst.error = "Constant expression expected";
 	  return;
 	}
 
@@ -2787,7 +2763,7 @@ do_ldst (str, flags)
 	  if (add_to_lit_pool () == FAIL)
 	    {
 	      if (!inst.error)
-		inst.error = _("literal pool insertion failed"); 
+		inst.error = "literal pool insertion failed"; 
 	      return;
 	    }
 
@@ -2823,7 +2799,7 @@ do_ldst (str, flags)
     }
     
   if (pre_inc && (flags & TRANS_BIT))
-    inst.error = _("Pre-increment instruction with translate");
+    inst.error = "Pre-increment instruction with translate";
 
   inst.instruction |= flags | (pre_inc ? PRE_INDEX : 0);
   end_of_line (str);
@@ -2832,11 +2808,11 @@ do_ldst (str, flags)
 
 static long
 reg_list (strp)
-     char ** strp;
+     char **strp;
 {
-  char * str = *strp;
-  long   range = 0;
-  int    another_range;
+  char *str = *strp;
+  long range = 0;
+  int another_range;
 
   /* We come back here if we get ranges concatenated by '+' or '|' */
   do
@@ -2856,16 +2832,19 @@ reg_list (strp)
 	      while (*str == ' ')
 		str++;
 
-	      if ((reg = reg_required_here (& str, -1)) == FAIL)
-		return FAIL;
-	      
+	      if ((reg = arm_reg_parse (&str)) == FAIL || !int_register (reg))
+		{
+		  inst.error = "Register expected";
+		  return FAIL;
+		}
+
 	      if (in_range)
 		{
 		  int i;
 	      
 		  if (reg <= cur_reg)
 		    {
-		      inst.error = _("Bad range in register list");
+		      inst.error = "Bad range in register list";
 		      return FAIL;
 		    }
 
@@ -2873,7 +2852,7 @@ reg_list (strp)
 		    {
 		      if (range & (1 << i))
 			as_tsktsk 
-			  (_("Warning: Duplicated register (r%d) in register list"),
+			  ("Warning: Duplicated register (r%d) in register list",
 			   i);
 		      else
 			range |= 1 << i;
@@ -2882,10 +2861,10 @@ reg_list (strp)
 		}
 
 	      if (range & (1 << reg))
-		as_tsktsk (_("Warning: Duplicated register (r%d) in register list"),
+		as_tsktsk ("Warning: Duplicated register (r%d) in register list",
 			   reg);
 	      else if (reg <= cur_reg)
-		as_tsktsk (_("Warning: Register range not in ascending order"));
+		as_tsktsk ("Warning: Register range not in ascending order");
 
 	      range |= 1 << reg;
 	      cur_reg = reg;
@@ -2897,7 +2876,7 @@ reg_list (strp)
 
 	  if (*str++ != '}')
 	    {
-	      inst.error = _("Missing `}'");
+	      inst.error = "Missing `}'";
 	      return FAIL;
 	    }
 	}
@@ -2913,7 +2892,7 @@ reg_list (strp)
 	      if (expr.X_add_number 
 		  != (expr.X_add_number & 0x0000ffff))
 		{
-		  inst.error = _("invalid register mask");
+		  inst.error = "invalid register mask";
 		  return FAIL;
 		}
 
@@ -2924,7 +2903,7 @@ reg_list (strp)
 		  regno &= -regno;
 		  regno = (1 << regno) - 1;
 		  as_tsktsk 
-		    (_("Warning: Duplicated register (r%d) in register list"),
+		    ("Warning: Duplicated register (r%d) in register list",
 		     regno);
 		}
 
@@ -2934,7 +2913,7 @@ reg_list (strp)
 	    {
 	      if (inst.reloc.type != 0)
 		{
-		  inst.error = _("expression too complex");
+		  inst.error = "expression too complex";
 		  return FAIL;
 		}
 
@@ -2960,7 +2939,7 @@ reg_list (strp)
 
 static void
 do_ldmstm (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   int base_reg;
@@ -2970,11 +2949,15 @@ do_ldmstm (str, flags)
     str++;
 
   if ((base_reg = reg_required_here (&str, 16)) == FAIL)
-    return;
+    {
+      if (!inst.error)
+	inst.error = bad_args;
+      return;
+    }
 
   if (base_reg == REG_PC)
     {
-      inst.error = _("r15 not allowed as base register");
+      inst.error = "r15 not allowed as base register";
       return;
     }
 
@@ -3007,31 +2990,28 @@ do_ldmstm (str, flags)
 
 static void
 do_swi (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
+  /* Allow optional leading '#'.  */
   while (*str == ' ')
     str++;
-  
-  /* Allow optional leading '#'.  */
-  if (is_immediate_prefix (*str))
+  if (*str == '#')
     str++;
 
-  if (my_get_expression (& inst.reloc.exp, & str))
+  if (my_get_expression (&inst.reloc.exp, &str))
     return;
 
   inst.reloc.type = BFD_RELOC_ARM_SWI;
   inst.reloc.pc_rel = 0;
   inst.instruction |= flags;
-  
   end_of_line (str);
-  
   return;
 }
 
 static void
 do_swap (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   int reg;
@@ -3044,7 +3024,7 @@ do_swap (str, flags)
 
   if (reg == REG_PC)
     {
-      inst.error = _("r15 not allowed in swap");
+      inst.error = "r15 not allowed in swap";
       return;
     }
 
@@ -3058,7 +3038,7 @@ do_swap (str, flags)
 
   if (reg == REG_PC)
     {
-      inst.error = _("r15 not allowed in swap");
+      inst.error = "r15 not allowed in swap";
       return;
     }
 
@@ -3086,7 +3066,7 @@ do_swap (str, flags)
 
   if (*str++ != ']')
     {
-      inst.error = _("missing ]");
+      inst.error = "missing ]";
       return;
     }
 
@@ -3097,53 +3077,20 @@ do_swap (str, flags)
 
 static void
 do_branch (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   if (my_get_expression (&inst.reloc.exp, &str))
     return;
-  
-#ifdef OBJ_ELF
-  {
-    char * save_in;
-  
-    /* ScottB: February 5, 1998 */
-    /* Check to see of PLT32 reloc required for the instruction.  */
-    
-    /* arm_parse_reloc() works on input_line_pointer.
-       We actually want to parse the operands to the branch instruction
-       passed in 'str'.  Save the input pointer and restore it later.  */
-    save_in = input_line_pointer;
-    input_line_pointer = str;
-    if (inst.reloc.exp.X_op == O_symbol
-	&& *str == '('
-	&& arm_parse_reloc () == BFD_RELOC_ARM_PLT32)
-      {
-	inst.reloc.type   = BFD_RELOC_ARM_PLT32;
-	inst.reloc.pc_rel = 0;
-	/* Modify str to point to after parsed operands, otherwise
-	   end_of_line() will complain about the (PLT) left in str.  */
-	str = input_line_pointer;
-      }
-    else
-      {
-	inst.reloc.type   = BFD_RELOC_ARM_PCREL_BRANCH;
-	inst.reloc.pc_rel = 1;
-      }
-    input_line_pointer = save_in;
-  }
-#else
-  inst.reloc.type   = BFD_RELOC_ARM_PCREL_BRANCH;
+  inst.reloc.type = BFD_RELOC_ARM_PCREL_BRANCH;
   inst.reloc.pc_rel = 1;
-#endif /* OBJ_ELF */
-  
   end_of_line (str);
   return;
 }
 
 static void
 do_bx (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   int reg;
@@ -3155,7 +3102,7 @@ do_bx (str, flags)
     return;
 
   if (reg == REG_PC)
-    as_tsktsk (_("Use of r15 in bx has undefined behaviour"));
+    as_tsktsk ("Use of r15 in bx has undefined behaviour");
 
   end_of_line (str);
   return;
@@ -3163,7 +3110,7 @@ do_bx (str, flags)
 
 static void
 do_cdp (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   /* Co-processor data operation.
@@ -3226,7 +3173,7 @@ do_cdp (str, flags)
 
 static void
 do_lstc (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   /* Co-processor register load/store.
@@ -3265,7 +3212,7 @@ do_lstc (str, flags)
 
 static void
 do_co_reg (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   /* Co-processor register transfer.
@@ -3329,7 +3276,7 @@ do_co_reg (str, flags)
 
 static void
 do_fp_ctrl (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   /* FP control registers.
@@ -3351,7 +3298,7 @@ do_fp_ctrl (str, flags)
 
 static void
 do_fp_ldst (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   while (*str == ' ')
@@ -3394,7 +3341,7 @@ do_fp_ldst (str, flags)
 
 static void
 do_fp_ldmstm (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   int num_regs;
@@ -3414,13 +3361,13 @@ do_fp_ldmstm (str, flags)
       || my_get_expression (&inst.reloc.exp, &str))
     {
       if (! inst.error)
-	inst.error = _("constant expression expected");
+	inst.error = "constant expression expected";
       return;
     }
 
   if (inst.reloc.exp.X_op != O_constant)
     {
-      inst.error = _("Constant value required for number of registers");
+      inst.error = "Constant value required for number of registers";
       return;
     }
 
@@ -3428,7 +3375,7 @@ do_fp_ldmstm (str, flags)
 
   if (num_regs < 1 || num_regs > 4)
     {
-      inst.error = _("number of registers must be in the range [1:4]");
+      inst.error = "number of registers must be in the range [1:4]";
       return;
     }
 
@@ -3472,7 +3419,10 @@ do_fp_ldmstm (str, flags)
 	str++;
 
       if ((reg = reg_required_here (&str, 16)) == FAIL)
-	return;
+	{
+	  inst.error = "Register required";
+	  return;
+	}
 
       while (*str == ' ')
 	str++;
@@ -3490,7 +3440,7 @@ do_fp_ldmstm (str, flags)
 	  str++;
 	  if (reg == REG_PC)
 	    {
-	      inst.error = _("R15 not allowed as base register with write-back");
+	      inst.error = "R15 not allowed as base register with write-back";
 	      return;
 	    }
 	}
@@ -3536,7 +3486,7 @@ do_fp_ldmstm (str, flags)
 
 static void
 do_fp_dyadic (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   while (*str == ' ')
@@ -3586,7 +3536,7 @@ do_fp_dyadic (str, flags)
 
 static void
 do_fp_monadic (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   while (*str == ' ')
@@ -3628,7 +3578,7 @@ do_fp_monadic (str, flags)
 
 static void
 do_fp_cmp (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   while (*str == ' ')
@@ -3656,7 +3606,7 @@ do_fp_cmp (str, flags)
 
 static void
 do_fp_from_reg (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   while (*str == ' ')
@@ -3698,14 +3648,18 @@ do_fp_from_reg (str, flags)
 
 static void
 do_fp_to_reg (str, flags)
-     char *        str;
+     char *str;
      unsigned long flags;
 {
   while (*str == ' ')
     str++;
 
   if (reg_required_here (&str, 12) == FAIL)
-    return;
+    {
+      if (! inst.error)
+	inst.error = bad_args;
+      return;
+    }
 
   if (skip_past_comma (&str) == FAIL
       || fp_reg_required_here (&str, 0) == FAIL)
@@ -3729,20 +3683,23 @@ do_fp_to_reg (str, flags)
    has been parsed.  */
 static int
 thumb_reg (strp, hi_lo)
-     char ** strp;
-     int     hi_lo;
+     char **strp;
+     int hi_lo;
 {
   int reg;
 
-  if ((reg = reg_required_here (strp, -1)) == FAIL)
-    return FAIL;
+  if ((reg = arm_reg_parse (strp)) == FAIL || ! int_register (reg))
+    {
+      inst.error = "Register expected";
+      return FAIL;
+    }
 
   switch (hi_lo)
     {
     case THUMB_REG_LO:
       if (reg > 7)
 	{
-	  inst.error = _("lo register required");
+	  inst.error = "lo register required";
 	  return FAIL;
 	}
       break;
@@ -3750,7 +3707,7 @@ thumb_reg (strp, hi_lo)
     case THUMB_REG_HI:
       if (reg < 8)
 	{
-	  inst.error = _("hi register required");
+	  inst.error = "hi register required";
 	  return FAIL;
 	}
       break;
@@ -3766,8 +3723,8 @@ thumb_reg (strp, hi_lo)
    was SUB.  */
 static void
 thumb_add_sub (str, subtract)
-     char * str;
-     int    subtract;
+     char *str;
+     int subtract;
 {
   int Rd, Rs, Rn = FAIL;
 
@@ -3782,7 +3739,7 @@ thumb_add_sub (str, subtract)
       return;
     }
 
-  if (is_immediate_prefix (*str))
+  if (*str == '#')
     {
       Rs = Rd;
       str++;
@@ -3801,7 +3758,7 @@ thumb_add_sub (str, subtract)
 	  Rn = Rs;
 	  Rs = Rd;
 	}
-      else if (is_immediate_prefix (*str))
+      else if (*str == '#')
 	{
 	  str++;
 	  if (my_get_expression (&inst.reloc.exp, &str))
@@ -3820,14 +3777,14 @@ thumb_add_sub (str, subtract)
 	{
 	  if (Rs != Rd)
 	    {
-	      inst.error = _("dest and source1 must be the same register");
+	      inst.error = "dest and source1 must be the same register";
 	      return;
 	    }
 
 	  /* Can't do this for SUB */
 	  if (subtract)
 	    {
-	      inst.error = _("subtract valid only on lo regs");
+	      inst.error = "subtract valid only on lo regs";
 	      return;
 	    }
 
@@ -3851,7 +3808,7 @@ thumb_add_sub (str, subtract)
       if ((Rd > 7 && (Rd != REG_SP || Rs != REG_SP))
 	  || (Rs > 7 && Rs != REG_SP && Rs != REG_PC))
 	{
-	  inst.error = _("invalid Hi register with immediate");
+	  inst.error = "invalid Hi register with immediate";
 	  return;
 	}
 
@@ -3878,7 +3835,7 @@ thumb_add_sub (str, subtract)
 	      /* Quick check, in case offset is MIN_INT */
 	      if (offset < 0)
 		{
-		  inst.error = _("immediate value out of range");
+		  inst.error = "immediate value out of range";
 		  return;
 		}
 	    }
@@ -3889,7 +3846,7 @@ thumb_add_sub (str, subtract)
 	    {
 	      if (offset & ~0x1fc)
 		{
-		  inst.error = _("invalid immediate value for stack adjust");
+		  inst.error = "invalid immediate value for stack adjust";
 		  return;
 		}
 	      inst.instruction = subtract ? T_OPCODE_SUB_ST : T_OPCODE_ADD_ST;
@@ -3900,7 +3857,7 @@ thumb_add_sub (str, subtract)
 	      if (subtract
 		  || (offset & ~0x3fc))
 		{
-		  inst.error = _("invalid immediate for address calculation");
+		  inst.error = "invalid immediate for address calculation";
 		  return;
 		}
 	      inst.instruction = (Rs == REG_PC ? T_OPCODE_ADD_PC
@@ -3911,7 +3868,7 @@ thumb_add_sub (str, subtract)
 	    {
 	      if (offset & ~0xff)
 		{
-		  inst.error = _("immediate value out of range");
+		  inst.error = "immediate value out of range";
 		  return;
 		}
 	      inst.instruction = subtract ? T_OPCODE_SUB_I8 : T_OPCODE_ADD_I8;
@@ -3921,7 +3878,7 @@ thumb_add_sub (str, subtract)
 	    {
 	      if (offset & ~0x7)
 		{
-		  inst.error = _("immediate value out of range");
+		  inst.error = "immediate value out of range";
 		  return;
 		}
 	      inst.instruction = subtract ? T_OPCODE_SUB_I3 : T_OPCODE_ADD_I3;
@@ -3934,8 +3891,8 @@ thumb_add_sub (str, subtract)
 
 static void
 thumb_shift (str, shift)
-     char * str;
-     int    shift;
+     char *str;
+     int shift;
 {
   int Rd, Rs, Rn = FAIL;
 
@@ -3950,7 +3907,7 @@ thumb_shift (str, shift)
       return;
     }
 
-  if (is_immediate_prefix (*str))
+  if (*str == '#')
     {
       /* Two operand immediate format, set Rs to Rd.  */
       Rs = Rd;
@@ -3970,7 +3927,7 @@ thumb_shift (str, shift)
 	  Rn = Rs;
 	  Rs = Rd;
 	}
-      else if (is_immediate_prefix (*str))
+      else if (*str == '#')
 	{
 	  str++;
 	  if (my_get_expression (&inst.reloc.exp, &str))
@@ -3987,7 +3944,7 @@ thumb_shift (str, shift)
     {
       if (Rs != Rd)
 	{
-	  inst.error = _("source1 and dest must be same register");
+	  inst.error = "source1 and dest must be same register";
 	  return;
 	}
 
@@ -4022,7 +3979,7 @@ thumb_shift (str, shift)
 
 	  if (shift_value > 32 || (shift_value == 32 && shift == THUMB_LSL))
 	    {
-	      inst.error = _("Invalid immediate for shift");
+	      inst.error = "Invalid immediate for shift";
 	      return;
 	    }
 
@@ -4044,8 +4001,8 @@ thumb_shift (str, shift)
 
 static void
 thumb_mov_compare (str, move)
-     char * str;
-     int    move;
+     char *str;
+     int move;
 {
   int Rd, Rs = FAIL;
 
@@ -4060,7 +4017,7 @@ thumb_mov_compare (str, move)
       return;
     }
 
-  if (is_immediate_prefix (*str))
+  if (*str == '#')
     {
       str++;
       if (my_get_expression (&inst.reloc.exp, &str))
@@ -4101,7 +4058,7 @@ thumb_mov_compare (str, move)
     {
       if (Rd > 7)
 	{
-	  inst.error = _("only lo regs allowed with immediate");
+	  inst.error = "only lo regs allowed with immediate";
 	  return;
 	}
 
@@ -4120,7 +4077,7 @@ thumb_mov_compare (str, move)
 
 	  if (value > 255)
 	    {
-	      inst.error = _("invalid immediate");
+	      inst.error = "invalid immediate";
 	      return;
 	    }
 
@@ -4133,9 +4090,9 @@ thumb_mov_compare (str, move)
 
 static void
 thumb_load_store (str, load_store, size)
-     char * str;
-     int    load_store;
-     int    size;
+     char *str;
+     int load_store;
+     int size;
 {
   int Rd, Rb, Ro = FAIL;
 
@@ -4158,7 +4115,7 @@ thumb_load_store (str, load_store, size)
 
       if (skip_past_comma (&str) != FAIL)
 	{
-	  if (is_immediate_prefix (*str))
+	  if (*str == '#')
 	    {
 	      str++;
 	      if (my_get_expression (&inst.reloc.exp, &str))
@@ -4175,7 +4132,7 @@ thumb_load_store (str, load_store, size)
 
       if (*str != ']')
 	{
-	  inst.error = _("expected ']'");
+	  inst.error = "expected ']'";
 	  return;
 	}
       str++;
@@ -4242,17 +4199,17 @@ thumb_load_store (str, load_store, size)
     {
       if (size != THUMB_WORD)
 	{
-	  inst.error = _("byte or halfword not valid for base register");
+	  inst.error = "byte or halfword not valid for base register";
 	  return;
 	}
       else if (Rb == REG_PC && load_store != THUMB_LOAD)
 	{
-	  inst.error = _("R15 based store not allowed");
+	  inst.error = "R15 based store not allowed";
 	  return;
 	}
       else if (Ro != FAIL)
 	{
-	  inst.error = _("Invalid base register for register offset");
+	  inst.error = "Invalid base register for register offset";
 	  return;
 	}
 
@@ -4270,7 +4227,7 @@ thumb_load_store (str, load_store, size)
 
 	  if (offset & ~0x3fc)
 	    {
-	      inst.error = _("invalid offset");
+	      inst.error = "invalid offset";
 	      return;
 	    }
 
@@ -4281,7 +4238,7 @@ thumb_load_store (str, load_store, size)
     }
   else if (Rb > 7)
     {
-      inst.error = _("invalid base register in load/store");
+      inst.error = "invalid base register in load/store";
       return;
     }
   else if (Ro == FAIL)
@@ -4305,7 +4262,7 @@ thumb_load_store (str, load_store, size)
 	  
 	  if (offset & ~(0x1f << size))
 	    {
-	      inst.error = _("Invalid offset");
+	      inst.error = "Invalid offset";
 	      return;
 	    }
 	  inst.instruction |= (offset >> size) << 6;
@@ -4334,7 +4291,7 @@ thumb_load_store (str, load_store, size)
 
 static void
 do_t_nop (str)
-     char * str;
+     char *str;
 {
   /* Do nothing */
   end_of_line (str);
@@ -4346,7 +4303,7 @@ do_t_nop (str)
    BIC and MVN.  */
 static void
 do_t_arit (str)
-     char * str;
+     char *str;
 {
   int Rd, Rs, Rn;
 
@@ -4383,7 +4340,7 @@ do_t_arit (str)
 
       if (Rs != Rd)
 	{
-	  inst.error = _("dest and source1 one must be the same register");
+	  inst.error = "dest and source1 one must be the same register";
 	  return;
 	}
       Rs = Rn;
@@ -4391,7 +4348,7 @@ do_t_arit (str)
 
   if (inst.instruction == T_OPCODE_MUL
       && Rs == Rd)
-    as_tsktsk (_("Rs and Rd must be different in MUL"));
+    as_tsktsk ("Rs and Rd must be different in MUL");
 
   inst.instruction |= Rd | (Rs << 3);
   end_of_line (str);
@@ -4399,21 +4356,21 @@ do_t_arit (str)
 
 static void
 do_t_add (str)
-     char * str;
+     char *str;
 {
   thumb_add_sub (str, 0);
 }
 
 static void
 do_t_asr (str)
-     char * str;
+     char *str;
 {
   thumb_shift (str, THUMB_ASR);
 }
 
 static void
 do_t_branch9 (str)
-     char * str;
+     char *str;
 {
   if (my_get_expression (&inst.reloc.exp, &str))
     return;
@@ -4424,7 +4381,7 @@ do_t_branch9 (str)
 
 static void
 do_t_branch12 (str)
-     char * str;
+     char *str;
 {
   if (my_get_expression (&inst.reloc.exp, &str))
     return;
@@ -4433,69 +4390,20 @@ do_t_branch12 (str)
   end_of_line (str);
 }
 
-/* Find the real, Thumb encoded start of a Thumb function.  */
-
-static symbolS *
-find_real_start (symbolP)
-     symbolS * symbolP;
-{
-  char *       real_start;
-  const char * name = S_GET_NAME (symbolP);
-  symbolS *    new_target;
-
-  /* This definitonmust agree with the one in gcc/config/arm/thumb.c */
-#define STUB_NAME ".real_start_of"
-
-  if (name == NULL)
-    abort();
-
-  /* Names that start with '.' are local labels, not function entry points.
-     The compiler may generate BL instructions to these labels because it
-     needs to perform a branch to a far away location.  */
-  if (name[0] == '.')
-    return symbolP;
-  
-  real_start = malloc (strlen (name) + strlen (STUB_NAME) + 1);
-  sprintf (real_start, "%s%s", STUB_NAME, name);
-
-  new_target = symbol_find (real_start);
-  
-  if (new_target == NULL)
-    {
-      as_warn ("Failed to find real start of function: %s\n", name);
-      new_target = symbolP;
-    }
-
-  free (real_start);
-
-  return new_target;
-}
-
-
 static void
 do_t_branch23 (str)
-     char * str;
+     char *str;
 {
   if (my_get_expression (&inst.reloc.exp, &str))
     return;
-  inst.reloc.type   = BFD_RELOC_THUMB_PCREL_BRANCH23;
+  inst.reloc.type = BFD_RELOC_THUMB_PCREL_BRANCH23;
   inst.reloc.pc_rel = 1;
   end_of_line (str);
-
-  /* If the destination of the branch is a defined symbol which does not have
-     the THUMB_FUNC attribute, then we must be calling a function which has
-     the (interfacearm) attribute.  We look for the Thumb entry point to that
-     function and change the branch to refer to that function instead.  */
-  if (   inst.reloc.exp.X_op == O_symbol
-      && inst.reloc.exp.X_add_symbol != NULL
-      && S_IS_DEFINED (inst.reloc.exp.X_add_symbol)
-      && ! THUMB_IS_FUNC (inst.reloc.exp.X_add_symbol))
-    inst.reloc.exp.X_add_symbol = find_real_start (inst.reloc.exp.X_add_symbol);
 }
 
 static void
 do_t_bx (str)
-     char * str;
+     char *str;
 {
   int reg;
 
@@ -4517,14 +4425,14 @@ do_t_bx (str)
 
 static void
 do_t_compare (str)
-     char * str;
+     char *str;
 {
   thumb_mov_compare (str, THUMB_COMPARE);
 }
 
 static void
 do_t_ldmstm (str)
-     char * str;
+     char *str;
 {
   int Rb;
   long range;
@@ -4536,7 +4444,7 @@ do_t_ldmstm (str)
     return;
 
   if (*str != '!')
-    as_warn (_("Inserted missing '!': load/store multiple always writes back base register"));
+    as_warn ("Inserted missing '!': load/store multiple always writes back base register");
   else
     str++;
 
@@ -4552,13 +4460,13 @@ do_t_ldmstm (str)
     {
       /* This really doesn't seem worth it. */
       inst.reloc.type = BFD_RELOC_NONE;
-      inst.error = _("Expression too complex");
+      inst.error = "Expression too complex";
       return;
     }
 
   if (range & ~0xff)
     {
-      inst.error = _("only lo-regs valid in load/store multiple");
+      inst.error = "only lo-regs valid in load/store multiple";
       return;
     }
 
@@ -4568,28 +4476,28 @@ do_t_ldmstm (str)
 
 static void
 do_t_ldr (str)
-     char * str;
+     char *str;
 {
   thumb_load_store (str, THUMB_LOAD, THUMB_WORD);
 }
 
 static void
 do_t_ldrb (str)
-     char * str;
+     char *str;
 {
   thumb_load_store (str, THUMB_LOAD, THUMB_BYTE);
 }
 
 static void
 do_t_ldrh (str)
-     char * str;
+     char *str;
 {
   thumb_load_store (str, THUMB_LOAD, THUMB_HALFWORD);
 }
 
 static void
 do_t_lds (str)
-     char * str;
+     char *str;
 {
   int Rd, Rb, Ro;
 
@@ -4605,7 +4513,7 @@ do_t_lds (str)
       || *str++ != ']')
     {
       if (! inst.error)
-	inst.error = _("Syntax: ldrs[b] Rd, [Rb, Ro]");
+	inst.error = "Syntax: ldrs[b] Rd, [Rb, Ro]";
       return;
     }
 
@@ -4615,28 +4523,28 @@ do_t_lds (str)
 
 static void
 do_t_lsl (str)
-     char * str;
+     char *str;
 {
   thumb_shift (str, THUMB_LSL);
 }
 
 static void
 do_t_lsr (str)
-     char * str;
+     char *str;
 {
   thumb_shift (str, THUMB_LSR);
 }
 
 static void
 do_t_mov (str)
-     char * str;
+     char *str;
 {
   thumb_mov_compare (str, THUMB_MOVE);
 }
 
 static void
 do_t_push_pop (str)
-     char * str;
+     char *str;
 {
   long range;
 
@@ -4654,7 +4562,7 @@ do_t_push_pop (str)
     {
       /* This really doesn't seem worth it. */
       inst.reloc.type = BFD_RELOC_NONE;
-      inst.error = _("Expression too complex");
+      inst.error = "Expression too complex";
       return;
     }
 
@@ -4670,7 +4578,7 @@ do_t_push_pop (str)
 	}
       else
 	{
-	  inst.error = _("invalid register list to push/pop instruction");
+	  inst.error = "invalid register list to push/pop instruction";
 	  return;
 	}
     }
@@ -4681,35 +4589,35 @@ do_t_push_pop (str)
 
 static void
 do_t_str (str)
-     char * str;
+     char *str;
 {
   thumb_load_store (str, THUMB_STORE, THUMB_WORD);
 }
 
 static void
 do_t_strb (str)
-     char * str;
+     char *str;
 {
   thumb_load_store (str, THUMB_STORE, THUMB_BYTE);
 }
 
 static void
 do_t_strh (str)
-     char * str;
+     char *str;
 {
   thumb_load_store (str, THUMB_STORE, THUMB_HALFWORD);
 }
 
 static void
 do_t_sub (str)
-     char * str;
+     char *str;
 {
   thumb_add_sub (str, 1);
 }
 
 static void
 do_t_swi (str)
-     char * str;
+     char *str;
 {
   while (*str == ' ')
     str++;
@@ -4724,7 +4632,7 @@ do_t_swi (str)
 
 static void
 do_t_adr (str)
-     char * str;
+     char *str;
 {
   /* This is a pseudo-op of the form "adr rd, label" to be converted
      into a relative address of the form "add rd, pc, #label-.-4" */
@@ -4751,10 +4659,10 @@ static void
 insert_reg (entry)
      int entry;
 {
-  int    len = strlen (reg_table[entry].name) + 2;
-  char * buf = (char *) xmalloc (len);
-  char * buf2 = (char *) xmalloc (len);
-  int    i = 0;
+  int len = strlen (reg_table[entry].name) + 2;
+  char *buf = (char *) xmalloc (len);
+  char *buf2 = (char *) xmalloc (len);
+  int i = 0;
 
 #ifdef REGISTER_PREFIX
   buf[i++] = REGISTER_PREFIX;
@@ -4802,13 +4710,13 @@ md_begin ()
 {
   int i;
   
-  if (   (arm_ops_hsh = hash_new ()) == NULL
+  if ((arm_ops_hsh = hash_new ()) == NULL
       || (arm_tops_hsh = hash_new ()) == NULL
       || (arm_cond_hsh = hash_new ()) == NULL
       || (arm_shift_hsh = hash_new ()) == NULL
       || (arm_reg_hsh = hash_new ()) == NULL
       || (arm_psr_hsh = hash_new ()) == NULL)
-    as_fatal (_("Virtual memory exhausted"));
+    as_fatal ("Virtual memory exhausted");
     
   for (i = 0; i < sizeof (insns) / sizeof (struct asm_opcode); i++)
     hash_insert (arm_ops_hsh, insns[i].template, (PTR) (insns + i));
@@ -4826,7 +4734,7 @@ md_begin ()
 
   set_constant_flonums ();
 
-#if defined OBJ_COFF || defined OBJ_ELF
+#ifdef OBJ_COFF
   {
     unsigned int flags = 0;
     
@@ -4835,7 +4743,7 @@ md_begin ()
     if (support_interwork) flags |= F_INTERWORK;
     if (uses_apcs_float)   flags |= F_APCS_FLOAT;
     if (pic_code)          flags |= F_PIC;
-
+    
     bfd_set_private_flags (stdoutput, flags);
   }
 #endif
@@ -4888,9 +4796,9 @@ md_begin ()
    */
 void
 md_number_to_chars (buf, val, n)
-     char * buf;
+     char *buf;
      valueT val;
-     int    n;
+     int n;
 {
   if (target_big_endian)
     number_to_chars_bigendian (buf, val, n);
@@ -4900,11 +4808,11 @@ md_number_to_chars (buf, val, n)
 
 static valueT 
 md_chars_to_number (buf, n)
-     char * buf;
+     char *buf;
      int n;
 {
   valueT result = 0;
-  unsigned char * where = (unsigned char *) buf;
+  unsigned char *where = (unsigned char *) buf;
 
   if (target_big_endian)
     {
@@ -4942,9 +4850,9 @@ md_chars_to_number (buf, n)
 
 char *
 md_atof (type, litP, sizeP)
-     char   type;
-     char * litP;
-     int *  sizeP;
+     char type;
+     char *litP;
+     int *sizeP;
 {
   int prec;
   LITTLENUM_TYPE words[MAX_LITTLENUMS];
@@ -4979,7 +4887,7 @@ md_atof (type, litP, sizeP)
 
     default:
       *sizeP = 0;
-      return _("Bad call to MD_ATOF()");
+      return "Bad call to MD_ATOF()";
     }
 
   t = atof_ieee (input_line_pointer, type, words);
@@ -5010,17 +4918,16 @@ md_atof (type, litP, sizeP)
   return 0;
 }
 
-/* The knowledge of the PC's pipeline offset is built into the relocs
-   for the ELF port and into the insns themselves for the COFF port.  */
+/* We have already put the pipeline compensation in the instruction */
+
 long
 md_pcrel_from (fixP)
-     fixS * fixP;
+     fixS *fixP;
 {
-  if (   fixP->fx_addsy
-      && S_GET_SEGMENT (fixP->fx_addsy) == undefined_section
+  if (fixP->fx_addsy && S_GET_SEGMENT (fixP->fx_addsy) == undefined_section
       && fixP->fx_subsy == NULL)
-    return 0;
-  
+    return 0;	/* HACK */
+
   if (fixP->fx_pcrel && (fixP->fx_r_type == BFD_RELOC_ARM_THUMB_ADD))
     {
       /* PC relative addressing on the Thumb is slightly odd
@@ -5035,43 +4942,20 @@ md_pcrel_from (fixP)
 /* Round up a section size to the appropriate boundary. */
 valueT
 md_section_align (segment, size)
-     segT   segment;
+     segT segment;
      valueT size;
 {
-#ifdef OBJ_ELF
-  /* Don't align the dwarf2 debug sections */
-  if (!strncmp (segment->name, ".debug", 5))
-    return size;
-#endif
   /* Round all sects to multiple of 4 */
   return (size + 3) & ~3;
 }
 
-/* Under ELF we need to default _GLOBAL_OFFSET_TABLE.  Otherwise 
-   we have no need to default values of symbols.  */
+/* We have no need to default values of symbols.  */
 
 /* ARGSUSED */
 symbolS *
 md_undefined_symbol (name)
-     char * name;
+     char *name;
 {
-#ifdef OBJ_ELF
-  if (name[0] == '_' && name[1] == 'G'
-      && streq (name, GLOBAL_OFFSET_TABLE_NAME))
-    {
-      if (!GOT_symbol)
-	{
-	  if (symbol_find (name))
-	    as_bad ("GOT already in the symbol table");
-	  
-	  GOT_symbol = symbol_new (name, undefined_section,
-				   (valueT)0, & zero_address_frag);
-	}
-      
-      return GOT_symbol;
-    }
-#endif
-  
   return 0;
 }
 
@@ -5080,12 +4964,12 @@ md_undefined_symbol (name)
 
 static int
 arm_reg_parse (ccp)
-     register char ** ccp;
+     register char **ccp;
 {
-  char * start = * ccp;
-  char   c;
-  char * p;
-  struct reg_entry * reg;
+  char *start = *ccp;
+  char c;
+  char *p;
+  struct reg_entry *reg;
 
 #ifdef REGISTER_PREFIX
   if (*start != REGISTER_PREFIX)
@@ -5120,12 +5004,11 @@ arm_reg_parse (ccp)
 
 static int
 arm_psr_parse (ccp)
-     register char ** ccp;
+     register char **ccp;
 {
-  char * start = * ccp;
-  char   c;
-  char * p;
-  CONST struct asm_psr * psr;
+  char *start = *ccp;
+  char c, *p;
+  CONST struct asm_psr *psr;
 
   p = start;
   c = *p++;
@@ -5147,17 +5030,17 @@ arm_psr_parse (ccp)
 
 int
 md_apply_fix3 (fixP, val, seg)
-     fixS *      fixP;
-     valueT *    val;
-     segT        seg;
+     fixS *fixP;
+     valueT *val;
+     segT seg;
 {
-  offsetT        value = * val;
-  offsetT        newval;
-  unsigned int   newimm;
-  unsigned long  temp;
-  int            sign;
-  char *         buf = fixP->fx_where + fixP->fx_frag->fr_literal;
-  arm_fix_data * arm_data = (arm_fix_data *) fixP->tc_fix_data;
+  offsetT value = *val;
+  offsetT newval;
+  unsigned int newimm;
+  unsigned long temp;
+  int sign;
+  char *buf = fixP->fx_where + fixP->fx_frag->fr_literal;
+  arm_fix_data *arm_data = (arm_fix_data *) fixP->tc_fix_data;
 
   assert (fixP->fx_r_type < BFD_RELOC_UNUSED);
 
@@ -5175,8 +5058,7 @@ md_apply_fix3 (fixP, val, seg)
      so we have to undo it's effects here.  */
   if (fixP->fx_pcrel)
     {
-      if (fixP->fx_addsy != NULL
-	  && S_IS_DEFINED (fixP->fx_addsy)
+      if (S_IS_DEFINED (fixP->fx_addsy)
 	  && S_GET_SEGMENT (fixP->fx_addsy) != seg)
 	{
 	  if (fixP->fx_r_type == BFD_RELOC_ARM_PCREL_BRANCH)
@@ -5200,7 +5082,7 @@ md_apply_fix3 (fixP, val, seg)
 	  && (newimm = negate_data_op (&temp, value)) == (unsigned int) FAIL)
 	{
 	  as_bad_where (fixP->fx_file, fixP->fx_line,
-			_("invalid constant (%x) after fixup\n"), value);
+			"invalid constant after fixup\n");
 	  break;
 	}
 
@@ -5212,7 +5094,7 @@ md_apply_fix3 (fixP, val, seg)
       sign = value >= 0;
       if ((value = validate_offset_imm (value, 0)) == FAIL)
         {
-          as_bad (_("bad immediate value for offset (%d)"), val);
+          as_bad ("bad immediate value for offset (%d)", val);
           break;
         }
       if (value < 0)
@@ -5231,9 +5113,9 @@ md_apply_fix3 (fixP, val, seg)
         {
           if (fixP->fx_r_type == BFD_RELOC_ARM_HWLITERAL)
 	    as_bad_where (fixP->fx_file, fixP->fx_line, 
-			_("invalid literal constant: pool needs to be closer\n"));
+			"invalid literal constant: pool needs to be closer\n");
           else
-            as_bad (_("bad immediate value for offset (%d)"), value);
+            as_bad ("bad immediate value for offset (%d)", value);
           break;
         }
 
@@ -5254,7 +5136,7 @@ md_apply_fix3 (fixP, val, seg)
       if ((value = validate_offset_imm (value, 0)) == FAIL)
 	{
 	  as_bad_where (fixP->fx_file, fixP->fx_line, 
-			_("invalid literal constant: pool needs to be closer\n"));
+			"invalid literal constant: pool needs to be closer\n");
 	  break;
 	}
 
@@ -5271,7 +5153,7 @@ md_apply_fix3 (fixP, val, seg)
 	      && (((newval & 0x60) == 0) || (newval & 0x60) == 0x60)))
 	{
 	  as_bad_where (fixP->fx_file, fixP->fx_line,
-			_("shift expression is too large"));
+			"shift expression is too large");
 	  break;
 	}
 
@@ -5289,7 +5171,7 @@ md_apply_fix3 (fixP, val, seg)
 	{
 	  if (((unsigned long) value) > 0xff)
 	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("Invalid swi expression"));
+			  "Invalid swi expression");
 	  newval = md_chars_to_number (buf, THUMB_SIZE) & 0xff00;
 	  newval |= value;
 	  md_number_to_chars (buf, newval, THUMB_SIZE);
@@ -5298,7 +5180,7 @@ md_apply_fix3 (fixP, val, seg)
 	{
 	  if (((unsigned long) value) > 0x00ffffff)
 	    as_bad_where (fixP->fx_file, fixP->fx_line, 
-			  _("Invalid swi expression"));
+			  "Invalid swi expression");
 	  newval = md_chars_to_number (buf, INSN_SIZE) & 0xff000000;
 	  newval |= value;
 	  md_number_to_chars (buf, newval , INSN_SIZE);
@@ -5308,22 +5190,15 @@ md_apply_fix3 (fixP, val, seg)
     case BFD_RELOC_ARM_MULTI:
       if (((unsigned long) value) > 0xffff)
 	as_bad_where (fixP->fx_file, fixP->fx_line,
-		      _("Invalid expression in load/store multiple"));
+		      "Invalid expression in load/store multiple");
       newval = value | md_chars_to_number (buf, INSN_SIZE);
       md_number_to_chars (buf, newval, INSN_SIZE);
       break;
 
     case BFD_RELOC_ARM_PCREL_BRANCH:
+      value = (value >> 2) & 0x00ffffff;
       newval = md_chars_to_number (buf, INSN_SIZE);
-#ifdef OBJ_ELF
-      newval &= 0xff000000;
-      if (! target_oabi)
-        value = fixP->fx_offset;
-      else
-#else
-	value = (value >> 2) & 0x00ffffff;
-#endif
-      value  = (value + (newval & 0x00ffffff)) & 0x00ffffff;
+      value = (value + (newval & 0x00ffffff)) & 0x00ffffff;
       newval = value | (newval & 0xff000000);
       md_number_to_chars (buf, newval, INSN_SIZE);
       break;
@@ -5338,7 +5213,7 @@ md_apply_fix3 (fixP, val, seg)
         value += diff;
         if ((value & ~0xff) && ((value & ~0xff) != ~0xff))
          as_bad_where (fixP->fx_file, fixP->fx_line,
-                       _("Branch out of range"));
+                       "Branch out of range");
         newval = (newval & 0xff00) | ((value & 0x1ff) >> 1);
       }
       md_number_to_chars (buf, newval, THUMB_SIZE);
@@ -5354,93 +5229,55 @@ md_apply_fix3 (fixP, val, seg)
         value += diff;
         if ((value & ~0x7ff) && ((value & ~0x7ff) != ~0x7ff))
          as_bad_where (fixP->fx_file, fixP->fx_line,
-                       _("Branch out of range"));
+                       "Branch out of range");
         newval = (newval & 0xf800) | ((value & 0xfff) >> 1);
       }
       md_number_to_chars (buf, newval, THUMB_SIZE);
       break;
 
     case BFD_RELOC_THUMB_PCREL_BRANCH23:
+      newval = md_chars_to_number (buf, THUMB_SIZE);
       {
         offsetT newval2;
         addressT diff;
 
-	newval  = md_chars_to_number (buf, THUMB_SIZE);
-        newval2 = md_chars_to_number (buf + THUMB_SIZE, THUMB_SIZE);
+        newval2 = md_chars_to_number (buf + 2, THUMB_SIZE);
         diff = ((newval & 0x7ff) << 12) | ((newval2 & 0x7ff) << 1);
         if (diff & 0x400000)
-	  diff |= ~0x3fffff;
+         diff |= ~0x3fffff;
         value += diff;
         if ((value & ~0x3fffff) && ((value & ~0x3fffff) != ~0x3fffff))
-	  as_bad_where (fixP->fx_file, fixP->fx_line,
-			_("Branch with link out of range"));
+         as_bad_where (fixP->fx_file, fixP->fx_line,
+                       "Branch with link out of range");
 
-        newval  = (newval  & 0xf800) | ((value & 0x7fffff) >> 12);
+        newval = (newval & 0xf800) | ((value & 0x7fffff) >> 12);
         newval2 = (newval2 & 0xf800) | ((value & 0xfff) >> 1);
         md_number_to_chars (buf, newval, THUMB_SIZE);
-        md_number_to_chars (buf + THUMB_SIZE, newval2, THUMB_SIZE);
+        md_number_to_chars (buf + 2, newval2, THUMB_SIZE);
       }
       break;
 
     case BFD_RELOC_8:
       if (fixP->fx_done || fixP->fx_pcrel)
 	md_number_to_chars (buf, value, 1);
-#ifdef OBJ_ELF
-      else if (!target_oabi)
-        {
-          value = fixP->fx_offset;
-          md_number_to_chars (buf, value, 1);
-        }
-#endif
       break;
 
     case BFD_RELOC_16:
       if (fixP->fx_done || fixP->fx_pcrel)
 	md_number_to_chars (buf, value, 2);
-#ifdef OBJ_ELF
-      else if (!target_oabi)
-        {
-          value = fixP->fx_offset;
-          md_number_to_chars (buf, value, 2);
-        }
-#endif
       break;
-
-#ifdef OBJ_ELF
-    case BFD_RELOC_ARM_GOT32:
-    case BFD_RELOC_ARM_GOTOFF:
-	md_number_to_chars (buf, 0, 4);
-	break;
-#endif
 
     case BFD_RELOC_RVA:
     case BFD_RELOC_32:
       if (fixP->fx_done || fixP->fx_pcrel)
 	md_number_to_chars (buf, value, 4);
-#ifdef OBJ_ELF
-      else if (!target_oabi)
-        {
-          value = fixP->fx_offset;
-          md_number_to_chars (buf, value, 4);
-        }
-#endif
       break;
 
-#ifdef OBJ_ELF
-    case BFD_RELOC_ARM_PLT32:
-      /* It appears the instruction is fully prepared at this point. */
-      break;
-#endif
-
-    case BFD_RELOC_ARM_GOTPC:
-      md_number_to_chars (buf, value, 4);
-      break;
-      
     case BFD_RELOC_ARM_CP_OFF_IMM:
       sign = value >= 0;
       if (value < -1023 || value > 1023 || (value & 3))
 	as_bad_where (fixP->fx_file, fixP->fx_line,
-		      _("Illegal value for co-processor offset"));
+		      "Illegal value for co-processor offset");
       if (value < 0)
 	value = -value;
       newval = md_chars_to_number (buf, INSN_SIZE) & 0xff7fff00;
@@ -5463,12 +5300,12 @@ md_apply_fix3 (fixP, val, seg)
 
 	  if ((fixP->fx_frag->fr_address + fixP->fx_where + value) & 3)
 	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("Invalid offset, target not word aligned (0x%08X)"),
+			  "Invalid offset, target not word aligned (0x%08X)",
                           (unsigned int)(fixP->fx_frag->fr_address + fixP->fx_where + value));
 
 	  if ((value + 2) & ~0x3fe)
 	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("Invalid offset"));
+			  "Invalid offset");
 
           /* Round up, since pc will be rounded down.  */
 	  newval |= (value + 2) >> 2;
@@ -5477,28 +5314,28 @@ md_apply_fix3 (fixP, val, seg)
 	case 9: /* SP load/store */
 	  if (value & ~0x3fc)
 	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("Invalid offset"));
+			  "Invalid offset");
 	  newval |= value >> 2;
 	  break;
 
 	case 6: /* Word load/store */
 	  if (value & ~0x7c)
 	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("Invalid offset"));
+			  "Invalid offset");
 	  newval |= value << 4; /* 6 - 2 */
 	  break;
 
 	case 7: /* Byte load/store */
 	  if (value & ~0x1f)
 	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("Invalid offset"));
+			  "Invalid offset");
 	  newval |= value << 6;
 	  break;
 
 	case 8: /* Halfword load/store */
 	  if (value & ~0x3e)
 	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("Invalid offset"));
+			  "Invalid offset");
 	  newval |= value << 5; /* 6 - 1 */
 	  break;
 
@@ -5534,7 +5371,7 @@ md_apply_fix3 (fixP, val, seg)
           {
             if (value & ~0x1fc)
               as_bad_where (fixP->fx_file, fixP->fx_line,
-                            _("Invalid immediate for stack address calculation"));
+                            "Invalid immediate for stack address calculation");
             newval = subtract ? T_OPCODE_SUB_ST : T_OPCODE_ADD_ST;
             newval |= value >> 2;
           }
@@ -5543,7 +5380,7 @@ md_apply_fix3 (fixP, val, seg)
             if (subtract ||
                 value & ~0x3fc)
               as_bad_where (fixP->fx_file, fixP->fx_line,
-                            _("Invalid immediate for address calculation (value = 0x%08X)"), value);
+                            "Invalid immediate for address calculation (value = 0x%08X)", value);
             newval = (rs == REG_PC ? T_OPCODE_ADD_PC : T_OPCODE_ADD_SP);
             newval |= rd << 8;
             newval |= value >> 2;
@@ -5552,7 +5389,7 @@ md_apply_fix3 (fixP, val, seg)
           {
             if (value & ~0xff)
               as_bad_where (fixP->fx_file, fixP->fx_line,
-                            _("Invalid 8bit immediate"));
+                            "Invalid 8bit immediate");
             newval = subtract ? T_OPCODE_SUB_I8 : T_OPCODE_ADD_I8;
             newval |= (rd << 8) | value;
           }
@@ -5560,7 +5397,7 @@ md_apply_fix3 (fixP, val, seg)
           {
             if (value & ~0x7)
               as_bad_where (fixP->fx_file, fixP->fx_line,
-                            _("Invalid 3bit immediate"));
+                            "Invalid 3bit immediate");
             newval = subtract ? T_OPCODE_SUB_I3 : T_OPCODE_ADD_I3;
             newval |= rd | (rs << 3) | (value << 6);
           }
@@ -5576,7 +5413,7 @@ md_apply_fix3 (fixP, val, seg)
         case 0x05: /* 8bit immediate CMP */
           if (value < 0 || value > 255)
             as_bad_where (fixP->fx_file, fixP->fx_line,
-                          _("Invalid immediate: %d is too large"), value);
+                          "Invalid immediate: %d is too large", value);
           newval |= value;
           break;
 
@@ -5590,21 +5427,16 @@ md_apply_fix3 (fixP, val, seg)
       /* 5bit shift value (0..31) */
       if (value < 0 || value > 31)
 	as_bad_where (fixP->fx_file, fixP->fx_line,
-		      _("Illegal Thumb shift value: %d"), value);
+		      "Illegal Thumb shift value: %d", value);
       newval = md_chars_to_number (buf, THUMB_SIZE) & 0xf03f;
       newval |= value << 6;
       md_number_to_chars (buf, newval , THUMB_SIZE);
       break;
 
-    case BFD_RELOC_VTABLE_INHERIT:
-    case BFD_RELOC_VTABLE_ENTRY:
-      fixP->fx_done = 0;
-      return 1;
-
     case BFD_RELOC_NONE:
     default:
       as_bad_where (fixP->fx_file, fixP->fx_line,
-		    _("Bad relocation fixup type (%d)\n"), fixP->fx_r_type);
+		    "Bad relocation fixup type (%d)\n", fixP->fx_r_type);
     }
 
   return 1;
@@ -5614,10 +5446,10 @@ md_apply_fix3 (fixP, val, seg)
    format.  */
 arelent *
 tc_gen_reloc (section, fixp)
-     asection * section;
-     fixS * fixp;
+     asection *section;
+     fixS *fixp;
 {
-  arelent * reloc;
+  arelent *reloc;
   bfd_reloc_code_real_type code;
 
   reloc = (arelent *) xmalloc (sizeof (arelent));
@@ -5626,14 +5458,10 @@ tc_gen_reloc (section, fixp)
   reloc->address = fixp->fx_frag->fr_address + fixp->fx_where;
 
   /* @@ Why fx_addnumber sometimes and fx_offset other times?  */
-#ifndef OBJ_ELF
   if (fixp->fx_pcrel == 0)
     reloc->addend = fixp->fx_offset;
   else
     reloc->addend = fixp->fx_offset = reloc->address;
-#else  /* OBJ_ELF */
-  reloc->addend = fixp->fx_offset;
-#endif
 
   switch (fixp->fx_r_type)
     {
@@ -5663,8 +5491,6 @@ tc_gen_reloc (section, fixp)
     case BFD_RELOC_THUMB_PCREL_BRANCH9:
     case BFD_RELOC_THUMB_PCREL_BRANCH12:
     case BFD_RELOC_THUMB_PCREL_BRANCH23:
-    case BFD_RELOC_VTABLE_ENTRY:
-    case BFD_RELOC_VTABLE_INHERIT:
       code = fixp->fx_r_type;
       break;
 
@@ -5673,33 +5499,7 @@ tc_gen_reloc (section, fixp)
       /* If this is called then the a literal has been referenced across
 	 a section boundry - possibly due to an implicit dump */
       as_bad_where (fixp->fx_file, fixp->fx_line,
-		    _("Literal referenced across section boundry (Implicit dump?)"));
-      return NULL;
-
-    case BFD_RELOC_ARM_GOTPC:
-      assert (fixp->fx_pcrel != 0);
-      code = fixp->fx_r_type;
-      code = BFD_RELOC_32_PCREL;
-      break;
-
-#ifdef OBJ_ELF
-    case BFD_RELOC_ARM_GOT32:
-    case BFD_RELOC_ARM_GOTOFF:
-    case BFD_RELOC_ARM_PLT32:
-       code = fixp->fx_r_type;
-    break;
-#endif
-
-    case BFD_RELOC_ARM_IMMEDIATE:
-      as_bad_where (fixp->fx_file, fixp->fx_line,
-		    _("Internal_relocation (type %d) not fixed up (IMMEDIATE)"),
-		    fixp->fx_r_type);
-      return NULL;
-
-    case BFD_RELOC_ARM_OFFSET_IMM:
-      as_bad_where (fixp->fx_file, fixp->fx_line,
-		    _("Internal_relocation (type %d) not fixed up (OFFSET_IMM)"),
-		    fixp->fx_r_type);
+		    "Literal referenced across section boundry (Implicit dump?)");
       return NULL;
 
     default:
@@ -5721,25 +5521,18 @@ tc_gen_reloc (section, fixp)
 	  default:                         type = "<unknown>";    break;
 	  }
 	as_bad_where (fixp->fx_file, fixp->fx_line,
-		      _("Can not represent %s relocation in this object file format (%d)"),
+		      "Can not represent %s relocation in this object file format (%d)",
 		      type, fixp->fx_pcrel);
 	return NULL;
       }
     }
 
-#ifdef OBJ_ELF
- if (code == BFD_RELOC_32_PCREL
-     && GOT_symbol
-     && fixp->fx_addsy == GOT_symbol)
-   code = BFD_RELOC_ARM_GOTPC;
-#endif
-   
   reloc->howto = bfd_reloc_type_lookup (stdoutput, code);
 
   if (reloc->howto == NULL)
     {
       as_bad_where (fixp->fx_file, fixp->fx_line,
-		    _("Can not represent %s relocation in this object file format"),
+		    "Can not represent %s relocation in this object file format",
 		    bfd_get_reloc_code_name (code));
       return NULL;
     }
@@ -5747,20 +5540,44 @@ tc_gen_reloc (section, fixp)
   return reloc;
 }
 
+CONST int md_short_jump_size = 4;
+CONST int md_long_jump_size = 4;
+
+/* These should never be called on the arm */
+void
+md_create_long_jump (ptr, from_addr, to_addr, frag, to_symbol)
+     char *ptr;
+     addressT from_addr, to_addr;
+     fragS *frag;
+     symbolS *to_symbol;
+{
+  as_fatal ("md_create_long_jump\n");
+}
+
+void
+md_create_short_jump (ptr, from_addr, to_addr, frag, to_symbol)
+     char *ptr;
+     addressT from_addr, to_addr;
+     fragS *frag;
+     symbolS *to_symbol;
+{
+  as_fatal ("md_create_short_jump\n");
+}
+
 int
 md_estimate_size_before_relax (fragP, segtype)
-     fragS * fragP;
-     segT    segtype;
+     fragS *fragP;
+     segT segtype;
 {
-  as_fatal (_("md_estimate_size_before_relax\n"));
-  return 1;
+  as_fatal ("md_estimate_size_before_relax\n");
+  return (1);
 }
 
 static void
 output_inst (str)
-     char * str;
+     char *str;
 {
-  char * to = NULL;
+  char *to = NULL;
     
   if (inst.error)
     {
@@ -5780,7 +5597,7 @@ output_inst (str)
 
   if (inst.reloc.type != BFD_RELOC_NONE)
     fix_new_arm (frag_now, to - frag_now->fr_literal,
-		 inst.size, & inst.reloc.exp, inst.reloc.pc_rel,
+		 inst.size, &inst.reloc.exp, inst.reloc.pc_rel,
 		 inst.reloc.type);
 
   return;
@@ -5788,19 +5605,17 @@ output_inst (str)
 
 void
 md_assemble (str)
-     char * str;
+     char *str;
 {
-  char   c;
-  char * p;
-  char * q;
-  char * start;
+  char c;
+  char *p, *q, *start;
 
-  /* Align the instruction.
-     This may not be the right thing to do but ... */
+  /* Align the instruction */
+  /* this may not be the right thing to do but ... */
   /* arm_align (2, 0); */
   listing_prev_line (); /* Defined in listing.h */
 
-  /* Align the previous label if needed.  */
+  /* Align the previous label if needed */
   if (last_label_seen != NULL)
     {
       last_label_seen->sy_frag = frag_now;
@@ -5814,15 +5629,15 @@ md_assemble (str)
   if (*str == ' ')
     str++;			/* Skip leading white space */
     
-  /* Scan up to the end of the op-code, which must end in white space or
-     end of string.  */
+  /* scan up to the end of the op-code, which must end in white space or
+     end of string */
   for (start = p = str; *p != '\0'; p++)
     if (*p == ' ')
       break;
     
   if (p == str)
     {
-      as_bad (_("No operator -- statement `%s'\n"), str);
+      as_bad ("No operator -- statement `%s'\n", str);
       return;
     }
 
@@ -5872,7 +5687,7 @@ md_assemble (str)
 	      if (q == p)		/* Just a simple opcode */
 		{
 		  if (opcode->comp_suffix != 0)
-		    as_bad (_("Opcode `%s' must have suffix from <%s>\n"), str,
+		    as_bad ("Opcode `%s' must have suffix from <%s>\n", str,
 			    opcode->comp_suffix);
 		  else
 		    {
@@ -5897,7 +5712,7 @@ md_assemble (str)
 		    {
 		      if (cond->value == 0xf0000000)
 			as_tsktsk (
-_("Warning: Use of the 'nv' conditional is deprecated\n"));
+"Warning: Use of the 'nv' conditional is deprecated\n");
 
 		      inst.instruction |= cond->value;
 		      r += 2;
@@ -5924,7 +5739,7 @@ _("Warning: Use of the 'nv' conditional is deprecated\n"));
 
 		  if (*s == '\0')
 		    {
-		      as_bad (_("Opcode `%s' must have suffix from <%s>\n"), str,
+		      as_bad ("Opcode `%s' must have suffix from <%s>\n", str,
 			      opcode->comp_suffix);
 		      return;
 		    }
@@ -5948,7 +5763,7 @@ _("Warning: Use of the 'nv' conditional is deprecated\n"));
 
 		      for (flagno = 0; flag[flagno].template; flagno++)
 			{
-			  if (streq (r, flag[flagno].template))
+			  if (! strcmp (r, flag[flagno].template))
 			    {
 			      flag_bits |= flag[flagno].set_bits;
 			      break;
@@ -6016,29 +5831,29 @@ _("Warning: Use of the 'nv' conditional is deprecated\n"));
 		}
 	      else
 		{
-		  as_warn (_("register '%s' does not exist\n"), q);
+		  as_warn ("register '%s' does not exist\n", q);
 		}
 	    }
 	  else if (regnum != FAIL)
 	    {
 	      if (reg != regnum)
-		as_warn (_("ignoring redefinition of register alias '%s'"), copy_of_str );
+		as_warn ("ignoring redefinition of register alias '%s'", copy_of_str );
 	      
 	      /* Do not warn abpout redefinitions to the same alias.  */
 	    }
 	  else
-	    as_warn (_("ignoring redefinition of register alias '%s' to non-existant register '%s'"),
+	    as_warn ("ignoring redefinition of register alias '%s' to non-existant register '%s'",
 		     copy_of_str, q);
 	}
       else
-	as_warn (_("ignoring incomplete .req pseuso op"));
+	as_warn ("ignoring incomplete .req pseuso op");
       
       *p = c;
       return;
     }
 
   *p = c;
-  as_bad (_("bad instruction `%s'"), start);
+  as_bad ("bad instruction `%s'", start);
 }
 
 /*
@@ -6049,9 +5864,8 @@ _("Warning: Use of the 'nv' conditional is deprecated\n"));
  *            -m[arm]1                Currently not supported.
  *            -m[arm]2, -m[arm]250    Arm 2 and Arm 250 processor
  *            -m[arm]3                Arm 3 processor
- *            -m[arm]6[xx],           Arm 6 processors
- *            -m[arm]7[xx][t][[d]m]   Arm 7 processors
- *            -mstrongarm[110]	      Arm 8 processors
+ *            -m[arm]6,               Arm 6 processors
+ *            -m[arm]7[t][[d]m]       Arm 7 processors
  *            -mall                   All (except the ARM1)
  *    FP variants:
  *            -mfpa10, -mfpa11        FPA10 and 11 co-processor instructions
@@ -6066,10 +5880,9 @@ _("Warning: Use of the 'nv' conditional is deprecated\n"));
  *	      -mapcs-float	      Pass floats in float regs
  *	      -mapcs-reentrant        Position independent code
  *            -mthumb-interwork       Code supports Arm/Thumb interworking
- *            -moabi                  Old ELF ABI
  */
 
-CONST char * md_shortopts = "m:k";
+CONST char *md_shortopts = "m:";
 struct option md_longopts[] =
 {
 #ifdef ARM_BI_ENDIAN
@@ -6077,10 +5890,6 @@ struct option md_longopts[] =
   {"EB", no_argument, NULL, OPTION_EB},
 #define OPTION_EL (OPTION_MD_BASE + 1)
   {"EL", no_argument, NULL, OPTION_EL},
-#ifdef OBJ_ELF
-#define OPTION_OABI (OPTION_MD_BASE +2)
-  {"oabi", no_argument, NULL, OPTION_OABI},
-#endif
 #endif
   {NULL, no_argument, NULL, 0}
 };
@@ -6088,10 +5897,10 @@ size_t md_longopts_size = sizeof (md_longopts);
 
 int
 md_parse_option (c, arg)
-     int    c;
-     char * arg;
+     int c;
+     char *arg;
 {
-  char * str = arg;
+  char *str = arg;
 
   switch (c)
     {
@@ -6108,40 +5917,33 @@ md_parse_option (c, arg)
       switch (*str)
 	{
 	case 'f':
-	  if (streq (str, "fpa10"))
+	  if (! strcmp (str, "fpa10"))
 	    cpu_variant = (cpu_variant & ~FPU_ALL) | FPU_FPA10;
-	  else if (streq (str, "fpa11"))
+	  else if (! strcmp (str, "fpa11"))
 	    cpu_variant = (cpu_variant & ~FPU_ALL) | FPU_FPA11;
-	  else if (streq (str, "fpe-old"))
+	  else if (! strcmp (str, "fpe-old"))
 	    cpu_variant = (cpu_variant & ~FPU_ALL) | FPU_CORE;
 	  else
 	    goto bad;
 	  break;
 
 	case 'n':
-	  if (streq (str, "no-fpu"))
+	  if (! strcmp (str, "no-fpu"))
 	    cpu_variant &= ~FPU_ALL;
 	  break;
 
-#ifdef OBJ_ELF
-        case 'o':
-          if (streq (str, "oabi"))
-            target_oabi = true;
-          break;
-#endif
-	  
         case 't':
           /* Limit assembler to generating only Thumb instructions: */
-          if (streq (str, "thumb"))
+          if (! strcmp (str, "thumb"))
             {
               cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_THUMB;
               cpu_variant = (cpu_variant & ~FPU_ALL) | FPU_NONE;
               thumb_mode = 1;
             }
-          else if (streq (str, "thumb-interwork"))
+          else if (! strcmp (str, "thumb-interwork"))
             {
               cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_THUMB | ARM_ARCHv4;
-#if defined OBJ_COFF || defined OBJ_ELF
+#ifdef OBJ_COFF
               support_interwork = true;
 #endif
             }
@@ -6150,12 +5952,12 @@ md_parse_option (c, arg)
           break;
 
 	default:
-	  if (streq (str, "all"))
+	  if (! strcmp (str, "all"))
 	    {
 	      cpu_variant = ARM_ALL | FPU_ALL;
 	      return 1;
 	    }
-#if defined OBJ_COFF || defined OBJ_ELF
+#ifdef OBJ_COFF
 	  if (! strncmp (str, "apcs-", 5))
 	    {
 	      /* GCC passes on all command line options starting "-mapcs-..."
@@ -6163,23 +5965,23 @@ md_parse_option (c, arg)
 
 	      str += 5;
 	      
-	      if (streq (str, "32"))
+	      if (! strcmp (str, "32"))
 		{
 		  uses_apcs_26 = false;
 		  return 1;
 		}
-	      else if (streq (str, "26"))
+	      else if (! strcmp (str, "26"))
 		{
 		  uses_apcs_26 = true;
 		  return 1;
 		}
-	      else if (streq (str, "frame"))
+	      else if (! strcmp (str, "frame"))
 		{
 		  /* Stack frames are being generated - does not affect
 		     linkage of code.  */
 		  return 1;
 		}
-	      else if (streq (str, "stack-check"))
+	      else if (! strcmp (str, "stack-check"))
 		{
 		  /* Stack checking is being performed - does not affect
 		     linkage, but does require that the functions
@@ -6188,7 +5990,7 @@ md_parse_option (c, arg)
 
 		  return 1;
 		}
-	      else if (streq (str, "float"))
+	      else if (! strcmp (str, "float"))
 		{
 		  /* Floating point arguments are being passed in the floating
 		     point registers.  This does affect linking, since this
@@ -6198,7 +6000,7 @@ md_parse_option (c, arg)
 		  uses_apcs_float = true;
 		  return 1;
 		}
-	      else if (streq (str, "reentrant"))
+	      else if (! strcmp (str, "reentrant"))
 		{
 		  /* Reentrant code has been generated.  This does affect
 		     linking, since there is no point in linking reentrant/
@@ -6207,7 +6009,7 @@ md_parse_option (c, arg)
 		  return 1;
 		}
 	      
-	      as_bad (_("Unrecognised APCS switch -m%s"), arg);
+	      as_bad ("Unrecognised APCS switch -m%s", arg);
 	      return 0;
   	    }
 #endif
@@ -6218,56 +6020,51 @@ md_parse_option (c, arg)
 	  switch (*str)
 	    {
 	    case '1':
-	      if (streq (str, "1"))
+	      if (! strcmp (str, "1"))
 		cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_1;
 	      else
 		goto bad;
 	      break;
 
 	    case '2':
-	      if (streq (str, "2"))
+	      if (! strcmp (str, "2"))
 		cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_2;
-	      else if (streq (str, "250"))
+	      else if (! strcmp (str, "250"))
 		cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_250;
 	      else
 		goto bad;
 	      break;
 
 	    case '3':
-	      if (streq (str, "3"))
+	      if (! strcmp (str, "3"))
 		cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_3;
 	      else
 		goto bad;
 	      break;
 
+	    case 's':
+	      if (! strcmp (str, "strongarm") || ! strcmp (str, "strongarm110"))
+		cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_7 | ARM_ARCHv4 | ARM_LONGMUL;
+	      else
+		goto bad;
+	      break;
+		
+	    case '8':
+	      if (! strcmp (str, "8"))
+		cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_7 | ARM_ARCHv4 | ARM_LONGMUL;
+	      else
+		goto bad;
+	      break;
+
 	    case '6':
-	      switch (strtol (str, NULL, 10))
-		{
-		case 6:
-		case 60:
-		case 600:
-		case 610:
-		case 620:
-		  cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_6;
-		  break;
-		default:
-		  goto bad;
-		}
+	      if (! strcmp (str, "6"))
+		cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_6;
+	      else
+		goto bad;
 	      break;
 
 	    case '7':
-	      switch (strtol (str, & str, 10))	/* Eat the processor name */
-		{
-		case 7:
-		case 70:
-		case 700:
-		case 710:
-		case 7100:
-		case 7500:
-		  break;
-		default:
-		  goto bad;
-		}
+              str++; /* eat the '7' */
               cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_7;
               for (; *str; str++)
                 {
@@ -6287,9 +6084,9 @@ md_parse_option (c, arg)
 		    else
 		      goto bad;
 		    
-		  case 'c': /* Left over from 710c processor name.  */
-                  case 'd': /* Debug */
-                  case 'i': /* Embedded ICE */
+		  case 'c': /* Unknown */
+                  case 'd': /* debug */
+                  case 'i': /* embedded ice */
                     /* Included for completeness in ARM processor naming. */
                     break;
 
@@ -6299,31 +6096,6 @@ md_parse_option (c, arg)
                 }
 	      break;
 
-	    case '8':
-	      if (streq (str, "8") || streq (str, "810"))
-		cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_8 | ARM_ARCHv4 | ARM_LONGMUL;
-	      else
-		goto bad;
-	      break;
-	      
-	    case '9':
-	      if (streq (str, "9"))
-		cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_9 | ARM_ARCHv4 | ARM_LONGMUL;
-	      else if (streq (str, "9tdmi"))
-		cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_9 | ARM_ARCHv4 | ARM_LONGMUL | ARM_THUMB;
-	      else
-		goto bad;
-	      break;
-	      
-	    case 's':
-	      if (streq (str, "strongarm")
-		  || streq (str, "strongarm110")
-		  || streq (str, "strongarm1100"))
-		cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_8 | ARM_ARCHv4 | ARM_LONGMUL;
-	      else
-		goto bad;
-	      break;
-		
 	    case 'v':
 	      /* Select variant based on architecture rather than processor */
 	      switch (*++str)
@@ -6333,7 +6105,7 @@ md_parse_option (c, arg)
 		    {
 		    case 'a': cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_3; break;
 		    case 0:   cpu_variant = (cpu_variant & ~ARM_ANY) | ARM_2; break;
-		    default:  as_bad (_("Invalid architecture variant -m%s"), arg); break;
+		    default:  as_bad ("Invalid architecture variant -m%s", arg); break;
 		    }
 		  break;
 		  
@@ -6344,7 +6116,7 @@ md_parse_option (c, arg)
 		    {
 		    case 'm': cpu_variant |= ARM_LONGMUL; break;
 		    case 0:   break;
-		    default:  as_bad (_("Invalid architecture variant -m%s"), arg); break;
+		    default:  as_bad ("Invalid architecture variant -m%s", arg); break;
 		    }
 		  break;
 		  
@@ -6355,28 +6127,24 @@ md_parse_option (c, arg)
 		    {
 		    case 't': cpu_variant |= ARM_THUMB; break;
 		    case 0:   break;
-		    default:  as_bad (_("Invalid architecture variant -m%s"), arg); break;
+		    default:  as_bad ("Invalid architecture variant -m%s", arg); break;
 		    }
 		  break;
 		  
 		default:
-		  as_bad (_("Invalid architecture variant -m%s"), arg);
+		  as_bad ("Invalid architecture variant -m%s", arg);
 		  break;
 		}
 	      break;
 	      
 	    default:
 	    bad:
-	      as_bad (_("Invalid processor variant -m%s"), arg);
+	      as_bad ("Invalid processor variant -m%s", arg);
 	      return 0;
 	    }
 	}
       break;
 
-    case 'k':
-      pic_code = 1;
-      break;
-      
     default:
       return 0;
     }
@@ -6386,43 +6154,29 @@ md_parse_option (c, arg)
 
 void
 md_show_usage (fp)
-     FILE * fp;
+     FILE *fp;
 {
   fprintf (fp,
-_("\
- ARM Specific Assembler Options:\n\
-  -m[arm][<processor name>] select processor variant\n\
-  -m[arm]v[2|2a|3|3m|4|4t]  select architecture variant\n\
-  -mthumb                   only allow Thumb instructions\n\
-  -mthumb-interwork         mark the assembled code as supporting interworking\n\
-  -mall                     allow any instruction\n\
-  -mfpa10, -mfpa11          select floating point architecture\n\
-  -mfpe-old                 don't allow floating-point multiple instructions\n\
-  -mno-fpu                  don't allow any floating-point instructions.\n"));
+"-m[arm][<processor name>] select processor variant\n\
+-m[arm]v[2|2a|3|3m|4|4t] select architecture variant\n\
+-mthumb\t\t\tonly allow Thumb instructions\n\
+-mthumb-interwork\tmark the assembled code as supporting interworking\n\
+-mall\t\t\tallow any instruction\n\
+-mfpa10, -mfpa11\tselect floating point architecture\n\
+-mfpe-old\t\tdon't allow floating-point multiple instructions\n\
+-mno-fpu\t\tdon't allow any floating-point instructions.\n");
+#ifdef OBJ_COFF
   fprintf (fp,
-_("\
-  -k                        generate PIC code.\n"));
-#if defined OBJ_COFF || defined OBJ_ELF
+"-mapcs-32, -mapcs-26\tspecify which ARM Procedure Calling Standard is in use\n");
   fprintf (fp,
-_("\
-  -mapcs-32, -mapcs-26      specify which ARM Procedure Calling Standard to use\n"));
+"-mapcs-float\t\tfloating point args are passed in floating point regs\n");
   fprintf (fp,
-_("\
-  -mapcs-float              floating point args are passed in FP regs\n"));
-  fprintf (fp,
-_("\
-  -mapcs-reentrant          the code is position independent/reentrant\n"));
-  #endif
-#ifdef OBJ_ELF
-  fprintf (fp,
-_("\
-  -moabi                    support the old ELF ABI\n"));
+"-mapcs-reentrant\tposition independent/reentrant code has been generated\n");
 #endif
 #ifdef ARM_BI_ENDIAN
   fprintf (fp,
-_("\
-  -EB                       assemble code for a big endian cpu\n\
-  -EL                       assemble code for a little endian cpu\n"));
+"-EB\t\t\tassemble code for a big endian cpu\n\
+-EL\t\t\tassemble code for a little endian cpu\n");
 #endif
 }
 
@@ -6435,15 +6189,15 @@ _("\
 
 static void
 fix_new_arm (frag, where, size, exp, pc_rel, reloc)
-     fragS *       frag;
-     int           where;
-     short int     size;
-     expressionS * exp;
-     int           pc_rel;
-     int           reloc;
+     fragS *frag;
+     int where;
+     short int size;
+     expressionS *exp;
+     int pc_rel;
+     int reloc;
 {
-  fixS *         new_fix;
-  arm_fix_data * arm_data;
+  fixS *new_fix;
+  arm_fix_data *arm_data;
 
   switch (exp->X_op)
     {
@@ -6461,68 +6215,11 @@ fix_new_arm (frag, where, size, exp, pc_rel, reloc)
     }
 
   /* Mark whether the fix is to a THUMB instruction, or an ARM instruction */
-  arm_data = (arm_fix_data *) obstack_alloc (& notes, sizeof (arm_fix_data));
+  arm_data = (arm_fix_data *) obstack_alloc (&notes, sizeof (arm_fix_data));
   new_fix->tc_fix_data = (PTR) arm_data;
   arm_data->thumb_mode = thumb_mode;
 
   return;
-}
-
-
-/*
- * This fix_new is called by cons via TC_CONS_FIX_NEW
- *
- * We check the expression to see if it is of the form
- *  __GLOBAL_OFFSET_TABLE + ???
- * If it is then this is a PC relative reference to the GOT.
- * i.e.
- * 	ldr	sl, L1
- * 	add	sl, pc, sl
- * L2:
- * 	...
- * L1:
- *	.word	__GLOBAL_OFFSET_TABLE + (. - (L2 + 4))
- *
- * In this case use a reloc type BFD_RELOC_ARM_GOTPC instead of the
- * normal BFD_RELOC_{16,32,64}
- */
-
-void
-cons_fix_new_arm (frag, where, size, exp)
-     fragS *       frag;
-     int           where;
-     int           size;
-     expressionS * exp;
-{
-  bfd_reloc_code_real_type type;
-  int pcrel = 0;
-  
-  /* Pick a reloc ...
-   *
-   * @@ Should look at CPU word size.
-   */
-  switch (size) 
-    {
-    case 2:
-      type = BFD_RELOC_16;
-      break;
-    case 4:
-    default:
-      type = BFD_RELOC_32;
-      break;
-    case 8:
-      type = BFD_RELOC_64;
-      break;
-    }
-  
-  /* Look for possible GOTPC reloc */
-  
-  /*
-   * Look for pic assembler and 'undef symbol + expr symbol' expression
-   * and a 32 bit size.
-   */
-  
-  fix_new_exp (frag, where, (int) size, exp, pcrel, type);
 }
 
 /* A good place to do this, although this was probably not intended
@@ -6547,13 +6244,11 @@ arm_start_line_hook ()
 
 void
 arm_frob_label (sym)
-     symbolS * sym;
+     symbolS *sym;
 {
   last_label_seen = sym;
-  
   ARM_SET_THUMB (sym, thumb_mode);
-  
-#if defined OBJ_COFF || defined OBJ_ELF
+#ifdef OBJ_COFF
   ARM_SET_INTERWORK (sym, support_interwork);
 #endif
   
@@ -6577,7 +6272,7 @@ void
 arm_adjust_symtab ()
 {
 #ifdef OBJ_COFF
-  symbolS * sym;
+  symbolS *sym;
 
   for (sym = symbol_rootP; sym != NULL; sym = symbol_next (sym))
     {
@@ -6589,12 +6284,10 @@ arm_adjust_symtab ()
 	      if (   S_GET_STORAGE_CLASS (sym) == C_STAT
 		  || S_GET_STORAGE_CLASS (sym) == C_LABEL) /* This can happen! */
 		S_SET_STORAGE_CLASS (sym, C_THUMBSTATFUNC);
-
 	      else if (S_GET_STORAGE_CLASS (sym) == C_EXT)
 		S_SET_STORAGE_CLASS (sym, C_THUMBEXTFUNC);
 	      else
-		as_bad (_("%s: unexpected function type: %d"),
-			S_GET_NAME (sym), S_GET_STORAGE_CLASS (sym));
+		as_bad ("%s: unexpected function type: %d", S_GET_NAME (sym), S_GET_STORAGE_CLASS (sym));
 	    }
           else switch (S_GET_STORAGE_CLASS (sym))
             {
@@ -6611,28 +6304,12 @@ arm_adjust_symtab ()
                 break;
             }
         }
-
+      
       if (ARM_IS_INTERWORK (sym))
-	coffsymbol(sym->bsym)->native->u.syment.n_flags = 0xFF;
+	{
+	  coffsymbol(sym->bsym)->native->u.syment.n_flags = 0xFF;
+	}
     }
-#endif
-#ifdef OBJ_ELF
-  symbolS *         sym;
-  elf_symbol_type * elf_sym;
-  char              bind;
-
-  for (sym = symbol_rootP; sym != NULL; sym = symbol_next (sym))
-    {
-      if (ARM_IS_THUMB (sym))
-        {
-	  if (THUMB_IS_FUNC (sym))
-	    {
-	      elf_sym = elf_symbol (sym->bsym);
-	      bind = ELF_ST_BIND (elf_sym);
-	      elf_sym->internal_elf_sym.st_info = ELF_ST_INFO (bind, STT_ARM_TFUNC);
-            }
-         }
-     }
 #endif
 }
 
@@ -6646,212 +6323,20 @@ arm_data_in_code ()
       *input_line_pointer = 0;
       return 1;
     }
-  
   return 0;
 }
 
 char *
 arm_canonicalize_symbol_name (name)
-     char * name;
+     char *name;
 {
   int len;
 
   if (thumb_mode && (len = strlen (name)) > 5
-      && streq (name + len - 5, "/data"))
+      && ! strcmp (name + len - 5, "/data"))
     {
       *(name + len - 5) = 0;
     }
 
   return name;
 }
-
-boolean
-arm_validate_fix (fixP)
-     fixS * fixP;
-{
-  /* If the destination of the branch is a defined symbol which does not have
-     the THUMB_FUNC attribute, then we must be calling a function which has
-     the (interfacearm) attribute.  We look for the Thumb entry point to that
-     function and change the branch to refer to that function instead.  */
-  if (   fixP->fx_r_type == BFD_RELOC_THUMB_PCREL_BRANCH23
-      && fixP->fx_addsy != NULL
-      && S_IS_DEFINED (fixP->fx_addsy)
-      && ! THUMB_IS_FUNC (fixP->fx_addsy))
-    {
-      fixP->fx_addsy = find_real_start (fixP->fx_addsy);
-      return true;
-    }
-
-  return false;
-}
-
-#ifdef OBJ_ELF
-/* Relocations against Thumb function names must be left unadjusted,
-   so that the linker can use this information to correctly set the
-   bottom bit of their addresses.  The MIPS version of this function
-   also prevents relocations that are mips-16 specific, but I do not
-   know why it does this.
-
-   FIXME:
-   There is one other problem that ought to be addressed here, but
-   which currently is not:  Taking the address of a label (rather
-   than a function) and then later jumping to that address.  Such
-   addresses also ought to have their bottom bit set (assuming that
-   they reside in Thumb code), but at the moment they will not.  */
-   
-boolean
-arm_fix_adjustable (fixP)
-   fixS * fixP;
-{
-
-  if (fixP->fx_addsy == NULL)
-    return 1;
-  
-  /* Prevent all adjustments to global symbols. */
-  if (S_IS_EXTERN (fixP->fx_addsy))
-    return 0;
-  
-  if (S_IS_WEAK (fixP->fx_addsy))
-    return 0;
-
-  if (THUMB_IS_FUNC (fixP->fx_addsy)
-      && fixP->fx_subsy == NULL)
-    return 0;
-  
-  /* We need the symbol name for the VTABLE entries */
-  if (   fixP->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-      || fixP->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
-    return 0;
-
-  return 1;
-}
-
-const char *
-elf32_arm_target_format ()
-{
-  if (target_big_endian)
-    if (target_oabi)
-      return "elf32-bigarm-oabi";
-    else
-      return "elf32-bigarm";
-  else
-    if (target_oabi)
-      return "elf32-littlearm-oabi";
-    else
-      return "elf32-littlearm";
-}
-
-void
-armelf_frob_symbol (symp, puntp)
-     symbolS * symp;
-     int * puntp;
-{
-  elf_frob_symbol (symp, puntp);
-} 
-
-int
-arm_force_relocation (fixp)
-     struct fix * fixp;
-{
-  if (   fixp->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-      || fixp->fx_r_type == BFD_RELOC_VTABLE_ENTRY
-      || fixp->fx_r_type == BFD_RELOC_ARM_PCREL_BRANCH)    
-    return 1;
-  
-  return 0;
-}
-
-static bfd_reloc_code_real_type
-arm_parse_reloc ()
-{
-  char   id[16];
-  char * ip;
-  int    i;
-  static struct
-  {
-    char * str;
-    int    len;
-    bfd_reloc_code_real_type reloc;
-  }
-  reloc_map[] =
-  {
-#define MAP(str,reloc) { str, sizeof (str)-1, reloc }
-    MAP ("(got)",    BFD_RELOC_ARM_GOT32),
-    MAP ("(gotoff)", BFD_RELOC_ARM_GOTOFF),
-    /* ScottB: Jan 30, 1998 */
-    /* Added support for parsing "var(PLT)" branch instructions */
-    /* generated by GCC for PLT relocs */
-    MAP ("(plt)",    BFD_RELOC_ARM_PLT32),
-    NULL, 0,         BFD_RELOC_UNUSED
-#undef MAP    
-  };
-
-  for (i = 0, ip = input_line_pointer;
-       i < sizeof (id) && (isalnum (*ip) || ispunct (*ip));
-       i++, ip++)
-    id[i] = tolower (*ip);
-  
-  for (i = 0; reloc_map[i].str; i++)
-    if (strncmp (id, reloc_map[i].str, reloc_map[i].len) == 0)
-      break;
-  
-  input_line_pointer += reloc_map[i].len;
-  
-  return reloc_map[i].reloc;
-}
-
-static void
-s_arm_elf_cons (nbytes)
-     int nbytes;
-{
-  expressionS exp;
-
-#ifdef md_flush_pending_output
-  md_flush_pending_output ();
-#endif
-
-  if (is_it_end_of_statement ())
-    {
-      demand_empty_rest_of_line ();
-      return;
-    }
-
-#ifdef md_cons_align
-  md_cons_align (nbytes);
-#endif
-
-  do
-    {
-      bfd_reloc_code_real_type reloc;
-      
-      expression (& exp);
-
-      if (exp.X_op == O_symbol
-          && * input_line_pointer == '('
-          && (reloc = arm_parse_reloc()) != BFD_RELOC_UNUSED)
-        {
-          reloc_howto_type * howto = bfd_reloc_type_lookup (stdoutput, reloc);
-          int size = bfd_get_reloc_size (howto);
-
-          if (size > nbytes)
-            as_bad ("%s relocations do not fit in %d bytes", howto->name, nbytes);
-          else
-            {
-              register char * p = frag_more ((int) nbytes);
-              int offset = nbytes - size;
-
-              fix_new_exp (frag_now, p - frag_now->fr_literal + offset, size,
-			   & exp, 0, reloc);
-            }
-        }
-      else
-        emit_expr (& exp, (unsigned int) nbytes);
-    }
-  while (*input_line_pointer++ == ',');
-
-  input_line_pointer--;		/* Put terminator back into stream. */
-  demand_empty_rest_of_line ();
-}
-
-#endif /* OBJ_ELF */
-

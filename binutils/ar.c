@@ -1,6 +1,5 @@
 /* ar.c - Archive modify and extract.
-   Copyright 1991, 92, 93, 94, 95, 96, 97, 98, 1999
-   Free Software Foundation, Inc.
+   Copyright 1991, 92, 93, 94, 95, 96, 97, 1998 Free Software Foundation, Inc.
 
 This file is part of GNU Binutils.
 
@@ -33,6 +32,14 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 #include "libbfd.h"
 #include "arsup.h"
 #include <sys/stat.h>
+
+#ifdef HAVE_GOOD_UTIME_H
+#include <utime.h>
+#else /* ! HAVE_GOOD_UTIME_H */
+#ifdef HAVE_UTIMES
+#include <sys/time.h>
+#endif /* HAVE_UTIMES */
+#endif /* ! HAVE_GOOD_UTIME_H */
 
 #ifdef __GO32___
 #define EXT_NAME_LEN 3		/* bufflen of addition to name if it's MS-DOS */
@@ -203,8 +210,7 @@ map_over_members (arch, function, files, count)
 	    }
 	}
       if (!found)
-	/* xgettext:c-format */
-	fprintf (stderr, _("no entry %s in archive\n"), *files);
+	fprintf (stderr, "no entry %s in archive\n", *files);
     }
 }
 
@@ -217,42 +223,19 @@ usage (help)
   FILE *s;
 
   s = help ? stdout : stderr;
-  
   if (! is_ranlib)
-    {
-      /* xgettext:c-format */
-      fprintf (s, _("Usage: %s [-]{dmpqrstx}[abcilosSuvV] [member-name] archive-file file...\n"), program_name);
-      /* xgettext:c-format */
-      fprintf (s, _("       %s -M [<mri-script]\n"), program_name);
-      fprintf (s, _(" commands:\n"));
-      fprintf (s, _("  d            - delete file(s) from the archive\n"));
-      fprintf (s, _("  m[ab]        - move file(s) in the archive\n"));
-      fprintf (s, _("  p            - print file(s) found in the archive\n"));
-      fprintf (s, _("  q[f]         - quick append file(s) to the archive\n"));
-      fprintf (s, _("  r[ab][f][u]  - replace existing or insert new file(s) into the archive\n"));
-      fprintf (s, _("  t            - display contents of archive\n"));
-      fprintf (s, _("  x[o]         - extract file(s) from the archive\n"));
-      fprintf (s, _(" command specific modifiers:\n"));
-      fprintf (s, _("  [a]          - put file(s) after [member-name]\n"));
-      fprintf (s, _("  [b]          - put file(s) before [member-name] (same as [i])\n"));
-      fprintf (s, _("  [f]          - truncate inserted file names\n"));
-      fprintf (s, _("  [o]          - preserve original dates\n"));
-      fprintf (s, _("  [u]          - only replace files that are newer than current archive contents\n"));
-      fprintf (s, _(" generic modifiers:\n"));
-      fprintf (s, _("  [c]          - do not warn if the library had to be created\n"));
-      fprintf (s, _("  [s]          - create an archive index (cf. ranlib)\n"));
-      fprintf (s, _("  [S]          - do not build a symbol table\n"));
-      fprintf (s, _("  [v]          - be verbose\n"));
-      fprintf (s, _("  [V]          - display the version number\n"));
-    }
+    fprintf (s, "\
+Usage: %s [-]{dmpqrtx}[abcilosSuvV] [member-name] archive-file file...\n\
+       %s -M [<mri-script]\n",
+	     program_name, program_name);
   else
-    /* xgettext:c-format */
-    fprintf (s, _("Usage: %s [-vV] archive\n"), program_name);
+    fprintf (s, "\
+Usage: %s [-vV] archive\n", program_name);
 
   list_supported_targets (program_name, stderr);
 
   if (help)
-    fprintf (s, _("Report bugs to bug-gnu-utils@gnu.org\n"));
+    fprintf (s, "Report bugs to bug-gnu-utils@gnu.org\n");
 
   xexit (help ? 0 : 1);
 }
@@ -327,12 +310,6 @@ main (argc, argv)
   char **files;
   char *inarch_filename;
   int show_version;
-
-#if defined (HAVE_SETLOCALE) && defined (HAVE_LC_MESSAGES)
-  setlocale (LC_MESSAGES, "");
-#endif
-  bindtextdomain (PACKAGE, LOCALEDIR);
-  textdomain (PACKAGE);
 
   program_name = argv[0];
   xmalloc_set_program_name (program_name);
@@ -428,7 +405,7 @@ main (argc, argv)
 	case 't':
 	case 'x':
 	  if (operation != none)
-	    fatal (_("two different operation options specified"));
+	    fatal ("two different operation options specified");
 	  switch (c)
 	    {
 	    case 'd':
@@ -496,8 +473,7 @@ main (argc, argv)
 	  ar_truncate = true;
 	  break;
 	default:
-	  /* xgettext:c-format */
-	  fprintf (stderr, _("%s: illegal option -- %c\n"), program_name, c);
+	  fprintf (stderr, "%s: illegal option -- %c\n", program_name, c);
 	  usage (0);
 	}
     }
@@ -529,10 +505,10 @@ main (argc, argv)
 	}
 
       if (operation == none)
-	fatal (_("no operation specified"));
+	fatal ("no operation specified");
 
       if (newer_only && operation != replace)
-	fatal (_("`u' is only meaningful with the `r' option."));
+	fatal ("`u' is only meaningful with the `r' option.");
 
       arg_index = 2;
 
@@ -611,8 +587,7 @@ main (argc, argv)
 
 	  /* Shouldn't happen! */
 	default:
-	  /* xgettext:c-format */
-	  fprintf (stderr, _("%s: internal error -- this option not implemented\n"),
+	  fprintf (stderr, "%s: internal error -- this option not implemented\n",
 		   program_name);
 	  xexit (1);
 	}
@@ -726,12 +701,10 @@ print_contents (abfd)
   struct stat buf;
   long size;
   if (bfd_stat_arch_elt (abfd, &buf) != 0)
-    /* xgettext:c-format */
-    fatal (_("internal stat error on %s"), bfd_get_filename (abfd));
+    fatal ("internal stat error on %s", bfd_get_filename (abfd));
 
   if (verbose)
-    /* xgettext:c-format */
-    printf (_("\n<member %s>\n\n"), bfd_get_filename (abfd));
+    printf ("\n<member %s>\n\n", bfd_get_filename (abfd));
 
   bfd_seek (abfd, 0, SEEK_SET);
 
@@ -747,8 +720,7 @@ print_contents (abfd)
       nread = bfd_read (cbuf, 1, tocopy, abfd);	/* oops -- broke
 							   abstraction!  */
       if (nread != tocopy)
-	/* xgettext:c-format */
-	fatal (_("%s is not a valid archive"),
+	fatal ("%s is not a valid archive",
 	       bfd_get_filename (bfd_my_archive (abfd)));
       fwrite (cbuf, 1, nread, stdout);
       ncopied += tocopy;
@@ -773,32 +745,26 @@ extract_file (abfd)
   FILE *ostream;
   char *cbuf = xmalloc (BUFSIZE);
   int nread, tocopy;
-  long ncopied = 0;
+  int ncopied = 0;
   long size;
   struct stat buf;
-  
   if (bfd_stat_arch_elt (abfd, &buf) != 0)
-    /* xgettext:c-format */
-    fatal (_("internal stat error on %s"), bfd_get_filename (abfd));
+    fatal ("internal stat error on %s", bfd_get_filename (abfd));
   size = buf.st_size;
 
-  if (size < 0)
-    /* xgettext:c-format */
-    fatal (_("stat returns negative size for %s"), bfd_get_filename (abfd));
-  
   if (verbose)
     printf ("x - %s\n", bfd_get_filename (abfd));
 
   bfd_seek (abfd, 0, SEEK_SET);
 
-  ostream = NULL;
+  ostream = 0;
   if (size == 0)
     {
       /* Seems like an abstraction violation, eh?  Well it's OK! */
       output_filename = bfd_get_filename (abfd);
 
       ostream = fopen (bfd_get_filename (abfd), FOPEN_WB);
-      if (ostream == NULL)
+      if (!ostream)
 	{
 	  perror (bfd_get_filename (abfd));
 	  xexit (1);
@@ -815,18 +781,17 @@ extract_file (abfd)
 
 	nread = bfd_read (cbuf, 1, tocopy, abfd);
 	if (nread != tocopy)
-	  /* xgettext:c-format */
-	  fatal (_("%s is not a valid archive"),
+	  fatal ("%s is not a valid archive",
 		 bfd_get_filename (bfd_my_archive (abfd)));
 
 	/* See comment above; this saves disk arm motion */
-	if (ostream == NULL)
+	if (!ostream)
 	  {
 	    /* Seems like an abstraction violation, eh?  Well it's OK! */
 	    output_filename = bfd_get_filename (abfd);
 
 	    ostream = fopen (bfd_get_filename (abfd), FOPEN_WB);
-	    if (ostream == NULL)
+	    if (!ostream)
 	      {
 		perror (bfd_get_filename (abfd));
 		xexit (1);
@@ -838,8 +803,7 @@ extract_file (abfd)
 	ncopied += tocopy;
       }
 
-  if (ostream != NULL)
-    fclose (ostream);
+  fclose (ostream);
 
   output_file = NULL;
   output_filename = NULL;
@@ -847,9 +811,29 @@ extract_file (abfd)
   chmod (bfd_get_filename (abfd), buf.st_mode);
 
   if (preserve_dates)
-    set_times (bfd_get_filename (abfd), &buf);
-
-  free (cbuf);
+    {
+#ifdef HAVE_GOOD_UTIME_H
+      struct utimbuf tb;
+      tb.actime = buf.st_mtime;
+      tb.modtime = buf.st_mtime;
+      utime (bfd_get_filename (abfd), &tb);	/* FIXME check result */
+#else /* ! HAVE_GOOD_UTIME_H */
+#ifndef HAVE_UTIMES
+      long tb[2];
+      tb[0] = buf.st_mtime;
+      tb[1] = buf.st_mtime;
+      utime (bfd_get_filename (abfd), tb);	/* FIXME check result */
+#else /* HAVE_UTIMES */
+      struct timeval tv[2];
+      tv[0].tv_sec = buf.st_mtime;
+      tv[0].tv_usec = 0;
+      tv[1].tv_sec = buf.st_mtime;
+      tv[1].tv_usec = 0;
+      utimes (bfd_get_filename (abfd), tv);	/* FIXME check result */
+#endif /* HAVE_UTIMES */
+#endif /* ! HAVE_GOOD_UTIME_H */
+    }
+free (cbuf);
 }
 
 #if 0
@@ -904,15 +888,13 @@ do_quick_append (archive_filename, files_to_append)
   if (newfile == false)
     {
       if (bfd_check_format (temp, bfd_archive) != true)
-	/* xgettext:c-format */
-	fatal (_("%s is not an archive"), archive_filename);
+	fatal ("%s is not an archive", archive_filename);
     }
   else
     {
       fwrite (ARMAG, 1, SARMAG, ofile);
       if (!silent_create)
-	/* xgettext:c-format */
-	fprintf (stderr, _("%s: creating %s\n"),
+	fprintf (stderr, "%s: creating %s\n",
 		 program_name, archive_filename);
     }
 
@@ -1013,9 +995,10 @@ write_archive (iarch)
 
   /* We don't care if this fails; we might be creating the archive.  */
   bfd_close (iarch);
+  unlink (old_name);
 
-  if (smart_rename (new_name, old_name, 0) != 0)
-    xexit (1);
+  if (rename (new_name, old_name) != 0)
+    bfd_fatal (old_name);
 }
 
 /* Return a pointer to the pointer to the entry which should be rplacd'd
@@ -1106,8 +1089,7 @@ delete_members (arch, files_to_delete)
 
       if (verbose && found == false)
 	{
-	  /* xgettext:c-format */
-	  printf (_("No member named `%s'\n"), *files_to_delete);
+	  printf ("No member named `%s'\n", *files_to_delete);
 	}
     next_file:
       ;
@@ -1158,8 +1140,7 @@ move_members (arch, files_to_move)
 
 	  current_ptr_ptr = &((*current_ptr_ptr)->next);
 	}
-      /* xgettext:c-format */
-      fprintf (stderr, _("%s: no entry %s in archive %s!\n"),
+      fprintf (stderr, "%s: no entry %s in archive %s!\n",
 	       program_name, *files_to_move, arch->filename);
       xexit (1);
     next_file:;
@@ -1208,8 +1189,7 @@ replace_members (arch, files_to_move, quick)
 			  goto next_file;
 			}
 		      if (bfd_stat_arch_elt (current, &asbuf) != 0)
-			/* xgettext:c-format */
-			fatal (_("internal stat error on %s"), current->filename);
+			fatal ("internal stat error on %s", current->filename);
 
 		      if (fsbuf.st_mtime <= asbuf.st_mtime)
 			goto next_file;
@@ -1318,8 +1298,7 @@ ranlib_touch (archname)
     }
 
   if (! bfd_has_map (arch))
-    /* xgettext:c-format */
-    fatal (_("%s: no archive map to update"), archname);
+    fatal ("%s: no archive map to update", archname);
 
   bfd_update_armap_timestamp (arch);
 

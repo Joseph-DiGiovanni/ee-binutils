@@ -8,7 +8,7 @@
 This chapter describes the internals of the assembler.  It is incomplete, but
 it may help a bit.
 
-This chapter was last modified on $Date$.  It is not updated regularly, and it
+This chapter was last modified on $Date: 1998/02/06 03:42:57 $.  It is not updated regularly, and it
 may be out of date.
 
 @menu
@@ -768,16 +768,6 @@ comment.
 @cindex tc_comment_chars
 If this macro is defined, GAS will use it instead of @code{comment_chars}.
 
-@item tc_symbol_chars
-@cindex tc_symbol_chars
-If this macro is defined, it is a pointer to a null terminated list of
-characters which may appear in an operand.  GAS already assumes that all
-alphanumberic characters, and @samp{$}, @samp{.}, and @samp{_} may appear in an
-operand (see @samp{symbol_chars} in @file{app.c}).  This macro may be defined
-to treat additional characters as appearing in an operand.  This affects the
-way in which GAS removes whitespace before passing the string to
-@samp{md_assemble}.
-
 @item line_comment_chars
 @cindex line_comment_chars
 This is a null terminated @code{const char} array of characters which start a
@@ -786,8 +776,8 @@ comment when they appear at the start of a line.
 @item line_separator_chars
 @cindex line_separator_chars
 This is a null terminated @code{const char} array of characters which separate
-lines (semicolon and newline are such characters by default, and need not be
-listed in this array).
+lines (the semicolon is such a character by default, and need not be listed in
+this array).
 
 @item EXP_CHARS
 @cindex EXP_CHARS

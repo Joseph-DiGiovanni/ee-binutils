@@ -872,7 +872,7 @@ mips_gprel_reloc (abfd,
 	      gp = 4;
 	      _bfd_set_gp_value (output_bfd, gp);
 	      *error_message =
-		(char *) _("GP relative relocation when _gp not defined");
+		(char *) "GP relative relocation when _gp not defined";
 	      return bfd_reloc_dangerous;
 	    }
 	}
@@ -1193,18 +1193,11 @@ mips_relocate_hi (refhi, reflo, input_bfd, input_section, contents, adjust,
   unsigned long val;
   unsigned long vallo;
 
-  if (refhi == NULL)
-    return;
-  
   insn = bfd_get_32 (input_bfd,
 		     contents + adjust + refhi->r_vaddr - input_section->vma);
-  if (reflo == NULL)
-    vallo = 0;
-  else
-    vallo = (bfd_get_32 (input_bfd,
-			 contents + adjust + reflo->r_vaddr - input_section->vma)
-	     & 0xffff);
- 
+  vallo = (bfd_get_32 (input_bfd,
+		       contents + adjust + reflo->r_vaddr - input_section->vma)
+	   & 0xffff);
   val = ((insn & 0xffff) << 16) + vallo;
   val += relocation;
 
@@ -1432,7 +1425,7 @@ mips_relocate_section (output_bfd, info, input_bfd, input_section,
 	  if (gp_undefined)
 	    {
 	      if (! ((*info->callbacks->reloc_dangerous)
-		     (info, _("GP relative relocation when GP not defined"),
+		     (info, "GP relative relocation when GP not defined",
 		      input_bfd, input_section,
 		      int_rel.r_vaddr - input_section->vma)))
 		return false;
@@ -2430,7 +2423,7 @@ bfd_mips_ecoff_create_embedded_relocs (abfd, info, datasec, relsec, errmsg)
       /* We can only relocate REFWORD relocs at run time.  */
       if (int_rel.r_type != MIPS_R_REFWORD)
 	{
-	  *errmsg = _("unsupported reloc type");
+	  *errmsg = "unsupported reloc type";
 	  bfd_set_error (bfd_error_bad_value);
 	  return false;
 	}
@@ -2467,7 +2460,7 @@ bfd_mips_ecoff_create_embedded_relocs (abfd, info, datasec, relsec, errmsg)
 	    default:
 	      /* No other sections should appear in -membedded-pic
                  code.  */
-	      *errmsg = _("reloc against unsupported section");
+	      *errmsg = "reloc against unsupported section";
 	      bfd_set_error (bfd_error_bad_value);
 	      return false;
 	    }
@@ -2475,7 +2468,7 @@ bfd_mips_ecoff_create_embedded_relocs (abfd, info, datasec, relsec, errmsg)
 
       if ((int_rel.r_offset & 3) != 0)
 	{
-	  *errmsg = _("reloc not properly aligned");
+	  *errmsg = "reloc not properly aligned";
 	  bfd_set_error (bfd_error_bad_value);
 	  return false;
 	}
@@ -2596,9 +2589,6 @@ static const struct ecoff_backend_data mips_ecoff_backend_data =
 
 /* Relaxing sections is MIPS specific.  */
 #define _bfd_ecoff_bfd_relax_section mips_relax_section
-
-/* GC of sections is not done.  */
-#define _bfd_ecoff_bfd_gc_sections bfd_generic_gc_sections
 
 const bfd_target ecoff_little_vec =
 {

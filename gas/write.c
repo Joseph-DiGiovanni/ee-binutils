@@ -166,7 +166,7 @@ fix_new_internal (frag, where, size, add_symbol, sub_symbol, offset, pcrel,
   /* We've made fx_size a narrow field; check that it's wide enough.  */
   if (fixP->fx_size != size)
     {
-      as_bad (_("field fx_size too small to hold %d"), size);
+      as_bad ("field fx_size too small to hold %d", size);
       abort ();
     }
   fixP->fx_addsy = add_symbol;
@@ -185,11 +185,6 @@ fix_new_internal (frag, where, size, add_symbol, sub_symbol, offset, pcrel,
   fixP->fx_done = 0;
   fixP->fx_no_overflow = 0;
   fixP->fx_signed = 0;
-
-#ifdef USING_CGEN
-  fixP->fx_cgen.insn = NULL;
-  fixP->fx_cgen.opinfo = 0;
-#endif
 
 #ifdef TC_FIX_TYPE
   TC_INIT_FIX_DATA(fixP);
@@ -303,7 +298,7 @@ fix_new_exp (frag, where, size, exp, pcrel, r_type)
 #if defined(TC_RVA_RELOC)
       r_type = TC_RVA_RELOC;
 #else
-      as_fatal(_("rva not supported"));
+      as_fatal("rva not supported");
 #endif
 #endif
       break;
@@ -498,7 +493,7 @@ cvt_frag_to_fill (headersP, sec, fragP)
 			  - fragP->fr_fix) / fragP->fr_var;
       if (fragP->fr_offset < 0)
 	{
-	  as_bad (_("attempt to .org/.space backwards? (%ld)"),
+	  as_bad ("attempt to .org/.space backwards? (%ld)",
 		  (long) fragP->fr_offset);
 	}
       fragP->fr_type = rs_fill;
@@ -721,13 +716,12 @@ adjust_reloc_syms (abfd, sec, xxx)
 	   table.  */
 	if (sym != NULL && ! sym->sy_resolved)
 	  resolve_symbol_value (sym, 1);
-	
 	if (fixp->fx_subsy != NULL && ! fixp->fx_subsy->sy_resolved)
 	  resolve_symbol_value (fixp->fx_subsy, 1);
 
 	/* If this symbol is equated to an undefined symbol, convert
            the fixup to being against that symbol.  */
-	if (sym != NULL && sym->sy_value.X_op == O_symbol
+	if (sym->sy_value.X_op == O_symbol
 	    && (! S_IS_DEFINED (sym) || S_IS_COMMON (sym)))
 	  {
 	    fixp->fx_offset += sym->sy_value.X_add_number;
@@ -735,17 +729,14 @@ adjust_reloc_syms (abfd, sec, xxx)
 	    fixp->fx_addsy = sym;
 	  }
 
+	symsec = S_GET_SEGMENT (sym);
+
 	if (sym != NULL && sym->sy_mri_common)
 	  {
 	    /* These symbols are handled specially in fixup_segment.  */
 	    goto done;
 	  }
 
-	symsec = S_GET_SEGMENT (sym);
-
-	if (symsec == NULL)
-	  abort ();
-	
 	if (bfd_is_abs_section (symsec))
 	  {
 	    /* The fixup_segment routine will not use this symbol in a
@@ -821,18 +812,6 @@ adjust_reloc_syms (abfd, sec, xxx)
 	    fixp->fx_addsy->sy_used_in_reloc = 1;
 	    goto done;
 	  }
-
-#ifdef BFD_ASSEMBLER
-	/* We can never adjust a reloc against a weak symbol.  If we
-           did, and the weak symbol was overridden by a real symbol
-           somewhere else, then our relocation would be pointing at
-           the wrong area of memory.  */
-	if (S_IS_WEAK (sym))
-	  {
-	    fixp->fx_addsy->sy_used_in_reloc = 1;
-	    goto done;
-	  }
-#endif
 
 	/* Is there some other reason we can't adjust this one?  (E.g.,
 	   call/bal links in i960-bout symbols.)  */
@@ -969,14 +948,11 @@ write_relocs (abfd, sec, xxx)
 	case bfd_reloc_ok:
 	  break;
 	case bfd_reloc_overflow:
-	  as_bad_where (fixp->fx_file, fixp->fx_line, _("relocation overflow"));
-	  break;
-	case bfd_reloc_outofrange:
-	  as_bad_where (fixp->fx_file, fixp->fx_line, _("relocation out of range"));
+	  as_bad_where (fixp->fx_file, fixp->fx_line, "relocation overflow");
 	  break;
 	default:
-	  as_fatal (_("%s:%u: bad return from bfd_install_relocation: %x"),
-		    fixp->fx_file, fixp->fx_line, s);
+	  as_fatal ("%s:%u: bad return from bfd_install_relocation",
+		    fixp->fx_file, fixp->fx_line);
 	}
       relocs[i++] = reloc;
     }
@@ -1020,7 +996,7 @@ write_relocs (abfd, sec, xxx)
       if (fixp->fx_where + fixp->fx_size
 	  > fixp->fx_frag->fr_fix + fixp->fx_frag->fr_offset)
 	as_bad_where (fixp->fx_file, fixp->fx_line,
-		      _("internal error: fixup not contained within frag"));
+		      "internal error: fixup not contained within frag");
       for (j = 0; reloc[j]; j++)
         {
 	  s = bfd_install_relocation (stdoutput, reloc[j],
@@ -1033,10 +1009,10 @@ write_relocs (abfd, sec, xxx)
 	      break;
 	    case bfd_reloc_overflow:
 	      as_bad_where (fixp->fx_file, fixp->fx_line,
-			    _("relocation overflow"));
+			    "relocation overflow");
 	      break;
 	    default:
-	      as_fatal (_("%s:%u: bad return from bfd_install_relocation"),
+	      as_fatal ("%s:%u: bad return from bfd_install_relocation",
 			fixp->fx_file, fixp->fx_line);
 	    }
         }
@@ -1119,7 +1095,7 @@ write_contents (abfd, sec, xxx)
 	  if (x == false)
 	    {
 	      bfd_perror (stdoutput->filename);
-	      as_perror (_("FATAL: Can't write %s"), stdoutput->filename);
+	      as_perror ("FATAL: Can't write %s", stdoutput->filename);
 	      exit (EXIT_FAILURE);
 	    }
 	  offset += f->fr_fix;
@@ -1143,7 +1119,7 @@ write_contents (abfd, sec, xxx)
 		  if (x == false)
 		    {
 		      bfd_perror (stdoutput->filename);
-		      as_perror (_("FATAL: Can't write %s"), stdoutput->filename);
+		      as_perror ("FATAL: Can't write %s", stdoutput->filename);
 		      exit (EXIT_FAILURE);
 		    }
 		  offset += fill_size;
@@ -1174,7 +1150,7 @@ write_contents (abfd, sec, xxx)
 						buf, (file_ptr) offset,
 						(bfd_size_type) n_per_buf * fill_size);
 		  if (x != true)
-		    as_fatal (_("Cannot write to output file."));
+		    as_fatal ("Cannot write to output file.");
 		  offset += n_per_buf * fill_size;
 		}
 	    }
@@ -1367,12 +1343,7 @@ subsegs_finish ()
   for (frchainP = frchain_root; frchainP; frchainP = frchainP->frch_next)
     {
       subseg_set (frchainP->frch_seg, frchainP->frch_subseg);
-
-      /* This now gets called even if we had errors.  In that case,
-         any alignment is meaningless, and, moreover, will look weird
-         if we are generating a listing.  */
-      frag_align (had_errors () ? 0 : SUB_SEGMENT_ALIGN (now_seg),
-		  NOP_OPCODE, 0);
+      frag_align (SUB_SEGMENT_ALIGN (now_seg), NOP_OPCODE, 0);
 
       /* frag_align will have left a new frag.
 	 Use this last frag for an empty ".fill".
@@ -1405,14 +1376,14 @@ write_object_file ()
     if (flag_always_generate_output)
       {
 	if (n_warns || n_errs)
-	  as_warn (_("%d error%s, %d warning%s, generating bad object file.\n"),
+	  as_warn ("%d error%s, %d warning%s, generating bad object file.\n",
 		   n_errs, n_errs == 1 ? "" : "s",
 		   n_warns, n_warns == 1 ? "" : "s");
       }
     else
       {
 	if (n_errs)
-	  as_fatal (_("%d error%s, %d warning%s, no object file generated.\n"),
+	  as_fatal ("%d error%s, %d warning%s, no object file generated.\n",
 		    n_errs, n_errs == 1 ? "" : "s",
 		    n_warns, n_warns == 1 ? "" : "s");
       }
@@ -1551,7 +1522,6 @@ write_object_file ()
 	{
 	  expressionS exp;
 
-	  subseg_change (lie->seg, lie->subseg);
 	  exp.X_op = O_subtract;
 	  exp.X_add_symbol = lie->add;
 	  exp.X_op_symbol = lie->sub;
@@ -1596,7 +1566,6 @@ write_object_file ()
 	addressT from_addr, to_addr;
 	int n, m;
 
-	subseg_change (lie->seg, lie->subseg);
 	fragP = lie->dispfrag;
 
 	/* Find out how many broken_words go here.  */
@@ -1798,7 +1767,7 @@ write_object_file ()
 	  if (symp->sy_mri_common)
 	    {
 	      if (S_IS_EXTERNAL (symp))
-		as_bad (_("%s: global symbols not supported in common sections"),
+		as_bad ("%s: global symbols not supported in common sections",
 			S_GET_NAME (symp));
 	      symbol_remove (symp, &symbol_rootP, &symbol_lastP);
 	      continue;
@@ -1811,7 +1780,7 @@ write_object_file ()
 	      /* They only differ if `name' is a fb or dollar local
 		 label name.  */
 	      if (name2 != name && ! S_IS_DEFINED (symp))
-		as_bad (_("local label %s is not defined"), name2);
+		as_bad ("local label %s is not defined", name2);
 	    }
 
 	  /* Do it again, because adjust_reloc_syms might introduce
@@ -1886,7 +1855,7 @@ write_object_file ()
 	  /* Make sure we really got a value for the symbol.  */
 	  if (! symp->sy_resolved)
 	    {
-	      as_bad (_("can't resolve value for symbol \"%s\""),
+	      as_bad ("can't resolve value for symbol \"%s\"",
 		      S_GET_NAME (symp));
 	      symp->sy_resolved = 1;
 	    }
@@ -2130,7 +2099,7 @@ relax_segment (segment_frag_root, segment)
 
 	    if (offset % fragP->fr_var != 0)
 	      {
-		as_bad (_("alignment padding (%lu bytes) not a multiple of %ld"),
+		as_bad ("alignment padding (%lu bytes) not a multiple of %ld",
 			(unsigned long) offset, (long) fragP->fr_var);
 		offset -= (offset % fragP->fr_var);
 	      }
@@ -2236,7 +2205,7 @@ relax_segment (segment_frag_root, segment)
 			    {
 			      char buf[50];
 			      sprint_value (buf, (addressT) lie->addnum);
-			      as_warn (_(".word %s-%s+%s didn't fit"),
+			      as_warn (".word %s-%s+%s didn't fit",
 				       S_GET_NAME (lie->add),
 				       S_GET_NAME (lie->sub),
 				       buf);
@@ -2313,7 +2282,7 @@ relax_segment (segment_frag_root, segment)
 		      /* Growth may be negative, but variable part of frag
 			 cannot have fewer than 0 chars.  That is, we can't
 			 .org backwards. */
-		      as_bad (_("attempt to .org backwards ignored"));
+		      as_bad ("attempt to .org backwards ignored");
 		      growth = 0;
 		    }
 
@@ -2329,11 +2298,11 @@ relax_segment (segment_frag_root, segment)
 			|| S_IS_COMMON (symbolP)
 			|| ! S_IS_DEFINED (symbolP))
 		      as_bad_where (fragP->fr_file, fragP->fr_line,
-				    _(".space specifies non-absolute value"));
+				    ".space specifies non-absolute value");
 		    fragP->fr_symbol = 0;
 		    if (growth < 0)
 		      {
-			as_warn (_(".space or .fill with negative value, ignored"));
+			as_warn (".space or .fill with negative value, ignored");
 			growth = 0;
 		      }
 		  }
@@ -2443,12 +2412,10 @@ fixup_segment (fixP, this_segment_type)
 
   for (; fixP; fixP = fixP->fx_next)
     {
-
 #ifdef DEBUG5
       fprintf (stderr, "\nprocessing fixup:\n");
       print_fixup (fixP);
 #endif
-
 
       fragP = fixP->fx_frag;
       know (fragP);
@@ -2503,7 +2470,7 @@ fixup_segment (fixP, this_segment_type)
 	      else
 	      bad_sub_reloc:
 		as_bad_where (fixP->fx_file, fixP->fx_line,
-			      _("Negative of non-absolute symbol %s"),
+			      "Negative of non-absolute symbol %s",
 			      S_GET_NAME (sub_symbolP));
 	    }
 	  else if (S_GET_SEGMENT (sub_symbolP) == add_symbol_segment
@@ -2517,7 +2484,7 @@ fixup_segment (fixP, this_segment_type)
 		 as the target of a call instruction.  */
 	      if (fixP->fx_tcbit)
 		as_bad_where (fixP->fx_file, fixP->fx_line,
-			      _("callj to difference of 2 symbols"));
+			      "callj to difference of 2 symbols");
 #endif /* TC_I960 */
 	      add_number += S_GET_VALUE (add_symbolP) -
 		S_GET_VALUE (sub_symbolP);
@@ -2583,12 +2550,9 @@ fixup_segment (fixP, this_segment_type)
 		  char buf[50];
 		  sprint_value (buf, fragP->fr_address + where);
 		  as_bad_where (fixP->fx_file, fixP->fx_line,
-				_("Subtraction of two symbols in different sections \"%s\" {%s section} - \"%s\" {%s section} at file address %s."),
-				S_GET_NAME (add_symbolP),
-				segment_name (S_GET_SEGMENT (add_symbolP)),
-				S_GET_NAME (sub_symbolP),
+				"Can't emit reloc {- %s-seg symbol \"%s\"} @ file address %s.",
 				segment_name (S_GET_SEGMENT (sub_symbolP)),
-				buf);
+				S_GET_NAME (sub_symbolP), buf);
 		}
 	    }
 	}
@@ -2661,7 +2625,7 @@ fixup_segment (fixP, this_segment_type)
 		       * relocation.
 		       */
 		      as_bad_where (fixP->fx_file, fixP->fx_line,
-				    _("can't use COBR format with external label"));
+				    "can't use COBR format with external label");
 		      fixP->fx_addsy = NULL;
 		      fixP->fx_done = 1;
 		      continue;
@@ -2681,10 +2645,8 @@ fixup_segment (fixP, this_segment_type)
 		  seg_reloc_count++;
 #if !(defined (TC_V850) && defined (OBJ_ELF))
 #if !(defined (TC_M68K) && defined (OBJ_ELF))
-#if !(defined (TC_ARM)  && defined (OBJ_ELF))
 #if !defined (TC_I386) || !(defined (OBJ_ELF) || defined (OBJ_COFF)) || defined (TE_PE)
 		  add_number += S_GET_VALUE (add_symbolP);
-#endif
 #endif
 #endif
 #endif
@@ -2737,7 +2699,7 @@ fixup_segment (fixP, this_segment_type)
 		  else
 		    sprintf (buf2, "%ld", (long) add_number);
 		  as_bad_where (fixP->fx_file, fixP->fx_line,
-				_("Value of %s too large for field of %d bytes at %s"),
+				"Value of %s too large for field of %d bytes at %s",
 				buf2, size, buf);
 		} /* generic error checking */
 	    }
@@ -2749,7 +2711,7 @@ fixup_segment (fixP, this_segment_type)
 	      && size == 2
 	      && add_number > 0x7fff)
 	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("Signed .word overflow; switch may be too large; %ld at 0x%lx"),
+			  "Signed .word overflow; switch may be too large; %ld at 0x%lx",
 			  (long) add_number,
 			  (unsigned long) (fragP->fr_address + where));
 #endif

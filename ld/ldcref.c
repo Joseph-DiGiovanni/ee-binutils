@@ -159,13 +159,13 @@ add_cref (name, abfd, section, value)
   if (! cref_initialized)
     {
       if (! bfd_hash_table_init (&cref_table.root, cref_hash_newfunc))
-	einfo (_("%X%P: bfd_hash_table_init of cref table failed: %E\n"));
+	einfo ("%X%P: bfd_hash_table_init of cref table failed: %E\n");
       cref_initialized = true;
     }
 
   h = cref_hash_lookup (&cref_table, name, true, false);
   if (h == NULL)
-    einfo (_("%X%P: cref_hash_lookup failed: %E\n"));
+    einfo ("%X%P: cref_hash_lookup failed: %E\n");
 
   for (r = h->refs; r != NULL; r = r->next)
     if (r->abfd == abfd)
@@ -234,22 +234,20 @@ output_cref (fp)
 {
   int len;
   struct cref_hash_entry **csyms, **csym_fill, **csym, **csym_end;
-  const char *msg;
 
-  fprintf (fp, _("\nCross Reference Table\n\n"));
-  msg = _("Symbol");
-  fprintf (fp, msg);
-  len = strlen (msg);
+  fprintf (fp, "\nCross Reference Table\n\n");
+  fprintf (fp, "Symbol");
+  len = sizeof "Symbol" - 1;
   while (len < FILECOL)
     {
       putc (' ' , fp);
       ++len;
     }
-  fprintf (fp, _("File\n"));
+  fprintf (fp, "File\n");
 
   if (! cref_initialized)
     {
-      fprintf (fp, _("No symbols\n"));
+      fprintf (fp, "No symbols\n");
       return;
     }
 
@@ -366,7 +364,7 @@ check_nocrossref (h, ignore)
 			     false, true);
   if (hl == NULL)
     {
-      einfo (_("%P: symbol `%T' missing from main hash table\n"),
+      einfo ("%P: symbol `%T' missing from main hash table\n",
 	     h->root.string);
       return true;
     }
@@ -438,11 +436,11 @@ check_refs (h, hl, ncrs)
 
 	  symsize = bfd_get_symtab_upper_bound (ref->abfd);
 	  if (symsize < 0)
-	    einfo (_("%B%F: could not read symbols; %E\n"), ref->abfd);
+	    einfo ("%B%F: could not read symbols; %E\n", ref->abfd);
 	  asymbols = (asymbol **) xmalloc (symsize);
 	  symbol_count = bfd_canonicalize_symtab (ref->abfd, asymbols);
 	  if (symbol_count < 0)
-	    einfo (_("%B%F: could not read symbols: %E\n"), ref->abfd);
+	    einfo ("%B%F: could not read symbols: %E\n", ref->abfd);
 	  if (li != NULL)
 	    {
 	      li->asymbols = asymbols;
@@ -514,14 +512,14 @@ check_reloc_refs (abfd, sec, iarg)
 
   relsize = bfd_get_reloc_upper_bound (abfd, sec);
   if (relsize < 0)
-    einfo (_("%B%F: could not read relocs: %E\n"), abfd);
+    einfo ("%B%F: could not read relocs: %E\n", abfd);
   if (relsize == 0)
     return;
 
   relpp = (arelent **) xmalloc (relsize);
   relcount = bfd_canonicalize_reloc (abfd, sec, relpp, info->asymbols);
   if (relcount < 0)
-    einfo (_("%B%F: could not read relocs: %E\n"), abfd);
+    einfo ("%B%F: could not read relocs: %E\n", abfd);
 
   p = relpp;
   pend = p + relcount;
@@ -539,7 +537,7 @@ check_reloc_refs (abfd, sec, iarg)
              in OUTSECNAME.  This reloc is from a section which is
              mapped into a section from which references to OUTSECNAME
              are prohibited.  We must report an error.  */
-	  einfo (_("%X%C: prohibited cross reference from %s to `%T' in %s\n"),
+	  einfo ("%X%C: prohibited cross reference from %s to `%T' in %s\n",
 		 abfd, sec, q->address, outsecname,
 		 bfd_asymbol_name (*q->sym_ptr_ptr), outdefsecname);
 	}

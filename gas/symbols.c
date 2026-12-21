@@ -56,8 +56,6 @@ static void fb_label_init PARAMS ((void));
 static long dollar_label_instance PARAMS ((long));
 static long fb_label_instance PARAMS ((long));
 
-static void print_binary PARAMS ((FILE *, const char *, expressionS *));
-
 /* symbol_new()
   
    Return a pointer to a new symbol.  Die if we can't make a new
@@ -305,13 +303,13 @@ colon (sym_name)		/* just seen "x:" - rattle symbols & frags */
 	      else
 		{
 #if defined (S_GET_OTHER) && defined (S_GET_DESC)
-		  as_fatal (_("Symbol \"%s\" is already defined as \"%s\"/%d.%d.%ld."),
+		  as_fatal ("Symbol \"%s\" is already defined as \"%s\"/%d.%d.%ld.",
 			    sym_name,
 			    segment_name (S_GET_SEGMENT (symbolP)),
 			    S_GET_OTHER (symbolP), S_GET_DESC (symbolP),
 			    (long) S_GET_VALUE (symbolP));
 #else
-		  as_fatal (_("Symbol \"%s\" is already defined as \"%s\"/%ld."),
+		  as_fatal ("Symbol \"%s\" is already defined as \"%s\"/%ld.",
 			    sym_name,
 			    segment_name (S_GET_SEGMENT (symbolP)),
 			    (long) S_GET_VALUE (symbolP));
@@ -325,7 +323,7 @@ colon (sym_name)		/* just seen "x:" - rattle symbols & frags */
 	  if (!(frag_now == symbolP->sy_frag
 		&& S_GET_VALUE (symbolP) == frag_now_fix ()
 		&& S_GET_SEGMENT (symbolP) == now_seg))
-	    as_fatal (_("Symbol %s already defined."), sym_name);
+	    as_fatal ("Symbol %s already defined.", sym_name);
 	}			/* if this symbol is not yet defined */
 
     }
@@ -381,7 +379,7 @@ symbol_table_insert (symbolP)
 
   if ((error_string = hash_jam (sy_hash, S_GET_NAME (symbolP), (PTR) symbolP)))
     {
-      as_fatal (_("Inserting \"%s\" into symbol table failed: %s"),
+      as_fatal ("Inserting \"%s\" into symbol table failed: %s",
 		S_GET_NAME (symbolP), error_string);
     }				/* on error */
 }				/* symbol_table_insert() */
@@ -468,7 +466,6 @@ symbol_find_base (name, strip_underscore)
       unsigned char *copy;
 
       copy = (unsigned char *) alloca (strlen (name) + 1);
-      strcpy (copy, name);
       name = (const char *) copy;
       for (; *copy != '\0'; copy++)
 	if (islower (*copy))
@@ -662,7 +659,7 @@ resolve_symbol_value (symp, finalize)
   if (symp->sy_resolving)
     {
       if (finalize)
-	as_bad (_("Symbol definition loop encountered at %s"), S_GET_NAME (symp));
+	as_bad ("Symbol definition loop encountered at %s", S_GET_NAME (symp));
       final_val = 0;
       resolved = 1;
     }
@@ -725,9 +722,8 @@ resolve_symbol_value (symp, finalize)
 	    {
 	      if (finalize)
 		{
-		  S_SET_SEGMENT (symp, S_GET_SEGMENT (add_symbol));
 		  symp->sy_value.X_op = O_symbol;
-		  symp->sy_value.X_add_symbol = add_symbol;
+		  S_SET_SEGMENT (symp, S_GET_SEGMENT (add_symbol));
 		  symp->sy_value.X_add_number = final_val;
 		}
 	      final_val = 0;
@@ -831,29 +827,29 @@ resolve_symbol_value (symp, finalize)
 		{
 		  if (seg_left == undefined_section)
 		    as_bad_where (file, line,
-				  _("undefined symbol %s in operation"),
+				  "undefined symbol %s in operation",
 				  S_GET_NAME (symp->sy_value.X_add_symbol));
 		  if (seg_right == undefined_section)
 		    as_bad_where (file, line,
-				  _("undefined symbol %s in operation"),
+				  "undefined symbol %s in operation",
 				  S_GET_NAME (symp->sy_value.X_op_symbol));
 		  if (seg_left != undefined_section
 		      && seg_right != undefined_section)
-		    as_bad_where (file, line, _("invalid section for operation"));
+		    as_bad_where (file, line, "invalid section for operation");
 		}
 	      else
 		{
 		  if (seg_left == undefined_section)
-		    as_bad (_("undefined symbol %s in operation setting %s"),
+		    as_bad ("undefined symbol %s in operation setting %s",
 			    S_GET_NAME (symp->sy_value.X_add_symbol),
 			    S_GET_NAME (symp));
 		  if (seg_right == undefined_section)
-		    as_bad (_("undefined symbol %s in operation setting %s"),
+		    as_bad ("undefined symbol %s in operation setting %s",
 			    S_GET_NAME (symp->sy_value.X_op_symbol),
 			    S_GET_NAME (symp));
 		  if (seg_left != undefined_section
 		      && seg_right != undefined_section)
-		    as_bad (_("invalid section for operation setting %s"),
+		    as_bad ("invalid section for operation setting %s",
 			    S_GET_NAME (symp));
 		}
 	    }
@@ -869,9 +865,9 @@ resolve_symbol_value (symp, finalize)
 		  unsigned int line;
 
 		  if (expr_symbol_where (symp, &file, &line))
-		    as_bad_where (file, line, _("division by zero"));
+		    as_bad_where (file, line, "division by zero");
 		  else
-		    as_bad (_("division by zero when setting %s"),
+		    as_bad ("division by zero when setting %s",
 			    S_GET_NAME (symp));
 		}
 
@@ -942,7 +938,7 @@ exit_dont_set_value:
 	symp->sy_resolved = 1;
       else if (S_GET_SEGMENT (symp) != expr_section)
 	{
-	  as_bad (_("can't resolve value for symbol \"%s\""), S_GET_NAME (symp));
+	  as_bad ("can't resolve value for symbol \"%s\"", S_GET_NAME (symp));
 	  symp->sy_resolved = 1;
 	}
     }
@@ -1285,7 +1281,7 @@ decode_local_label_name (s)
   int label_number;
   int instance_number;
   char *type;
-  const char *message_format = _("\"%d\" (instance number %d of a %s label)");
+  const char *message_format = "\"%d\" (instance number %d of a %s label)";
 
   if (s[0] != 'L')
     return s;
@@ -1330,7 +1326,7 @@ S_GET_VALUE (s)
       if (! s->sy_resolved
 	  || s->sy_value.X_op != O_symbol
 	  || (S_IS_DEFINED (s) && ! S_IS_COMMON (s)))
-	as_bad (_("Attempt to get value of unresolved symbol %s"),
+	as_bad ("Attempt to get value of unresolved symbol %s",
 		S_GET_NAME (s));
       recur = NULL;
     }
@@ -1366,15 +1362,6 @@ copy_symbol_attributes (dest, src)
 }
 
 #ifdef BFD_ASSEMBLER
-
-int
-S_IS_FUNCTION (s)
-     symbolS *s;
-{
-  flagword flags = s->bsym->flags;
-
-  return (flags & BSF_FUNCTION) != 0;
-}
 
 int
 S_IS_EXTERNAL (s)
@@ -1565,10 +1552,6 @@ symbol_begin ()
 
 int indent_level;
 
-/* Maximum indent level.
-   Available for modification inside a gdb session.  */
-int max_indent_level = 8;
-
 #if 0
 
 static void
@@ -1617,8 +1600,7 @@ print_symbol_value_1 (file, sym)
           && s != expr_section)
 	fprintf (file, " %lx", (long) S_GET_VALUE (sym));
     }
-  else if (indent_level < max_indent_level
-	   && S_GET_SEGMENT (sym) != undefined_section)
+  else if (indent_level < 8 && S_GET_SEGMENT (sym) != undefined_section)
     {
       indent_level++;
       fprintf (file, "\n%*s<", indent_level * 4, "");
@@ -1636,21 +1618,6 @@ print_symbol_value (sym)
   indent_level = 0;
   print_symbol_value_1 (stderr, sym);
   fprintf (stderr, "\n");
-}
-
-static void
-print_binary (file, name, exp)
-     FILE *file;
-     const char * name;
-     expressionS *exp;
-{
-  indent_level++;
-  fprintf (file, "%s\n%*s<", name, indent_level * 4, "");
-  print_symbol_value_1 (file, exp->X_add_symbol);
-  fprintf (file, ">\n%*s<", indent_level * 4, "");
-  print_symbol_value_1 (file, exp->X_op_symbol);
-  fprintf (file, ">");
-  indent_level--;
 }
 
 void
@@ -1697,52 +1664,52 @@ print_expr_1 (file, exp)
       fprintf (file, "bit_not");
       break;
     case O_multiply:
-      print_binary (file, "multiply", exp);
+      fprintf (file, "multiply");
       break;
     case O_divide:
-      print_binary (file, "divide", exp);
+      fprintf (file, "divide");
       break;
     case O_modulus:
-      print_binary (file, "modulus", exp);
+      fprintf (file, "modulus");
       break;
     case O_left_shift:
-      print_binary (file, "lshift", exp);
+      fprintf (file, "lshift");
       break;
     case O_right_shift:
-      print_binary (file, "rshift", exp);
+      fprintf (file, "rshift");
       break;
     case O_bit_inclusive_or:
-      print_binary (file, "bit_ior", exp);
+      fprintf (file, "bit_ior");
       break;
     case O_bit_exclusive_or:
-      print_binary (file, "bit_xor", exp);
+      fprintf (file, "bit_xor");
       break;
     case O_bit_and:
-      print_binary (file, "bit_and", exp);
+      fprintf (file, "bit_and");
       break;
     case O_eq:
-      print_binary (file, "eq", exp);
+      fprintf (file, "eq");
       break;
     case O_ne:
-      print_binary (file, "ne", exp);
+      fprintf (file, "ne");
       break;
     case O_lt:
-      print_binary (file, "lt", exp);
+      fprintf (file, "lt");
       break;
     case O_le:
-      print_binary (file, "le", exp);
+      fprintf (file, "le");
       break;
     case O_ge:
-      print_binary (file, "ge", exp);
+      fprintf (file, "ge");
       break;
     case O_gt:
-      print_binary (file, "gt", exp);
+      fprintf (file, "gt");
       break;
     case O_logical_and:
-      print_binary (file, "logical_and", exp);
+      fprintf (file, "logical_and");
       break;
     case O_logical_or:
-      print_binary (file, "logical_or", exp);
+      fprintf (file, "logical_or");
       break;
     case O_add:
       indent_level++;

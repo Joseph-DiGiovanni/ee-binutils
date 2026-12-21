@@ -191,18 +191,12 @@ extern void ppc_adjust_symtab PARAMS ((void));
 
 #ifdef OBJ_ELF
 
-/* Branch prediction relocations must force relocation, as must
-   the vtable description relocs.  */
-#define TC_FORCE_RELOCATION(FIXP)					\
+/* Branch prediction relocations must force relocation.  */
+#define TC_FORCE_RELOCATION_SECTION(FIXP,SEC)				\
 ((FIXP)->fx_r_type == BFD_RELOC_PPC_B16_BRTAKEN				\
  || (FIXP)->fx_r_type == BFD_RELOC_PPC_B16_BRNTAKEN			\
  || (FIXP)->fx_r_type == BFD_RELOC_PPC_BA16_BRTAKEN			\
  || (FIXP)->fx_r_type == BFD_RELOC_PPC_BA16_BRNTAKEN			\
- || (FIXP)->fx_r_type == BFD_RELOC_VTABLE_INHERIT			\
- || (FIXP)->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
-
-#define TC_FORCE_RELOCATION_SECTION(FIXP,SEC)				\
-(TC_FORCE_RELOCATION (FIXP)						\
  || ((FIXP)->fx_addsy && !(FIXP)->fx_subsy && (FIXP)->fx_addsy->bsym	\
      && (FIXP)->fx_addsy->bsym->section != SEC))
 
@@ -239,8 +233,6 @@ extern const char *ppc_comment_chars;
    && (FIX)->fx_r_type != BFD_RELOC_HI16_GOTOFF         		\
    && (FIX)->fx_r_type != BFD_RELOC_HI16_S_GOTOFF       		\
    && (FIX)->fx_r_type != BFD_RELOC_GPREL16             		\
-   && (FIX)->fx_r_type != BFD_RELOC_VTABLE_INHERIT			\
-   && (FIX)->fx_r_type != BFD_RELOC_VTABLE_ENTRY			\
    && ! S_IS_EXTERNAL ((FIX)->fx_addsy)					\
    && ! S_IS_WEAK ((FIX)->fx_addsy)					\
    && ((FIX)->fx_pcrel				        		\

@@ -147,7 +147,7 @@ read_rc_file (filename, preprocessor, preprocargs, language)
 
   cpp_pipe = popen (cmd, FOPEN_RT);
   if (cpp_pipe == NULL)
-    fatal (_("can't popen `%s': %s"), cmd, strerror (errno));
+    fatal ("can't popen `%s': %s", cmd, strerror (errno));
   free (cmd);
 
   xatexit (close_pipe);
@@ -160,7 +160,7 @@ read_rc_file (filename, preprocessor, preprocargs, language)
   yyparse ();
 
   if (pclose (cpp_pipe) != 0)
-    fprintf (stderr, _("%s: warning: preprocessor failed\n"), program_name);
+    fprintf (stderr, "%s: warning: preprocessor failed\n", program_name);
   cpp_pipe = NULL;
 
   if (fontdirs != NULL)
@@ -205,7 +205,7 @@ static void
 unexpected_eof (msg)
      const char *msg;
 {
-  fatal (_("%s: unexpected EOF"), msg);
+  fatal ("%s: unexpected EOF", msg);
 }
 
 /* Read a 16 bit word from a file.  The data is assumed to be little
@@ -262,7 +262,7 @@ get_data (e, p, c, msg)
   if (got == c)
     return;
 
-  fatal (_("%s: read of %lu returned %lu"), msg, c, got);
+  fatal ("%s: read of %lu returned %lu", msg, c, got);
 }
 
 /* Define an accelerator resource.  */
@@ -275,7 +275,7 @@ define_accelerator (id, resinfo, data)
 {
   struct res_resource *r;
 
-  r = define_standard_resource (&resources, RT_ACCELERATOR, id,
+  r = define_standard_resource (&resources, RT_ACCELERATORS, id,
 				resinfo->language, 0);
   r->type = RES_TYPE_ACCELERATOR;
   r->u.acc = data;
@@ -304,7 +304,7 @@ define_bitmap (id, resinfo, filename)
   e = open_file_search (filename, FOPEN_RB, "bitmap file", &real_filename);
 
   if (stat (real_filename, &s) < 0)
-    fatal (_("stat failed on bitmap file `%s': %s"), real_filename,
+    fatal ("stat failed on bitmap file `%s': %s", real_filename,
 	   strerror (errno));
 
   data = (unsigned char *) res_alloc (s.st_size - BITMAP_SKIP);
@@ -357,7 +357,7 @@ define_cursor (id, resinfo, filename)
   type = get_word (e, real_filename);
   count = get_word (e, real_filename);
   if (type != 2)
-    fatal (_("cursor file `%s' does not contain cursor data"), real_filename);
+    fatal ("cursor file `%s' does not contain cursor data", real_filename);
 
   /* Read in the icon directory entries.  */
 
@@ -389,7 +389,7 @@ define_cursor (id, resinfo, filename)
       struct cursor *c;
 
       if (fseek (e, icondirs[i].offset, SEEK_SET) != 0)
-	fatal (_("%s: fseek to %lu failed: %s"), real_filename,
+	fatal ("%s: fseek to %lu failed: %s", real_filename,
 	       icondirs[i].offset, strerror (errno));
 
       data = (unsigned char *) res_alloc (icondirs[i].bytes);
@@ -535,7 +535,7 @@ define_font (id, resinfo, filename)
   e = open_file_search (filename, FOPEN_RB, "font file", &real_filename);
 
   if (stat (real_filename, &s) < 0)
-    fatal (_("stat failed on bitmap file `%s': %s"), real_filename,
+    fatal ("stat failed on bitmap file `%s': %s", real_filename,
 	   strerror (errno));
 
   data = (unsigned char *) res_alloc (s.st_size);
@@ -648,7 +648,7 @@ define_icon (id, resinfo, filename)
   type = get_word (e, real_filename);
   count = get_word (e, real_filename);
   if (type != 1)
-    fatal (_("icon file `%s' does not contain icon data"), real_filename);
+    fatal ("icon file `%s' does not contain icon data", real_filename);
 
   /* Read in the icon directory entries.  */
 
@@ -679,7 +679,7 @@ define_icon (id, resinfo, filename)
       struct res_id name;
 
       if (fseek (e, icondirs[i].offset, SEEK_SET) != 0)
-	fatal (_("%s: fseek to %lu failed: %s"), real_filename,
+	fatal ("%s: fseek to %lu failed: %s", real_filename,
 	       icondirs[i].offset, strerror (errno));
 
       data = (unsigned char *) res_alloc (icondirs[i].bytes);
@@ -808,7 +808,7 @@ define_messagetable (id, resinfo, filename)
 			&real_filename);
 
   if (stat (real_filename, &s) < 0)
-    fatal (_("stat failed on bitmap file `%s': %s"), real_filename,
+    fatal ("stat failed on bitmap file `%s': %s", real_filename,
 	   strerror (errno));
 
   data = (unsigned char *) res_alloc (s.st_size);
@@ -962,7 +962,7 @@ define_user_file (id, type, resinfo, filename)
   e = open_file_search (filename, FOPEN_RB, "font file", &real_filename);
 
   if (stat (real_filename, &s) < 0)
-    fatal (_("stat failed on bitmap file `%s': %s"), real_filename,
+    fatal ("stat failed on bitmap file `%s': %s", real_filename,
 	   strerror (errno));
 
   data = (unsigned char *) res_alloc (s.st_size);
@@ -1167,7 +1167,7 @@ write_rc_file (filename, resources)
     {
       e = fopen (filename, FOPEN_WT);
       if (e == NULL)
-	fatal (_("can't open `%s' for output: %s"), filename, strerror (errno));
+	fatal ("can't open `%s' for output: %s", filename, strerror (errno));
     }
 
   language = -1;
@@ -1223,7 +1223,7 @@ write_rc_directory (e, rd, type, name, language, level)
 	  /* If we're at level 3, then this key represents a language.
 	     Use it to update the current language.  */
 	  if (! re->id.named
-	      && re->id.u.id != (unsigned long) (unsigned int) *language
+	      && re->id.u.id != *language
 	      && (re->id.u.id & 0xffff) == re->id.u.id)
 	    {
 	      fprintf (e, "LANGUAGE %lu, %lu\n",
@@ -1294,7 +1294,7 @@ write_rc_subdir (e, re, type, name, language, level)
 	    case RT_STRING: s = "stringtable"; break;
 	    case RT_FONTDIR: s = "fontdir"; break;
 	    case RT_FONT: s = "font"; break;
-	    case RT_ACCELERATOR: s = "accelerators"; break;
+	    case RT_ACCELERATORS: s = "accelerators"; break;
 	    case RT_RCDATA: s = "rcdata"; break;
 	    case RT_MESSAGETABLE: s = "messagetable"; break;
 	    case RT_GROUP_CURSOR: s = "group cursor"; break;
@@ -1364,7 +1364,7 @@ write_rc_resource (e, type, name, res, language)
 
     case RES_TYPE_ACCELERATOR:
       s = "ACCELERATOR";
-      rt = RT_ACCELERATOR;
+      rt = RT_ACCELERATORS;
       break;
 
     case RES_TYPE_BITMAP:
@@ -1452,7 +1452,7 @@ write_rc_resource (e, type, name, res, language)
 
   if (rt != 0
       && type != NULL
-      && (type->named || type->u.id != (unsigned long) rt))
+      && (type->named || type->u.id != rt))
     {
       fprintf (e, "// Unexpected resource type mismatch: ");
       res_id_print (e, *type, 1);
@@ -1787,9 +1787,8 @@ write_rc_dialog_control (e, control)
 		|| ci->style == (control->style & 0xff)))
 	  break;
     }
-  if (ci == NULL)
-    fprintf (e, "CONTROL");
-  else if (ci->name != NULL)
+
+  if (ci->name != NULL)
     fprintf (e, "%s", ci->name);
   else
     fprintf (e, "CONTROL");
@@ -1803,13 +1802,9 @@ write_rc_dialog_control (e, control)
 
   fprintf (e, " %d, ", control->id);
 
-  if (ci == NULL)
+  if (ci->name == NULL)
     {
-      if (control->class.named)
-	fprintf (e, "\"");
       res_id_print (e, control->class, 0);
-      if (control->class.named)
-	fprintf (e, "\"");
       fprintf (e, ", 0x%lx, ", control->style);
     }
 
@@ -2018,7 +2013,7 @@ write_rc_rcdata (e, rcdata, ind)
 	    s = ri->u.string.s;
 	    for (i = 0; i < ri->u.string.length; i++)
 	      {
-		if (isprint ((unsigned char) *s))
+		if (isprint (*s))
 		  putc (*s, e);
 		else
 		  fprintf (e, "\\%03o", *s);

@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <unistd.h>
 #include "basic_blocks.h"
-#include "corefile.h"
+#include "core.h"
 #include "gmon_io.h"
 #include "gmon_out.h"
 #include "gprof.h"
@@ -19,7 +19,7 @@
  * Default option values:
  */
 bool bb_annotate_all_lines = FALSE;
-unsigned long bb_min_calls = 1;
+int bb_min_calls = 1;
 int bb_table_length = 10;
 
 /*
@@ -90,10 +90,10 @@ DEFUN (cmp_ncalls, (lp, rp), const void *lp AND const void *rp)
       return -1;
     }
 
-  if (left->ncalls < right->ncalls)
-    return 1;
-  else if (left->ncalls > right->ncalls)
-    return -1;
+  if (right->ncalls != left->ncalls)
+    {
+      return right->ncalls - left->ncalls;
+    }
 
   return left->line_num - right->line_num;
 }
@@ -126,12 +126,12 @@ DEFUN (bb_read_rec, (ifp, filename), FILE * ifp AND const char *filename)
 {
   int nblocks, b;
   bfd_vma addr;
-  unsigned long ncalls;
+  long ncalls;
   Sym *sym;
 
   if (fread (&nblocks, sizeof (nblocks), 1, ifp) != 1)
     {
-      fprintf (stderr, _("%s: %s: unexpected end of file\n"), whoami, filename);
+      fprintf (stderr, "%s: %s: unexpected end of file\n", whoami, filename);
       done (1);
     }
 
@@ -189,7 +189,7 @@ DEFUN (bb_read_rec, (ifp, filename), FILE * ifp AND const char *filename)
 	      int i;
 
 	      DBG (BBDEBUG,
-		   printf ("[bb_read_rec] 0x%lx->0x%lx (%s:%d) cnt=%lu\n",
+		   printf ("[bb_read_rec] 0x%lx->0x%lx (%s:%d) cnt=%ld\n",
 			   addr, sym->addr, sym->name, sym->line_num, ncalls));
 
 	      for (i = 0; i < NBBS; i++)
@@ -211,7 +211,7 @@ DEFUN (bb_read_rec, (ifp, filename), FILE * ifp AND const char *filename)
 	    {
 	      user_warned = TRUE;
 	      fprintf (stderr,
-		       _("%s: warning: ignoring basic-block exec counts (use -l or --line)\n"),
+		       "%s: warning: ignoring basic-block exec counts (use -l or --line)\n",
 		       whoami);
 	    }
 	}
@@ -231,7 +231,7 @@ DEFUN (bb_write_blocks, (ofp, filename), FILE * ofp AND const char *filename)
   const unsigned char tag = GMON_TAG_BB_COUNT;
   int nblocks = 0;
   bfd_vma addr;
-  unsigned long ncalls;
+  long ncalls;
   Sym *sym;
   int i;
 
@@ -319,16 +319,16 @@ DEFUN_VOID (print_exec_counts)
     {
       if (sym->ncalls > 0 || ! ignore_zeros)
 	{
-	  printf (_("%s:%d: (%s:0x%lx) %lu executions\n"),
-		  sym->file ? sym->file->name : _("<unknown>"), sym->line_num,
+	  printf ("%s:%d: (%s:0x%lx) %d executions\n",
+		  sym->file ? sym->file->name : "<unknown>", sym->line_num,
 		  sym->name, sym->addr, sym->ncalls);
 	}
       for (j = 0; j < NBBS && sym->bb_addr[j]; j ++)
 	{
 	  if (sym->bb_calls[j] > 0 || ! ignore_zeros)
 	    {
-	      printf (_("%s:%d: (%s:0x%lx) %lu executions\n"),
-		      sym->file ? sym->file->name : _("<unknown>"), sym->line_num,
+	      printf ("%s:%d: (%s:0x%lx) %d executions\n",
+		      sym->file ? sym->file->name : "<unknown>", sym->line_num,
 		      sym->name, sym->bb_addr[j], sym->bb_calls[j]);
 	    }
 	}
@@ -355,8 +355,8 @@ DEFUN (annotate_with_count, (buf, width, line_num, arg),
   Source_File *sf = arg;
   Sym *b;
   int i;
-  static unsigned long last_count;
-  unsigned long last_print = (unsigned long) -1;
+  static int last_count;
+  int last_print=-1;
 
   b = NULL;
   if (line_num <= sf->num_lines)
@@ -373,8 +373,7 @@ DEFUN (annotate_with_count, (buf, width, line_num, arg),
     {
       char tmpbuf[NBBS * 30];
       char *p;
-      unsigned long ncalls;
-      int ncalls_set;
+      int ncalls;
       int len;
 
       ++num_executable_lines;
@@ -382,8 +381,7 @@ DEFUN (annotate_with_count, (buf, width, line_num, arg),
       p = tmpbuf;
       *p = '\0';
 
-      ncalls = 0;
-      ncalls_set = 0;
+      ncalls = -1;
 
       /* If this is a function entry point, label the line no matter what.
        * Otherwise, we're in the middle of a function, so check to see
@@ -395,21 +393,19 @@ DEFUN (annotate_with_count, (buf, width, line_num, arg),
 
       if (b->is_func)
 	{
-	  sprintf (p, "%lu", b->ncalls);
+	  sprintf (p, "%d", b->ncalls);
 	  p += strlen (p);
 	  last_count = b->ncalls;
 	  last_print = last_count;
 	  ncalls = b->ncalls;
-	  ncalls_set = 1;
 	}
       else if (bb_annotate_all_lines
 	       && b->bb_addr[0] && b->bb_addr[0] > b->addr)
 	{
-	  sprintf (p, "%lu", last_count);
+	  sprintf (p, "%d", last_count);
 	  p += strlen (p);
 	  last_print = last_count;
 	  ncalls = last_count;
-	  ncalls_set = 1;
 	}
 
       /* Loop through all of this line's basic-blocks.  For each one,
@@ -420,11 +416,8 @@ DEFUN (annotate_with_count, (buf, width, line_num, arg),
       for (i = 0; i < NBBS && b->bb_addr[i]; i++)
 	{
 	  last_count = b->bb_calls[i];
-	  if (! ncalls_set)
-	    {
-	      ncalls = 0;
-	      ncalls_set = 1;
-	    }
+	  if (ncalls < 0)
+	    ncalls = 0;
 	  ncalls += last_count;
 
 	  if (bb_annotate_all_lines && last_count == last_print)
@@ -434,7 +427,7 @@ DEFUN (annotate_with_count, (buf, width, line_num, arg),
 
 	  if (p > tmpbuf)
 	    *p++ = ',';
-	  sprintf (p, "%lu", last_count);
+	  sprintf (p, "%d", last_count);
 	  p += strlen (p);
 
 	  last_print = last_count;
@@ -449,13 +442,12 @@ DEFUN (annotate_with_count, (buf, width, line_num, arg),
 
       if (bb_annotate_all_lines && p == tmpbuf)
 	{
-	  sprintf (p, "%lu", last_count);
+	  sprintf (p, "%d", last_count);
 	  p += strlen (p);
 	  ncalls = last_count;
-	  ncalls_set = 1;
 	}
 
-      if (! ncalls_set)
+      if (ncalls < 0)
 	{
 	  int c;
 
@@ -589,7 +581,7 @@ DEFUN_VOID (print_annotated_source)
 
       if (bb_table_length > 0)
 	{
-	  fprintf (ofp, _("\n\nTop %d Lines:\n\n     Line      Count\n\n"),
+	  fprintf (ofp, "\n\nTop %d Lines:\n\n     Line      Count\n\n",
 		   bb_table_length);
 
 	  /* abuse line arrays---it's not needed anymore: */
@@ -602,30 +594,29 @@ DEFUN_VOID (print_annotated_source)
 	  for (i = 0; i < table_len; ++i)
 	    {
 	      sym = sf->line[i];
-	      if (!sym || sym->ncalls == 0)
+	      if (!sym || sym->ncalls <= 0)
 		{
 		  break;
 		}
-	      fprintf (ofp, "%9d %10lu\n", sym->line_num, sym->ncalls);
+	      fprintf (ofp, "%9d %10d\n", sym->line_num, sym->ncalls);
 	    }
 	}
 
       free (sf->line);
       sf->line = 0;
 
-      fprintf (ofp, _("\nExecution Summary:\n\n"));
-      fprintf (ofp, _("%9ld   Executable lines in this file\n"),
+      fprintf (ofp, "\nExecution Summary:\n\n");
+      fprintf (ofp, "%9ld   Executable lines in this file\n",
 	       num_executable_lines);
-      fprintf (ofp, _("%9ld   Lines executed\n"), num_lines_executed);
-      fprintf (ofp, _("%9.2f   Percent of the file executed\n"),
+      fprintf (ofp, "%9ld   Lines executed\n", num_lines_executed);
+      fprintf (ofp, "%9.2f   Percent of the file executed\n",
 	       num_executable_lines
 	       ? 100.0 * num_lines_executed / (double) num_executable_lines
 	       : 100.0);
-      fprintf (ofp, _("\n%9lu   Total number of line executions\n"),
-	       sf->ncalls);
-      fprintf (ofp, _("%9.2f   Average executions per line\n"),
+      fprintf (ofp, "\n%9d   Total number of line executions\n", sf->ncalls);
+      fprintf (ofp, "%9.2f   Average executions per line\n",
 	       num_executable_lines
-	       ? (double) sf->ncalls / (double) num_executable_lines
+	       ? sf->ncalls / (double) num_executable_lines
 	       : 0.0);
       if (ofp != stdout)
 	{

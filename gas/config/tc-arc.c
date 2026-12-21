@@ -1,5 +1,5 @@
 /* tc-arc.c -- Assembler for the ARC
-   Copyright (C) 1994, 1995, 1997, 1998 Free Software Foundation, Inc.
+   Copyright (C) 1994, 1995, 1997 Free Software Foundation, Inc.
    Contributed by Doug Evans (dje@cygnus.com).
 
    This file is part of GAS, the GNU Assembler.
@@ -133,10 +133,10 @@ void
 md_show_usage (stream)
      FILE *stream;
 {
-  fprintf (stream, _("\
+  fprintf (stream, "\
 ARC options:\n\
 -EB			generate big endian output\n\
--EL			generate little endian output\n"));
+-EL			generate little endian output\n");
 }
 
 /* This function is called once, at assembler startup time.  It should
@@ -151,7 +151,7 @@ md_begin ()
   target_big_endian = byte_order == BIG_ENDIAN;
 
   if (!bfd_set_arch_mach (stdoutput, bfd_arch_arc, arc_mach_type))
-    as_warn (_("could not set architecture and machine"));
+    as_warn ("could not set architecture and machine");
 
   /* Assume the base cpu.  This call is necessary because we need to
      initialize `arc_operand_map' which may be needed before we see the
@@ -171,10 +171,10 @@ init_opcode_tables (mach)
   char *last;
 
   if ((arc_suffix_hash = hash_new ()) == NULL)
-    as_fatal (_("virtual memory exhausted"));
+    as_fatal ("virtual memory exhausted");
 
   if (!bfd_set_arch_mach (stdoutput, bfd_arch_arc, mach))
-    as_warn (_("could not set architecture and machine"));
+    as_warn ("could not set architecture and machine");
 
   /* This initializes a few things in arc-opc.c that we need.
      This must be called before the various arc_xxx_supported fns.  */
@@ -250,7 +250,7 @@ arc_insert_operand (insn, operand, mods, reg, val, file, line)
       if (test < (offsetT) min || test > (offsetT) max)
 	{
 	  const char *err =
-	    _("operand out of range (%s not between %ld and %ld)");
+	    "operand out of range (%s not between %ld and %ld)";
 	  char buf[100];
 
 	  sprint_value (buf, test);
@@ -385,7 +385,7 @@ md_assemble (str)
 	    }
 	  operand = arc_operands + arc_operand_map[*syn];
 	  if (operand->fmt == 0)
-	    as_fatal (_("unknown syntax format character `%c'"), *syn);
+	    as_fatal ("unknown syntax format character `%c'", *syn);
 
 	  if (operand->flags & ARC_OPERAND_FAKE)
 	    {
@@ -484,7 +484,7 @@ md_assemble (str)
 	      else
 		{
 		  if (num_suffixes == MAX_SUFFIXES)
-		    as_bad (_("too many suffixes"));
+		    as_bad ("too many suffixes");
 		  else
 		    insn_suffixes[num_suffixes++] = suffix;
 		}
@@ -529,9 +529,9 @@ md_assemble (str)
 	      input_line_pointer = hold;
 
 	      if (exp.X_op == O_illegal)
-		as_bad (_("illegal operand"));
+		as_bad ("illegal operand");
 	      else if (exp.X_op == O_absent)
-		as_bad (_("missing operand"));
+		as_bad ("missing operand");
 	      else if (exp.X_op == O_constant)
 		{
 		  value = exp.X_add_number;
@@ -544,7 +544,7 @@ md_assemble (str)
 		{
 		  /* We need to generate a fixup for this expression.  */
 		  if (fc >= MAX_FIXUPS)
-		    as_fatal (_("too many fixups"));
+		    as_fatal ("too many fixups");
 		  fixups[fc].exp = exp;
 
 		  /* If this is a register constant (IE: one whose
@@ -616,7 +616,7 @@ md_assemble (str)
 	    ++str;
 
 	  if (*str != '\0')
-	    as_bad (_("junk at end of line: `%s'"), str);
+	    as_bad ("junk at end of line: `%s'", str);
 
 	  /* Is there a limm value?  */
 	  limm_p = arc_opcode_limm_p (&limm);
@@ -656,9 +656,9 @@ md_assemble (str)
 	       be legal, but let's warn the user anyway.  Ditto for 8 byte
 	       jumps with delay slots.  */
 	    if (in_delay_slot_p && limm_p)
-	      as_warn (_("8 byte instruction in delay slot"));
+	      as_warn ("8 byte instruction in delay slot");
 	    if (delay_slot_type != ARC_DELAY_NONE && limm_p)
-	      as_warn (_("8 byte jump instruction with delay slot"));
+	      as_warn ("8 byte jump instruction with delay slot");
 	    in_delay_slot_p = (delay_slot_type != ARC_DELAY_NONE) && !limm_p;
 
 	    /* Warn when a conditional branch immediately follows a set of
@@ -666,7 +666,7 @@ md_assemble (str)
 	       insn that sets the condition codes uses a limm.  */
 	    if (cond_branch_p && conditional != 0 /* 0 = "always" */
 		&& prev_insn_needs_cc_nop_p)
-	      as_warn (_("conditional branch follows set of flags"));
+	      as_warn ("conditional branch follows set of flags");
 	    prev_insn_needs_cc_nop_p = cc_set_p && !limm_p;
 	  }
 
@@ -745,7 +745,7 @@ md_assemble (str)
       /* Try the next entry.  */
     }
 
-  as_bad (_("bad instruction `%s'"), start);
+  as_bad ("bad instruction `%s'", start);
 }
 
 /* ??? This was copied from tc-sparc.c, I think.  Is it necessary?  */
@@ -768,14 +768,14 @@ arc_common (ignore)
   SKIP_WHITESPACE ();
   if (*input_line_pointer != ',')
     {
-      as_bad (_("expected comma after symbol-name"));
+      as_bad ("expected comma after symbol-name");
       ignore_rest_of_line ();
       return;
     }
   input_line_pointer++;		/* skip ',' */
   if ((temp = get_absolute_expression ()) < 0)
     {
-      as_bad (_(".COMMon length (%d.) <0! Ignored."), temp);
+      as_bad (".COMMon length (%d.) <0! Ignored.", temp);
       ignore_rest_of_line ();
       return;
     }
@@ -785,7 +785,7 @@ arc_common (ignore)
   *p = c;
   if (S_IS_DEFINED (symbolP) && ! S_IS_COMMON (symbolP))
     {
-      as_bad (_("ignoring attempt to re-define symbol"));
+      as_bad ("ignoring attempt to re-define symbol");
       ignore_rest_of_line ();
       return;
     }
@@ -793,14 +793,14 @@ arc_common (ignore)
     {
       if (S_GET_VALUE (symbolP) != size)
 	{
-	  as_warn (_("Length of .comm \"%s\" is already %ld. Not changed to %d."),
+	  as_warn ("Length of .comm \"%s\" is already %ld. Not changed to %d.",
 		   S_GET_NAME (symbolP), (long) S_GET_VALUE (symbolP), size);
 	}
     }
   assert (symbolP->sy_frag == &zero_address_frag);
   if (*input_line_pointer != ',')
     {
-      as_bad (_("expected comma after common length"));
+      as_bad ("expected comma after common length");
       ignore_rest_of_line ();
       return;
     }
@@ -812,7 +812,7 @@ arc_common (ignore)
       if (temp < 0)
 	{
 	  temp = 0;
-	  as_warn (_("Common alignment negative; 0 assumed"));
+	  as_warn ("Common alignment negative; 0 assumed");
 	}
       if (symbolP->local)
 	{
@@ -872,7 +872,7 @@ arc_common (ignore)
       p++;
     c = *p;
     *p = '\0';
-    as_bad (_("bad .common segment %s"), input_line_pointer + 1);
+    as_bad ("bad .common segment %s", input_line_pointer + 1);
     *p = c;
     input_line_pointer = p;
     ignore_rest_of_line ();
@@ -893,7 +893,7 @@ arc_cpu (ignore)
   /* If an instruction has already been seen, it's too late.  */
   if (cpu_tables_init_p)
     {
-      as_bad (_(".cpu command must appear before any instructions"));
+      as_bad (".cpu command must appear before any instructions");
       ignore_rest_of_line ();
       return;
     }
@@ -912,18 +912,18 @@ arc_cpu (ignore)
   /* ??? This was a command line option early on.  It's gone now, but
      leave this in.  */
   if (mach_type_specified_p && mach != arc_mach_type)
-    as_bad (_(".cpu conflicts with previous value"));
+    as_bad (".cpu conflicts with previous value");
   else
     {
       arc_mach_type = mach;
       mach_type_specified_p = 1;
       if (!bfd_set_arch_mach (stdoutput, bfd_arch_arc, mach))
-	as_warn (_("could not set architecture and machine"));
+	as_warn ("could not set architecture and machine");
     }
   return;
 
  bad_cpu:
-  as_bad (_("bad .cpu op"));
+  as_bad ("bad .cpu op");
   ignore_rest_of_line ();
 }
 
@@ -947,7 +947,7 @@ arc_rename (ignore)
 
   if (*input_line_pointer != ',')
     {
-      as_bad (_("missing rename string"));
+      as_bad ("missing rename string");
       ignore_rest_of_line ();
       return;
     }
@@ -959,7 +959,7 @@ arc_rename (ignore)
   if (*name == '\0')
     {
       *input_line_pointer = c;
-      as_bad (_("invalid symbol to rename to"));
+      as_bad ("invalid symbol to rename to");
       ignore_rest_of_line ();
       return;
     }
@@ -1006,7 +1006,7 @@ md_atof (type, litP, sizeP)
 
     default:
       *sizeP = 0;
-      return _("bad call to md_atof");
+      return "bad call to md_atof";
     }
 
   t = atof_ieee (input_line_pointer, type, words);
@@ -1093,7 +1093,7 @@ md_operand (expressionP)
       expression (expressionP);
       if (*input_line_pointer != ')')
 	{
-	  as_bad (_("missing ')' in %-op"));
+	  as_bad ("missing ')' in %-op");
 	  return;
 	}
       ++input_line_pointer;
@@ -1127,7 +1127,7 @@ md_operand (expressionP)
 	}
       else
 	{
-	  as_bad (_("expression too complex for %%st"));
+	  as_bad ("expression too complex for %%st");
 	  return;
 	}
     }
@@ -1321,7 +1321,7 @@ md_apply_fix3 (fixP, valueP, seg)
 	    {
 	      /* We can't actually support subtracting a symbol.  */
 	      as_bad_where (fixP->fx_file, fixP->fx_line,
-			    _("expression too complex"));
+			    "expression too complex");
 	    }
 	}
     }
@@ -1387,7 +1387,7 @@ md_apply_fix3 (fixP, valueP, seg)
       else
 	{
 	  as_bad_where (fixP->fx_file, fixP->fx_line,
-			_("unresolved expression that must be resolved"));
+			"unresolved expression that must be resolved");
 	  fixP->fx_done = 1;
 	  return 1;
 	}
@@ -1451,7 +1451,7 @@ tc_gen_reloc (section, fixP)
   if (reloc->howto == (reloc_howto_type *) NULL)
     {
       as_bad_where (fixP->fx_file, fixP->fx_line,
-		    _("internal error: can't export reloc type %d (`%s')"),
+		    "internal error: can't export reloc type %d (`%s')",
 		    fixP->fx_r_type, bfd_get_reloc_code_name (fixP->fx_r_type));
       return NULL;
     }

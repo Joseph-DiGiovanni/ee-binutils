@@ -21,7 +21,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 #include "ansidecl.h"
 #include "opcode/mn10200.h" 
 #include "dis-asm.h"
-#include "opintl.h"
 
 static void disassemble PARAMS ((bfd_vma, struct disassemble_info *,
 				 unsigned long insn, unsigned long,
@@ -45,7 +44,6 @@ print_insn_mn10200 (memaddr, info)
       (*info->memory_error_func) (status, memaddr, info);
       return -1;
     }
-
   insn = *(unsigned char *) buffer;
 
   /* These are one byte insns.  */
@@ -60,8 +58,7 @@ print_insn_mn10200 (memaddr, info)
       || (insn & 0xf0) == 0xb0
       || (insn & 0xff) == 0xeb
       || (insn & 0xff) == 0xf6
-      || (insn & 0xff) == 0xfe
-      || (insn & 0xff) == 0xff)
+      || (insn & 0xff) == 0xfe)
     {
       extension = 0;
       consume = 1;
@@ -175,7 +172,7 @@ print_insn_mn10200 (memaddr, info)
 	  (*info->memory_error_func) (status, memaddr, info);
 	  return -1;
 	}
-      insn |= (*(unsigned char *)buffer << 8) & 0xff00;
+      insn |= *(unsigned char *)buffer << 8;
 
       status = (*info->read_memory_func) (memaddr + 3, buffer, 1, info);
       if (status != 0)
@@ -183,7 +180,7 @@ print_insn_mn10200 (memaddr, info)
 	  (*info->memory_error_func) (status, memaddr, info);
 	  return -1;
 	}
-      insn |= (*(unsigned char *)buffer) & 0xff;
+      insn |= *(unsigned char *)buffer;
 
       status = (*info->read_memory_func) (memaddr + 2, buffer, 1, info);
       if (status != 0)
@@ -191,14 +188,11 @@ print_insn_mn10200 (memaddr, info)
 	  (*info->memory_error_func) (status, memaddr, info);
 	  return -1;
 	}
-      extension = (*(unsigned char *)buffer) & 0xff;
+      extension = *(unsigned char *)buffer;
       consume = 5;
     }
   else
-    {
-      (*info->fprintf_func) (info->stream, _("unknown\t0x%02x"), insn);
-      return 1;
-    }
+    return -1;
 
   disassemble (memaddr, info, insn, extension, consume);
 
@@ -273,7 +267,7 @@ disassemble (memaddr, info, insn, extension, size)
 	      else
 		{
 		  value = ((insn >> (operand->shift))
-			   & ((1L << operand->bits) - 1L));
+			   & ((1 << operand->bits) - 1));
 		}
 
 	      if ((operand->flags & MN10200_OPERAND_SIGNED) != 0)
@@ -326,7 +320,7 @@ disassemble (memaddr, info, insn, extension, size)
 		(*info->print_address_func) (value, info);
 
 	      else 
-		(*info->fprintf_func) (info->stream, "%ld", value);
+		(*info->fprintf_func) (info->stream, "%d", value);
 	    }
 	  /* All done. */
 	  break;
@@ -336,6 +330,6 @@ disassemble (memaddr, info, insn, extension, size)
 
   if (!match)
     {
-	(*info->fprintf_func) (info->stream, _("unknown\t0x%04lx"), insn);
+	(*info->fprintf_func) (info->stream, "unknown\t0x%04x", insn);
     }
 }

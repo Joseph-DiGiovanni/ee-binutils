@@ -3,14 +3,12 @@
  * that we always get the right one.
  */
 
-int
 main()
 {
   printf("Expect 4,    get %d\n", foo_1());
   printf("Expect 13,   get %d\n", foo_2());
   printf("Expect 103,  get %d\n", foo_3());
   printf("Expect 1003, get %d\n", foo_4());
-  return 0;
 }
 
 __asm__(".symver foo_1,show_foo@");

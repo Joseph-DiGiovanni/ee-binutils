@@ -1,5 +1,5 @@
 /* listing.c - mainting assembly listings
-   Copyright (C) 1991, 92, 93, 94, 95, 96, 97, 98, 1999
+   Copyright (C) 1991, 92, 93, 94, 95, 96, 97, 1998
    Free Software Foundation, Inc.
 
 This file is part of GAS, the GNU Assembler.
@@ -124,41 +124,42 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA
 /* This structure remembers which .s were used */
 typedef struct file_info_struct
 {
-  struct file_info_struct * next;
-  char *                    filename;
-  long                      pos;
-  unsigned int              linenum;
-  int                       at_end;
+  struct file_info_struct *next;
+  char *filename;
+  long pos;
+  unsigned int linenum;
+  int at_end;
 }
 file_info_type;
 
-/* This structure rememebrs which line from which file goes into which
+
+/* this structure rememebrs which line from which file goes into which
    frag */
 struct list_info_struct
 {
   /* Frag which this line of source is nearest to */
-  fragS * frag;
+  fragS *frag;
 
   /* The actual line in the source file */
   unsigned int line;
   /* Pointer to the file info struct for the file which this line
      belongs to */
-  file_info_type * file;
+  file_info_type *file;
 
   /* The expanded text of any macro that may have been executing.  */
-  char * line_contents;
+  char *line_contents;
 
   /* Next in list */
-  struct list_info_struct * next;
+  struct list_info_struct *next;
 
   /* Pointer to the file info struct for the high level language
      source line that belongs here */
-  file_info_type * hll_file;
+  file_info_type *hll_file;
   /* High level language source line */
   unsigned int hll_line;
 
   /* Pointer to any error message associated with this line */
-  char * message;
+  char *message;
 
   enum
     {
@@ -170,7 +171,7 @@ struct list_info_struct
       EDICT_NOLIST_NEXT,
       EDICT_EJECT
     } edict;
-  char * edict_arg;
+  char *edict_arg;
 
   /* Nonzero if this line is to be omitted because it contains
      debugging information.  This can become a flags field if we come
@@ -180,25 +181,15 @@ struct list_info_struct
 
 typedef struct list_info_struct list_info_type;
 
+static struct list_info_struct *head;
+struct list_info_struct *listing_tail;
+extern int listing;
 
-int listing_lhs_width        = LISTING_LHS_WIDTH;
-int listing_lhs_width_second = LISTING_LHS_WIDTH_SECOND;
-int listing_lhs_cont_lines   = LISTING_LHS_CONT_LINES;
-int listing_rhs_width        = LISTING_RHS_WIDTH;
-
-struct list_info_struct *        listing_tail;
-
-static file_info_type *          file_info_head;
-static file_info_type *          last_open_file_info;
-static FILE *                    last_open_file;
-static struct list_info_struct * head;
-static int                       paper_width = 200;
-static int                       paper_height = 60;
-
-extern int                       listing;
+static int paper_width = 200;
+static int paper_height = 60;
 
 /* File to output listings to.  */
-static FILE * list_file;
+static FILE *list_file;
 
 /* This static array is used to keep the text of data to be printed
    before the start of the line.  */
@@ -209,13 +200,13 @@ static FILE * list_file;
       * listing_lhs_cont_lines)						\
    + 20)
 
-static char * data_buffer;
+static char *data_buffer;
 
 /* Prototypes.  */
 static void listing_message PARAMS ((const char *name, const char *message));
-static file_info_type * file_info PARAMS ((const char *file_name));
+static file_info_type *file_info PARAMS ((const char *file_name));
 static void new_frag PARAMS ((void));
-static char * buffer_line PARAMS ((file_info_type *file,
+static char *buffer_line PARAMS ((file_info_type *file,
 				  char *line, unsigned int size));
 static void listing_page PARAMS ((list_info_type *list));
 static unsigned int calc_hex PARAMS ((list_info_type *list));
@@ -249,15 +240,26 @@ void
 listing_warning (message)
      const char *message;
 {
-  listing_message (_("Warning:"), message);
+  listing_message ("Warning:", message);
 }
 
 void
 listing_error (message)
      const char *message;
 {
-  listing_message (_("Error:"), message);
+  listing_message ("Error:", message);
 }
+
+
+int listing_lhs_width = LISTING_LHS_WIDTH;
+int listing_lhs_width_second = LISTING_LHS_WIDTH_SECOND;
+int listing_lhs_cont_lines = LISTING_LHS_CONT_LINES;
+int listing_rhs_width = LISTING_RHS_WIDTH;
+
+
+static file_info_type *file_info_head;
+static file_info_type *last_open_file_info;
+static FILE *last_open_file;
 
 static file_info_type *
 file_info (file_name)
@@ -334,61 +336,11 @@ listing_newline (ps)
   as_where (&file, &line);
   if (ps == NULL)
     {
-      if (line == last_line && !(last_file && file && strcmp (file, last_file)))
+      if (line == last_line && !(last_file && file && strcmp(file, last_file)))
 	return;
 
       new = (list_info_type *) xmalloc (sizeof (list_info_type));
-
-      /* Detect if we are reading from stdin by examining the file
-	 name returned by as_where().
-
-	 [FIXME: We rely upon the name in the strcmp below being the
-	 same as the one used by input_scrub_new_file(), if that is
-	 not true, then this code will fail].
-
-	 If we are reading from stdin, then we need to save each input line
-	 here (assuming of course that we actually have a line of input to read),
-	 so that it can be displayed in the listing that is produced at the end
-	 of the assembly.  */
-      if (strcmp (file, _("{standard input}")) == 0
-	  && input_line_pointer != NULL)
-	{
-	  char * copy;
-	  int len;
-	  int seen_quote = 0;
-
-	  for (copy = input_line_pointer - 1;
-	       * copy && (seen_quote
-			  || (! is_end_of_line [(unsigned char) * copy]));
-	       copy ++)
-	    if (* copy == '"' && copy[-1] != '\\')
-	      seen_quote = ! seen_quote;
-
-	  len = (copy - input_line_pointer) + 2;
-
-	  copy = xmalloc (len);
-
-	  if (copy != NULL)
-	    {
-	      char * src = input_line_pointer - 1;
-	      char * dest = copy;
-	      
-	      while (--len)
-		{
-		  char c = * src ++;
-
-		  /* Omit control characters in the listing.  */
-		  if (isascii (c) && ! iscntrl (c))
-		    * dest ++ = c;
-		}
-	      
-	      *dest = 0;
-	    }
-	  
-	  new->line_contents = copy;
-	}
-      else
-	new->line_contents = NULL;
+      new->line_contents = NULL;
     }
   else
     {
@@ -398,14 +350,16 @@ listing_newline (ps)
 
   last_line = line;
   last_file = file;
-  
   new_frag ();
 
   if (listing_tail)
-    listing_tail->next = new;
+    {
+      listing_tail->next = new;
+    }
   else
-    head = new;
-  
+    {
+      head = new;
+    }
   listing_tail = new;
 
   new->frag = frag_now;
@@ -417,7 +371,6 @@ listing_newline (ps)
   new->hll_file = (file_info_type *) NULL;
   new->hll_line = 0;
   new->debugging = 0;
-  
   new_frag ();
 
 #ifdef OBJ_ELF
@@ -501,7 +454,7 @@ buffer_line (file, line, size)
 	  file->at_end = 1;
 	  return "";
 	}
-      
+
       /* Seek to where we were last time this file was open.  */
       if (file->pos)
 	fseek(last_open_file, file->pos, SEEK_SET);
@@ -683,7 +636,6 @@ print_lines (list, lineno, string, address)
   /* Print the stuff on the first line */
   listing_page (list);
   nchars = (LISTING_WORD_SIZE * 2 + 1) * listing_lhs_width;
-  
   /* Print the hex for the first line */
   if (address == ~ (unsigned int) 0)
     {
@@ -692,82 +644,82 @@ print_lines (list, lineno, string, address)
 	fprintf (list_file, " ");
 
       fprintf (list_file, "\t%s\n", string ? string : "");
-      
-      on_page ++;
-      
+      on_page++;
       listing_page (0);
 
-      return;
     }
-
-  if (had_errors ())
-    fprintf (list_file, "% 4d ???? ", lineno);
   else
-    fprintf (list_file, "% 4d %04x ", lineno, address);
-
-  /* And the data to go along with it */
-  idx = 0;
-  
-  while (*src && idx < nchars)
     {
-      fprintf (list_file, "%c%c", src[0], src[1]);
-      src += 2;
-      byte_in_word++;
-      
-      if (byte_in_word == LISTING_WORD_SIZE)
+      if (had_errors ())
 	{
-	  fprintf (list_file, " ");
-	  idx++;
-	  byte_in_word = 0;
+	  fprintf (list_file, "% 4d ???? ", lineno);
 	}
-      
-      idx += 2;
-    }
-  
-  for (; idx < nchars; idx++)
-    fprintf (list_file, " ");
-  
-  fprintf (list_file, "\t%s\n", string ? string : "");
-  on_page++;
-  listing_page (list);
-  
-  if (list->message)
-    {
-      fprintf (list_file, "****  %s\n", list->message);
-      listing_page (list);
-      on_page++;
-    }
-  
-  for (lines = 0;
-       lines < (unsigned int) listing_lhs_cont_lines
-	 && *src;
-       lines ++)
-    {
-      nchars = ((LISTING_WORD_SIZE * 2) + 1)
-	* listing_lhs_width_second - 1;
+      else
+	{
+	  fprintf (list_file, "% 4d %04x ", lineno, address);
+	}
+
+      /* And the data to go along with it */
       idx = 0;
-      
-      /* Print any more lines of data, but more compactly */
-      fprintf (list_file, "% 4d      ", lineno);
-      
+
       while (*src && idx < nchars)
 	{
 	  fprintf (list_file, "%c%c", src[0], src[1]);
 	  src += 2;
-	  idx += 2;
 	  byte_in_word++;
-	  
 	  if (byte_in_word == LISTING_WORD_SIZE)
 	    {
 	      fprintf (list_file, " ");
 	      idx++;
 	      byte_in_word = 0;
 	    }
+	  idx += 2;
 	}
-      
-      fprintf (list_file, "\n");
-      on_page ++;
+
+      for (; idx < nchars; idx++)
+	fprintf (list_file, " ");
+
+      fprintf (list_file, "\t%s\n", string ? string : "");
+      on_page++;
       listing_page (list);
+      if (list->message)
+	{
+	  fprintf (list_file, "****  %s\n", list->message);
+	  listing_page (list);
+	  on_page++;
+	}
+
+      for (lines = 0;
+	   lines < (unsigned int) listing_lhs_cont_lines && *src;
+	   lines++)
+	{
+	  nchars = (((LISTING_WORD_SIZE * 2) + 1)
+		    * listing_lhs_width_second - 1);
+	  idx = 0;
+	  /* Print any more lines of data, but more compactly */
+	  fprintf (list_file, "% 4d      ", lineno);
+
+	  while (*src && idx < nchars)
+	    {
+	      fprintf (list_file, "%c%c", src[0], src[1]);
+	      src += 2;
+	      idx += 2;
+	      byte_in_word++;
+	      if (byte_in_word == LISTING_WORD_SIZE)
+		{
+		  fprintf (list_file, " ");
+		  idx++;
+		  byte_in_word = 0;
+		}
+	    }
+
+	  fprintf (list_file, "\n");
+	  on_page++;
+	  listing_page (list);
+
+	}
+
+
     }
 }
 
@@ -836,7 +788,7 @@ list_symbol_table ()
 			   buf, S_GET_NAME (ptr));
 		}
 
-	      on_page ++;
+	      on_page++;
 	      listing_page (0);
 	    }
 	}
@@ -1006,17 +958,13 @@ listing_listing (name)
 
   while (list)
     {
-      int list_line;
-
       width = listing_rhs_width > paper_width ? paper_width :
 	listing_rhs_width;
 
-      list_line = list->line;
       switch (list->edict)
 	{
 	case EDICT_LIST:
-	  /* Skip all lines up to the current.  */
-	  list_line--;
+	  show_listing++;
 	  break;
 	case EDICT_NOLIST:
 	  show_listing--;
@@ -1035,20 +983,6 @@ listing_listing (name)
 	  break;
 	default:
 	  abort ();
-	}
-
-      if (show_listing <= 0)
-	{
-	  while (list->file->linenum < list_line
-		 && !list->file->at_end)
-	    p = buffer_line (list->file, buffer, width);
-	}
-
-      if (list->edict == EDICT_LIST)
-	{
-	  /* Enable listing for the single line that caused the enable.  */
-	  list_line++;
-	  show_listing++;
 	}
 
       if (show_listing > 0)
@@ -1072,23 +1006,20 @@ listing_listing (name)
 	      if (!((listing & LISTING_NODEBUG)
 		    && debugging_pseudo (list, list->line_contents)))
 		{
- 		  print_lines (list,
-			       list->file->linenum == 0 ? list->line : list->file->linenum,
+ 		  print_lines (list, list->file->linenum,
 			       list->line_contents, calc_hex (list));
 		}
-	      free (list->line_contents);
-	      list->line_contents = NULL;
 	    }
 	  else
 	    {
-	      while (list->file->linenum < list_line
+	      while (list->file->linenum < list->line
 		     && !list->file->at_end)
 		{
 		  unsigned int address;
 
 		  p = buffer_line (list->file, buffer, width);
 
-		  if (list->file->linenum < list_line)
+		  if (list->file->linenum < list->line)
 		    address = ~ (unsigned int) 0;
 		  else
 		    address = calc_hex (list);
@@ -1103,6 +1034,12 @@ listing_listing (name)
 	    {
 	      eject = 1;
 	    }
+	}
+      else
+	{
+	  while (list->file->linenum < list->line
+		 && !list->file->at_end)
+	    p = buffer_line (list->file, buffer, width);
 	}
 
       if (list->edict == EDICT_NOLIST_NEXT)
@@ -1121,7 +1058,7 @@ listing_print (name)
      char *name;
 {
   int using_stdout;
-  
+
   title = "";
   subtitle = "";
 
@@ -1137,7 +1074,7 @@ listing_print (name)
 	using_stdout = 0;
       else
 	{
-	  as_perror (_("can't open list file: %s"), name);
+	  as_perror ("can't open list file: %s", name);
 	  list_file = stdout;
 	  using_stdout = 1;
 	}
@@ -1161,7 +1098,7 @@ listing_print (name)
   if (! using_stdout)
     {
       if (fclose (list_file) == EOF)
-	as_perror (_("error closing list file: %s"), name);
+	as_perror ("error closing list file: %s", name);
     }
 
   if (last_open_file)
@@ -1242,7 +1179,7 @@ listing_psize (width_only)
       if (paper_height < 0 || paper_height > 1000)
 	{
 	  paper_height = 0;
-	  as_warn (_("strange paper height, set to no form"));
+	  as_warn ("strange paper height, set to no form");
 	}
 
       if (*input_line_pointer != ',')
@@ -1308,7 +1245,7 @@ listing_title (depth)
 	}
       else if (*input_line_pointer == '\n')
 	{
-	  as_bad (_("New line in title"));
+	  as_bad ("New line in title");
 	  demand_empty_rest_of_line ();
 	  return;
 	}

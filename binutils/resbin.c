@@ -1,5 +1,5 @@
 /* resbin.c -- manipulate the Windows binary resource format.
-   Copyright 1997, 1998 Free Software Foundation, Inc.
+   Copyright 1997 Free Software Foundation, Inc.
    Written by Ian Lance Taylor, Cygnus Support.
 
    This file is part of GNU Binutils.
@@ -105,7 +105,7 @@ bin_to_res (type, data, length, big_endian)
 	  return bin_to_res_fontdir (data, length, big_endian);
 	case RT_FONT:
 	  return bin_to_res_generic (RES_TYPE_FONT, data, length);
-	case RT_ACCELERATOR:
+	case RT_ACCELERATORS:
 	  return bin_to_res_accelerators (data, length, big_endian);
 	case RT_RCDATA:
 	  return bin_to_res_rcdata (data, length, big_endian);
@@ -127,7 +127,7 @@ static void
 toosmall (msg)
      const char *msg;
 {
-  fatal (_("%s: not enough binary data"), msg);
+  fatal ("%s: not enough binary data", msg);
 }
 
 /* Swap in a NULL terminated unicode string.  */
@@ -145,8 +145,8 @@ get_unicode (data, length, big_endian, retlen)
   c = 0;
   while (1)
     {
-      if (length < (unsigned long) c * 2 + 2)
-	toosmall (_("null terminated unicode string"));
+      if (length < c * 2 + 2)
+	toosmall ("null terminated unicode string");
       if (get_16 (big_endian, data + c * 2) == 0)
 	break;
       ++c;
@@ -176,13 +176,13 @@ get_resid (id, data, length, big_endian)
   int first;
 
   if (length < 2)
-    toosmall (_("resource ID"));
+    toosmall ("resource ID");
 
   first = get_16 (big_endian, data);
   if (first == 0xffff)
     {
       if (length < 4)
-	toosmall (_("resource ID"));
+	toosmall ("resource ID");
       id->named = 0;
       id->u.id = get_16 (big_endian, data + 2);
       return 4;
@@ -226,7 +226,7 @@ bin_to_res_cursor (data, length, big_endian)
   struct res_resource *r;
 
   if (length < 4)
-    toosmall (_("cursor"));
+    toosmall ("cursor");
 
   c = (struct cursor *) res_alloc (sizeof *c);
   c->xhotspot = get_16 (big_endian, data);
@@ -260,35 +260,35 @@ bin_to_res_menu (data, length, big_endian)
   r->u.menu = m;
 
   if (length < 2)
-    toosmall (_("menu header"));
+    toosmall ("menu header");
 
   version = get_16 (big_endian, data);
 
   if (version == 0)
     {
       if (length < 4)
-	toosmall (_("menu header"));
+	toosmall ("menu header");
       m->help = 0;
       m->items = bin_to_res_menuitems (data + 4, length - 4, big_endian,
 				       &read);
     }
   else if (version == 1)
     {
-      unsigned int offset;
+      int offset;
 
       if (length < 8)
-	toosmall (_("menuex header"));
+	toosmall ("menuex header");
       m->help = get_32 (big_endian, data + 4);
       offset = get_16 (big_endian, data + 2);
       if (offset + 4 >= length)
-	toosmall (_("menuex offset"));
+	toosmall ("menuex offset");
       m->items = bin_to_res_menuexitems (data + 4 + offset,
 					 length - (4 + offset),
 					 big_endian,
 					 &read);
     }
   else
-    fatal (_("unsupported menu version %d"), version);
+    fatal ("unsupported menu version %d", version);
 
   return r;
 }
@@ -311,12 +311,11 @@ bin_to_res_menuitems (data, length, big_endian, read)
 
   while (length > 0)
     {
-      int flags, slen, itemlen;
-      unsigned int stroff;
+      int flags, stroff, slen, itemlen;
       struct menuitem *mi;
 
       if (length < 4)
-	toosmall (_("menuitem header"));
+	toosmall ("menuitem header");
 
       mi = (struct menuitem *) res_alloc (sizeof *mi);
       mi->state = 0;
@@ -331,7 +330,7 @@ bin_to_res_menuitems (data, length, big_endian, read)
 	stroff = 2;
 
       if (length < stroff + 2)
-	toosmall (_("menuitem header"));
+	toosmall ("menuitem header");
 
       if (get_16 (big_endian, data + stroff) == 0)
 	{
@@ -392,12 +391,11 @@ bin_to_res_menuexitems (data, length, big_endian, read)
 
   while (length > 0)
     {
-      int flags, slen;
-      unsigned int itemlen;
+      int flags, slen, itemlen;
       struct menuitem *mi;
 
       if (length < 14)
-	toosmall (_("menuitem header"));
+	toosmall ("menuitem header");
 
       mi = (struct menuitem *) res_alloc (sizeof *mi);
       mi->type = get_32 (big_endian, data);
@@ -427,7 +425,7 @@ bin_to_res_menuexitems (data, length, big_endian, read)
 	  int subread;
 
 	  if (length < itemlen + 4)
-	    toosmall (_("menuitem"));
+	    toosmall ("menuitem");
 	  mi->help = get_32 (big_endian, data + itemlen);
 	  itemlen += 4;
 
@@ -462,18 +460,17 @@ bin_to_res_dialog (data, length, big_endian)
 {
   int version;
   struct dialog *d;
-  int c, sublen, i;
-  unsigned int off;
+  int c, sublen, off, i;
   struct dialog_control **pp;
   struct res_resource *r;
 
   if (length < 18)
-    toosmall (_("dialog header"));
+    toosmall ("dialog header");
 
   d = (struct dialog *) res_alloc (sizeof *d);
 
   version = get_16 (big_endian, data);
-  if (version != 1)
+  if (version != 0xffff)
     {
       d->ex = NULL;
       d->style = get_32 (big_endian, data);
@@ -485,8 +482,8 @@ bin_to_res_dialog (data, length, big_endian)
       int signature;
 
       signature = get_16 (big_endian, data + 2);
-      if (signature != 0xffff)
-	fatal (_("unexpected dialog signature %d"), signature);
+      if (signature != 1)
+	fatal ("unexpected dialog signature %d", signature);
 
       d->ex = (struct dialog_ex *) res_alloc (sizeof (struct dialog_ex));
       d->ex->help = get_32 (big_endian, data + 4);
@@ -496,7 +493,7 @@ bin_to_res_dialog (data, length, big_endian)
     }
 
   if (length < off + 10)
-    toosmall (_("dialog header"));
+    toosmall ("dialog header");
 
   c = get_16 (big_endian, data + off);
   d->x = get_16  (big_endian, data + off + 2);
@@ -528,7 +525,7 @@ bin_to_res_dialog (data, length, big_endian)
   else
     {
       if (length < off + 2)
-	toosmall (_("dialog font point size"));
+	toosmall ("dialog font point size");
 
       d->pointsize = get_16 (big_endian, data + off);
       off += 2;
@@ -536,7 +533,7 @@ bin_to_res_dialog (data, length, big_endian)
       if (d->ex != NULL)
 	{
 	  if (length < off + 4)
-	    toosmall (_("dialogex font information"));
+	    toosmall ("dialogex font information");
 	  d->ex->weight = get_16 (big_endian, data + off);
 	  d->ex->italic = get_16 (big_endian, data + off + 2);
 	  off += 4;
@@ -561,7 +558,7 @@ bin_to_res_dialog (data, length, big_endian)
       if (d->ex == NULL)
 	{
 	  if (length < off + 8)
-	    toosmall (_("dialog control"));
+	    toosmall ("dialog control");
 
 	  dc->style = get_32 (big_endian, data + off);
 	  dc->exstyle = get_32 (big_endian, data + off + 4);
@@ -571,27 +568,23 @@ bin_to_res_dialog (data, length, big_endian)
       else
 	{
 	  if (length < off + 12)
-	    toosmall (_("dialogex control"));
+	    toosmall ("dialogex control");
 	  dc->help = get_32 (big_endian, data + off);
 	  dc->exstyle = get_32 (big_endian, data + off + 4);
-	  dc->style = get_32 (big_endian, data + off + 8);
+	  dc->style = get_32 (big_endian, data + off + 18);
 	  off += 12;
 	}
 
       if (length < off + 10)
-	toosmall (_("dialog control"));
+	toosmall ("dialog control");
 
       dc->x = get_16 (big_endian, data + off);
       dc->y = get_16 (big_endian, data + off + 2);
       dc->width = get_16 (big_endian, data + off + 4);
       dc->height = get_16 (big_endian, data + off + 6);
+      dc->id = get_16 (big_endian, data + off + 8);
 
-      if (d->ex != NULL)
-        dc->id = get_32 (big_endian, data + off + 8);
-      else
-        dc->id = get_16 (big_endian, data + off + 8);
-
-      off += 10 + (d->ex != NULL ? 2 : 0);
+      off += 10;
 
       sublen = get_resid (&dc->class, data + off, length - off, big_endian);
       off += sublen;
@@ -600,7 +593,7 @@ bin_to_res_dialog (data, length, big_endian)
       off += sublen;
 
       if (length < off + 2)
-	toosmall (_("dialog control end"));
+	toosmall ("dialog control end");
 
       datalen = get_16 (big_endian, data + off);
       off += 2;
@@ -612,7 +605,7 @@ bin_to_res_dialog (data, length, big_endian)
 	  off = (off + 3) &~ 3;
 
 	  if (length < off + datalen)
-	    toosmall (_("dialog control data"));
+	    toosmall ("dialog control data");
 
 	  dc->data = ((struct rcdata_item *)
 		      res_alloc (sizeof (struct rcdata_item)));
@@ -652,20 +645,20 @@ bin_to_res_string (data, length, big_endian)
 
   for (i = 0; i < 16; i++)
     {
-      unsigned int slen;
+      int slen;
 
       if (length < 2)
-	toosmall (_("stringtable string length"));
+	toosmall ("stringtable string length");
       slen = get_16 (big_endian, data);
       st->strings[i].length = slen;
 
       if (slen > 0)
 	{
 	  unichar *s;
-	  unsigned int j;
+	  int j;
 
 	  if (length < 2 + 2 * slen)
-	    toosmall (_("stringtable string"));
+	    toosmall ("stringtable string");
 
 	  s = (unichar *) res_alloc (slen * sizeof (unichar));
 	  st->strings[i].string = s;
@@ -698,7 +691,7 @@ bin_to_res_fontdir (data, length, big_endian)
   struct res_resource *r;
 
   if (length < 2)
-    toosmall (_("fontdir header"));
+    toosmall ("fontdir header");
 
   c = get_16 (big_endian, data);
 
@@ -708,10 +701,10 @@ bin_to_res_fontdir (data, length, big_endian)
   for (i = 0; i < c; i++)
     {
       struct fontdir *fd;
-      unsigned int off;
+      int off;
 
       if (length < 56)
-	toosmall (_("fontdir"));
+	toosmall ("fontdir");
 
       fd = (struct fontdir *) res_alloc (sizeof *fd);
       fd->index = get_16 (big_endian, data);
@@ -727,13 +720,13 @@ bin_to_res_fontdir (data, length, big_endian)
       while (off < length && data[off] != '\0')
 	++off;
       if (off >= length)
-	toosmall (_("fontdir device name"));
+	toosmall ("fontdir device name");
       ++off;
 
       while (off < length && data[off] != '\0')
 	++off;
       if (off >= length)
-	toosmall (_("fontdir face name"));
+	toosmall ("fontdir face name");
       ++off;
 
       fd->length = off;
@@ -776,7 +769,7 @@ bin_to_res_accelerators (data, length, big_endian)
       struct accelerator *a;
 
       if (length < 8)
-	toosmall (_("accelerator"));
+	toosmall ("accelerator");
 
       a = (struct accelerator *) res_alloc (sizeof *a);
 
@@ -840,11 +833,11 @@ bin_to_res_group_cursor (data, length, big_endian)
   struct res_resource *r;
 
   if (length < 6)
-    toosmall (_("group cursor header"));
+    toosmall ("group cursor header");
 
   type = get_16 (big_endian, data + 2);
   if (type != 2)
-    fatal (_("unexpected group cursor type %d"), type);
+    fatal ("unexpected group cursor type %d", type);
 
   c = get_16 (big_endian, data + 4);
 
@@ -859,7 +852,7 @@ bin_to_res_group_cursor (data, length, big_endian)
       struct group_cursor *gc;
 
       if (length < 14)
-	toosmall (_("group cursor"));
+	toosmall ("group cursor");
 
       gc = (struct group_cursor *) res_alloc (sizeof *gc);
 
@@ -898,11 +891,11 @@ bin_to_res_group_icon (data, length, big_endian)
   struct res_resource *r;
 
   if (length < 6)
-    toosmall (_("group icon header"));
+    toosmall ("group icon header");
 
   type = get_16 (big_endian, data + 2);
   if (type != 1)
-    fatal (_("unexpected group icon type %d"), type);
+    fatal ("unexpected group icon type %d", type);
 
   c = get_16 (big_endian, data + 4);
 
@@ -917,7 +910,7 @@ bin_to_res_group_icon (data, length, big_endian)
       struct group_icon *gi;
 
       if (length < 14)
-	toosmall (_("group icon"));
+	toosmall ("group icon");
 
       gi = (struct group_icon *) res_alloc (sizeof *gi);
 
@@ -987,8 +980,8 @@ get_version_header (data, length, big_endian, key, pkey, len, vallen, type,
 	{
 	  if (length < 2)
 	    toosmall (key);
-	  if (get_16 (big_endian, data) != (unsigned char) *key)
-	    fatal (_("unexpected version string"));
+	  if (get_16 (big_endian, data) != *key)
+	    fatal ("unexpected version string");
 
 	  *off += 2;
 	  length -= 2;
@@ -1021,12 +1014,12 @@ bin_to_res_version (data, length, big_endian)
   get_version_header (data, length, big_endian, "VS_VERSION_INFO",
 		      (unichar *) NULL, &verlen, &vallen, &type, &off);
 
-  if ((unsigned int) verlen != length)
-    fatal (_("version length %d does not match resource length %lu"),
+  if (verlen != length)
+    fatal ("version length %d does not match resource length %lu",
 	   verlen, length);
 
   if (type != 0)
-    fatal (_("unexpected version type %d"), type);
+    fatal ("unexpected version type %d", type);
 
   data += off;
   length -= off;
@@ -1038,18 +1031,18 @@ bin_to_res_version (data, length, big_endian)
       unsigned long signature, fiv;
 
       if (vallen != 52)
-	fatal (_("unexpected fixed version information length %d"), vallen);
+	fatal ("unexpected fixed version information length %d", vallen);
 
       if (length < 52)
-	toosmall (_("fixed version info"));
+	toosmall ("fixed version info");
 
       signature = get_32 (big_endian, data);
       if (signature != 0xfeef04bd)
-	fatal (_("unexpected fixed version signature %lu"), signature);
+	fatal ("unexpected fixed version signature %lu", signature);
 
       fiv = get_32 (big_endian, data + 4);
       if (fiv != 0 && fiv != 0x10000)
-	fatal (_("unexpected fixed version info version %lu"), fiv);
+	fatal ("unexpected fixed version info version %lu", fiv);
 
       fi = (struct fixed_versioninfo *) res_alloc (sizeof *fi);
 
@@ -1078,7 +1071,7 @@ bin_to_res_version (data, length, big_endian)
       int ch;
 
       if (length < 8)
-	toosmall (_("version var info"));
+	toosmall ("version var info");
 
       vi = (struct ver_info *) res_alloc (sizeof *vi);
 
@@ -1095,7 +1088,7 @@ bin_to_res_version (data, length, big_endian)
 			      &off);
 
 	  if (vallen != 0)
-	    fatal (_("unexpected stringfileinfo value length %d"), vallen);
+	    fatal ("unexpected stringfileinfo value length %d", vallen);
 
 	  data += off;
 	  length -= off;
@@ -1105,7 +1098,7 @@ bin_to_res_version (data, length, big_endian)
 			      &type, &off);
 
 	  if (vallen != 0)
-	    fatal (_("unexpected version stringtable value length %d"), vallen);
+	    fatal ("unexpected version stringtable value length %d", vallen);
 
 	  data += off;
 	  length -= off;
@@ -1139,7 +1132,7 @@ bin_to_res_version (data, length, big_endian)
 	      valoff = (valoff + 3) &~ 3;
 
 	      if (off + valoff != subverlen)
-		fatal (_("unexpected version string length %d != %d + %d"),
+		fatal ("unexpected version string length %d != %d + %d",
 		       subverlen, off, valoff);
 
 	      vs->next = NULL;
@@ -1150,7 +1143,7 @@ bin_to_res_version (data, length, big_endian)
 	      length -= valoff;
 
 	      if (verlen < subverlen)
-		fatal (_("unexpected version string length %d < %d"),
+		fatal ("unexpected version string length %d < %d",
 		       verlen, subverlen);
 
 	      verlen -= subverlen;
@@ -1167,7 +1160,7 @@ bin_to_res_version (data, length, big_endian)
 			      &off);
 
 	  if (vallen != 0)
-	    fatal (_("unexpected varfileinfo value length %d"), vallen);
+	    fatal ("unexpected varfileinfo value length %d", vallen);
 
 	  data += off;
 	  length -= off;
@@ -1186,7 +1179,7 @@ bin_to_res_version (data, length, big_endian)
 	      struct ver_varinfo *vv;
 
 	      if (length < 4)
-		toosmall (_("version varfileinfo"));
+		toosmall ("version varfileinfo");
 
 	      vv = (struct ver_varinfo *) res_alloc (sizeof *vv);
 
@@ -1201,13 +1194,13 @@ bin_to_res_version (data, length, big_endian)
 	      length -= 4;
 
 	      if (vallen < 4)
-		fatal (_("unexpected version value length %d"), vallen);
+		fatal ("unexpected version value length %d", vallen);
 
 	      vallen -= 4;
 	    }
 	}
       else
-	fatal (_("unexpected version string"));
+	fatal ("unexpected version string");
 
       vi->next = NULL;
       *pp = vi;
@@ -1573,9 +1566,8 @@ res_to_bin_dialog (dialog, big_endian)
     }
   else
     {
-      put_16 (big_endian, 1, first->data);
-      put_16 (big_endian, 0xffff, first->data + 2);
-
+      put_16 (big_endian, 0xffff, first->data);
+      put_16 (big_endian, 1, first->data + 2);
       if (dialog->ex == NULL)
 	put_32 (big_endian, 0, first->data + 4);
       else
@@ -1649,7 +1641,7 @@ res_to_bin_dialog (dialog, big_endian)
       dword_align_bin (&pp, &length);
 
       d = (struct bindata *) reswr_alloc (sizeof *d);
-      d->length = dialogex ? 24 : 18;
+      d->length = dialogex ? 22 : 18;
       d->data = (unsigned char *) reswr_alloc (d->length);
 
       length += d->length;
@@ -1672,11 +1664,7 @@ res_to_bin_dialog (dialog, big_endian)
       put_16 (big_endian, dc->y, d->data + dcoff + 2);
       put_16 (big_endian, dc->width, d->data + dcoff + 4);
       put_16 (big_endian, dc->height, d->data + dcoff + 6);
-
-      if (dialogex)
-        put_32 (big_endian, dc->id, d->data + dcoff + 8);
-      else
-        put_16 (big_endian, dc->id, d->data + dcoff + 8);
+      put_16 (big_endian, dc->id, d->data + dcoff + 8);
 
       *pp = d;
       pp = &d->next;
@@ -1720,6 +1708,7 @@ res_to_bin_dialog (dialog, big_endian)
 	  length += sublen;
 	}
     }
+
   put_16 (big_endian, c, first->data + off);
 
   return first;
@@ -2257,6 +2246,7 @@ res_to_bin_versioninfo (versioninfo, big_endian)
 		vslen += 6;
 		vsslen = 6;
 
+		put_16 (big_endian, 0, vssd->data + 2);
 		put_16 (big_endian, 1, vssd->data + 4);
 
 		*pp = vssd;
@@ -2276,7 +2266,6 @@ res_to_bin_versioninfo (versioninfo, big_endian)
 		vsslen += length - hold;
 
 		*pp = unicode_to_bin (vs->value, big_endian);
- 		put_16 (big_endian, (*pp)->length / 2, vssd->data + 2);
 		length += (*pp)->length;
 		vilen += (*pp)->length;
 		vslen += (*pp)->length;

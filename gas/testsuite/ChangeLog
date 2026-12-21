@@ -2,392 +2,6 @@
 
 	* lib/gas-defs.exp (gas_finish): Close only a spawned assembler.
 
-1999-05-02  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/mcore/allinsn.d: Update to match latest assembler
-	operations. 
-
-1999-04-16  DJ Delorie  <dj@cygnus.com>
-
-	* gas/i386/amd.s: Add NOPs to align for coff targets
-	* gas/i386/amd.d: and check for them.
-
-Thu Apr 15 15:03:43 1999  Jeffrey A Law  (law@cygnus.com)
-
-	* gas/hppa/basic/basic.exp (do_coprmem): No longer expected to file.
-
-Wed Apr 14 13:43:06 1999  Jeffrey A Law  (law@cygnus.com)
-
-	* gas/hppa/basic/branch.s: Do not use immediate value where we
-	really want a register.
-	* gas/hppa/basic/coprmem.s: Likewise.
-	* gas/hppa/basic/fmemLRbug.s: Likewise.
-	* gas/hppa/basic/coprmem.s: Likewise.
-	* gas/hppa/basic/spop.s: Likewise.
-	* gas/hppa/basic/imem.s: Likewise.
-	* gas/hppa/parse/badfmpyadd.s: Likewise.
-	* gas/hppa/parse/calldatabug.s: Likewise.
-	* gas/hppa/parse/entrybug.s: Likewise.
-	* gas/hppa/parse/exprbug.s: Likewise.
-	* gas/hppa/parse/fixup7bug.s: Likewise.
-	* gas/hppa/parse/labelbug.s: Likewise.
-	* gas/hppa/reloc/applybug.s: Likewise.
-	* gas/hppa/reloc/funcrelocbug.s: Likewise.
-	* gas/hppa/reloc/labelopbug.s: Likewise.
-	* gas/hppa/reloc/longcall.s: Likewise.
-	* gas/hppa/reloc/plabelbug.s: Likewise.
-	* gas/hppa/reloc/reduce.s: Likewise.
-	* gas/hppa/reloc/reduce2.s: Likewise.
-	* gas/hppa/reloc/reduce3.s: Likewise.
-	* gas/hppa/unsorted/brlenbug.s: Likewise.
-	* gas/hppa/unsorted/importbug.s: Likewise.
-	* gas/hppa/unsorted/lasbeldiffs.s: Likewise.
-
-	* gas/hppa/basic/basic.exp (do_imem): Handle multiple encodings
-	for loads and stores using reg + small d addresses.
-	No longer expect failure for mis-parse of imm %reg.
-
-1999-04-13  Doug Evans  <devans@casey.cygnus.com>
-
-	* gas/m32r/m32rx.d (cmpu__rach): Fix expected output.
-	* gas/m32r/m32rx.s (bc__add,add__bc): Explicitly specify short branch
-	so branch relaxation restrictions won't interfere with parallelization
-	attempts.
-
-1999-04-08  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/mcore: New Directory.
-	* gas/mcore/allinsn.exp: New File: Expect file for MCore assembly
-	tests.
-	* gas/mcore/allinsn.s: New File: Source file for MCore assembly
-	tests.
-	* gas/mcore/allinsn.d: New File: Expected output file for MCore
-	assembly tests.
-
-1999-03-20  Doug Evans  <devans@casey.cygnus.com>
-
-	* gas/m32r/m32rx.[sd]: Fix a few more testcases.
-
-1999-03-16  Martin Hunt  <hunt@cygnus.com>
-
-	* gas/d30v/d30.exp (run_list_test): Add new tests,
-        label, guard-debug, serial, warn_oddreg, bittest, and mul.
-
-	* gas/d30v/opt.s: Fix some warnings and add a few labels
-        to keep things from parallelizing where we don't want them to.
-
-	* gas/d30v/reloc.s: Fix warning.
-        
-	* gas/d30v/opt.d, reloc.d, inst.d: Rebuild.
-
-	* gas/d30v/label.s: New test. Check that labels are aligned 
-        on 8-byte boundaries.
-
-	* gas/d30v/guard-debug.s: New test. Test output with "-g".
-
-	* gas/d30v/serial.s: New test. Check for warnings with 
-        illegal serial instructions.
-
-	* gas/d30v/warn_oddreg.s: New test. CHeck for warnings when
-        odd-numbered registers are used for some instructions.
-
-	* gas/d30v/bittest.s: New test. Check for bit operation 
-        instructions (BCLR, BNOT, BSET, BTST) in the IU.
-
-	* gas/d30v/mul.s: New test. Check for restricted sequences
-        in a bunch of different multiply instructions.
-	
-	* gas/vtable/vtable.exp (run_list_test): Don't
-	run test on D30V.
-
-1999-03-05  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/all/gas.exp: Expect strongarm-coff target to fail cofftag
-	test. 
-
-1999-02-13  Jim Blandy  <jimb@zwingli.cygnus.com>
-
-	* gas/mips/mips.exp: Run the new tests, below.
-	* gas/mips/elf_e_flags1.d, gas/mips/elf_e_flags2.d,
-	gas/mips/elf_e_flags3.d, gas/mips/elf_e_flags4.d: New files.
-	* gas/mips/elf_e_flags.c, gas/mips/elf_e_flags.s: New files.
-
-	* lib/gas-defs.exp (run_dump_test): Document.  It's not
- 	really trivial.
-
-	* lib/gas-defs.exp (run_dump_test): Clean up logic for guessing
-	$program (the dump tool).
-
-1999-02-10  Doug Evans  <devans@casey.cygnus.com>
-
-	* gas/m32r/allinsn.d: Prefix all | with \.
-	(push,pop): Fix expected output.
-	* gas/m32r/relax-1.d: Emitted nops are serial, not parallel.
-	* gas/m32r/fslot.d: Prefix all | with \.
-
-1999-02-08  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/vtable/inherit0.s: Do not use '@' prefix to .type operator.
-	Some ports use it as a comment initiator.
-
-	* gas/vtable/entry1.d: Do not look for an addend.  Some ports use
-	REL relocations and so do not have one.
-
-1998-12-18  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/fr30/allinsn.s: Fix to match latest assembler syntax.
-	* gas/fr30/allinsn.d: Fix to match latest assembler output
-
-1998-12-03  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/fr30/allinsn.d: Updated to match latest assembler output.
-
-1998-12-02  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/fr30/allinsn.s: Replace illegal insns with legal versions.
-
-	* gas/fr30/allinsn.d: Update to match latest assembler output.
-
-Thu Nov 19 15:59:51 1998  Dave Brolley  <brolley@cygnus.com>
-
-	* gas/fr30/allinsn.s: Reorder insns for better simulation.
-
-Thu Nov 19 07:50:44 1998  Doug Evans  <devans@charmed.cygnus.com>
-
-	* gas/mips/sync.[sd]: New testcase.
-	* gas/mips/mips.exp: Run it.
-
-Wed Nov 18 11:27:56 1998  Dave Brolley  <brolley@cygnus.com>
-
-	* gas/fr30/allinsn.s (dmov): Correct hex literals.
-
-Tue Nov 17 15:24:20 1998  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/fr30/allinsn.s: Moved currently un-assembliable instructions
-	to end of file.
-
-	* gas/fr30/allinsn.d: Added disassembly of currently assembliable
-	opcodes.
-
-Mon Nov 16 16:50:27 1998  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/fr30/allinsn.s: Fix syntax errors.
-
-Mon Nov 16 19:27:52 1998  Dave Brolley  <brolley@cygnus.com>
-
-	* gas/fr30/allinsn.s: Fixed more typos.
-
-Fri Nov 13 13:15:01 1998  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/fr30/allinsn.s: Fixed typos and added some tests of upper
-	case vs lower case.
-
-Tue Nov 10 14:54:47 1998  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/fr30/allinsn.s: New file.
-	* gas/fr30/allinsn.d: New file.
-	* gas/fr30/allinsn.exp: New file.
-	* gas/fr30/fr30.exp: New file.
-
-Mon Nov  2 20:16:50 1998  Doug Evans  <devans@canuck.cygnus.com>
-
-	* gas/m32r/fslot.[sd]: New testcase.
-	* gas/m32r/m32r.exp: Run it.
-
-Tue Oct 20 11:35:06 1998  Alan Modra  <alan@spri.levels.unisa.edu.au>
-
-	* gas/i386/i386.exp: Run AMD insn test.
-	* gas/i386/amd.s: New test.
-	* gas/i386/amd.d: New test results.
-
-Sun Sep 20 01:00:01 1998  Andreas Schwab  <schwab@issan.informatik.uni-dortmund.de>
-
-	* gas/vtable/inherit1.l: Require only the word GAS somewere in the
-	first line of the listing.
-
-Tue Sep  1 10:20:03 1998  Richard Henderson  <rth@cygnus.com>
-
-	* gas/ppc/astest.d: Adjust regexps to match a 64-bit host.
-	* gas/ppc/astest2.d: Likewise.
-
-Mon Aug 31 13:25:07 1998  Richard Henderson  <rth@cygnus.com>
-
-	* gas/vtable/{entry0.d,entry1.d,inherit0.d}: Fix pattern matching
-	of whitespace for 64-bit hosts.
-
-Mon Aug 31 12:45:49 1998  Richard Henderson  <rth@cygnus.com>
-
-	* gas/vtable/vtable.exp: New.
-	* gas/vtable/{entry0.s,entry0.d}: New.
-	* gas/vtable/{entry1.s,entry1.d}: New.
-	* gas/vtable/{inherit0.s,inherit0.d}: New.
-	* gas/vtable/{inherit1.s,inherit1.l}: New.
-
-Thu Aug 20 23:18:06 1998  Ian Lance Taylor  <ian@cygnus.com>
-
-	* gas/i386/white.l: Revert patch of August 12.
-
-Wed Aug 12 11:54:37 1998  Jeffrey A Law  (law@cygnus.com)
-
-	* gas/mn10300/udf.s: New test.
-	* gas/mn10300/basic.exp: Run it.
-
-Wed Aug 12 13:25:38 1998  Alan Modra  <alan@spri.levels.unisa.edu.au>
-
-	* gas/i386/general.l: Test andb $~0x80,foo.
-	* gas/i386/general.s: Update.
-
-	* gas/i386/white.l: Expect warning for stand-alone ss prefix.
-
-Tue Jul 21 12:46:59 1998  Alan Modra  <alan@spri.levels.unisa.edu.au>
-
-	* gas/i386/white.s: Add some more whitespace tests.
-	* gas/i386/white.l: Update accordingly.
-
-Mon Jul 13 18:15:11 1998  Alan Modra  <alan@spri.levels.unisa.edu.au>
-
-	* gas/i386/*: All new i386 testsuite.
-
-1998-07-02  Ken Raeburn  <raeburn@cygnus.com>
-
-	* lib/gas-defs.exp (gas_init): Complain if target name isn't in
-	canonical form.
-
-Wed Jul  1 15:35:09 1998  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/all/gas.exp: Expect ARM and Thumb cofftag test to fail.
-
-Wed Jul  1 17:31:39 1998  Ian Lance Taylor  <ian@cygnus.com>
-
-	* gas/ppc/simpshft.s: Add alignment so that it works on AIX.
-	* gas/ppc/simpshft.d: Change accordingly.  Only dump the .text
-	section.
-
-Tue Jun 23 15:14:43 1998  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/v850/hilo2.s: Use r1 as the destination of the movea
-	instruction, since r0 is read only.
-
-	* gas/v850/basic.exp: Fix names of special area relocations.
-	Set -mwarn-signed-overflow flag when running range.s test.
-
-Sun Jun 21 12:44:43 1998  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/d30v/reloc.d: Updated to match latest assembler output.
-
-Wed Jun 17 14:02:10 1998  Frank Ch. Eigler  <fche@cygnus.com>
-
-	* gas/mips/delay.d: Add -mcpu=NNNN to gas flags to let test case
- 	run on differently targeted assembler.
-	* gas/mips/{ld-ilocks-addr32,ld-svr4pic.d}: Ditto.
-	* gas/mips/{ld-xgot.d,lif-svr4pic.d,lif-xgot.d}: Same.
-	* gas/mips/{mips16.d,mips4.d,nodelay.d}: Again.
-	* gas/mips/{trunc.d,uld.d,ulh-xgot.d,usd.d}: And then some.
-	
-	* gas/mips/ld-ilocks.d: Removed disassembler flags to let target
- 	defaults go unmodified.  Replaced $f4/$f5 with $fp[45], as the
-	original `ld.d' had.  Find `ld.s'.
-	* gas/mips/mul-ilocks.d: Nearly ditto.
-	
-Thu Jun 11 16:50:46 1998  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/d30v/inst.d: Expect repeati instrucitons to be combined.
-
-	* gas/d30v/inst.s: Add nop to keep assembled instructions at
-	expected addresses.
-
-Mon Jun  8 18:47:11 1998  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/d30v/array.d: Updated to match latest assembler results.
-	* gas/d30v/reloc.d: Partially updated to match latest assembler
-	results. 
-
-Fri Jun  5 19:15:59 1998  Andreas Schwab  <schwab@issan.informatik.uni-dortmund.de>
-
-	* gas/m68k/operands.s: For all pc relative addresses change tstl
-	to pea since the former does not allow pcrel on m68000.  Do not
-	make label foo global, so that references to it can be relaxed on
-	ELF targets.
-	* gas/m68k/operands.d, gas/m68k/op68000.d: Updated.
-
-Tue Jun  2 15:08:36 1998  Geoff Keating  <geoffk@ozemail.com.au>
-
-	* gas/ppc/ppc.exp: Run simpshft test.
-	* gas/ppc/simpshft.d: New file.
-	* gas/ppc/simpshft.s: New file.
-
-Mon Jun  1 17:00:22 1998  Jeffrey A Law  (law@cygnus.com)
-
-	* gas/mips/div-ilocks.d: Handle both "break" instruction variants.
-	* gas/mips/{div.d, mul-ilocks.d, mul.d}: Likewise.
-	
-Fri May 29 12:07:35 1998  Ian Lance Taylor  <ian@cygnus.com>
-
-	* gas/mips/mips.exp: Adjust ilocks initialization to match current
-	assembler defaults more closely.
-
-	* gas/sh/fp.s: Remove ftst/nan.  The assembler no longer supports
-	the instruction.
-	* gas/sh/basic.exp: Adjust accordingly.
-
-Wed May 27 15:26:51 1998  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/d30v/align.d: Updated to match latest assembler output.
-	* gas/d30v/inst.d: Updated to match latest assembler output.
-	* gas/d30v/inst.s: Updated to match latest assembler rules.
-	* gas/d30v/opt.d: Updated to match latest assembler output.
-
-Fri May 22 15:56:51 1998  Doug Evans  <devans@canuck.cygnus.com>
-
-	* gas/m32r/allinsn.d: Handle 64 bit bfd_vma.
-	* gas/m32r/uppercase.d: Likewise.
-
-Thu May 21 15:03:06 1998  Nick Clifton  <nickc@cygnus.com>
-
-	* gas/arm/thumb.s: Add period to start of labels to prevent
-	assembler thinking that they are function entry points.
-
-Tue May 19 18:17:10 1998  Ian Lance Taylor  <ian@cygnus.com>
-
-	* gas/mips/mips16.d: Correct to reflect bug fix to disassembler.
-
-Mon May 18 13:11:45 1998  Frank Ch. Eigler  <fche@cygnus.com>
-
-	* gas/mips/{div,ld,mul}.d: Add assembler -mcpu= flag to match
- 	disassembler.
-	
-Fri May 15 14:51:01 1998  Gavin Koch  <gavin@cygnus.com>
-
-	* gas/mips/mips.exp: Distinguish chains with 32-bit addresses.
-	* gas/mips/ld-ilocks-addr32.d : New.
-
-Wed May 13 15:06:31 1998  Doug Evans  <devans@canuck.cygnus.com>
-
-	* gas/m32r/uppercase.[sd]: Test for HIGH,SHIGH,LOW,SDA.
-
-Thu May  7 13:05:25 1998  Frank Ch. Eigler  <fche@cygnus.com>
-
-	* gas/mips/break20.[sd]: New tests for 20-bit operand break and
- 	sddbp instructions. 
-	* gas/mips/trap20.[sd]: New tests for 20-bit operand trap
- 	instructions. 
-	* gas/mips/mips.exp: Run them.
-
-Thu Apr 30 11:55:01 1998  Frank Ch. Eigler  <fche@cygnus.com>
-
-	* gas/d30v/{inst,array,opt,reloc}.d: Accept <symbol+offset> labels
- 	in disassembly, where the offset is in hex and has a "0x" prefix.
-	
-Tue Apr 28 16:38:34 1998  Frank Ch. Eigler  <fche@cygnus.com>
-
-	* gas/mips/lineno.[sd]: Assembly source line number test.
-	* gas/mips/mips.exp: Added lineno test.
-
-Wed Apr  8 18:45:17 1998  Jeffrey A Law  (law@cygnus.com)
-
-	* gas/testsuite/all/gas.exp: No longer expect failures for
-	difference of undefined symbols on mn10x00 targets.
-
 Mon Mar 23 10:47:33 1998  Frank Ch. Eigler  <fche@cygnus.com>
 
 	* gas/all/align.s: Back out ".section text" change below;
@@ -559,35 +173,6 @@ Thu Sep 18 11:17:53 1997  Doug Evans  <dje@canuck.cygnus.com>
 	* gas/sparc/splet-2.[ds]: New testcase.
 	* gas/sparc/sparc.exp: Run them.
 
-Tue Sep 16 15:27:08 1997  Ken Raeburn  <raeburn@cygnus.com>
-
-	Merge changes from Martin Hunt:
-
-	* gas/d30v/inst.s: Add some new tests. 
-
- 	* gas/d30v/{inst, opt, reloc}.d: Update results with
- 	new disassembler changes.
-
-	* gas/d30v/inst.[sd]: Update examples for d*i instructions. 
-
-	* gas/d30v/*.d: Update all test results because
- 	of new ".s" and ".l" extensions.
-
-	* gas/d30v/inst.[sd]: Correct entry for mulx2h.
-	* gas/d30v/opt.[sd]: Correct st2w instruction. 
-
-	* gas/d30v/align.d: Change expected output.
-
-	* gas/d30v/reloc.[sd]: Add test case. 
-
-	* gas/d30v/array.[sd]: New test case.
-
-	* gas/d30v/opt.[sd]: Added more test cases. 
-
-	* gas/d30v/opt.s: Add test cases.
-	* gas/d30v/reloc.s: Fix a test case.	
-	* gas/d30v/{opt,reloc}.d: Regenerate.
-
 Mon Sep  8 14:21:23 1997  Doug Evans  <dje@canuck.cygnus.com>
 
 	* gas/m32r/high-1.[ds]: New testcase.
@@ -677,12 +262,6 @@ Sat Apr 19 23:16:35 1997  Niklas Hallqvist  <niklas@petra.appli.se>
 
 	* gas/mips/mips.exp: Handle OpenBSD like NetBSD.
 
-Wed Apr 16 12:20:24 1997  Martin Hunt  <hunt@cygnus.com>
-
-	* gas/d30v/d30.exp: Add optimizer test case.
-	* gas/d30v/opt.s: Add conditional compilation tests.
-	* gas/d30v/opt.d: Rebuild.
-
 Tue Apr 15 18:10:01 1997  Gavin Koch  <gavin@cygnus.com>
 
 	* gas/mips/{delay.d,nodelay.d}: added.
@@ -704,11 +283,6 @@ Thu Apr  3 18:26:56 1997  Doug Evans  <dje@canuck.cygnus.com>
 
 	* gas/m32r/allinsn.{exp,s.d}: New testcases.
 
-Thu Mar 27 00:42:28 1997  Martin M. Hunt  <hunt@pizza.cygnus.com>
-
-	* gas/d30v/d30.exp: Add test case reloc.
-	* gas/d30v/reloc.[sd]: New files to test relocations.
-
 Sat Mar 15 17:21:46 1997  Ian Lance Taylor  <ian@cygnus.com>
 
 	* gas/arm/inst.d: Update for disassembler changes.
@@ -722,30 +296,6 @@ Wed Mar  5 13:01:24 1997  Jeffrey A Law  (law@cygnus.com)
 
 	* gas/all/gas.exp: xfail a couple tests for the mn10300.
 
-Mon Mar  3 11:41:00 1997  Fred Fish  <fnf@cygnus.com>
-
-	* gas/tic80/{add.d, float.d, regops2.d, relocs1.d, relocs1b.d,
-	relocs2.d, relocs2b.d}: Adjust to objdump format tweaks.
-
-Thu Feb 27 15:21:46 1997  Fred Fish  <fnf@cygnus.com>
-
-	* gas/tic80/{align.d, align.lst, align.s} New test for the
-	".align" pseudop.
-	* gas/tic80/tic80.exp: Run the align test.
-	
-Wed Feb 26 20:36:46 1997  Fred Fish  <fnf@cygnus.com>
-
-	* gas/tic80/{float.d, float.lst, float.s}: New tests for
-	simple floating point operands.
-	* gas/tic80/tic80.exp: Run the float test.
-
-Wed Feb 26 15:16:04 1997  Fred Fish  <fnf@cygnus.com>
-
-	* gas/tic80/{regops2.d, regops2.lst, regops2.s, regops3.d,
- 	regops3.lst, regops3.s, regops4.d, regops4.lst, regops4.s}:
-	New tests for :m and :s operand modifiers.
-	* gas/tic80/tic80.exp: Run the regops2, regops3, and regops4 tests.
-
 Tue Feb 25 13:45:55 1997  Ian Lance Taylor  <ian@cygnus.com>
 
 	* gas/macros/semi.s: Force the final alignment to use a fill value
@@ -758,21 +308,6 @@ Mon Feb 24 10:52:12 1997  Bob Manson  <manson@charmed.cygnus.com>
 
 	* lib/gas-defs.exp(gas_init): Added new parameter for script
 	name.
-
-Mon Feb 24 10:40:28 1997  Fred Fish  <fnf@cygnus.com>
-
-	* gas/tic80/{add.d, bitnum.d, ccode.d, cregops.d, endmask.d,
-	regops.d, relocs1.d, 
-	(relocs1.c): Add file for reference.
-	(relocs1b.d): Split reloc table contents test to different test file.
-	(relocs2.c): Add test that uses various types (char, short, int, ...) of
-	static and global variables with data shuffling to generate lots of ld/st
-	instructions for the different types.
-	(relocs2.d): New file, expected code for relocs2 test.
-	(relocs2.lst): New file, TI assembler listing for reference.
-	(relocs2.s): New file, assembly source for relocs2 test.
-	(relocs2b.d): New file, expected reloc table contents for relocs2 test.
-	(tic80.exp): Run the relocs1b, relocs2, and relocs2b tests.
 
 Sun Feb 23 17:54:00 1997  Dawn Perchik  <dawn@cygnus.com>
 
@@ -788,27 +323,6 @@ Sun Feb 23 17:22:00 1997  Dawn Perchik  <dawn@cygnus.com>
 	* gas/all/itbl.s: Generic assembly for testing for itbl support.
 	* gas/mips/itbl-test.c: Moved to gas/all.
 	* gas/all/itbl-test.c: Moved from gas/mips.
-
-Sat Feb 22 20:24:23 1997  Fred Fish  <fnf@cygnus.com>
-
-	* gas/tic80/{add.lst, bitnum.lst, ccode.lst, cregops.lst,
- 	endmask.lst, regops.lst}: Remove ^M's from end of lines.
-	* gas/tic80/bitnum.s: Add comment to each line showing value
-	that symbolic BITNUM assembles to.  Add coverage for raw
-	numeric values for the BITNUM operand.
-	* gas/tic80/bitnum.d: Update due to bitnum.s changes.
-	* gas/tic80/regops.d: Update due to opcode library additions
-	of floating point test BITNUM values that are ambiguous with
-	the integral ones.
-	* gas/tic80/relocs1.s: New test case that tests simple relocs.
-	* gas/tic80/relocs1.d: Expected output for above.
-	* gas/tic80/relocs1.lst: TI assembler listing for above.
-	* gas/tic80/tic80.exp: Add relocs1 test.
-
-Fri Feb 21 14:23:14 1997  Martin M. Hunt  <hunt@pizza.cygnus.com>
-
-	* gas/d30v/{align.d, align.s, d30.exp, guard.d, guard.s,
-	inst.d, inst.s, opt.d, opt.s}: Test files for D30V.
 
 Wed Feb 19 00:55:29 1997  Ian Lance Taylor  <ian@cygnus.com>
 
@@ -840,13 +354,6 @@ Wed Feb 12 12:33:08 1997  Ian Lance Taylor  <ian@cygnus.com>
 
 	* gas/mips/mips16.d: Update for yet another change in disassembly
 	output (this one is spacing only).
-
-Tue Feb 11 14:45:39 1997  Fred Fish  <fnf@cygnus.com>
-
-	* gas/tic80/{add.d, add.lst, add.s, bitnum.d, bitnum.lst, bitnum.s,
- 	ccode.d, ccode.lst, ccode.s, cregops.d, cregops.lst, cregops.s,
-	endmask.d, endmask.lst, endmask.s, regops.d, regops.lst, regops.s,
-	tic80.exp}: New files for TIc80 test cases.
 
 Tue Feb 11 15:46:27 1997  Ian Lance Taylor  <ian@cygnus.com>
 

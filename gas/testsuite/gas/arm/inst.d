@@ -4,7 +4,7 @@
 
 # Test the standard ARM instructions:
 
-.*: +file format .*arm.*
+.*: +file format .*arm.*little
 
 Disassembly of section .text:
 00000000 <[^>]*> e3a00000 ?	mov	r0, #0
@@ -160,9 +160,9 @@ Disassembly of section .text:
 00000258 <[^>]*> ef123456 ?	swi	0x00123456
 0000025c <[^>]*> 2f000033 ?	swics	0x00000033
 00000260 <[^>]*> ebfffffe ?	bl	00000260 <[^>]*>
-[		]*260:.*_wombat.*
+[		]*260: ARM_26	_wombat
 00000264 <[^>]*> 5bffffe9 ?	blpl	00000210 <bar>
 00000268 <[^>]*> eafffffe ?	b	00000268 <[^>]*>
-[		]*268:.*_wibble.*
+[		]*268: ARM_26	_wibble
 0000026c <[^>]*> dafffffe ?	ble	0000026c <[^>]*>
-[		]*26c:.*testerfunc.*
+[		]*26c: ARM_26	testerfunc

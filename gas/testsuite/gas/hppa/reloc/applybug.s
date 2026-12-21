@@ -30,36 +30,36 @@ execute
 	ldil L'L$0002,%r19
 	movb,<> %r26,%r26,L$0002
 	ldo R'L$0002(%r19),%r22
-	copy %r0,%r21
+	copy 0,%r21
 	addil L'tab___2-$global$,%r27
 	ldo R'tab___2-$global$(%r1),%r23
 	addil L'optab-$global$,%r27
 	ldo R'optab-$global$(%r1),%r20
 L$0009
 	sh2add %r21,%r23,%r19
-	ldh 2(%r19),%r19
+	ldh 2(0,%r19),%r19
 	ldo 1(%r21),%r21
 	sub %r19,%r22,%r19
 	comib,>= 2,%r21,L$0009
-	sths,ma %r19,2(%r20)
-	bv,n %r0(%r2)
+	sths,ma %r19,2(0,%r20)
+	bv,n 0(%r2)
 L$0002
 	ldi 120,%r19
-	stbs,ma %r19,1(%r20)
-	ldhs,ma 2(%r26),%r19
+	stbs,ma %r19,1(0,%r20)
+	ldhs,ma 2(0,%r26),%r19
 	add %r22,%r19,%r19
-	bv,n %r0(%r19)
+	bv,n 0(%r19)
 L$0003
 	ldi 121,%r19
-	stbs,ma %r19,1(%r20)
-	ldhs,ma 2(%r26),%r19
+	stbs,ma %r19,1(0,%r20)
+	ldhs,ma 2(0,%r26),%r19
 	add %r22,%r19,%r19
-	bv,n %r0(%r19)
+	bv,n 0(%r19)
 L$0004
 	ldi 122,%r19
-	stb %r19,0(%r20)
-	bv %r0(%r2)
-	stbs,mb %r0,1(%r20)
+	stb %r19,0(0,%r20)
+	bv 0(%r2)
+	stbs,mb 0,1(0,%r20)
 	.EXIT
 	.PROCEND
 	.IMPORT __main,CODE
@@ -82,28 +82,28 @@ main
 	.PROC
 	.CALLINFO FRAME=128,CALLS,SAVE_RP
 	.ENTRY
-	stw %r2,-20(%r30)
+	stw %r2,-20(0,%r30)
 	.CALL 
 	bl __main,%r2
 	ldo 128(%r30),%r30
 	.CALL ARGW0=GR
 	bl execute,%r2
-	copy %r0,%r26
+	copy 0,%r26
 	addil L'optab-$global$,%r27
 	copy %r1,%r19
 	ldo R'optab-$global$(%r19),%r21
-	ldh 2(%r21),%r20
+	ldh 2(0,%r21),%r20
 	ldh R'optab-$global$(%r19),%r19
 	addil L'p-$global$,%r27
 	copy %r1,%r22
 	sth %r20,R'p-$global$(%r22)
 	ldo R'p-$global$(%r22),%r26
-	sth %r20,4(%r26)
-	sth %r19,2(%r26)
-	ldh 4(%r21),%r19
+	sth %r20,4(0,%r26)
+	sth %r19,2(0,%r26)
+	ldh 4(0,%r21),%r19
 	.CALL ARGW0=GR
 	bl execute,%r2
-	sth %r19,6(%r26)
+	sth %r19,6(0,%r26)
 	addil L'buf-$global$,%r27
 	copy %r1,%r19
 	ldo R'buf-$global$(%r19),%r26
@@ -118,7 +118,7 @@ main
 L$0011
 	.CALL ARGW0=GR
 	bl exit,%r2
-	copy %r0,%r26
+	copy 0,%r26
 	nop
 	.EXIT
 	.PROCEND

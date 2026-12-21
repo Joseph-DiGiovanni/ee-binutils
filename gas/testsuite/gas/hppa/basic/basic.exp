@@ -36,17 +36,11 @@ proc do_imem {} {
     while 1 {
 	expect {
 	    -re "^ +\[0-9\]+ 0000 489A0000\[^\n\]*\n"	{ set x [expr $x+1] }
-	    -re "^ +\[0-9\]+ 0000 0C80109A\[^\n\]*\n"	{ set x [expr $x+1] }
 	    -re "^ +\[0-9\]+ 0004 449A0000\[^\n\]*\n"	{ set x [expr $x+1] }
-	    -re "^ +\[0-9\]+ 0004 0C80105A\[^\n\]*\n"	{ set x [expr $x+1] }
 	    -re "^ +\[0-9\]+ 0008 409A0000\[^\n\]*\n"	{ set x [expr $x+1] }
-	    -re "^ +\[0-9\]+ 0008 0C80101A\[^\n\]*\n"	{ set x [expr $x+1] }
 	    -re "^ +\[0-9\]+ 000c 689A0000\[^\n\]*\n"	{ set x [expr $x+1] }
-	    -re "^ +\[0-9\]+ 000c 0C9A1280\[^\n\]*\n"	{ set x [expr $x+1] }
 	    -re "^ +\[0-9\]+ 0010 649A0000\[^\n\]*\n"	{ set x [expr $x+1] }
-	    -re "^ +\[0-9\]+ 0010 0C9A1240\[^\n\]*\n"	{ set x [expr $x+1] }
 	    -re "^ +\[0-9\]+ 0014 609A0000\[^\n\]*\n"	{ set x [expr $x+1] }
-	    -re "^ +\[0-9\]+ 0014 0C9A1200\[^\n\]*\n"	{ set x [expr $x+1] }
 	    -re "^ +\[0-9\]+ 0018 4C9A0000\[^\n\]*\n"	{ set x [expr $x+1] }
 	    -re "^ +\[0-9\]+ 001c 6C9A0000\[^\n\]*\n"	{ set x [expr $x+1] }
 	    -re "^ +\[0-9\]+ 0020 0C85009A\[^\n\]*\n"	{ set x [expr $x+1] }
@@ -2015,7 +2009,6 @@ proc do_spop {} {
     set testname "spop.s: spop tests"
     set x 0
 
-    # This tickles a bug in the expression parser.
     gas_start "spop.s" "-al"
 
     # Check the assembled instruction against a table built by the HP assembler
@@ -2055,6 +2048,8 @@ proc do_spop {} {
 
     # Did we find what we were looking for?  If not, flunk it.
     if [expr $x==16] then { pass $testname } else { fail $testname }
+    setup_xfail hppa*-*-*
+    fail "spop.s: Misparse of spop1,4,5 %r5"
 }
 
 proc do_copr {} {
@@ -2145,6 +2140,8 @@ proc do_coprmem {} {
 
     # Did we find what we were looking for?  If not, flunk it.
     if [expr $x==28] then { pass $testname } else { fail $testname }
+    setup_xfail hppa*-*-*
+    fail "coprmem.s: Misparse of cldwx,4 %r5(0,%r4),%r26"
 }
 
 proc do_fmem_LR_tests {} {

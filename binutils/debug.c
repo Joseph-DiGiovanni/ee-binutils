@@ -1,5 +1,5 @@
 /* debug.c -- Handle generic debugging information.
-   Copyright (C) 1995, 1996, 1998 Free Software Foundation, Inc.
+   Copyright (C) 1995, 1996 Free Software Foundation, Inc.
    Written by Ian Lance Taylor <ian@cygnus.com>.
 
    This file is part of GNU Binutils.
@@ -541,17 +541,6 @@ struct debug_type_compare_list
   struct debug_type *t2;
 };
 
-/* During debug_get_real_type, a linked list of these structures is
-   kept on the stack to avoid infinite recursion.  */
-
-struct debug_type_real_list
-{
-  /* Next type on list.  */
-  struct debug_type_real_list *next;
-  /* The type we are checking.  */
-  struct debug_type *t;
-};
-
 /* Local functions.  */
 
 static void debug_error PARAMS ((const char *));
@@ -563,8 +552,7 @@ static struct debug_name *debug_add_to_current_namespace
 	   enum debug_object_linkage));
 static struct debug_type *debug_make_type
   PARAMS ((struct debug_handle *, enum debug_type_kind, unsigned int));
-static struct debug_type *debug_get_real_type
-  PARAMS ((PTR, debug_type, struct debug_type_real_list *));
+static struct debug_type *debug_get_real_type PARAMS ((PTR, debug_type));
 static boolean debug_write_name
   PARAMS ((struct debug_handle *, const struct debug_write_fns *, PTR,
 	   struct debug_name *));
@@ -650,7 +638,7 @@ debug_add_to_current_namespace (info, name, kind, linkage)
   if (info->current_unit == NULL
       || info->current_file == NULL)
     {
-      debug_error (_("debug_add_to_current_namespace: no current file"));
+      debug_error ("debug_add_to_current_namespace: no current file");
       return NULL;
     }
 
@@ -733,7 +721,7 @@ debug_start_source (handle, name)
 
   if (info->current_unit == NULL)
     {
-      debug_error (_("debug_start_source: no debug_set_filename call"));
+      debug_error ("debug_start_source: no debug_set_filename call");
       return false;
     }
 
@@ -792,7 +780,7 @@ debug_record_function (handle, name, return_type, global, addr)
 
   if (info->current_unit == NULL)
     {
-      debug_error (_("debug_record_function: no debug_set_filename call"));
+      debug_error ("debug_record_function: no debug_set_filename call");
       return false;
     }
 
@@ -848,7 +836,7 @@ debug_record_parameter (handle, name, type, kind, val)
   if (info->current_unit == NULL
       || info->current_function == NULL)
     {
-      debug_error (_("debug_record_parameter: no current function"));
+      debug_error ("debug_record_parameter: no current function");
       return false;
     }
 
@@ -882,13 +870,13 @@ debug_end_function (handle, addr)
       || info->current_block == NULL
       || info->current_function == NULL)
     {
-      debug_error (_("debug_end_function: no current function"));
+      debug_error ("debug_end_function: no current function");
       return false;
     }
 
   if (info->current_block->parent != NULL)
     {
-      debug_error (_("debug_end_function: some blocks were not closed"));
+      debug_error ("debug_end_function: some blocks were not closed");
       return false;
     }
 
@@ -918,7 +906,7 @@ debug_start_block (handle, addr)
   if (info->current_unit == NULL
       || info->current_block == NULL)
     {
-      debug_error (_("debug_start_block: no current block"));
+      debug_error ("debug_start_block: no current block");
       return false;
     }
 
@@ -956,14 +944,14 @@ debug_end_block (handle, addr)
   if (info->current_unit == NULL
       || info->current_block == NULL)
     {
-      debug_error (_("debug_end_block: no current block"));
+      debug_error ("debug_end_block: no current block");
       return false;
     }
 
   parent = info->current_block->parent;
   if (parent == NULL)
     {
-      debug_error (_("debug_end_block: attempt to close top level block"));
+      debug_error ("debug_end_block: attempt to close top level block");
       return false;
     }
 
@@ -989,7 +977,7 @@ debug_record_line (handle, lineno, addr)
 
   if (info->current_unit == NULL)
     {
-      debug_error (_("debug_record_line: no current unit"));
+      debug_error ("debug_record_line: no current unit");
       return false;
     }
 
@@ -1043,7 +1031,7 @@ debug_start_common_block (handle, name)
      const char *name;
 {
   /* FIXME */
-  debug_error (_("debug_start_common_block: not implemented"));
+  debug_error ("debug_start_common_block: not implemented");
   return false;
 }
 
@@ -1055,7 +1043,7 @@ debug_end_common_block (handle, name)
      const char *name;
 {
   /* FIXME */
-  debug_error (_("debug_end_common_block: not implemented"));
+  debug_error ("debug_end_common_block: not implemented");
   return false;
 }
 
@@ -1149,7 +1137,7 @@ debug_record_label (handle, name, type, addr)
      bfd_vma addr;
 {
   /* FIXME.  */
-  debug_error (_("debug_record_label not implemented"));
+  debug_error ("debug_record_label not implemented");
   return false;
 }
 
@@ -1175,7 +1163,7 @@ debug_record_variable (handle, name, type, kind, val)
   if (info->current_unit == NULL
       || info->current_file == NULL)
     {
-      debug_error (_("debug_record_variable: no current file"));
+      debug_error ("debug_record_variable: no current file");
       return false;
     }
 
@@ -1191,7 +1179,7 @@ debug_record_variable (handle, name, type, kind, val)
     {
       if (info->current_block == NULL)
 	{
-	  debug_error (_("debug_record_variable: no current block"));
+	  debug_error ("debug_record_variable: no current block");
 	  return false;
 	}
       nsp = &info->current_block->locals;
@@ -1761,7 +1749,7 @@ debug_make_undefined_tagged_type (handle, name, kind)
       break;
 
     default:
-      debug_error (_("debug_make_undefined_type: unsupported kind"));
+      debug_error ("debug_make_undefined_type: unsupported kind");
       return DEBUG_TYPE_NULL;
     }
 
@@ -1967,8 +1955,8 @@ debug_name_type (handle, name, type)
   if (info->current_unit == NULL
       || info->current_file == NULL)
     {
-      debug_error (_("debug_name_type: no current file"));
-      return DEBUG_TYPE_NULL;
+      debug_error ("debug_name_type: no current file");
+      return false;
     }
 
   t = debug_make_type (info, DEBUG_KIND_NAMED, 0);
@@ -2015,7 +2003,7 @@ debug_tag_type (handle, name, type)
 
   if (info->current_file == NULL)
     {
-      debug_error (_("debug_tag_type: no current file"));
+      debug_error ("debug_tag_type: no current file");
       return DEBUG_TYPE_NULL;
     }
 
@@ -2023,7 +2011,7 @@ debug_tag_type (handle, name, type)
     {
       if (strcmp (type->u.knamed->name->name, name) == 0)
 	return type;
-      debug_error (_("debug_tag_type: extra tag attempted"));
+      debug_error ("debug_tag_type: extra tag attempted");
       return DEBUG_TYPE_NULL;
     }
 
@@ -2063,7 +2051,7 @@ debug_record_type_size (handle, type, size)
      unsigned int size;
 {
   if (type->size != 0 && type->size != size)
-    fprintf (stderr, _("Warning: changing type size from %d to %d\n"),
+    fprintf (stderr, "Warning: changing type size from %d to %d\n",
 	     type->size, size);
 
   type->size = size;
@@ -2087,7 +2075,7 @@ debug_find_named_type (handle, name)
 
   if (info->current_unit == NULL)
     {
-      debug_error (_("debug_find_named_type: no current compilation unit"));
+      debug_error ("debug_find_named_type: no current compilation unit");
       return DEBUG_TYPE_NULL;
     }
 
@@ -2166,54 +2154,24 @@ debug_find_tagged_type (handle, name, kind)
   return DEBUG_TYPE_NULL;
 }
 
-/* Get a base type.  We build a linked list on the stack to avoid
-   crashing if the type is defined circularly.  */
+/* Get a base type.  */
 
 static struct debug_type *
-debug_get_real_type (handle, type, list)
+debug_get_real_type (handle, type)
      PTR handle;
      debug_type type;
-     struct debug_type_real_list *list;
 {
-  struct debug_type_real_list *l;
-  struct debug_type_real_list rl;
-
   switch (type->kind)
     {
     default:
       return type;
-
-    case DEBUG_KIND_INDIRECT:
-    case DEBUG_KIND_NAMED:
-    case DEBUG_KIND_TAGGED:
-      break;
-    }
-
-  for (l = list; l != NULL; l = l->next)
-    {
-      if (l->t == type)
-	{
-	  fprintf (stderr,
-		   _("debug_get_real_type: circular debug information for %s\n"),
-		   debug_get_type_name (handle, type));
-	  return NULL;
-	}
-    }
-
-  rl.next = list;
-  rl.t = type;
-
-  switch (type->kind)
-    {
-      /* The default case is just here to avoid warnings.  */
-    default:
     case DEBUG_KIND_INDIRECT:
       if (*type->u.kindirect->slot != NULL)
-	return debug_get_real_type (handle, *type->u.kindirect->slot, &rl);
+	return debug_get_real_type (handle, *type->u.kindirect->slot);
       return type;
     case DEBUG_KIND_NAMED:
     case DEBUG_KIND_TAGGED:
-      return debug_get_real_type (handle, type->u.knamed->type, &rl);
+      return debug_get_real_type (handle, type->u.knamed->type);
     }
   /*NOTREACHED*/
 }
@@ -2227,9 +2185,7 @@ debug_get_type_kind (handle, type)
 {
   if (type == NULL)
     return DEBUG_KIND_ILLEGAL;
-  type = debug_get_real_type (handle, type, NULL);
-  if (type == NULL)
-    return DEBUG_KIND_ILLEGAL;
+  type = debug_get_real_type (handle, type);
   return type->kind;
 }
 
@@ -2292,9 +2248,7 @@ debug_get_return_type (handle, type)
 {
   if (type == NULL)
     return DEBUG_TYPE_NULL;
-  type = debug_get_real_type (handle, type, NULL);
-  if (type == NULL)
-    return DEBUG_TYPE_NULL;
+  type = debug_get_real_type (handle, type);
   switch (type->kind)
     {
     default:
@@ -2318,9 +2272,7 @@ debug_get_parameter_types (handle, type, pvarargs)
 {
   if (type == NULL)
     return NULL;
-  type = debug_get_real_type (handle, type, NULL);
-  if (type == NULL)
-    return NULL;
+  type = debug_get_real_type (handle, type);
   switch (type->kind)
     {
     default:
@@ -2344,9 +2296,7 @@ debug_get_target_type (handle, type)
 {
   if (type == NULL)
     return NULL;
-  type = debug_get_real_type (handle, type, NULL);
-  if (type == NULL)
-    return NULL;
+  type = debug_get_real_type (handle, type);
   switch (type->kind)
     {
     default:
@@ -2373,9 +2323,7 @@ debug_get_fields (handle, type)
 {
   if (type == NULL)
     return NULL;
-  type = debug_get_real_type (handle, type, NULL);
-  if (type == NULL)
-    return NULL;
+  type = debug_get_real_type (handle, type);
   switch (type->kind)
     {
     default:
@@ -2616,9 +2564,7 @@ debug_write_type (info, fns, fhandle, type, name)
 	  struct debug_type *real;
 	  unsigned int id;
 
-	  real = debug_get_real_type ((PTR) info, type, NULL);
-	  if (real == NULL)
-	    return (*fns->empty_type) (fhandle);
+	  real = debug_get_real_type ((PTR) info, type);
 	  id = 0;
 	  if ((real->kind == DEBUG_KIND_STRUCT
 	       || real->kind == DEBUG_KIND_UNION
@@ -2660,7 +2606,7 @@ debug_write_type (info, fns, fhandle, type, name)
   switch (type->kind)
     {
     case DEBUG_KIND_ILLEGAL:
-      debug_error (_("debug_write_type: illegal type encountered"));
+      debug_error ("debug_write_type: illegal type encountered");
       return false;
     case DEBUG_KIND_INDIRECT:
       if (*type->u.kindirect->slot == DEBUG_TYPE_NULL)
@@ -3332,12 +3278,8 @@ debug_type_samep (info, t1, t2)
 	  a1 = t1->u.kfunction->arg_types;
 	  a2 = t2->u.kfunction->arg_types;
 	  while (*a1 != NULL && *a2 != NULL)
-	    {
-	      if (! debug_type_samep (info, *a1, *a2))
-		break;
-	      ++a1;
-	      ++a2;
-	    }
+	    if (! debug_type_samep (info, *a1, *a2))
+	      break;
 	  ret = *a1 == NULL && *a2 == NULL;
 	}
       break;
@@ -3390,12 +3332,8 @@ debug_type_samep (info, t1, t2)
 	  a1 = t1->u.kmethod->arg_types;
 	  a2 = t2->u.kmethod->arg_types;
 	  while (*a1 != NULL && *a2 != NULL)
-	    {
-	      if (! debug_type_samep (info, *a1, *a2))
-		break;
-	      ++a1;
-	      ++a2;
-	    }
+	    if (! debug_type_samep (info, *a1, *a2))
+	      break;
 	  ret = *a1 == NULL && *a2 == NULL;
 	}
       break;
@@ -3475,9 +3413,9 @@ debug_class_type_samep (info, t1, t2)
 	  if (strcmp (f1->name, f2->name) != 0
 	      || ! debug_type_samep (info,
 				     debug_get_real_type ((PTR) info,
-							  f1->type, NULL),
+							  f1->type),
 				     debug_get_real_type ((PTR) info,
-							  f2->type, NULL)))
+							  f2->type)))
 	    return false;
 	}
       if (*pf1 != NULL || *pf2 != NULL)

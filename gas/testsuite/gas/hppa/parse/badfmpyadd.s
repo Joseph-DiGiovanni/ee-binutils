@@ -18,12 +18,12 @@ foobar
 	.ENTRY
 	ldo -64(%r30),%r20
 	addil LR'x-$global$,%r27
-	fldds 8(%r20),%fr4
-	fldds 0(%r20),%fr22
+	fldds 8(0,%r20),%fr4
+	fldds 0(0,%r20),%fr22
 	ldo RR'x-$global$(%r1),%r19
 	fmpysub,sgl %fr5L,%fr7L,%fr5L,%fr22L,%fr4L
-	bv %r0(%r2)
-	fstds %fr5,0(%r19)
+	bv 0(%r2)
+	fstds %fr5,0(0,%r19)
 	.EXIT
 	.PROCEND
 	.SPACE $PRIVATE$

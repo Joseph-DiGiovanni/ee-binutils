@@ -35,6 +35,8 @@ static char *ordinal_names[] =
 {"first", "second", "third", "fourth", "fifth"};
 
 const int md_reloc_size = 0;
+int md_long_jump_size = 0;
+int md_short_jump_size = 0;
 
 const char comment_chars[] = ";";
 const char line_comment_chars[] = "*";
@@ -1569,6 +1571,26 @@ md_convert_frag (abfd, sec, fragP)
      register fragS *fragP;
 {
   debug ("In md_convert_frag()\n");
+}
+
+void
+md_create_short_jump (ptr, from_addr, to_addr, frag, to_symbol)
+     char *ptr;
+     addressT from_addr, to_addr;
+     fragS *frag;
+     symbolS *to_symbol;
+{
+  debug ("In md_create_short_jump()\n");
+}
+
+void
+md_create_long_jump (ptr, from_addr, to_addr, frag, to_symbol)
+     char *ptr;
+     addressT from_addr, to_addr;
+     fragS *frag;
+     symbolS *to_symbol;
+{
+  debug ("In md_create_long_jump()\n");
 }
 
 int

@@ -1,5 +1,5 @@
 /* ECOFF object file format.
-   Copyright (C) 1993, 94, 95, 96, 1997, 1998 Free Software Foundation, Inc.
+   Copyright (C) 1993, 94, 95, 96, 1997 Free Software Foundation, Inc.
    Contributed by Cygnus Support.
    This file was put together by Ian Lance Taylor <ian@cygnus.com>.
 
@@ -81,11 +81,7 @@ const pseudo_typeS obj_pseudo_table[] =
 
   /* Other ECOFF directives.  */
   { "extern",	ecoff_directive_extern,	0 },
-
-#ifndef TC_MIPS
-  /* For TC_MIPS, tc-mips.c adds this. */
   { "weakext",	ecoff_directive_weakext, 0 },
-#endif
 
   /* These are used on Irix.  I don't know how to implement them.  */
   { "bgnb",	s_ignore,		0 },
@@ -236,14 +232,14 @@ ecoff_frob_file ()
     alpha_frob_ecoff_data ();
 
     if (! bfd_ecoff_set_gp_value (stdoutput, alpha_gp_value))
-      as_fatal (_("Can't set GP value"));
+      as_fatal ("Can't set GP value");
 
     gprmask = alpha_gprmask;
     fprmask = alpha_fprmask;
 #endif
 
     if (! bfd_ecoff_set_regmasks (stdoutput, gprmask, fprmask, cprmask))
-      as_fatal (_("Can't set register masks"));
+      as_fatal ("Can't set register masks");
   }
 }
 

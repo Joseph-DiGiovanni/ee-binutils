@@ -1,6 +1,5 @@
 /* size.c -- report size of various sections of an executable file.
-   Copyright 1991, 92, 93, 94, 95, 96, 97, 98, 1999
-   Free Software Foundation, Inc.
+   Copyright 1991, 92, 93, 94, 95, 96, 97, 1998 Free Software Foundation, Inc.
 
 This file is part of GNU Binutils.
 
@@ -76,17 +75,17 @@ usage (stream, status)
      FILE *stream;
      int status;
 {
-  fprintf (stream, _("\
+  fprintf (stream, "\
 Usage: %s [-ABdoxV] [--format=berkeley|sysv] [--radix=8|10|16]\n\
-       [--target=bfdname] [--version] [--help] [file...]\n"), program_name);
+       [--target=bfdname] [--version] [--help] [file...]\n", program_name);
 #if BSD_DEFAULT
-  fputs (_("default is --format=berkeley\n"), stream);
+  fputs ("default is --format=berkeley\n", stream);
 #else
-  fputs (_("default is --format=sysv\n"), stream);
+  fputs ("default is --format=sysv\n", stream);
 #endif
   list_supported_targets (program_name, stream);
   if (status == 0)
-    fprintf (stream, _("Report bugs to bug-gnu-utils@gnu.org\n"));
+    fprintf (stream, "Report bugs to bug-gnu-utils@gnu.org\n");
   exit (status);
 }
 
@@ -107,12 +106,6 @@ main (argc, argv)
 {
   int temp;
   int c;
-
-#if defined (HAVE_SETLOCALE) && defined (HAVE_LC_MESSAGES)
-  setlocale (LC_MESSAGES, "");
-#endif
-  bindtextdomain (PACKAGE, LOCALEDIR);
-  textdomain (PACKAGE);
 
   program_name = *argv;
   xmalloc_set_program_name (program_name);
@@ -136,7 +129,7 @@ main (argc, argv)
 	    berkeley_format = 0;
 	    break;
 	  default:
-	    fprintf (stderr, _("invalid argument to --format: %s\n"), optarg);
+	    fprintf (stderr, "invalid argument to --format: %s\n", optarg);
 	    usage (stderr, 1);
 	  }
 	break;
@@ -163,7 +156,7 @@ main (argc, argv)
 	    radix = hex;
 	    break;
 	  default:
-	    printf (_("Invalid radix: %s\n"), optarg);
+	    printf ("Invalid radix: %s\n", optarg);
 	    usage (stderr, 1);
 	  }
 	break;

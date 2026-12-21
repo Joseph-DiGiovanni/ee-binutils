@@ -154,11 +154,11 @@ obj_aout_frob_symbol (sym, punt)
 	     on the other hand, we certainly don't want anybody to be
 	     mislead into thinking that their code will work.  */
 	  if (S_IS_COMMON (sym))
-	    as_bad (_("Attempt to put a common symbol into set %s"),
+	    as_bad ("Attempt to put a common symbol into set %s",
 		    S_GET_NAME (sym));
 	  /* Similarly, you can't put an undefined symbol in a set.  */
 	  else if (! S_IS_DEFINED (sym))
-	    as_bad (_("Attempt to put an undefined symbol into set %s"),
+	    as_bad ("Attempt to put an undefined symbol into set %s",
 		    S_GET_NAME (sym));
 
 	  break;
@@ -189,7 +189,7 @@ obj_aout_frob_symbol (sym, punt)
   if (sym->bsym->flags & BSF_WEAK)
     {
       if (S_IS_COMMON (sym))
-	as_bad (_("Symbol `%s' can not be both weak and common"),
+	as_bad ("Symbol `%s' can not be both weak and common",
 		S_GET_NAME (sym));
     }
 }
@@ -247,9 +247,9 @@ obj_emit_relocations (where, fixP, segment_address_in_file)
 	    unsigned int line;
 
 	    if (expr_symbol_where (sym, &file, &line))
-	      as_bad_where (file, line, _("unresolved relocation"));
+	      as_bad_where (file, line, "unresolved relocation");
 	    else
-	      as_bad (_("bad relocation: symbol `%s' not in symbol table"),
+	      as_bad ("bad relocation: symbol `%s' not in symbol table",
 		      S_GET_NAME (sym));
 	  }
 
@@ -336,7 +336,7 @@ obj_emit_symbols (where, symbol_rootP)
 	    case N_TEXT: S_SET_TYPE (symbolP, N_WEAKT); break;
 	    case N_DATA: S_SET_TYPE (symbolP, N_WEAKD); break;
 	    case N_BSS:  S_SET_TYPE (symbolP, N_WEAKB); break;
-	    default: as_bad (_("%s: bad type for weak symbol"), temp); break;
+	    default: as_bad ("%s: bad type for weak symbol", temp); break;
 	    }
 	}
 
@@ -450,7 +450,7 @@ obj_crawl_symbol_chain (headers)
       if (symbolP->sy_mri_common)
 	{
 	  if (S_IS_EXTERNAL (symbolP))
-	    as_bad (_("%s: global symbols not supported in common sections"),
+	    as_bad ("%s: global symbols not supported in common sections",
 		    S_GET_NAME (symbolP));
 	  *symbolPP = symbol_next (symbolP);
 	  continue;
@@ -517,7 +517,7 @@ obj_crawl_symbol_chain (headers)
 	       Well, maybe if you're doing twisted things with
 	       register names...  */
 	    {
-	      as_bad (_("Local symbol %s never defined."), decode_local_label_name (S_GET_NAME (symbolP)));
+	      as_bad ("Local symbol %s never defined.", decode_local_label_name (S_GET_NAME (symbolP)));
 	    }			/* oops. */
 
 	  /* Unhook it from the chain */
@@ -605,7 +605,7 @@ DEFUN_VOID (s_sect)
     }
   if (exp >= 1000)
     {
-      as_bad (_("subsegment index too high"));
+      as_bad ("subsegment index too high");
     }
 
   if (strcmp (section_name, ".text") == 0)

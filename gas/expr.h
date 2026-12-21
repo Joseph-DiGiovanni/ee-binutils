@@ -146,7 +146,6 @@ typedef char operator_rankT;
 
 extern char get_symbol_end PARAMS ((void));
 extern void expr_begin PARAMS ((void));
-extern void expr_set_precedence PARAMS ((void));
 extern segT expr PARAMS ((int rank, expressionS * resultP));
 extern unsigned int get_single_number PARAMS ((void));
 extern struct symbol *make_expr_symbol PARAMS ((expressionS * expressionP));
@@ -157,6 +156,5 @@ extern struct symbol * expr_build_uconstant PARAMS ((offsetT));
 extern struct symbol * expr_build_unary PARAMS ((operatorT, struct symbol *));
 extern struct symbol * expr_build_binary
   PARAMS ((operatorT, struct symbol *, struct symbol *));
-extern struct symbol * expr_build_dot PARAMS ((void));
 
 /* end of expr.h */

@@ -1,5 +1,5 @@
 /* windres.c -- a program to manipulate Windows resources
-   Copyright 1997, 1998, 1999 Free Software Foundation, Inc.
+   Copyright 1997, 1998 Free Software Foundation, Inc.
    Written by Ian Lance Taylor, Cygnus Support.
 
    This file is part of GNU Binutils.
@@ -225,10 +225,114 @@ open_file_search (filename, mode, errmsg, real_filename)
 	}
     }
 
-  fatal (_("can't open %s `%s': %s"), errmsg, filename, strerror (errno));
+  fatal ("can't open %s `%s': %s", errmsg, filename, strerror (errno));
 
   /* Return a value to avoid a compiler warning.  */
   return NULL;
+}
+
+/* Unicode support.  */
+
+/* Convert an ASCII string to a unicode string.  We just copy it,
+   expanding chars to shorts, rather than doing something intelligent.  */
+
+void
+unicode_from_ascii (length, unicode, ascii)
+     int *length;
+     unichar **unicode;
+     const char *ascii;
+{
+  int len;
+  const char *s;
+  unsigned short *w;
+
+  len = strlen (ascii);
+
+  if (length != NULL)
+    *length = len;
+
+  *unicode = ((unichar *) res_alloc ((len + 1) * sizeof (unichar)));
+
+  for (s = ascii, w = *unicode; *s != '\0'; s++, w++)
+    *w = *s & 0xff;
+  *w = 0;
+}
+
+/* Print the unicode string UNICODE to the file E.  LENGTH is the
+   number of characters to print, or -1 if we should print until the
+   end of the string.  */
+
+void
+unicode_print (e, unicode, length)
+     FILE *e;
+     const unichar *unicode;
+     int length;
+{
+  while (1)
+    {
+      unichar ch;
+
+      if (length == 0)
+	return;
+      if (length > 0)
+	--length;
+
+      ch = *unicode;
+
+      if (ch == 0 && length < 0)
+	return;
+
+      ++unicode;
+
+      if ((ch & 0x7f) == ch)
+	{
+	  if (ch == '\\')
+	    fputs ("\\", e);
+	  else if (isprint (ch))
+	    putc (ch, e);
+	  else
+	    {
+	      switch (ch)
+		{
+		case ESCAPE_A:
+		  fputs ("\\a", e);
+		  break;
+
+		case ESCAPE_B:
+		  fputs ("\\b", e);
+		  break;
+
+		case ESCAPE_F:
+		  fputs ("\\f", e);
+		  break;
+
+		case ESCAPE_N:
+		  fputs ("\\n", e);
+		  break;
+
+		case ESCAPE_R:
+		  fputs ("\\r", e);
+		  break;
+
+		case ESCAPE_T:
+		  fputs ("\\t", e);
+		  break;
+
+		case ESCAPE_V:
+		  fputs ("\\v", e);
+		  break;
+
+		default:
+		  fprintf (e, "\\%03o", (unsigned int) ch);
+		  break;
+		}
+	    }
+	}
+      else if ((ch & 0xff) == ch)
+	fprintf (e, "\\%03o", (unsigned int) ch);
+      else
+	fprintf (e, "\\x%x", (unsigned int) ch);
+    }
 }
 
 /* Compare two resource ID's.  We consider name entries to come before
@@ -404,7 +508,7 @@ define_resource (resources, cids, ids, dupok)
 	    {
 	      fprintf (stderr, "%s: ", program_name);
 	      res_ids_print (stderr, i, ids);
-	      fprintf (stderr, _(": expected to be a directory\n"));
+	      fprintf (stderr, ": expected to be a directory\n");
 	      xexit (1);
 	    }
 
@@ -416,7 +520,7 @@ define_resource (resources, cids, ids, dupok)
     {
       fprintf (stderr, "%s: ", program_name);
       res_ids_print (stderr, cids, ids);
-      fprintf (stderr, _(": expected to be a leaf\n"));
+      fprintf (stderr, ": expected to be a leaf\n");
       xexit (1);
     }
 
@@ -425,9 +529,9 @@ define_resource (resources, cids, ids, dupok)
       if (dupok)
 	return re->u.res;
 
-      fprintf (stderr, _("%s: warning: "), program_name);
+      fprintf (stderr, "%s: warning: ", program_name);
       res_ids_print (stderr, cids, ids);
-      fprintf (stderr, _(": duplicate value\n"));
+      fprintf (stderr, ": duplicate value\n");
     }
 
   re->u.res = ((struct res_resource *)
@@ -590,8 +694,8 @@ format_from_name (name)
 
   if (m->name == NULL)
     {
-      fprintf (stderr, _("%s: unknown format type `%s'\n"), program_name, name);
-      fprintf (stderr, _("%s: supported formats:"), program_name);
+      fprintf (stderr, "%s: unknown format type `%s'\n", program_name, name);
+      fprintf (stderr, "%s: supported formats:", program_name);
       for (m = format_names; m->name != NULL; m++)
 	fprintf (stderr, " %s", m->name);
       fprintf (stderr, "\n");
@@ -678,7 +782,7 @@ format_from_filename (filename, input)
     return RES_FORMAT_RC;
 
   /* Otherwise, we give up.  */
-  fatal (_("can not determine type of file `%s'; use the -I option"),
+  fatal ("can not determine type of file `%s'; use the -I option",
 	 filename);
 
   /* Return something to silence the compiler warning.  */
@@ -692,9 +796,9 @@ usage (stream, status)
      FILE *stream;
      int status;
 {
-  fprintf (stream, _("Usage: %s [options] [input-file] [output-file]\n"),
+  fprintf (stream, "Usage: %s [options] [input-file] [output-file]\n",
 	   program_name);
-  fprintf (stream, _("\
+  fprintf (stream, "\
 Options:\n\
   -i FILE, --input FILE       Name input file\n\
   -o FILE, --output FILE      Name output file\n\
@@ -706,21 +810,21 @@ Options:\n\
   --preprocessor PROGRAM      Program to use to preprocess rc file\n\
   --include-dir DIR           Include directory when preprocessing rc file\n\
   --define SYM[=VAL]          Define SYM when preprocessing rc file\n\
-  --language VAL              Set language when reading rc file\n"));
+  --language VAL              Set language when reading rc file\n");
 #ifdef YYDEBUG
-  fprintf (stream, _("\
-  --yydebug                   Turn on parser debugging\n"));
+  fprintf (stream, "\
+  --yydebug                   Turn on parser debugging\n");
 #endif
-  fprintf (stream, _("\
+  fprintf (stream, "\
   --help                      Print this help message\n\
-  --version                   Print version information\n"));
-  fprintf (stream, _("\
+  --version                   Print version information\n");
+  fprintf (stream, "\
 FORMAT is one of rc, res, or coff, and is deduced from the file name\n\
 extension if not specified.  A single file name is an input file.\n\
-No input-file is stdin, default rc.  No output-file is stdout, default rc.\n"));
+No input-file is stdin, default rc.  No output-file is stdout, default rc.\n");
   list_supported_targets (program_name, stream);
   if (status == 0)
-    fprintf (stream, _("Report bugs to bug-gnu-utils@gnu.org\n"));
+    fprintf (stream, "Report bugs to bug-gnu-utils@gnu.org\n");
   exit (status);
 }
 
@@ -741,12 +845,6 @@ main (argc, argv)
   char *preprocargs;
   int language;
   struct res_directory *resources;
-
-#if defined (HAVE_SETLOCALE) && defined (HAVE_LC_MESSAGES)
-  setlocale (LC_MESSAGES, "");
-#endif
-  bindtextdomain (PACKAGE, LOCALEDIR);
-  textdomain (PACKAGE);
 
   program_name = argv[0];
   xmalloc_set_program_name (program_name);
@@ -915,7 +1013,7 @@ main (argc, argv)
     }
 
   if (resources == NULL)
-    fatal (_("no resources"));
+    fatal ("no resources");
 
   /* Sort the resources.  This is required for COFF, convenient for
      rc, and unimportant for res.  */
@@ -945,3 +1043,18 @@ main (argc, argv)
   return 0;
 }
 
+struct res_directory *
+read_res_file (filename)
+     const char *filename;
+{
+  fatal ("read_res_file unimplemented");
+  return NULL;
+}
+
+void
+write_res_file (filename, resources)
+     const char *filename;
+     const struct res_directory *resources;
+{
+  fatal ("write_res_file unimplemented");
+}

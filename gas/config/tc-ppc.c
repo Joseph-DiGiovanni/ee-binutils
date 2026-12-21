@@ -85,7 +85,6 @@ static void ppc_stabx PARAMS ((int));
 static void ppc_rename PARAMS ((int));
 static void ppc_toc PARAMS ((int));
 static void ppc_xcoff_cons PARAMS ((int));
-static void ppc_vbyte PARAMS ((int));
 #endif
 
 #ifdef OBJ_ELF
@@ -183,7 +182,6 @@ const pseudo_typeS md_pseudo_table[] =
   { "long",	ppc_xcoff_cons,	2 },
   { "word",	ppc_xcoff_cons,	1 },
   { "short",	ppc_xcoff_cons,	1 },
-  { "vbyte",    ppc_vbyte,	0 },
 #endif
 
 #ifdef OBJ_ELF
@@ -678,6 +676,11 @@ static segT ppc_current_section;
 #ifdef OBJ_ELF
 symbolS *GOT_symbol;		/* Pre-defined "_GLOBAL_OFFSET_TABLE" */
 #endif /* OBJ_ELF */
+
+#ifndef WORKING_DOT_WORD
+const int md_short_jump_size = 4;
+const int md_long_jump_size = 4;
+#endif
 
 #ifdef OBJ_ELF
 CONST char *md_shortopts = "b:l:usm:K:VQ:";
@@ -826,7 +829,7 @@ md_parse_option (c, arg)
 #endif
       else
 	{
-	  as_bad (_("invalid switch -m%s"), arg);
+	  as_bad ("invalid switch -m%s", arg);
 	  return 0;
 	}
       break;
@@ -863,7 +866,7 @@ void
 md_show_usage (stream)
      FILE *stream;
 {
-  fprintf(stream, _("\
+  fprintf(stream, "\
 PowerPC options:\n\
 -u			ignored\n\
 -mpwrx, -mpwr2		generate code for IBM POWER/2 (RIOS2)\n\
@@ -875,9 +878,9 @@ PowerPC options:\n\
 -mcom			generate code Power/PowerPC common instructions\n\
 -many			generate code for any architecture (PWR/PWRX/PPC)\n\
 -mregnames		Allow symbolic names for registers\n\
--mno-regnames		Do not allow symbolic names for registers\n"));
+-mno-regnames		Do not allow symbolic names for registers\n");
 #ifdef OBJ_ELF
-  fprintf(stream, _("\
+  fprintf(stream, "\
 -mrelocatable		support for GCC's -mrelocatble option\n\
 -mrelocatable-lib	support for GCC's -mrelocatble-lib option\n\
 -memb			set PPC_EMB bit in ELF flags\n\
@@ -887,7 +890,7 @@ PowerPC options:\n\
 -msolaris		generate code for Solaris\n\
 -mno-solaris		do not generate code for Solaris\n\
 -V			print assembler version number\n\
--Qy, -Qn		ignored\n"));
+-Qy, -Qn		ignored\n");
 #endif
 }
 
@@ -912,7 +915,7 @@ ppc_set_cpu ()
 	       || strcmp (default_cpu, "powerpcle") == 0)
 	ppc_cpu = PPC_OPCODE_PPC;
       else
-	as_fatal (_("Unknown default cpu = %s, os = %s"), default_cpu, default_os);
+	as_fatal ("Unknown default cpu = %s, os = %s", default_cpu, default_os);
     }
 }
 
@@ -937,7 +940,7 @@ ppc_arch ()
 	return bfd_arch_powerpc;
     }
 
-  as_fatal (_("Neither Power nor PowerPC opcodes were selected."));
+  as_fatal ("Neither Power nor PowerPC opcodes were selected.");
   return bfd_arch_unknown;
 }
 
@@ -984,7 +987,7 @@ md_begin ()
 		  && (op->flags & PPC_OPCODE_POWER) != 0)
 		continue;
 
-	      as_bad (_("Internal assembler error for instruction %s"), op->name);
+	      as_bad ("Internal assembler error for instruction %s", op->name);
 	      dup_insn = true;
 	    }
 	}
@@ -1003,7 +1006,7 @@ md_begin ()
 	  retval = hash_insert (ppc_macro_hash, macro->name, (PTR) macro);
 	  if (retval != (const char *) NULL)
 	    {
-	      as_bad (_("Internal assembler error for macro %s"), macro->name);
+	      as_bad ("Internal assembler error for macro %s", macro->name);
 	      dup_insn = true;
 	    }
 	}
@@ -1092,7 +1095,7 @@ ppc_insert_operand (insn, operand, val, file, line)
       if (test < (offsetT) min || test > (offsetT) max)
 	{
 	  const char *err =
-	    _("operand out of range (%s not between %ld and %ld)");
+	    "operand out of range (%s not between %ld and %ld)";
 	  char buf[100];
 
 	  sprint_value (buf, test);
@@ -1214,7 +1217,7 @@ ppc_elf_suffix (str_p, exp_p)
 		|| ptr->reloc == BFD_RELOC_LO16_GOTOFF
 		|| ptr->reloc == BFD_RELOC_HI16_GOTOFF
 		|| ptr->reloc == BFD_RELOC_HI16_S_GOTOFF))
-	  as_warn (_("identifier+constant@got means identifier@got+constant"));
+	  as_warn ("identifier+constant@got means identifier@got+constant");
 
 	/* Now check for identifier@suffix+constant */
 	if (*str == '-' || *str == '+')
@@ -1268,7 +1271,7 @@ ppc_elf_cons (nbytes)
 	  int size = bfd_get_reloc_size (reloc_howto);
 
 	  if (size > nbytes)
-	    as_bad (_("%s relocations do not fit in %d bytes\n"), reloc_howto->name, nbytes);
+	    as_bad ("%s relocations do not fit in %d bytes\n", reloc_howto->name, nbytes);
 
 	  else
 	    {
@@ -1327,7 +1330,7 @@ ppc_elf_lcomm(xxx)
   SKIP_WHITESPACE ();
   if (*input_line_pointer != ',')
     {
-      as_bad (_("Expected comma after symbol-name: rest of line ignored."));
+      as_bad ("Expected comma after symbol-name: rest of line ignored.");
       ignore_rest_of_line ();
       return;
     }
@@ -1335,7 +1338,7 @@ ppc_elf_lcomm(xxx)
   input_line_pointer++;		/* skip ',' */
   if ((size = get_absolute_expression ()) < 0)
     {
-      as_warn (_(".COMMon length (%ld.) <0! Ignored."), (long) size);
+      as_warn (".COMMon length (%ld.) <0! Ignored.", (long) size);
       ignore_rest_of_line ();
       return;
     }
@@ -1349,7 +1352,7 @@ ppc_elf_lcomm(xxx)
       align = get_absolute_expression ();
       if (align <= 0)
 	{
-	  as_warn (_("ignoring bad alignment"));
+	  as_warn ("ignoring bad alignment");
 	  align = 8;
 	}
     }
@@ -1360,7 +1363,7 @@ ppc_elf_lcomm(xxx)
 
   if (S_IS_DEFINED (symbolP) && ! S_IS_COMMON (symbolP))
     {
-      as_bad (_("Ignoring attempt to re-define symbol `%s'."),
+      as_bad ("Ignoring attempt to re-define symbol `%s'.",
 	      S_GET_NAME (symbolP));
       ignore_rest_of_line ();
       return;
@@ -1368,7 +1371,7 @@ ppc_elf_lcomm(xxx)
 
   if (S_GET_VALUE (symbolP) && S_GET_VALUE (symbolP) != (valueT) size)
     {
-      as_bad (_("Length of .lcomm \"%s\" is already %ld. Not changed to %ld."),
+      as_bad ("Length of .lcomm \"%s\" is already %ld. Not changed to %ld.",
 	      S_GET_NAME (symbolP),
 	      (long) S_GET_VALUE (symbolP),
 	      (long) size);
@@ -1386,7 +1389,7 @@ ppc_elf_lcomm(xxx)
       for (align2 = 0; (align & 1) == 0; align >>= 1, ++align2);
       if (align != 1)
 	{
-	  as_bad (_("Common alignment not a power of 2"));
+	  as_bad ("Common alignment not a power of 2");
 	  ignore_rest_of_line ();
 	  return;
 	}
@@ -1443,14 +1446,13 @@ ppc_elf_validate_fix (fixp, seg)
 	  && strcmp (segment_name (seg), ".fixup") != 0
 	  && strcmp (segment_name (seg), ".stab") != 0
 	  && strcmp (segment_name (seg), ".gcc_except_table") != 0
-	  && strcmp (segment_name (seg), ".eh_frame") != 0
 	  && strcmp (segment_name (seg), ".ex_shared") != 0)
 	{
 	  if ((seg->flags & (SEC_READONLY | SEC_CODE)) != 0
 	      || fixp->fx_r_type != BFD_RELOC_CTOR)
 	    {
 	      as_bad_where (fixp->fx_file, fixp->fx_line,
-			    _("Relocation cannot be done when using -mrelocatable"));
+			    "Relocation cannot be done when using -mrelocatable");
 	    }
 	}
       return;
@@ -1531,7 +1533,7 @@ parse_toc_entry(toc_kind)
     }
   else
     {
-      as_bad (_("syntax error: invalid toc specifier `%s'"), toc_spec);
+      as_bad ("syntax error: invalid toc specifier `%s'", toc_spec);
       *input_line_pointer = c;   /* put back the delimiting char */
       input_line_pointer = start; /* reset input_line pointer */
       return 0;
@@ -1545,7 +1547,7 @@ parse_toc_entry(toc_kind)
 
   if (c != ']')
     {
-      as_bad (_("syntax error: expected `]', found  `%c'"), c);
+      as_bad ("syntax error: expected `]', found  `%c'", c);
       input_line_pointer = start; /* reset input_line pointer */
       return 0;
     }
@@ -1604,7 +1606,7 @@ md_assemble (str)
 
       macro = (const struct powerpc_macro *) hash_find (ppc_macro_hash, str);
       if (macro == (const struct powerpc_macro *) NULL)
-	as_bad (_("Unrecognized opcode: `%s'"), str);
+	as_bad ("Unrecognized opcode: `%s'", str);
       else
 	ppc_macro (s, macro);
 
@@ -1779,7 +1781,7 @@ md_assemble (str)
 		  assert (ex.X_add_symbol != NULL);
 		  if (ex.X_add_symbol->bsym->section != tocdata_section)
 		    {
-		      as_bad(_("[tocv] symbol is not a toc symbol"));
+		      as_bad("[tocv] symbol is not a toc symbol");
 		    }
 		}
 
@@ -1790,16 +1792,16 @@ md_assemble (str)
 	      /*        entries. We don't support them today. Is this the   */
 	      /*        right way to say that?                              */
 	      toc_reloc = BFD_RELOC_UNUSED;
-	      as_bad (_("Unimplemented toc32 expression modifier"));
+	      as_bad ("Unimplemented toc32 expression modifier");
 	      break;
 	    case must_be_64:
 	      /* FIXME: see above */
 	      toc_reloc = BFD_RELOC_UNUSED;
-	      as_bad (_("Unimplemented toc64 expression modifier"));
+	      as_bad ("Unimplemented toc64 expression modifier");
 	      break;
 	    default:
 	      fprintf(stderr, 
-		      _("Unexpected return value [%d] from parse_toc_entry!\n"),
+		      "Unexpected return value [%d] from parse_toc_entry!\n",
 		      toc_kind);
 	      abort();
 	      break;
@@ -1807,7 +1809,7 @@ md_assemble (str)
 
 	  /* We need to generate a fixup for this expression.  */
 	  if (fc >= MAX_INSN_FIXUPS)
-	    as_fatal (_("too many fixups"));
+	    as_fatal ("too many fixups");
 
 	  fixups[fc].reloc = toc_reloc;
 	  fixups[fc].exp = ex;
@@ -1839,9 +1841,9 @@ md_assemble (str)
       input_line_pointer = hold;
 
       if (ex.X_op == O_illegal)
-	as_bad (_("illegal operand"));
+	as_bad ("illegal operand");
       else if (ex.X_op == O_absent)
-	as_bad (_("missing operand"));
+	as_bad ("missing operand");
       else if (ex.X_op == O_register)
 	{
 	  insn = ppc_insert_operand (insn, operand, ex.X_add_number,
@@ -1914,7 +1916,7 @@ md_assemble (str)
 
 	  /* We need to generate a fixup for this expression.  */
 	  if (fc >= MAX_INSN_FIXUPS)
-	    as_fatal (_("too many fixups"));
+	    as_fatal ("too many fixups");
 	  fixups[fc].exp = ex;
 	  fixups[fc].opindex = 0;
 	  fixups[fc].reloc = reloc;
@@ -1926,7 +1928,7 @@ md_assemble (str)
 	{
 	  /* We need to generate a fixup for this expression.  */
 	  if (fc >= MAX_INSN_FIXUPS)
-	    as_fatal (_("too many fixups"));
+	    as_fatal ("too many fixups");
 	  fixups[fc].exp = ex;
 	  fixups[fc].opindex = *opindex_ptr;
 	  fixups[fc].reloc = BFD_RELOC_UNUSED;
@@ -1951,7 +1953,7 @@ md_assemble (str)
       if (*str != endc
 	  && (endc != ',' || *str != '\0'))
 	{
-	  as_bad (_("syntax error; found `%c' but expected `%c'"), *str, endc);
+	  as_bad ("syntax error; found `%c' but expected `%c'", *str, endc);
 	  break;
 	}
 
@@ -1963,7 +1965,7 @@ md_assemble (str)
     ++str;
 
   if (*str != '\0')
-    as_bad (_("junk at end of line: `%s'"), str);
+    as_bad ("junk at end of line: `%s'", str);
 
   /* Write out the instruction.  */
   f = frag_more (4);
@@ -2024,6 +2026,29 @@ md_assemble (str)
     }
 }
 
+#ifndef WORKING_DOT_WORD
+/* Handle long and short jumps */
+void
+md_create_short_jump (ptr, from_addr, to_addr, frag, to_symbol)
+     char *ptr;
+     addressT from_addr, to_addr;
+     fragS *frag;
+     symbolS *to_symbol;
+{
+  abort ();
+}
+
+void
+md_create_long_jump (ptr, from_addr, to_addr, frag, to_symbol)
+     char *ptr;
+     addressT from_addr, to_addr;
+     fragS *frag;
+     symbolS *to_symbol;
+{
+  abort ();
+}
+#endif
+
 /* Handle a macro.  Gather all the operands, transform them as
    described by the macro, and call md_assemble recursively.  All the
    operands are separated by commas; we don't accept parentheses
@@ -2059,7 +2084,7 @@ ppc_macro (str, macro)
 
   if (count != macro->operands)
     {
-      as_bad (_("wrong number of operands"));
+      as_bad ("wrong number of operands");
       return;
     }
 
@@ -2115,7 +2140,7 @@ ppc_section_letter (letter, ptr_msg)
   if (letter == 'e')
     return SHF_EXCLUDE;
 
-  *ptr_msg = _("Bad .section directive: want a,w,x,e in string");
+  *ptr_msg = "Bad .section directive: want a,w,x,e in string";
   return 0;
 }
 
@@ -2233,7 +2258,7 @@ ppc_comm (lcomm)
 
   if (*input_line_pointer != ',')
     {
-      as_bad (_("missing size"));
+      as_bad ("missing size");
       ignore_rest_of_line ();
       return;
     }
@@ -2242,7 +2267,7 @@ ppc_comm (lcomm)
   size = get_absolute_expression ();
   if (size < 0)
     {
-      as_bad (_("negative size"));
+      as_bad ("negative size");
       ignore_rest_of_line ();
       return;
     }
@@ -2258,7 +2283,7 @@ ppc_comm (lcomm)
 	  align = get_absolute_expression ();
 	  if (align <= 0)
 	    {
-	      as_warn (_("ignoring bad alignment"));
+	      as_warn ("ignoring bad alignment");
 	      align = 3;
 	    }
 	}
@@ -2283,7 +2308,7 @@ ppc_comm (lcomm)
 	 argument.  */
       if (*input_line_pointer != ',')
 	{
-	  as_bad (_("missing real symbol name"));
+	  as_bad ("missing real symbol name");
 	  ignore_rest_of_line ();
 	  return;
 	}
@@ -2304,7 +2329,7 @@ ppc_comm (lcomm)
   if (S_IS_DEFINED (sym)
       || S_GET_VALUE (sym) != 0)
     {
-      as_bad (_("attempt to redefine symbol"));
+      as_bad ("attempt to redefine symbol");
       ignore_rest_of_line ();
       return;
     }
@@ -2535,7 +2560,7 @@ ppc_named_section (ignore)
     real_name = ".data[RW]";
   else
     {
-      as_bad (_("The XCOFF file format does not support arbitrary sections"));
+      as_bad ("The XCOFF file format does not support arbitrary sections");
       *input_line_pointer = c;
       ignore_rest_of_line ();
       return;
@@ -2612,7 +2637,7 @@ ppc_rename (ignore)
 
   if (*input_line_pointer != ',')
     {
-      as_bad (_("missing rename string"));
+      as_bad ("missing rename string");
       ignore_rest_of_line ();
       return;
     }
@@ -2643,7 +2668,7 @@ ppc_stabx (ignore)
 
   if (*input_line_pointer != ',')
     {
-      as_bad (_("missing value"));
+      as_bad ("missing value");
       return;
     }
   ++input_line_pointer;
@@ -2661,7 +2686,7 @@ ppc_stabx (ignore)
     case O_illegal:
     case O_absent:
     case O_big:
-      as_bad (_("illegal .stabx expression; zero assumed"));
+      as_bad ("illegal .stabx expression; zero assumed");
       exp.X_add_number = 0;
       /* Fall through.  */
     case O_constant:
@@ -2693,7 +2718,7 @@ ppc_stabx (ignore)
 
   if (*input_line_pointer != ',')
     {
-      as_bad (_("missing class"));
+      as_bad ("missing class");
       return;
     }
   ++input_line_pointer;
@@ -2702,7 +2727,7 @@ ppc_stabx (ignore)
 
   if (*input_line_pointer != ',')
     {
-      as_bad (_("missing type"));
+      as_bad ("missing type");
       return;
     }
   ++input_line_pointer;
@@ -2763,7 +2788,7 @@ ppc_function (ignore)
 
   if (*input_line_pointer != ',')
     {
-      as_bad (_("missing symbol name"));
+      as_bad ("missing symbol name");
       ignore_rest_of_line ();
       return;
     }
@@ -2935,7 +2960,7 @@ ppc_bs (ignore)
   symbolS *sym;
 
   if (ppc_current_block != NULL)
-    as_bad (_("nested .bs blocks"));
+    as_bad ("nested .bs blocks");
 
   name = input_line_pointer;
   endc = get_symbol_end ();
@@ -2968,7 +2993,7 @@ ppc_es (ignore)
   symbolS *sym;
 
   if (ppc_current_block == NULL)
-    as_bad (_(".es without preceding .bs"));
+    as_bad (".es without preceding .bs");
 
   sym = symbol_make (".es");
   S_SET_SEGMENT (sym, now_seg);
@@ -3136,33 +3161,6 @@ ppc_xcoff_cons (log_size)
   cons (1 << log_size);
 }
 
-static void
-ppc_vbyte (dummy)
-     int dummy;
-{
-  expressionS exp;
-  int byte_count;
-
-  (void) expression (&exp);
-
-  if (exp.X_op != O_constant)
-    {
-      as_bad (_("non-constant byte count"));
-      return;
-    }
-
-  byte_count = exp.X_add_number;
-
-  if (*input_line_pointer != ',')
-    {
-      as_bad (_("missing value"));
-      return;
-    }
-
-  ++input_line_pointer;
-  cons (byte_count);
-}
-
 #endif /* OBJ_XCOFF */
 
 /* The .tc pseudo-op.  This is used when generating either XCOFF or
@@ -3192,7 +3190,7 @@ ppc_tc (ignore)
     if (ppc_toc_csect == (symbolS *) NULL
 	|| ppc_toc_csect != ppc_current_csect)
       {
-	as_bad (_(".tc not in .toc section"));
+	as_bad (".tc not in .toc section");
 	ignore_rest_of_line ();
 	return;
       }
@@ -3211,7 +3209,7 @@ ppc_tc (ignore)
 	label = ppc_current_csect->sy_tc.within;
 	if (label->sy_tc.class != XMC_TC0)
 	  {
-	    as_bad (_(".tc with no label"));
+	    as_bad (".tc with no label");
 	    ignore_rest_of_line ();
 	    return;
 	  }
@@ -3286,7 +3284,7 @@ ppc_previous(ignore)
 
   if (ppc_previous_section == NULL) 
     {
-      as_warn(_("No previous section to return to. Directive ignored."));
+      as_warn("No previous section to return to. Directive ignored.");
       return;
     }
 
@@ -3531,7 +3529,7 @@ ppc_pe_comm(lcomm)
   SKIP_WHITESPACE ();
   if (*input_line_pointer != ',')
     {
-      as_bad (_("Expected comma after symbol-name: rest of line ignored."));
+      as_bad ("Expected comma after symbol-name: rest of line ignored.");
       ignore_rest_of_line ();
       return;
     }
@@ -3539,7 +3537,7 @@ ppc_pe_comm(lcomm)
   input_line_pointer++;		/* skip ',' */
   if ((temp = get_absolute_expression ()) < 0)
     {
-      as_warn (_(".COMMon length (%ld.) <0! Ignored."), (long) temp);
+      as_warn (".COMMon length (%ld.) <0! Ignored.", (long) temp);
       ignore_rest_of_line ();
       return;
     }
@@ -3555,7 +3553,7 @@ ppc_pe_comm(lcomm)
 	  align = get_absolute_expression ();
 	  if (align <= 0)
 	    {
-	      as_warn (_("ignoring bad alignment"));
+	      as_warn ("ignoring bad alignment");
 	      align = 3;
 	    }
 	}
@@ -3567,7 +3565,7 @@ ppc_pe_comm(lcomm)
   *p = c;
   if (S_IS_DEFINED (symbolP) && ! S_IS_COMMON (symbolP))
     {
-      as_bad (_("Ignoring attempt to re-define symbol `%s'."),
+      as_bad ("Ignoring attempt to re-define symbol `%s'.",
 	      S_GET_NAME (symbolP));
       ignore_rest_of_line ();
       return;
@@ -3576,7 +3574,7 @@ ppc_pe_comm(lcomm)
   if (S_GET_VALUE (symbolP))
     {
       if (S_GET_VALUE (symbolP) != (valueT) temp)
-	as_bad (_("Length of .comm \"%s\" is already %ld. Not changed to %ld."),
+	as_bad ("Length of .comm \"%s\" is already %ld. Not changed to %ld.",
 		S_GET_NAME (symbolP),
 		(long) S_GET_VALUE (symbolP),
 		(long) temp);
@@ -3705,7 +3703,7 @@ ppc_pe_section (ignore)
 		{
 		  /* Section Contents */
 		case 'a': /* unknown */
-		  as_bad (_("Unsupported section attribute -- 'a'"));
+		  as_bad ("Unsupported section attribute -- 'a'");
 		  break;
 		case 'c': /* code section */
 		  flags |= SEC_CODE; 
@@ -3775,7 +3773,7 @@ ppc_pe_section (ignore)
 		  break;
 
 		default:
-		  as_bad(_("unknown section attribute '%c'"),
+		  as_bad("unknown section attribute '%c'",
 			 *input_line_pointer);
 		  break;
 		}
@@ -3793,7 +3791,7 @@ ppc_pe_section (ignore)
   if (flags != SEC_NO_FLAGS)
     {
       if (! bfd_set_section_flags (stdoutput, sec, flags))
-	as_bad (_("error setting flags for \"%s\": %s"),
+	as_bad ("error setting flags for \"%s\": %s",
 		bfd_section_name (stdoutput, sec),
 		bfd_errmsg (bfd_get_error ()));
     }
@@ -3895,7 +3893,7 @@ ppc_canonicalize_symbol_name (name)
 	  *s = toupper (*s);
 
       if (*s == '\0' || s[1] != '\0')
-	as_bad (_("bad symbol suffix"));
+	as_bad ("bad symbol suffix");
 
       *s = ']';
     }
@@ -3986,7 +3984,7 @@ ppc_symbol_new_hook (sym)
     }
 
   if (sym->sy_tc.class == -1)
-    as_bad (_("Unrecognized symbol suffix"));
+    as_bad ("Unrecognized symbol suffix");
 }
 
 /* Set the class of a label based on where it is defined.  This
@@ -4068,7 +4066,7 @@ ppc_frob_symbol (sym)
   if (SF_GET_FUNCTION (sym))
     {
       if (ppc_last_function != (symbolS *) NULL)
-	as_bad (_("two .function pseudo-ops with no intervening .ef"));
+	as_bad ("two .function pseudo-ops with no intervening .ef");
       ppc_last_function = sym;
       if (sym->sy_tc.size != (symbolS *) NULL)
 	{
@@ -4080,7 +4078,7 @@ ppc_frob_symbol (sym)
 	   && strcmp (S_GET_NAME (sym), ".ef") == 0)
     {
       if (ppc_last_function == (symbolS *) NULL)
-	as_bad (_(".ef with no preceding .function"));
+	as_bad (".ef with no preceding .function");
       else
 	{
 	  set_end = ppc_last_function;
@@ -4208,7 +4206,7 @@ ppc_frob_symbol (sym)
 
 	  if (csect == (symbolS *) NULL)
 	    {
-	      as_warn (_("warning: symbol %s has no csect"), S_GET_NAME (sym));
+	      as_warn ("warning: symbol %s has no csect", S_GET_NAME (sym));
 	      a->x_csect.x_scnlen.l = 0;
 	    }
 	  else
@@ -4360,7 +4358,7 @@ md_atof (type, litp, sizep)
 
     default:
       *sizep = 0;
-      return _("bad call to md_atof");
+      return "bad call to md_atof";
     }
 
   t = atof_ieee (input_line_pointer, type, words);
@@ -4504,7 +4502,7 @@ ppc_fix_adjustable (fix)
 	}
 
       as_bad_where (fix->fx_file, fix->fx_line,
-		    _("symbol in .toc does not match any .tc"));
+		    "symbol in .toc does not match any .tc");
     }
 
   /* Possibly adjust the reloc to be against the csect.  */
@@ -4695,7 +4693,7 @@ md_apply_fix3 (fixp, valuep, seg)
 	    {
 	      /* We can't actually support subtracting a symbol.  */
 	      as_bad_where (fixp->fx_file, fixp->fx_line,
-			    _("expression too complex"));
+			    "expression too complex");
 	    }
 	}
     }
@@ -4798,10 +4796,10 @@ md_apply_fix3 (fixp, valuep, seg)
              symbol.  */
 	  if (expr_symbol_where (fixp->fx_addsy, &sfile, &sline))
 	    as_bad_where (fixp->fx_file, fixp->fx_line,
-			  _("unresolved expression that must be resolved"));
+			  "unresolved expression that must be resolved");
 	  else
 	    as_bad_where (fixp->fx_file, fixp->fx_line,
-			  _("unsupported relocation type"));
+			  "unsupported relocation type");
 	  fixp->fx_done = 1;
 	  return 1;
 	}
@@ -4852,17 +4850,13 @@ md_apply_fix3 (fixp, valuep, seg)
 	case BFD_RELOC_PPC_EMB_RELSDA:
 	case BFD_RELOC_PPC_TOC16:
 	  if (fixp->fx_pcrel)
-	    {
-	      if (fixp->fx_addsy != NULL)
-		as_bad_where (fixp->fx_file, fixp->fx_line,
-			      _("cannot emit PC relative %s relocation against %s"),
-			      bfd_get_reloc_code_name (fixp->fx_r_type),
-			      S_GET_NAME (fixp->fx_addsy));
-	      else
-		as_bad_where (fixp->fx_file, fixp->fx_line,
-			      _("cannot emit PC relative %s relocation"),
-			      bfd_get_reloc_code_name (fixp->fx_r_type));
-	    }
+	    as_bad_where (fixp->fx_file, fixp->fx_line,
+			  "cannot emit PC relative %s relocation%s%s",
+			  bfd_get_reloc_code_name (fixp->fx_r_type),
+			  fixp->fx_addsy != NULL ? " against " : "",
+			  (fixp->fx_addsy != NULL
+			   ? S_GET_NAME (fixp->fx_addsy)
+			   : ""));
 
 	  md_number_to_chars (fixp->fx_frag->fr_literal + fixp->fx_where,
 			      value, 2);
@@ -4922,11 +4916,12 @@ md_apply_fix3 (fixp, valuep, seg)
 	      insn = bfd_getl32 ((unsigned char *) where);
 	    if ((value & 3) != 0)
 	      as_bad_where (fixp->fx_file, fixp->fx_line,
-			    _("must branch to an address a multiple of 4"));
+			    "must branch to an address a multiple of 4");
 	    if ((offsetT) value < -0x40000000
 		|| (offsetT) value >= 0x40000000)
 	      as_bad_where (fixp->fx_file, fixp->fx_line,
-			    _("@local or @plt branch destination is too far away, %ld bytes"),
+			    "@local or @plt branch destination is too far "
+			    "away, %ld bytes",
 			    value);
 	    insn = insn | (value & 0x03fffffc);
 	    if (target_big_endian)
@@ -4936,21 +4931,9 @@ md_apply_fix3 (fixp, valuep, seg)
 	  }
 	  break;
 
-	case BFD_RELOC_VTABLE_INHERIT:
-	  fixp->fx_done = 0;
-	  if (fixp->fx_addsy
-	      && !S_IS_DEFINED (fixp->fx_addsy)
-	      && !S_IS_WEAK (fixp->fx_addsy))
-	    S_SET_WEAK (fixp->fx_addsy);
-	  break;
-
-	case BFD_RELOC_VTABLE_ENTRY:
-	  fixp->fx_done = 0;
-	  break;
-
 	default:
 	  fprintf(stderr,
-		  _("Gas failure, reloc value %d\n"), fixp->fx_r_type);
+		  "Gas failure, reloc value %d\n", fixp->fx_r_type);
 	  fflush(stderr);
 	  abort ();
 	}
@@ -4994,7 +4977,7 @@ tc_gen_reloc (seg, fixp)
   if (reloc->howto == (reloc_howto_type *) NULL)
     {
       as_bad_where (fixp->fx_file, fixp->fx_line,
-		    _("reloc %d not supported by object file format"), (int)fixp->fx_r_type);
+		    "reloc %d not supported by object file format", (int)fixp->fx_r_type);
       return NULL;
     }
   reloc->addend = fixp->fx_addnumber;

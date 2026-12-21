@@ -72,7 +72,7 @@ s_ifdef (arg)
 
   if (!is_name_beginner (*name))
     {
-      as_bad (_("invalid identifier for \".ifdef\""));
+      as_bad ("invalid identifier for \".ifdef\"");
       obstack_1grow (&cond_obstack, 0);
       ignore_rest_of_line ();
     }
@@ -125,7 +125,7 @@ s_if (arg)
     {
       expression (&operand);
       if (operand.X_op != O_constant)
-	as_bad (_("non-constant expression in \".if\" statement"));
+	as_bad ("non-constant expression in \".if\" statement");
     }
 
   switch ((operatorT) arg)
@@ -221,7 +221,7 @@ s_ifc (arg)
   s1 = get_mri_string (',', &len1);
 
   if (*input_line_pointer != ',')
-    as_bad (_("bad format for ifc or ifnc"));
+    as_bad ("bad format for ifc or ifnc");
   else
     ++input_line_pointer;
 
@@ -254,7 +254,7 @@ s_endif (arg)
 
   if (current_cframe == NULL)
     {
-      as_bad (_("\".endif\" without \".if\""));
+      as_bad ("\".endif\" without \".if\"");
     }
   else
     {
@@ -284,18 +284,18 @@ s_else (arg)
 {
   if (current_cframe == NULL)
     {
-      as_bad (_(".else without matching .if - ignored"));
+      as_bad (".else without matching .if - ignored");
 
     }
   else if (current_cframe->else_seen)
     {
-      as_bad (_("duplicate \"else\" - ignored"));
+      as_bad ("duplicate \"else\" - ignored");
       as_bad_where (current_cframe->else_file_line.file,
 		    current_cframe->else_file_line.line,
-		    _("here is the previous \"else\""));
+		    "here is the previous \"else\"");
       as_bad_where (current_cframe->if_file_line.file,
 		    current_cframe->if_file_line.line,
-		    _("here is the previous \"if\""));
+		    "here is the previous \"if\"");
     }
   else
     {
@@ -340,7 +340,7 @@ s_ifeqs (arg)
   SKIP_WHITESPACE ();
   if (*input_line_pointer != ',')
     {
-      as_bad (_(".ifeqs syntax error"));
+      as_bad (".ifeqs syntax error");
       ignore_rest_of_line ();
       return;
     }
@@ -426,17 +426,15 @@ cond_finish_check (nest)
 {
   if (current_cframe != NULL && current_cframe->macro_nest >= nest)
     {
-      if (nest >= 0)
-	as_bad (_("end of macro inside conditional"));
-      else
-	as_bad (_("end of file inside conditional"));
+      as_bad ("end of %s inside conditional",
+	      nest >= 0 ? "macro" : "file");
       as_bad_where (current_cframe->if_file_line.file,
 		    current_cframe->if_file_line.line,
-		    _("here is the start of the unterminated conditional"));
+		    "here is the start of the unterminated conditional");
       if (current_cframe->else_seen)
 	as_bad_where (current_cframe->else_file_line.file,
 		      current_cframe->else_file_line.line,
-		      _("here is the \"else\" of the unterminated conditional"));
+		      "here is the \"else\" of the unterminated conditional");
     }
 }
 

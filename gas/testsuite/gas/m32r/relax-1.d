@@ -7,10 +7,10 @@
 Disassembly of section .text:
 
 0* <DoesNotWork>:
- *0:	70 00 70 00 *	nop -> nop
+ *0:	70 00 f0 00 *	nop || nop
 
 0*4 <Work>:
- *4:	70 00 70 00 *	nop -> nop
+ *4:	70 00 f0 00 *	nop || nop
 Disassembly of section .branch:
 
 0* <branch>:

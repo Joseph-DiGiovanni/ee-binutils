@@ -16,7 +16,7 @@ foo:
 	.PROC
 	.CALLINFO FRAME=0,NO_CALLS
 	.ENTRY
-	bv,n %r0(%r2)
+	bv,n 0(%r2)
 	.EXIT
 	.PROCEND
 	.SPACE $TEXT$
@@ -37,12 +37,12 @@ bar:
 	.ENTRY
 	ldil L'LC$0000,%r19
 	ldw R'LC$0000(%r19),%r26
-	stw %r2,-20(%r30)
+	stw %r2,-20(0,%r30)
 	.CALL ARGW0=GR
 	bl foo,%r2
 	ldo 128(%r30),%r30
-	ldw -148(%r30),%r2
-	bv %r0(%r2)
+	ldw -148(0,%r30),%r2
+	bv 0(%r2)
 	ldo -128(%r30),%r30
 	.EXIT
 	.PROCEND

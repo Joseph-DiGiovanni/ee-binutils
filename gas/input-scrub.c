@@ -23,7 +23,6 @@
 #include "as.h"
 #include "input-file.h"
 #include "sb.h"
-#include "listing.h"
 
 /*
  * O/S independent module to supply buffers of sanitised source code
@@ -230,7 +229,7 @@ input_scrub_new_file (filename)
      char *filename;
 {
   input_file_open (filename, !flag_no_comments);
-  physical_input_file = filename[0] ? filename : _("{standard input}");
+  physical_input_file = filename[0] ? filename : "{standard input}";
   physical_input_line = 0;
 
   partial_size = 0;
@@ -260,7 +259,7 @@ input_scrub_include_sb (from, position)
      char *position;
 {
   if (macro_nest > max_macro_nest)
-    as_fatal (_("macros nested too deeply"));
+    as_fatal ("macros nested too deeply");
   ++macro_nest;
 
   next_saved_file = input_scrub_push (position);
@@ -346,7 +345,7 @@ input_scrub_next_buffer (bufp)
 
 	  if (limit == NULL)
 	    {
-	      as_warn (_("partial line at end of file ignored"));
+	      as_warn ("partial line at end of file ignored");
 	      partial_where = NULL;
 	      if (next_saved_file)
 		*bufp = input_scrub_pop (next_saved_file);
@@ -368,12 +367,8 @@ input_scrub_next_buffer (bufp)
       partial_where = 0;
       if (partial_size > 0)
 	{
-	  as_warn (_("Partial line at end of file ignored"));
+	  as_warn ("Partial line at end of file ignored");
 	}
-
-      /* Tell the listing we've finished the file.  */
-      LISTING_EOF ();
-
       /* If we should pop to another file at EOF, do it. */
       if (next_saved_file)
 	{

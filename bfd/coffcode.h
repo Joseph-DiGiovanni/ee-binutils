@@ -863,8 +863,7 @@ dependent COFF routines:
 .       struct bfd_link_hash_entry **hashp));
 .
 . boolean (*_bfd_coff_link_output_has_begun) PARAMS ((
-.	bfd * abfd,
-.       struct coff_final_link_info * pfinfo));
+.	bfd * abfd ));
 . boolean (*_bfd_coff_final_link_postscript) PARAMS ((
 .	bfd * abfd,
 .	struct coff_final_link_info * pfinfo));
@@ -983,8 +982,8 @@ dependent COFF routines:
 .        ((coff_backend_info (abfd)->_bfd_coff_link_add_one_symbol)\
 .         (info, abfd, name, flags, section, value, string, cp, coll, hashp))
 .
-.#define bfd_coff_link_output_has_begun(a,p) \
-.        ((coff_backend_info (a)->_bfd_coff_link_output_has_begun) (a,p))
+.#define bfd_coff_link_output_has_begun(a) \
+.        ((coff_backend_info (a)->_bfd_coff_link_output_has_begun) (a))
 .#define bfd_coff_final_link_postscript(a,p) \
 .        ((coff_backend_info (a)->_bfd_coff_final_link_postscript) (a,p))
 .
@@ -1103,10 +1102,6 @@ coff_set_alignment_hook (abfd, section, scnhdr)
   for (i = 0; i < 32; i++)
     if ((1 << i) >= hdr->s_align)
       break;
-#endif
-#ifdef TIC80COFF
-  /* TI tools hijack bits 8-11 for the alignment */
-  i = (hdr->s_flags >> 8) & 0xF ;
 #endif
   section->alignment_power = i;
 }
@@ -1342,7 +1337,7 @@ coff_mkobject_hook (abfd, filehdr, aouthdr)
 
 #ifdef ARM 
   /* Set the flags field from the COFF header read in */
-  if (! _bfd_coff_arm_set_private_flags (abfd, internal_f->f_flags))
+  if (! coff_arm_bfd_set_private_flags (abfd, internal_f->f_flags))
     coff->flags = 0;
 #endif
   
@@ -1397,8 +1392,10 @@ coff_set_arch_mach_hook (abfd, filehdr)
       switch (internal_f->f_flags & F_ARM_ARCHITECTURE_MASK)
 	{
 	case F_ARM_2:  machine = bfd_mach_arm_2;  break;
+	case F_ARM_2a: machine = bfd_mach_arm_2a; break;
 	case F_ARM_3:  machine = bfd_mach_arm_3;  break;
 	default:
+	case F_ARM_3M: machine = bfd_mach_arm_3M; break;
 	case F_ARM_4:  machine = bfd_mach_arm_4;  break;
 	case F_ARM_4T: machine = bfd_mach_arm_4T; break;
 	}
@@ -1622,17 +1619,7 @@ coff_set_arch_mach_hook (abfd, filehdr)
       break;
 #endif
 
-#ifdef TIC80_ARCH_MAGIC
-    case TIC80_ARCH_MAGIC:
-      arch = bfd_arch_tic80;
-      break;
-#endif
 
-#ifdef MCOREMAGIC
-    case MCOREMAGIC:
-      arch = bfd_arch_mcore;
-      break;
-#endif
     default:			/* Unreadable input file type */
       arch = bfd_arch_obscure;
       break;
@@ -2009,11 +1996,6 @@ coff_set_flags (abfd, magicp, flagsp)
       *magicp = TIC30MAGIC;
       return true;
 #endif
-#ifdef TIC80_ARCH_MAGIC
-    case bfd_arch_tic80:
-      *magicp = TIC80_ARCH_MAGIC;
-      return true;
-#endif
 #ifdef ARMMAGIC
     case bfd_arch_arm:
       * magicp = ARMMAGIC;
@@ -2027,7 +2009,7 @@ coff_set_flags (abfd, magicp, flagsp)
 	    * flagsp |= F_APCS_FLOAT;
 	  
 	  if (PIC_FLAG (abfd))
-	    * flagsp |= F_PIC_INT;
+	    * flagsp |= F_PIC;
 	}
       if (INTERWORK_SET (abfd) && INTERWORK_FLAG (abfd))
 	* flagsp |= F_INTERWORK;
@@ -2161,12 +2143,6 @@ coff_set_flags (abfd, magicp, flagsp)
       break;
 #endif
 
-#ifdef MCOREMAGIC
-    case bfd_arch_mcore:
-      * magicp = MCOREMAGIC;
-      return true;
-#endif
-      
     default:			/* Unknown architecture */
       /* return false;  -- fall through to "return false" below, to avoid
        "statement never reached" errors on the one below. */
@@ -2201,9 +2177,6 @@ coff_set_arch_mach (abfd, arch, machine)
 
 #ifndef I960
 #define ALIGN_SECTIONS_IN_FILE
-#endif
-#ifdef TIC80COFF
-#undef ALIGN_SECTIONS_IN_FILE
 #endif
 
 static boolean
@@ -2724,10 +2697,6 @@ coff_write_object_contents (abfd)
       section.s_align = (current->alignment_power
 			 ? 1 << current->alignment_power
 			 : 0);
-#else
-#ifdef TIC80COFF
-      section.s_flags |= (current->alignment_power & 0xF) << 8;
-#endif
 #endif
 
 #ifdef COFF_IMAGE_WITH_PE
@@ -2909,9 +2878,6 @@ coff_write_object_contents (abfd)
   else
     internal_f.f_flags |= F_AR32W;
 
-#ifdef TIC80_TARGET_ID
-  internal_f.f_target_id = TIC80_TARGET_ID;
-#endif
 
   /*
      FIXME, should do something about the other byte orders and
@@ -2950,10 +2916,6 @@ coff_write_object_contents (abfd)
       internal_a.magic = NMAGIC; /* Assume separate i/d */
 #define __A_MAGIC_SET__
 #endif /* A29K */
-#ifdef TIC80COFF
-    internal_a.magic = TIC80_ARCH_MAGIC;
-#define __A_MAGIC_SET__
-#endif /* TIC80 */
 #ifdef I860
     /* FIXME: What are the a.out magic numbers for the i860?  */
     internal_a.magic = 0;
@@ -2999,11 +2961,6 @@ coff_write_object_contents (abfd)
 #define __A_MAGIC_SET__
     internal_a.magic = IMAGE_NT_OPTIONAL_HDR_MAGIC;
 #endif
-
-#if defined MCORE_PE
-#define __A_MAGIC_SET__
-    internal_a.magic = IMAGE_NT_OPTIONAL_HDR_MAGIC;
-#endif 
 
 #if defined(I386)
 #define __A_MAGIC_SET__
@@ -3058,15 +3015,6 @@ coff_write_object_contents (abfd)
       if (! coff_write_relocs (abfd, firstundef))
 	return false;
     }
-#ifdef COFF_LONG_SECTION_NAMES
-  else if (long_section_names)
-    {
-      /* If we have long section names we have to write out the string
-         table even if there are no symbols.  */
-      if (! coff_write_symbols (abfd))
-	return false;
-    }
-#endif
 #ifdef COFF_IMAGE_WITH_PE
 #ifdef PPC_PE
   else if ((abfd->flags & EXEC_P) != 0)
@@ -3410,7 +3358,7 @@ coff_slurp_line_table (abfd, asect)
 		  || (unsigned long) symndx >= obj_raw_syment_count (abfd))
 		{
 		  (*_bfd_error_handler)
-		    (_("%s: warning: illegal symbol index %ld in line numbers"),
+		    ("%s: warning: illegal symbol index %ld in line numbers",
 		     bfd_get_filename (abfd), dst.l_addr.l_symndx);
 		  symndx = 0;
 		  warned = true;
@@ -3424,7 +3372,7 @@ coff_slurp_line_table (abfd, asect)
 	      if (sym->lineno != NULL && ! warned)
 		{
 		  (*_bfd_error_handler)
-		    (_("%s: warning: duplicate line number information for `%s'"),
+		    ("%s: warning: duplicate line number information for `%s'",
 		     bfd_get_filename (abfd),
 		     bfd_asymbol_name (&sym->symbol));
 		}
@@ -3515,7 +3463,6 @@ coff_slurp_symbol_table (abfd)
 #endif
 
 	    case C_EXT:
-	    case C_WEAKEXT:
 #if defined ARM
             case C_THUMBEXT:
             case C_THUMBEXTFUNC:
@@ -3529,7 +3476,7 @@ coff_slurp_symbol_table (abfd)
 #ifdef COFF_WITH_PE
             /* PE uses storage class 0x68 to denote a section symbol */
             case C_SECTION:
-	    /* PE uses storage class 0x69 for a weak external symbol.  */
+	    /* PE uses storage class 0x67 for a weak external symbol.  */
 	    case C_NT_WEAK:
 #endif
 	      if ((src->u.syment.n_scnum) == 0)
@@ -3583,9 +3530,6 @@ coff_slurp_symbol_table (abfd)
 		dst->symbol.flags = BSF_WEAK;
 #endif
 
-	      if (src->u.syment.n_sclass == C_WEAKEXT)
-		dst->symbol.flags = BSF_WEAK;
-
 	      break;
 
 	    case C_STAT:	/* static			 */
@@ -3629,10 +3573,8 @@ coff_slurp_symbol_table (abfd)
 #endif
 	    case C_REGPARM:	/* register parameter		 */
 	    case C_REG:	/* register variable		 */
-#ifndef TIC80COFF
 #ifdef C_AUTOARG
 	    case C_AUTOARG:	/* 960-specific storage class */
-#endif
 #endif
 	    case C_TPDEF:	/* type definition		 */
 	    case C_ARG:
@@ -3736,16 +3678,10 @@ coff_slurp_symbol_table (abfd)
 	      /* NT uses 0x67 for a weak symbol, not C_ALIAS.  */
 	    case C_ALIAS:	/* duplicate tag		 */
 #endif
-	      /* New storage classes for TIc80 */
-#ifdef TIC80COFF
-	    case C_UEXT:	/* Tentative external definition */
-#endif
-	    case C_STATLAB:	/* Static load time label */
-	    case C_EXTLAB:	/* External load time label */
 	    case C_HIDDEN:	/* ext symbol in dmert public lib */
 	    default:
 	      (*_bfd_error_handler)
-		(_("%s: Unrecognized storage class %d for %s symbol `%s'"),
+		("%s: Unrecognized storage class %d for %s symbol `%s'",
 		 bfd_get_filename (abfd), src->u.syment.n_sclass,
 		 dst->symbol.section->name, dst->symbol.name);
 	      dst->symbol.flags = BSF_DEBUGGING;
@@ -3929,7 +3865,7 @@ coff_slurp_reloc_table (abfd, asect, symbols)
 	  if (dst.r_symndx < 0 || dst.r_symndx >= obj_conv_table_size (abfd))
 	    {
 	      (*_bfd_error_handler)
-		(_("%s: warning: illegal symbol index %ld in relocs"),
+		("%s: warning: illegal symbol index %ld in relocs",
 		 bfd_get_filename (abfd), dst.r_symndx);
 	      cache_ptr->sym_ptr_ptr = bfd_abs_section_ptr->symbol_ptr_ptr;
 	      ptr = NULL;
@@ -3967,7 +3903,7 @@ coff_slurp_reloc_table (abfd, asect, symbols)
       if (cache_ptr->howto == NULL)
 	{
 	  (*_bfd_error_handler)
-	    (_("%s: illegal relocation type %d at address 0x%lx"),
+	    ("%s: illegal relocation type %d at address 0x%lx",
 	     bfd_get_filename (abfd), dst.r_type, (long) dst.r_vaddr);
 	  bfd_set_error (bfd_error_bad_value);
 	  return false;
@@ -4148,26 +4084,19 @@ dummy_reloc16_extra_cases (abfd, link_info, link_order, reloc, data, src_ptr,
 #endif
 
 #ifndef coff_link_output_has_begun
-
-static boolean coff_link_output_has_begun
-  PARAMS ((bfd *, struct coff_final_link_info *));
-
+#define coff_link_output_has_begun _coff_link_output_has_begun
 static boolean
-coff_link_output_has_begun (abfd, info)
+_coff_link_output_has_begun (abfd)
      bfd * abfd;
-     struct coff_final_link_info * info;
 {
   return abfd->output_has_begun;
 }
 #endif
 
 #ifndef coff_final_link_postscript
-
-static boolean coff_final_link_postscript
-  PARAMS ((bfd *, struct coff_final_link_info *));
-
+#define coff_final_link_postscript _coff_final_link_postscript
 static boolean
-coff_final_link_postscript (abfd, pfinfo)
+_coff_final_link_postscript (abfd, pfinfo)
      bfd * abfd;
      struct coff_final_link_info * pfinfo;
 {
@@ -4311,8 +4240,4 @@ static CONST bfd_coff_backend_data bfd_coff_std_swap_table =
 
 #ifndef coff_bfd_relax_section
 #define coff_bfd_relax_section		    bfd_generic_relax_section
-#endif
-
-#ifndef coff_bfd_gc_sections
-#define coff_bfd_gc_sections		    bfd_generic_gc_sections
 #endif

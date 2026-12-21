@@ -92,22 +92,16 @@ static int enforce_aligned_data;
 
 extern int target_big_endian;
 
-static int target_little_endian_data;
-
-/* V9 and 86x have big and little endian data, but instructions are always big
-   endian.  The sparclet has bi-endian support but both data and insns have
-   the same endianness.  Global `target_big_endian' is used for data.
-   The following macro is used for instructions.  */
-#ifndef INSN_BIG_ENDIAN
+/* V9 has big and little endian data, but instructions are always big endian.
+   The sparclet has bi-endian support but both data and insns have the same
+   endianness.  Global `target_big_endian' is used for data.  The following
+   macro is used for instructions.  */
 #define INSN_BIG_ENDIAN (target_big_endian \
-			 || default_arch_type == sparc86x \
 			 || SPARC_OPCODE_ARCH_V9_P (max_architecture))
-#endif
 
 /* handle of the OPCODE hash table */
 static struct hash_control *op_hash;
 
-static int log2 PARAMS ((int));
 static void s_data1 PARAMS ((void));
 static void s_seg PARAMS ((int));
 static void s_proc PARAMS ((int));
@@ -198,37 +192,29 @@ static void output_insn
    for this use.  That table is for opcodes only.  This table is for opcodes
    and file formats.  */
 
-enum sparc_arch_types {v6, v7, v8, sparclet, sparclite, sparc86x, v8plus,
-		       v8plusa, v9, v9a, v9_64};
-
 static struct sparc_arch {
   char *name;
   char *opcode_arch;
-  enum sparc_arch_types arch_type;
   /* Default word size, as specified during configuration.
      A value of zero means can't be used to specify default architecture.  */
   int default_arch_size;
   /* Allowable arg to -A?  */
   int user_option_p;
 } sparc_arch_table[] = {
-  { "v6", "v6", v6, 0, 1 },
-  { "v7", "v7", v7, 0, 1 },
-  { "v8", "v8", v8, 32, 1 },
-  { "sparclet", "sparclet", sparclet, 32, 1 },
-  { "sparclite", "sparclite", sparclite, 32, 1 },
-  { "sparc86x", "sparclite", sparc86x, 32, 1 },
-  { "v8plus", "v9", v9, 0, 1 },
-  { "v8plusa", "v9a", v9, 0, 1 },
-  { "v9", "v9", v9, 0, 1 },
-  { "v9a", "v9a", v9, 0, 1 },
+  { "v6", "v6", 0, 1 },
+  { "v7", "v7", 0, 1 },
+  { "v8", "v8", 32, 1 },
+  { "sparclet", "sparclet", 32, 1 },
+  { "sparclite", "sparclite", 32, 1 },
+  { "v8plus", "v9", 0, 1 },
+  { "v8plusa", "v9a", 0, 1 },
+  { "v9", "v9", 0, 1 },
+  { "v9a", "v9a", 0, 1 },
   /* This exists to allow configure.in/Makefile.in to pass one
      value to specify both the default machine and default word size.  */
-  { "v9-64", "v9", v9, 64, 0 },
-  { NULL, NULL, v8, 0, 0 }
+  { "v9-64", "v9", 64, 0 },
+  { NULL, NULL, 0 }
 };
-
-/* Variant of default_arch */
-static enum sparc_arch_types default_arch_type;
 
 static struct sparc_arch *
 lookup_arch (name)
@@ -254,14 +240,13 @@ init_default_arch ()
 
   if (sa == NULL
       || sa->default_arch_size == 0)
-    as_fatal (_("Invalid default architecture, broken assembler."));
+    as_fatal ("Invalid default architecture, broken assembler.");
 
   max_architecture = sparc_opcode_lookup_arch (sa->opcode_arch);
   if (max_architecture == SPARC_OPCODE_ARCH_BAD)
-    as_fatal (_("Bad opcode table, broken assembler."));
+    as_fatal ("Bad opcode table, broken assembler.");
   default_arch_size = sparc_arch_size = sa->default_arch_size;
   default_init_p = 1;
-  default_arch_type = sa->arch_type;
 }
 
 /* Called by TARGET_FORMAT.  */
@@ -279,11 +264,7 @@ sparc_target_format ()
   return "a.out-sparc-netbsd";
 #else
 #ifdef TE_SPARCAOUT
-  if (target_big_endian)
-    return "a.out-sunos-big";
-  else if (default_arch_type == sparc86x && target_little_endian_data)
-    return "a.out-sunos-big";
-  else return "a.out-sparc-little";
+  return target_big_endian ? "a.out-sunos-big" : "a.out-sparc-little";
 #else
   return "a.out-sunos-big";
 #endif
@@ -396,8 +377,6 @@ struct option md_longopts[] = {
 #endif
 #define OPTION_ENFORCE_ALIGNED_DATA (OPTION_MD_BASE + 10)
   {"enforce-aligned-data", no_argument, NULL, OPTION_ENFORCE_ALIGNED_DATA},
-#define OPTION_LITTLE_ENDIAN_DATA (OPTION_MD_BASE + 11)
-  {"little-endian-data", no_argument, NULL, OPTION_LITTLE_ENDIAN_DATA},
   {NULL, no_argument, NULL, 0}
 };
 size_t md_longopts_size = sizeof(md_longopts);
@@ -424,7 +403,7 @@ md_parse_option (c, arg)
       if (strcmp (arg, "v8plus") != 0
 	  && strcmp (arg, "v8plusa") != 0)
 	{
-	  as_bad (_("invalid architecture -xarch=%s"), arg);
+	  as_bad ("invalid architecture -xarch=%s", arg);
 	  return 0;
 	}
 
@@ -439,13 +418,13 @@ md_parse_option (c, arg)
 	if (sa == NULL
 	    || ! sa->user_option_p)
 	  {
-	    as_bad (_("invalid architecture -A%s"), arg);
+	    as_bad ("invalid architecture -A%s", arg);
 	    return 0;
 	  }
 
 	opcode_arch = sparc_opcode_lookup_arch (sa->opcode_arch);
 	if (opcode_arch == SPARC_OPCODE_ARCH_BAD)
-	  as_fatal (_("Bad opcode table, broken assembler."));
+	  as_fatal ("Bad opcode table, broken assembler.");
 
 	max_architecture = opcode_arch;
 	architecture_requested = 1;
@@ -463,15 +442,6 @@ md_parse_option (c, arg)
 #ifdef SPARC_BIENDIAN
     case OPTION_LITTLE_ENDIAN:
       target_big_endian = 0;
-      if (default_arch_type != sparclet)
-	as_fatal ("This target does not support -EL");
-      break;
-    case OPTION_LITTLE_ENDIAN_DATA:
-      target_little_endian_data = 1;
-      target_big_endian = 0;
-      if (default_arch_type != sparc86x
-	  && default_arch_type != v9)
-	as_fatal ("This target does not support --little-endian-data");
       break;
     case OPTION_BIG_ENDIAN:
       target_big_endian = 1;
@@ -506,7 +476,7 @@ md_parse_option (c, arg)
 	      }
 	  }
 	if (*l == NULL)
-	  as_fatal (_("No compiled in support for %d bit object file format"),
+	  as_fatal ("No compiled in support for %d bit object file format",
 		    sparc_arch_size);
 	free (list);
       }
@@ -543,7 +513,7 @@ md_parse_option (c, arg)
 
     case 'K':
       if (strcmp (arg, "PIC") != 0)
-	as_warn (_("Unrecognized option following -K"));
+	as_warn ("Unrecognized option following -K");
       else
 	sparc_pic_code = 1;
       break;
@@ -567,7 +537,7 @@ md_show_usage (stream)
   if (! default_init_p)
     init_default_arch ();
 
-  fprintf(stream, _("SPARC options:\n"));
+  fprintf(stream, "SPARC options:\n");
   for (arch = &sparc_arch_table[0]; arch->name; arch++)
     {
       if (arch != &sparc_arch_table[0])
@@ -575,41 +545,39 @@ md_show_usage (stream)
       if (arch->user_option_p)
 	fprintf (stream, "-A%s", arch->name);
     }
-  fprintf (stream, _("\n-xarch=v8plus | -xarch=v8plusa\n"));
-  fprintf (stream, _("\
+  fprintf (stream, "\n-xarch=v8plus | -xarch=v8plusa\n");
+  fprintf (stream, "\
 			specify variant of SPARC architecture\n\
 -bump			warn when assembler switches architectures\n\
 -sparc			ignored\n\
---enforce-aligned-data	force .long, etc., to be aligned correctly\n"));
+--enforce-aligned-data	force .long, etc., to be aligned correctly\n");
 #ifdef OBJ_AOUT
-  fprintf (stream, _("\
--k			generate PIC\n"));
+  fprintf (stream, "\
+-k			generate PIC\n");
 #endif
 #ifdef OBJ_ELF
-  fprintf (stream, _("\
+  fprintf (stream, "\
 -32			create 32 bit object file\n\
--64			create 64 bit object file\n"));
-  fprintf (stream, _("\
-			[default is %d]\n"), default_arch_size);
-  fprintf (stream, _("\
+-64			create 64 bit object file\n");
+  fprintf (stream, "\
+			[default is %d]\n", default_arch_size);
+  fprintf (stream, "\
 -TSO			use Total Store Ordering\n\
 -PSO			use Partial Store Ordering\n\
--RMO			use Relaxed Memory Ordering\n"));
-  fprintf (stream, _("\
-			[default is %s]\n"), (default_arch_size == 64) ? "RMO" : "TSO");
-  fprintf (stream, _("\
+-RMO			use Relaxed Memory Ordering\n");
+  fprintf (stream, "\
+			[default is %s]\n", (default_arch_size == 64) ? "RMO" : "TSO");
+  fprintf (stream, "\
 -KPIC			generate PIC\n\
 -V			print assembler version number\n\
 -q			ignored\n\
 -Qy, -Qn		ignored\n\
--s			ignored\n"));
+-s			ignored\n");
 #endif
 #ifdef SPARC_BIENDIAN
-  fprintf (stream, _("\
+  fprintf (stream, "\
 -EL			generate code for a little endian machine\n\
--EB			generate code for a big endian machine\n\
---little-endian-data	generate code for a machine having big endian\n\
-                        instructions and little endian data."));
+-EB			generate code for a big endian machine\n");
 #endif
 }
 
@@ -693,7 +661,7 @@ md_begin ()
       retval = hash_insert (op_hash, name, (PTR) &sparc_opcodes[i]);
       if (retval != NULL)
 	{
-	  fprintf (stderr, _("internal error: can't hash `%s': %s\n"),
+	  fprintf (stderr, "internal error: can't hash `%s': %s\n",
 		   sparc_opcodes[i].name, retval);
 	  lose = 1;
 	}
@@ -701,7 +669,7 @@ md_begin ()
 	{
 	  if (sparc_opcodes[i].match & sparc_opcodes[i].lose)
 	    {
-	      fprintf (stderr, _("internal error: losing opcode: `%s' \"%s\"\n"),
+	      fprintf (stderr, "internal error: losing opcode: `%s' \"%s\"\n",
 		       sparc_opcodes[i].name, sparc_opcodes[i].args);
 	      lose = 1;
 	    }
@@ -712,7 +680,7 @@ md_begin ()
     }
 
   if (lose)
-    as_fatal (_("Broken assembler.  No assembly attempted."));
+    as_fatal ("Broken assembler.  No assembly attempted.");
 
   for (i = '0'; i < '8'; ++i)
     octal[i] = 1;
@@ -771,8 +739,6 @@ sparc_md_end ()
 	bfd_set_arch_mach (stdoutput, bfd_arch_sparc, bfd_mach_sparc_v8plusa);
       else if (current_architecture == SPARC_OPCODE_ARCH_SPARCLET)
 	bfd_set_arch_mach (stdoutput, bfd_arch_sparc, bfd_mach_sparc_sparclet);
-      else if (default_arch_type == sparc86x && target_little_endian_data)
-	bfd_set_arch_mach (stdoutput, bfd_arch_sparc, bfd_mach_sparc_sparclite_le);
       else
 	{
 	  /* The sparclite is treated like a normal sparc.  Perhaps it shouldn't
@@ -791,13 +757,6 @@ in_signed_range (val, max)
 {
   if (max <= 0)
     abort ();
-  /* Sign-extend the value from the architecture word size, so that
-     0xffffffff is always considered -1 on sparc32.  */
-  if (sparc_arch_size == 32)
-    {
-      bfd_signed_vma sign = (bfd_signed_vma)1 << 31;
-      val = ((val & 0xffffffff) ^ sign) - sign;
-    }
   if (val > max)
     return 0;
   if (val < ~max)
@@ -853,7 +812,7 @@ BSR (val, amount)
      int amount;
 {
   if (sizeof (bfd_vma) <= 4 && amount >= 32)
-    as_fatal (_("Support for 64-bit arithmetic not compiled in."));
+    as_fatal ("Support for 64-bit arithmetic not compiled in.");
   return val >> amount;
 }
 
@@ -908,7 +867,7 @@ md_assemble (str)
 	 F_{UNBR,CONDBR,FBR} set is annullable.  */
       && ((last_insn->flags & (F_UNBR | F_CONDBR | F_FBR)) == 0
 	  || (last_opcode & ANNUL) == 0))
-    as_warn (_("FP branch in delay slot"));
+    as_warn ("FP branch in delay slot");
 
   /* SPARC before v9 requires a nop instruction between a floating
      point instruction and a floating point branch.  We insert one
@@ -924,7 +883,7 @@ md_assemble (str)
       nop_insn.opcode = NOP_INSN;
       nop_insn.reloc = BFD_RELOC_NONE;
       output_insn (insn, &nop_insn);
-      as_warn (_("FP branch preceded by FP instruction; NOP inserted"));
+      as_warn ("FP branch preceded by FP instruction; NOP inserted");
     }
 
   switch (special_case)
@@ -944,9 +903,9 @@ md_assemble (str)
 	    && the_insn.exp.X_op == O_constant)
 	  {
 	    if (the_insn.exp.X_add_number < 0)
-	      as_warn (_("set: used with negative number"));
+	      as_warn ("set: used with negative number");
 	    else if (the_insn.exp.X_add_number > (offsetT) 0xffffffff)
-	      as_warn (_("set: number larger than 4294967295"));
+	      as_warn ("set: number larger than 4294967295");
 	  }
 
 	/* See if operand is absolute and small; skip sethi if so.  */
@@ -997,7 +956,7 @@ md_assemble (str)
 
 	/* The tmp reg should not be the dst reg.  */
 	if (tmpreg == dstreg)
-	  as_warn (_("setx: temporary register same as destination register"));
+	  as_warn ("setx: temporary register same as destination register");
 
 	/* Reset X_add_number, we've extracted it as upper32/lower32.
 	   Otherwise fixup_segment will complain about not being able to
@@ -1142,7 +1101,7 @@ md_assemble (str)
       }
 
     default:
-      as_fatal (_("failed special case insn sanity check"));
+      as_fatal ("failed special case insn sanity check");
     }
 }
 
@@ -1165,13 +1124,8 @@ sparc_ip (str, pinsn)
   int comma = 0;
   int v9_arg_p;
 
-  s = str;
-  if (islower ((unsigned char) *s))
-    {
-      do
-	++s;
-      while (islower ((unsigned char) *s) || isdigit ((unsigned char) *s));
-    }
+  for (s = str; islower ((unsigned char) *s) || (*s >= '0' && *s <= '3'); ++s)
+    ;
 
   switch (*s)
     {
@@ -1188,13 +1142,13 @@ sparc_ip (str, pinsn)
       break;
 
     default:
-      as_fatal (_("Unknown opcode: `%s'"), str);
+      as_fatal ("Unknown opcode: `%s'", str);
     }
   insn = (struct sparc_opcode *) hash_find (op_hash, str);
   *pinsn = insn;
   if (insn == NULL)
     {
-      as_bad (_("Unknown opcode: `%s'"), str);
+      as_bad ("Unknown opcode: `%s'", str);
       return;
     }
   if (comma)
@@ -1232,7 +1186,7 @@ sparc_ip (str, pinsn)
 			if (! parse_keyword_arg (sparc_encode_membar, &s,
 						 &mask))
 			  {
-			    error_message = _(": invalid membar mask name");
+			    error_message = ": invalid membar mask name";
 			    goto error;
 			  }
 			kmask |= mask;
@@ -1246,12 +1200,12 @@ sparc_ip (str, pinsn)
 		  {
 		    if (! parse_const_expr_arg (&s, &kmask))
 		      {
-			error_message = _(": invalid membar mask expression");
+			error_message = ": invalid membar mask expression";
 			goto error;
 		      }
 		    if (kmask < 0 || kmask > 127)
 		      {
-			error_message = _(": invalid membar mask number");
+			error_message = ": invalid membar mask number";
 			goto error;
 		      }
 		  }
@@ -1269,7 +1223,7 @@ sparc_ip (str, pinsn)
 		  {
 		    if (! parse_keyword_arg (sparc_encode_prefetch, &s, &fcn))
 		      {
-			error_message = _(": invalid prefetch function name");
+			error_message = ": invalid prefetch function name";
 			goto error;
 		      }
 		  }
@@ -1277,12 +1231,12 @@ sparc_ip (str, pinsn)
 		  {
 		    if (! parse_const_expr_arg (&s, &fcn))
 		      {
-			error_message = _(": invalid prefetch function expression");
+			error_message = ": invalid prefetch function expression";
 			goto error;
 		      }
 		    if (fcn < 0 || fcn > 31)
 		      {
-			error_message = _(": invalid prefetch function number");
+			error_message = ": invalid prefetch function number";
 			goto error;
 		      }
 		  }
@@ -1310,7 +1264,7 @@ sparc_ip (str, pinsn)
 		    }
 		  if (p->name[0] != s[0])
 		    {
-		      error_message = _(": unrecognizable privileged register");
+		      error_message = ": unrecognizable privileged register";
 		      goto error;
 		    }
 		  if (*args == '?')
@@ -1322,7 +1276,7 @@ sparc_ip (str, pinsn)
 		}
 	      else
 		{
-		  error_message = _(": unrecognizable privileged register");
+		  error_message = ": unrecognizable privileged register";
 		  goto error;
 		}
 
@@ -1346,12 +1300,12 @@ sparc_ip (str, pinsn)
 		    }
 		  if (p->name[0] != s[0])
 		    {
-		      error_message = _(": unrecognizable v9a ancillary state register");
+		      error_message = ": unrecognizable v9a ancillary state register";
 		      goto error;
 		    }
 		  if (*args == '/' && (p->regnum == 20 || p->regnum == 21))
 		    {
-		      error_message = _(": rd on write only ancillary state register");
+		      error_message = ": rd on write only ancillary state register";
 		      goto error;
 		    }		      
 		  if (*args == '/')
@@ -1363,7 +1317,7 @@ sparc_ip (str, pinsn)
 		}
 	      else
 		{
-		  error_message = _(": unrecognizable v9a ancillary state register");
+		  error_message = ": unrecognizable v9a ancillary state register";
 		  goto error;
 		}
 
@@ -1387,7 +1341,7 @@ sparc_ip (str, pinsn)
 			{
 			  if (num < 16 || 31 < num)
 			    {
-			      error_message = _(": asr number must be between 16 and 31");
+			      error_message = ": asr number must be between 16 and 31";
 			      goto error;
 			    }
 			}
@@ -1395,7 +1349,7 @@ sparc_ip (str, pinsn)
 			{
 			  if (num < 0 || 31 < num)
 			    {
-			      error_message = _(": asr number must be between 0 and 31");
+			      error_message = ": asr number must be between 0 and 31";
 			      goto error;
 			    }
 			}
@@ -1405,7 +1359,7 @@ sparc_ip (str, pinsn)
 		    }
 		  else
 		    {
-		      error_message = _(": expecting %asrN");
+		      error_message = ": expecting %asrN";
 		      goto error;
 		    }
 		} /* if %asr */
@@ -1796,9 +1750,9 @@ sparc_ip (str, pinsn)
 		    if (mask >= 64)
 		      {
 			if (SPARC_OPCODE_ARCH_V9_P (max_architecture))
-			  error_message = _(": There are only 64 f registers; [0-63]");
+			  error_message = ": There are only 64 f registers; [0-63]";
 			else
-			  error_message = _(": There are only 32 f registers; [0-31]");
+			  error_message = ": There are only 32 f registers; [0-31]";
 			goto error;
 		      }	/* on error */
 		    else if (mask >= 32)
@@ -1810,7 +1764,7 @@ sparc_ip (str, pinsn)
 			  }
 			else
 			  {
-			    error_message = _(": There are only 32 f registers; [0-31]");
+			    error_message = ": There are only 32 f registers; [0-31]";
 			    goto error;
 			  }
 		      }
@@ -1979,7 +1933,7 @@ sparc_ip (str, pinsn)
 		      && the_insn.reloc == BFD_RELOC_32_PCREL_S2
 		      && in_signed_range (the_insn.exp.X_add_number, 0x3fff))
 		    {
-		      error_message = _(": PC-relative operand can't be a constant");
+		      error_message = ": PC-relative operand can't be a constant";
 		      goto error;
 		    }
 
@@ -2012,7 +1966,7 @@ sparc_ip (str, pinsn)
 		  {
 		    if (! parse_keyword_arg (sparc_encode_asi, &s, &asi))
 		      {
-			error_message = _(": invalid ASI name");
+			error_message = ": invalid ASI name";
 			goto error;
 		      }
 		  }
@@ -2020,12 +1974,12 @@ sparc_ip (str, pinsn)
 		  {
 		    if (! parse_const_expr_arg (&s, &asi))
 		      {
-			error_message = _(": invalid ASI expression");
+			error_message = ": invalid ASI expression";
 			goto error;
 		      }
 		    if (asi < 0 || asi > 255)
 		      {
-			error_message = _(": invalid ASI number");
+			error_message = ": invalid ASI number";
 			goto error;
 		      }
 		  }
@@ -2122,12 +2076,12 @@ sparc_ip (str, pinsn)
 		  {
 		    int n = e.X_add_number;
 		    if (n != e.X_add_number || (n & ~0x1ff) != 0)
-		      as_bad (_("OPF immediate operand out of range (0-0x1ff)"));
+		      as_bad ("OPF immediate operand out of range (0-0x1ff)");
 		    else
 		      opcode |= e.X_add_number << 5;
 		  }
 		else
-		  as_bad (_("non-immediate OPF operand, ignored"));
+		  as_bad ("non-immediate OPF operand, ignored");
 		s = input_line_pointer;
 		input_line_pointer = push;
 		continue;
@@ -2146,7 +2100,7 @@ sparc_ip (str, pinsn)
 		int cpreg;
 		if (! parse_keyword_arg (sparc_encode_sparclet_cpreg, &s, &cpreg))
 		  {
-		    error_message = _(": invalid cpreg name");
+		    error_message = ": invalid cpreg name";
 		    goto error;
 		  }
 		opcode |= (*args == 'U' ? RS1 (cpreg) : RD (cpreg));
@@ -2154,7 +2108,7 @@ sparc_ip (str, pinsn)
 	      }
 
 	    default:
-	      as_fatal (_("failed sanity check."));
+	      as_fatal ("failed sanity check.");
 	    }			/* switch on arg code */
 
 	  /* Break out of for() loop.  */
@@ -2175,7 +2129,7 @@ sparc_ip (str, pinsn)
 	    }
 	  else
 	    {
-	      as_bad (_("Illegal operands%s"), error_message);
+	      as_bad ("Illegal operands%s", error_message);
 	      return;
 	    }
 	}
@@ -2204,7 +2158,7 @@ sparc_ip (str, pinsn)
 	      if (warn_on_bump
 		  && needed_architecture > warn_after_architecture)
 		{
-		  as_warn (_("architecture bumped from \"%s\" to \"%s\" on \"%s\""),
+		  as_warn ("architecture bumped from \"%s\" to \"%s\" on \"%s\"",
 			   sparc_opcode_archs[current_architecture].name,
 			   sparc_opcode_archs[needed_architecture].name,
 			   str);
@@ -2240,8 +2194,8 @@ sparc_ip (str, pinsn)
 		  ++arch;
 		}
 
-	      as_bad (_("Architecture mismatch on \"%s\"."), str);
-	      as_tsktsk (_(" (Requires %s; requested architecture is %s.)"),
+	      as_bad ("Architecture mismatch on \"%s\".", str);
+	      as_tsktsk (" (Requires %s; requested architecture is %s.)",
 			 required_archs,
 			 sparc_opcode_archs[max_architecture].name);
 	      return;
@@ -2335,7 +2289,7 @@ get_expression (str)
       && seg != bss_section
       && seg != undefined_section)
     {
-      the_insn.error = _("bad segment");
+      the_insn.error = "bad segment";
       expr_end = input_line_pointer;
       input_line_pointer = save_in;
       return 1;
@@ -2430,7 +2384,7 @@ md_atof (type, litP, sizeP)
 
     default:
       *sizeP = 0;
-      return _("Bad call to MD_ATOF()");
+      return "Bad call to MD_ATOF()";
     }
 
   t = atof_ieee (input_line_pointer, type, words);
@@ -2469,11 +2423,7 @@ md_number_to_chars (buf, val, n)
 {
   if (target_big_endian)
     number_to_chars_bigendian (buf, val, n);
-  else if (target_little_endian_data
-	   && ((n == 4 || n == 2) && ~now_seg->flags & SEC_ALLOC))
-    /* Output debug words, which are not in allocated sections, as big endian */
-    number_to_chars_bigendian (buf, val, n);
-  else if (target_little_endian_data || ! target_big_endian)
+  else
     number_to_chars_littleendian (buf, val, n);
 }
 
@@ -2551,21 +2501,6 @@ md_apply_fix3 (fixP, value, segment)
       && ! S_IS_COMMON (fixP->fx_addsy)
       && (fixP->fx_addsy->bsym->flags & BSF_SECTION_SYM) == 0)
     fixP->fx_addnumber -= 2 * S_GET_VALUE (fixP->fx_addsy);
-
-  /* When generating PIC code, we need to fiddle to get
-     bfd_install_relocation to do the right thing for a PC relative
-     reloc against a local symbol which we are going to keep.  */
-  if (sparc_pic_code
-      && fixP->fx_r_type == BFD_RELOC_32_PCREL_S2
-      && fixP->fx_addsy != NULL
-      && (S_IS_EXTERNAL (fixP->fx_addsy)
-	  || S_IS_WEAK (fixP->fx_addsy))
-      && S_IS_DEFINED (fixP->fx_addsy)
-      && ! S_IS_COMMON (fixP->fx_addsy))
-    {
-      val = 0;
-      fixP->fx_addnumber -= 2 * S_GET_VALUE (fixP->fx_addsy);
-    }
 #endif
 
   /* If this is a data relocation, just output VAL.  */
@@ -2574,20 +2509,13 @@ md_apply_fix3 (fixP, value, segment)
     {
       md_number_to_chars (buf, val, 2);
     }
-  else if (fixP->fx_r_type == BFD_RELOC_32
-	   || fixP->fx_r_type == BFD_RELOC_SPARC_REV32)
+  else if (fixP->fx_r_type == BFD_RELOC_32)
     {
       md_number_to_chars (buf, val, 4);
     }
   else if (fixP->fx_r_type == BFD_RELOC_64)
     {
       md_number_to_chars (buf, val, 8);
-    }
-  else if (fixP->fx_r_type == BFD_RELOC_VTABLE_INHERIT 
-           || fixP->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
-    {
-      fixP->fx_done = 0;
-      return 1;
     }
   else
     {
@@ -2613,36 +2541,31 @@ md_apply_fix3 (fixP, value, segment)
 
 	case BFD_RELOC_SPARC_11:
 	  if (! in_signed_range (val, 0x7ff))
-	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("relocation overflow"));
+	    as_bad_where (fixP->fx_file, fixP->fx_line, "relocation overflow");
 	  insn |= val & 0x7ff;
 	  break;
 
 	case BFD_RELOC_SPARC_10:
 	  if (! in_signed_range (val, 0x3ff))
-	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("relocation overflow"));
+	    as_bad_where (fixP->fx_file, fixP->fx_line, "relocation overflow");
 	  insn |= val & 0x3ff;
 	  break;
 
 	case BFD_RELOC_SPARC_7:
 	  if (! in_bitfield_range (val, 0x7f))
-	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("relocation overflow"));
+	    as_bad_where (fixP->fx_file, fixP->fx_line, "relocation overflow");
 	  insn |= val & 0x7f;
 	  break;
 
 	case BFD_RELOC_SPARC_6:
 	  if (! in_bitfield_range (val, 0x3f))
-	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("relocation overflow"));
+	    as_bad_where (fixP->fx_file, fixP->fx_line, "relocation overflow");
 	  insn |= val & 0x3f;
 	  break;
 
 	case BFD_RELOC_SPARC_5:
 	  if (! in_bitfield_range (val, 0x1f))
-	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("relocation overflow"));
+	    as_bad_where (fixP->fx_file, fixP->fx_line, "relocation overflow");
 	  insn |= val & 0x1f;
 	  break;
 
@@ -2650,8 +2573,7 @@ md_apply_fix3 (fixP, value, segment)
 	  /* FIXME: simplify */
 	  if (((val > 0) && (val & ~0x3fffc))
 	      || ((val < 0) && (~(val - 1) & ~0x3fffc)))
-	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("relocation overflow"));
+	    as_bad_where (fixP->fx_file, fixP->fx_line, "relocation overflow");
 	  /* FIXME: The +1 deserves a comment.  */
 	  val = (val >> 2) + 1;
 	  insn |= ((val & 0xc000) << 6) | (val & 0x3fff);
@@ -2661,8 +2583,7 @@ md_apply_fix3 (fixP, value, segment)
 	  /* FIXME: simplify */
 	  if (((val > 0) && (val & ~0x1ffffc))
 	      || ((val < 0) && (~(val - 1) & ~0x1ffffc)))
-	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("relocation overflow"));
+	    as_bad_where (fixP->fx_file, fixP->fx_line, "relocation overflow");
 	  /* FIXME: The +1 deserves a comment.  */
 	  val = (val >> 2) + 1;
 	  insn |= val & 0x7ffff;
@@ -2687,8 +2608,7 @@ md_apply_fix3 (fixP, value, segment)
 
 	case BFD_RELOC_SPARC22:
 	  if (val & ~0x003fffff)
-	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("relocation overflow"));
+	    as_bad_where (fixP->fx_file, fixP->fx_line, "relocation overflow");
 	  insn |= (val & 0x3fffff);
 	  break;
 
@@ -2710,8 +2630,7 @@ md_apply_fix3 (fixP, value, segment)
 
 	case BFD_RELOC_SPARC13:
 	  if (! in_signed_range (val, 0x1fff))
-	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("relocation overflow"));
+	    as_bad_where (fixP->fx_file, fixP->fx_line, "relocation overflow");
 	  insn |= val & 0x1fff;
 	  break;
 
@@ -2757,7 +2676,7 @@ md_apply_fix3 (fixP, value, segment)
 	case BFD_RELOC_NONE:
 	default:
 	  as_bad_where (fixP->fx_file, fixP->fx_line,
-			_("bad or unhandled relocation type: 0x%02x"),
+			"bad or unhandled relocation type: 0x%02x",
 			fixP->fx_r_type);
 	  break;
 	}
@@ -2819,9 +2738,6 @@ tc_gen_reloc (section, fixp)
     case BFD_RELOC_SPARC_L44:
     case BFD_RELOC_SPARC_HIX22:
     case BFD_RELOC_SPARC_LOX10:
-    case BFD_RELOC_SPARC_REV32:
-    case BFD_RELOC_VTABLE_ENTRY:
-    case BFD_RELOC_VTABLE_INHERIT:
       code = fixp->fx_r_type;
       break;
     default:
@@ -2877,7 +2793,7 @@ tc_gen_reloc (section, fixp)
   if (reloc->howto == 0)
     {
       as_bad_where (fixp->fx_file, fixp->fx_line,
-		    _("internal error: can't export reloc type %d (`%s')"),
+		    "internal error: can't export reloc type %d (`%s')",
 		    fixp->fx_r_type, bfd_get_reloc_code_name (code));
       return 0;
     }
@@ -2888,14 +2804,6 @@ tc_gen_reloc (section, fixp)
   if (reloc->howto->pc_relative == 0
       || code == BFD_RELOC_SPARC_PC10
       || code == BFD_RELOC_SPARC_PC22)
-    reloc->addend = fixp->fx_addnumber;
-  else if (sparc_pic_code
-	   && fixp->fx_r_type == BFD_RELOC_32_PCREL_S2
-	   && fixp->fx_addsy != NULL
-	   && (S_IS_EXTERNAL (fixp->fx_addsy)
-	       || S_IS_WEAK (fixp->fx_addsy))
-	   && S_IS_DEFINED (fixp->fx_addsy)
-	   && ! S_IS_COMMON (fixp->fx_addsy))
     reloc->addend = fixp->fx_addnumber;
   else
     reloc->addend = fixp->fx_offset - reloc->address;
@@ -2966,24 +2874,6 @@ md_pcrel_from (fixP)
   return ret;
 }
 
-/* Return log2 (VALUE), or -1 if VALUE is not an exact positive power
-   of two.  */
-
-static int
-log2 (value)
-     int value;
-{
-  int shift;
-
-  if (value <= 0)
-    return -1;
-
-  for (shift = 0; (value & 1) == 0; value >>= 1)
-    ++shift;
-
-  return (value == 1) ? shift : -1;
-}
-
 /*
  * sort of like s_lcomm
  */
@@ -3012,7 +2902,7 @@ s_reserve (ignore)
 
   if (*input_line_pointer != ',')
     {
-      as_bad (_("Expected comma after name"));
+      as_bad ("Expected comma after name");
       ignore_rest_of_line ();
       return;
     }
@@ -3021,7 +2911,7 @@ s_reserve (ignore)
 
   if ((size = get_absolute_expression ()) < 0)
     {
-      as_bad (_("BSS length (%d.) <0! Ignored."), size);
+      as_bad ("BSS length (%d.) <0! Ignored.", size);
       ignore_rest_of_line ();
       return;
     }				/* bad length */
@@ -3033,7 +2923,7 @@ s_reserve (ignore)
   if (strncmp (input_line_pointer, ",\"bss\"", 6) != 0
       && strncmp (input_line_pointer, ",\".bss\"", 7) != 0)
     {
-      as_bad (_("bad .reserve segment -- expected BSS segment"));
+      as_bad ("bad .reserve segment -- expected BSS segment");
       return;
     }
 
@@ -3050,43 +2940,38 @@ s_reserve (ignore)
       SKIP_WHITESPACE ();
       if (*input_line_pointer == '\n')
 	{
-	  as_bad (_("missing alignment"));
-	  ignore_rest_of_line ();
+	  as_bad ("Missing alignment");
 	  return;
 	}
 
-      align = (int) get_absolute_expression ();
-
+      align = get_absolute_expression ();
 #ifndef OBJ_ELF
       if (align > max_alignment)
 	{
 	  align = max_alignment;
-	  as_warn (_("alignment too large; assuming %d"), align);
+	  as_warn ("Alignment too large: %d. assumed.", align);
 	}
 #endif
-
       if (align < 0)
 	{
-	  as_bad (_("negative alignment"));
-	  ignore_rest_of_line ();
-	  return;
-	}
-
-      if (align != 0)
-	{
-	  temp = log2 (align);
-	  if (temp < 0)
-	    {
-	      as_bad (_("alignment not a power of 2"));
-	      ignore_rest_of_line ();
-	      return;
-	    }
-
-	  align = temp;
+	  align = 0;
+	  as_warn ("Alignment negative. 0 assumed.");
 	}
 
       record_alignment (bss_section, align);
-    }
+
+      /* convert to a power of 2 alignment */
+      for (temp = 0; (align & 1) == 0; align >>= 1, ++temp);;
+
+      if (align != 1)
+	{
+	  as_bad ("Alignment not a power of 2");
+	  ignore_rest_of_line ();
+	  return;
+	}			/* not a power of two */
+
+      align = temp;
+    }				/* if has optional alignment */
   else
     align = 0;
 
@@ -3120,10 +3005,6 @@ s_reserve (ignore)
 	  S_SET_SEGMENT (symbolP, bss_section);
 
 	  subseg_set (current_seg, current_subseg);
-
-#ifdef OBJ_ELF
-	  S_SET_SIZE (symbolP, size);
-#endif
 	}
     }
   else
@@ -3153,14 +3034,14 @@ s_common (ignore)
   SKIP_WHITESPACE ();
   if (*input_line_pointer != ',')
     {
-      as_bad (_("Expected comma after symbol-name"));
+      as_bad ("Expected comma after symbol-name");
       ignore_rest_of_line ();
       return;
     }
   input_line_pointer++;		/* skip ',' */
   if ((temp = get_absolute_expression ()) < 0)
     {
-      as_bad (_(".COMMon length (%d.) <0! Ignored."), temp);
+      as_bad (".COMMon length (%d.) <0! Ignored.", temp);
       ignore_rest_of_line ();
       return;
     }
@@ -3170,7 +3051,7 @@ s_common (ignore)
   *p = c;
   if (S_IS_DEFINED (symbolP) && ! S_IS_COMMON (symbolP))
     {
-      as_bad (_("Ignoring attempt to re-define symbol"));
+      as_bad ("Ignoring attempt to re-define symbol");
       ignore_rest_of_line ();
       return;
     }
@@ -3178,7 +3059,7 @@ s_common (ignore)
     {
       if (S_GET_VALUE (symbolP) != (valueT) size)
 	{
-	  as_warn (_("Length of .comm \"%s\" is already %ld. Not changed to %d."),
+	  as_warn ("Length of .comm \"%s\" is already %ld. Not changed to %d.",
 		   S_GET_NAME (symbolP), (long) S_GET_VALUE (symbolP), size);
 	}
     }
@@ -3192,7 +3073,7 @@ s_common (ignore)
   know (symbolP->sy_frag == &zero_address_frag);
   if (*input_line_pointer != ',')
     {
-      as_bad (_("Expected comma after common length"));
+      as_bad ("Expected comma after common length");
       ignore_rest_of_line ();
       return;
     }
@@ -3201,22 +3082,18 @@ s_common (ignore)
   if (*input_line_pointer != '"')
     {
       temp = get_absolute_expression ();
-
 #ifndef OBJ_ELF
       if (temp > max_alignment)
 	{
 	  temp = max_alignment;
-	  as_warn (_("alignment too large; assuming %d"), temp);
+	  as_warn ("Common alignment too large: %d. assumed", temp);
 	}
 #endif
-
       if (temp < 0)
 	{
-	  as_bad (_("negative alignment"));
-	  ignore_rest_of_line ();
-	  return;
+	  temp = 0;
+	  as_warn ("Common alignment negative; 0 assumed");
 	}
-
 #ifdef OBJ_ELF
       if (symbolP->local)
 	{
@@ -3227,19 +3104,7 @@ s_common (ignore)
 
 	  old_sec = now_seg;
 	  old_subsec = now_subseg;
-
-	  if (temp == 0)
-	    align = 0;
-	  else
-	    align = log2 (temp);
-
-	  if (align < 0)
-	    {
-	      as_bad (_("alignment not a power of 2"));
-	      ignore_rest_of_line ();
-	      return;
-	    }
-
+	  align = temp;
 	  record_alignment (bss_section, align);
 	  subseg_set (bss_section, 0);
 	  if (align)
@@ -3252,17 +3117,15 @@ s_common (ignore)
 	  *p = 0;
 	  S_SET_SEGMENT (symbolP, bss_section);
 	  S_CLEAR_EXTERNAL (symbolP);
-	  S_SET_SIZE (symbolP, size);
 	  subseg_set (old_sec, old_subsec);
 	}
       else
-#endif /* OBJ_ELF */
+#endif
 	{
 	allocate_common:
 	  S_SET_VALUE (symbolP, (valueT) size);
 #ifdef OBJ_ELF
 	  S_SET_ALIGN (symbolP, temp);
-	  S_SET_SIZE (symbolP, size);
 #endif
 	  S_SET_EXTERNAL (symbolP);
 	  S_SET_SEGMENT (symbolP, bfd_com_section_ptr);
@@ -3302,7 +3165,7 @@ s_common (ignore)
       p++;
     c = *p;
     *p = '\0';
-    as_bad (_("bad .common segment %s"), input_line_pointer + 1);
+    as_bad ("bad .common segment %s", input_line_pointer + 1);
     *p = c;
     input_line_pointer = p;
     ignore_rest_of_line ();
@@ -3354,7 +3217,7 @@ s_seg (ignore)
       subseg_set (data_section, 255);	/* FIXME-SOMEDAY */
       return;
     }
-  as_bad (_("Unknown segment type"));
+  as_bad ("Unknown segment type");
   demand_empty_rest_of_line ();
 }
 
@@ -3423,16 +3286,20 @@ sparc_cons_align (nbytes)
       return;
     }
 
-  nalign = log2 (nbytes);
+  nalign = 0;
+  while ((nbytes & 1) == 0)
+    {
+      ++nalign;
+      nbytes >>= 1;
+    }
+
   if (nalign == 0)
     return;
-
-  assert (nalign > 0);
 
   if (now_seg == absolute_section)
     {
       if ((abs_section_offset & ((1 << nalign) - 1)) != 0)
-	as_bad (_("misaligned data"));
+	as_bad ("misaligned data");
       return;
     }
 
@@ -3451,34 +3318,21 @@ sparc_handle_align (fragp)
 {
   if (fragp->fr_type == rs_align_code && !fragp->fr_subtype
       && fragp->fr_next->fr_address - fragp->fr_address - fragp->fr_fix != 0)
-    as_bad_where (fragp->fr_file, fragp->fr_line, _("misaligned data"));
+    as_bad_where (fragp->fr_file, fragp->fr_line, "misaligned data");
   if (fragp->fr_type == rs_align_code && fragp->fr_subtype == 1024)
     {
       int count = fragp->fr_next->fr_address - fragp->fr_address - fragp->fr_fix;
       
-      if (count >= 4
-	  && !(count & 3)
-	  && count <= 1024
-	  && !((long)(fragp->fr_literal + fragp->fr_fix) & 3))
+      if (count >= 4 && !(count & 3) && count <= 1024 && !((long)(fragp->fr_literal + fragp->fr_fix) & 3))
         {
           unsigned *p = (unsigned *)(fragp->fr_literal + fragp->fr_fix);
           int i;
           
-          for (i = 0; i < count; i += 4, p++)
-            if (INSN_BIG_ENDIAN)
-              number_to_chars_bigendian ((char *)p, 0x01000000, 4); /* emit nops */
-            else
-              number_to_chars_littleendian ((char *)p, 0x10000000, 4);
-
+          for (i = 0; i < count; i += 4)
+            *p++ = 0x01000000; /* nop */
           if (SPARC_OPCODE_ARCH_V9_P (max_architecture) && count > 8)
-            {
-	      char *waddr = &fragp->fr_literal[fragp->fr_fix];
-	      unsigned wval = (0x30680000 | count >> 2); /* ba,a,pt %xcc, 1f */
-	      if (INSN_BIG_ENDIAN)
-		number_to_chars_bigendian (waddr, wval, 4);
-	      else
-		number_to_chars_littleendian (waddr, wval, 4);
-            }
+            *(unsigned *)(fragp->fr_literal + fragp->fr_fix) =
+              0x30680000 | (count >> 2); /* ba,a,pt %xcc, 1f */
           fragp->fr_var = count;
         }
     }
@@ -3493,59 +3347,18 @@ sparc_elf_final_processing ()
   /* Set the Sparc ELF flag bits.  FIXME: There should probably be some
      sort of BFD interface for this.  */
   if (sparc_arch_size == 64)
-    {
-      switch (sparc_memory_model)
-	{
-	case MM_RMO:
-	  elf_elfheader (stdoutput)->e_flags |= EF_SPARCV9_RMO;
-	  break;
-	case MM_PSO:
-	  elf_elfheader (stdoutput)->e_flags |= EF_SPARCV9_PSO;
-	  break;
-	default:
-	  break;
-	}
-    }
+    switch (sparc_memory_model)
+      {
+      case MM_RMO:
+        elf_elfheader (stdoutput)->e_flags |= EF_SPARCV9_RMO;
+        break;
+      case MM_PSO:
+        elf_elfheader (stdoutput)->e_flags |= EF_SPARCV9_PSO;
+        break;
+      }
   else if (current_architecture >= SPARC_OPCODE_ARCH_V9)
     elf_elfheader (stdoutput)->e_flags |= EF_SPARC_32PLUS;
   if (current_architecture == SPARC_OPCODE_ARCH_V9A)
     elf_elfheader (stdoutput)->e_flags |= EF_SPARC_SUN_US1;
 }
 #endif
-
-/* This is called by emit_expr via TC_CONS_FIX_NEW when creating a
-   reloc for a cons.  We could use the definition there, except that
-   we want to handle little endian relocs specially.  */
-
-void
-cons_fix_new_sparc (frag, where, nbytes, exp)
-     fragS *frag;
-     int where;
-     unsigned int nbytes;
-     expressionS *exp;
-{
-  bfd_reloc_code_real_type r;
-
-  r = (nbytes == 1 ? BFD_RELOC_8 :
-       (nbytes == 2 ? BFD_RELOC_16 :
-	(nbytes == 4 ? BFD_RELOC_32 : BFD_RELOC_64)));
-
-  if (target_little_endian_data && nbytes == 4
-      && now_seg->flags & SEC_ALLOC)  
-    r = BFD_RELOC_SPARC_REV32;
-  fix_new_exp (frag, where, (int) nbytes, exp, 0, r);
-}
-
-#ifdef OBJ_ELF
-int
-elf32_sparc_force_relocation (fixp)
-      struct fix *fixp;
-{
-  if (fixp->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-      || fixp->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
-    return 1;
- 
-  return 0;
-}
-#endif
-

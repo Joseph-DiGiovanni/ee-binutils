@@ -85,10 +85,8 @@ static unsigned long d10v_insert_operand PARAMS (( unsigned long insn, int op_ty
 static int parallel_ok PARAMS ((struct d10v_opcode *opcode1, unsigned long insn1, 
 				struct d10v_opcode *opcode2, unsigned long insn2,
 				int exec_type));
-static symbolS * find_symbol_matching_register PARAMS ((expressionS *));
 
-struct option md_longopts[] =
-{
+struct option md_longopts[] = {
 #define OPTION_NOWARNSWAP (OPTION_MD_BASE)
   {"nowarnswap", no_argument, NULL, OPTION_NOWARNSWAP},
   {NULL, no_argument, NULL, 0}
@@ -215,8 +213,8 @@ void
 md_show_usage (stream)
   FILE *stream;
 {
-  fprintf(stream, _("D10V options:\n\
--O                      optimize.  Will do some operations in parallel.\n"));
+  fprintf(stream, "D10V options:\n\
+-O                      optimize.  Will do some operations in parallel.\n");
 } 
 
 int
@@ -271,7 +269,7 @@ md_atof (type, litP, sizeP)
       break;
     default:
       *sizeP = 0;
-      return _("bad call to md_atof");
+      return "bad call to md_atof";
     }
 
   t = atof_ieee (input_line_pointer, type, words);
@@ -476,9 +474,9 @@ get_operands (exp)
 	}
       
       if (exp[numops].X_op == O_illegal) 
-	as_bad (_("illegal operand"));
+	as_bad ("illegal operand");
       else if (exp[numops].X_op == O_absent) 
-	as_bad (_("missing operand"));
+	as_bad ("missing operand");
 
       numops++;
       p = input_line_pointer;
@@ -518,7 +516,7 @@ d10v_insert_operand (insn, op_type, value, left, fix)
 
   /* truncate to the proper number of bits */
   if (check_range (value, bits, d10v_operands[op_type].flags))
-    as_bad_where (fix->fx_file, fix->fx_line, _("operand out of range: %d"), value);
+    as_bad_where (fix->fx_file, fix->fx_line, "operand out of range: %d", value);
 
   value &= 0x7FFFFFFF >> (31 - bits);
   insn |= (value << shift);
@@ -567,7 +565,7 @@ build_insn (opcode, opers, insn)
 	  /* now create a fixup */
 
 	  if (fixups->fc >= MAX_INSN_FIXUPS)
-	    as_fatal (_("too many fixups"));
+	    as_fatal ("too many fixups");
 
 	  if (AT_WORD_P (&opers[i]))
 	    {
@@ -600,7 +598,7 @@ build_insn (opcode, opers, insn)
 
       /* truncate to the proper number of bits */
       if ((opers[i].X_op == O_constant) && check_range (number, bits, flags))
-	as_bad (_("operand out of range: %d"),number);
+	as_bad("operand out of range: %d",number);
       number &= 0x7FFFFFFF >> (31 - bits);
       insn = insn | (number << shift);
     }
@@ -661,7 +659,7 @@ write_1_short (opcode, insn, fx)
   int i, where;
 
   if (opcode->exec_type & PARONLY)
-    as_fatal (_("Instruction must be executed in parallel with another instruction."));
+    as_fatal ("Instruction must be executed in parallel with another instruction.");
 
   /* the other container needs to be NOP */
   /* according to 4.3.1: for FM=00, sub-instructions performed only
@@ -713,10 +711,10 @@ write_2_short (opcode1, insn1, opcode2, insn2, exec_type, fx)
 
   if ( (exec_type != 1) && ((opcode1->exec_type & PARONLY)
 	                || (opcode2->exec_type & PARONLY)))
-    as_fatal (_("Instruction must be executed in parallel"));
+    as_fatal("Instruction must be executed in parallel");
   
   if ( (opcode1->format & LONG_OPCODE) || (opcode2->format & LONG_OPCODE))
-    as_fatal (_("Long instructions may not be combined."));
+    as_fatal ("Long instructions may not be combined.");
 
   if(opcode1->exec_type & BRANCH_LINK && exec_type == 0)
     {
@@ -756,22 +754,22 @@ write_2_short (opcode1, insn1, opcode2, insn2, exec_type, fx)
       break;
     case 1:	/* parallel */
       if (opcode1->exec_type & SEQ || opcode2->exec_type & SEQ)
-	as_fatal (_("One of these instructions may not be executed in parallel."));
+	as_fatal ("One of these instructions may not be executed in parallel.");
 
       if (opcode1->unit == IU)
 	{
 	  if (opcode2->unit == IU)
-	    as_fatal (_("Two IU instructions may not be executed in parallel"));
+	    as_fatal ("Two IU instructions may not be executed in parallel");
           if (!flag_warn_suppress_instructionswap)
-	    as_warn (_("Swapping instruction order"));
+	    as_warn ("Swapping instruction order");
  	  insn = FM00 | (insn2 << 15) | insn1;
 	}
       else if (opcode2->unit == MU)
 	{
 	  if (opcode1->unit == MU)
-	    as_fatal (_("Two MU instructions may not be executed in parallel"));
+	    as_fatal ("Two MU instructions may not be executed in parallel");
           if (!flag_warn_suppress_instructionswap)
-	    as_warn (_("Swapping instruction order"));
+	    as_warn ("Swapping instruction order");
 	  insn = FM00 | (insn2 << 15) | insn1;
 	}
       else
@@ -781,33 +779,19 @@ write_2_short (opcode1, insn1, opcode2, insn2, exec_type, fx)
 	}
       break;
     case 2:	/* sequential */
-      if (opcode1->unit != IU)
-	insn = FM01 | (insn1 << 15) | insn2;  
-      else if (opcode2->unit == MU || opcode2->unit == EITHER)
-	{
-          if (!flag_warn_suppress_instructionswap)
-	    as_warn (_("Swapping instruction order"));
-	  insn = FM10 | (insn2 << 15) | insn1;  
-	}
-      else
-	as_fatal (_("IU instruction may not be in the left container"));
+      if (opcode1->unit == IU)
+	as_fatal ("IU instruction may not be in the left container");
+      insn = FM01 | (insn1 << 15) | insn2;  
       fx = fx->next;
       break;
     case 3:	/* reverse sequential */
-      if (opcode2->unit != MU)
-	insn = FM10 | (insn1 << 15) | insn2;
-      else if (opcode1->unit == IU || opcode1->unit == EITHER)
-	{
-          if (!flag_warn_suppress_instructionswap)
-	    as_warn (_("Swapping instruction order"));
-	  insn = FM01 | (insn2 << 15) | insn1;  
-	}
-      else
-	as_fatal (_("MU instruction may not be in the right container"));
+      if (opcode2->unit == MU)
+	as_fatal ("MU instruction may not be in the right container");
+      insn = FM10 | (insn1 << 15) | insn2;  
       fx = fx->next;
       break;
     default:
-      as_fatal (_("unknown execution type passed to write_2_short()"));
+      as_fatal("unknown execution type passed to write_2_short()");
     }
 
   f = frag_more(4);
@@ -979,16 +963,16 @@ static unsigned long prev_insn;
 static struct d10v_opcode *prev_opcode = 0;
 static subsegT prev_subseg;
 static segT prev_seg = 0;;
-static int etype = 0;		/* saved extype.  used for multiline instructions */
 
 void
 md_assemble (str)
      char *str;
 {
-  struct d10v_opcode * opcode;
+  struct d10v_opcode *opcode;
   unsigned long insn;
-  int extype = 0;		/* execution type; parallel, etc */
-  char * str2;
+  int extype=0;			/* execution type; parallel, etc */
+  static int etype=0;		/* saved extype.  used for multiline instructions */
+  char *str2;
 
   if (etype == 0)
     {
@@ -1015,12 +999,12 @@ md_assemble (str)
 	  
 	  /* if two instructions are present and we already have one saved
 	     then first write it out */
-	  d10v_cleanup ();
+	  d10v_cleanup();
 	  
 	  /* assemble first instruction and save it */
 	  prev_insn = do_assemble (str, &prev_opcode);
 	  if (prev_insn == -1)
-	    as_fatal (_("can't find opcode "));
+	    as_fatal ("can't find opcode ");
 	  fixups = fixups->next;
 	  str = str2 + 2;
 	}
@@ -1034,7 +1018,7 @@ md_assemble (str)
 	  etype = extype;
 	  return;
 	}
-      as_fatal (_("can't find opcode "));
+      as_fatal ("can't find opcode ");
     }
 
   if (etype)
@@ -1047,8 +1031,8 @@ md_assemble (str)
   if (opcode->format & LONG_OPCODE) 
     {
       if (extype) 
-	as_fatal (_("Unable to mix instructions as specified"));
-      d10v_cleanup ();
+	as_fatal("Unable to mix instructions as specified");
+      d10v_cleanup();
       write_long (opcode, insn, fixups);
       prev_opcode = NULL;
       return;
@@ -1065,7 +1049,7 @@ md_assemble (str)
   else
     {
       if (extype) 
-	as_fatal (_("Unable to mix instructions as specified"));
+	as_fatal("Unable to mix instructions as specified");
       /* save off last instruction so it may be packed on next pass */
       prev_opcode = opcode;
       prev_insn = insn;
@@ -1091,29 +1075,29 @@ do_assemble (str, opcode)
   expressionS myops[6];
   unsigned long insn;
 
-  /* Drop leading whitespace.  */
+  /* Drop leading whitespace */
   while (*str == ' ')
     str++;
 
-  /* Find the opcode end.  */
+  /* find the opcode end */
   for (op_start = op_end = (unsigned char *) (str);
        *op_end
        && nlen < 20
        && !is_end_of_line[*op_end] && *op_end != ' ';
        op_end++)
     {
-      name[nlen] = tolower (op_start[nlen]);
+      name[nlen] = tolower(op_start[nlen]);
       nlen++;
     }
   name[nlen] = 0;
 
   if (nlen == 0)
-    return -1;
+    return (-1);
   
-  /* Find the first opcode with the proper name.  */
+  /* find the first opcode with the proper name */
   *opcode = (struct d10v_opcode *)hash_find (d10v_hash, name);
   if (*opcode == NULL)
-      as_fatal (_("unknown opcode: %s"),name);
+      as_fatal ("unknown opcode: %s",name);
 
   save = input_line_pointer;
   input_line_pointer = op_end;
@@ -1125,29 +1109,6 @@ do_assemble (str, opcode)
   insn = build_insn ((*opcode), myops, 0); 
   return (insn);
 }
-
-/* Find the symbol which has the same name as the register in the given expression.  */
-static symbolS *
-find_symbol_matching_register (exp)
-     expressionS * exp;
-{
-  int i;
-  
-  if (exp->X_op != O_register)
-    return NULL;
-  
-  /* Find the name of the register.  */
-  for (i = d10v_reg_name_cnt (); i--;)
-    if (d10v_predefined_registers [i].value == exp->X_add_number)
-      break;
-
-  if (i < 0)
-    abort ();
-
-  /* Now see if a symbol has been defined with the same name.  */
-  return symbol_find (d10v_predefined_registers [i].name);
-}
-
 
 /* find_opcode() gets a pointer to an entry in the opcode table.       */
 /* It must look at all opcodes with the same name and use the operands */
@@ -1194,7 +1155,7 @@ find_opcode (opcode, myops)
 		  & (OPERAND_GPR | OPERAND_ACC0 | OPERAND_ACC1
 		     | OPERAND_FFLAG | OPERAND_CFLAG | OPERAND_CONTROL)))
 	    {
-	      as_bad (_("bad opcode or operands"));
+	      as_bad ("bad opcode or operands");
 	      return 0;
 	    }
 	}
@@ -1243,7 +1204,7 @@ find_opcode (opcode, myops)
 		}
 	      next_opcode++;
 	    }
-	  as_fatal (_("value out of range"));
+	  as_fatal ("value out of range");
 	}
       else
 	{
@@ -1265,9 +1226,9 @@ find_opcode (opcode, myops)
 	      int X_op = myops[i].X_op;
 	      int num = myops[i].X_add_number;
 
-	      if (X_op == 0)
+	      if (X_op==0)
 		{
-		  match = 0;
+		  match=0;
 		  break;
 		}
 	      
@@ -1279,68 +1240,40 @@ find_opcode (opcode, myops)
 			     | OPERAND_FFLAG | OPERAND_CFLAG
 			     | OPERAND_CONTROL)))
 		    {
-		      match = 0;
+		      match=0;
 		      break;
 		    }
 		}
 	      
-	      if (((flags & OPERAND_MINUS)   && ((X_op != O_absent) || (num != OPERAND_MINUS))) ||
-		  ((flags & OPERAND_PLUS)    && ((X_op != O_absent) || (num != OPERAND_PLUS))) ||
+	      if (((flags & OPERAND_MINUS) && ((X_op != O_absent) || (num != OPERAND_MINUS))) ||
+		  ((flags & OPERAND_PLUS) && ((X_op != O_absent) || (num != OPERAND_PLUS))) ||
 		  ((flags & OPERAND_ATMINUS) && ((X_op != O_absent) || (num != OPERAND_ATMINUS))) ||
-		  ((flags & OPERAND_ATPAR)   && ((X_op != O_absent) || (num != OPERAND_ATPAR))) ||
-		  ((flags & OPERAND_ATSIGN)  && ((X_op != O_absent) || (num != OPERAND_ATSIGN))))
+		  ((flags & OPERAND_ATPAR) && ((X_op != O_absent) || (num != OPERAND_ATPAR))) ||
+		  ((flags & OPERAND_ATSIGN) && ((X_op != O_absent) || (num != OPERAND_ATSIGN))))
 		{
-		  match = 0;
+		  match=0;
 		  break;
-		}
-	      
-	      /* Unfortunatly, for the indirect operand in instructions such as
-		 ``ldb r1, @(c,r14)'' this function can be passed X_op == O_register
-		 (because 'c' is a valid register name).  However we cannot just
-		 ignore the case when X_op == O_register but flags & OPERAND_REG is
-		 null, so we check to see if a symbol of the same name as the register
-		 exists.  If the symbol does exist, then the parser was unable to
-		 distinguish the two cases and we fix things here.  (Ref: PR14826) */
-	      
-	      if (!(flags & OPERAND_REG) && (X_op == O_register))
-		{
-		  symbolS * sym;
-		  
-		  sym = find_symbol_matching_register (& myops[i]);
-		  
-		  if (sym != NULL)
-		    {
-		      myops [i].X_op == X_op == O_symbol;
-		      myops [i].X_add_symbol = sym;
-		    }
-		  else
-		    as_bad
-		      (_("illegal operand - register name found where none expected"));
-		}
+		}	      
 	    }
-	  
-	  /* We're only done if the operands matched so far AND there
-	     are no more to check.  */
-	  if (match && myops[i].X_op == 0) 
+	  /* we're only done if the operands matched so far AND there
+	     are no more to check */
+	  if (match && myops[i].X_op==0) 
 	    break;
 	  else
 	    match = 0;
 
-	  next_opcode = opcode + 1;
-	  
+	  next_opcode = opcode+1;
 	  if (next_opcode->opcode == 0) 
 	    break;
-	  
-	  if (strcmp (next_opcode->name, opcode->name))
+	  if (strcmp(next_opcode->name, opcode->name))
 	    break;
-	  
 	  opcode = next_opcode;
 	}
     }
 
   if (!match)  
     {
-      as_bad (_("bad opcode or operands"));
+      as_bad ("bad opcode or operands");
       return (0);
     }
 
@@ -1351,7 +1284,7 @@ find_opcode (opcode, myops)
     {
       if ((d10v_operands[opcode->operands[i]].flags & OPERAND_EVEN) &&
 	  (myops[i].X_add_number & 1)) 
-	as_fatal (_("Register number must be EVEN"));
+	as_fatal("Register number must be EVEN");
       if (myops[i].X_op == O_register)
 	{
 	  if (!(d10v_operands[opcode->operands[i]].flags & OPERAND_REG)) 
@@ -1382,16 +1315,10 @@ tc_gen_reloc (seg, fixp)
   if (reloc->howto == (reloc_howto_type *) NULL)
     {
       as_bad_where (fixp->fx_file, fixp->fx_line,
-                    _("reloc %d not supported by object file format"), (int)fixp->fx_r_type);
+                    "reloc %d not supported by object file format", (int)fixp->fx_r_type);
       return NULL;
     }
-
-  if (fixp->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-      || fixp->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
-    reloc->address = fixp->fx_offset;
-
   reloc->addend = fixp->fx_addnumber;
-
   return reloc;
 }
 
@@ -1445,7 +1372,7 @@ md_apply_fix3 (fixp, valuep, seg)
 	    {
 	      /* We don't actually support subtracting a symbol.  */
  	      as_bad_where (fixp->fx_file, fixp->fx_line,
-			    _("expression too complex"));
+			    "expression too complex");
 	    }
 	}
     }
@@ -1486,17 +1413,6 @@ md_apply_fix3 (fixp, valuep, seg)
 	bfd_putb16 ((bfd_vma) value, (unsigned char *) where);
       else
 	{
-	  struct d10v_opcode *rep, *repi;
-
-	  rep = (struct d10v_opcode *) hash_find (d10v_hash, "rep");
-	  repi = (struct d10v_opcode *) hash_find (d10v_hash, "repi");
-	  if ((insn & FM11) == FM11
-	      && (repi != NULL && (insn & repi->mask) == repi->opcode
-		  || rep != NULL && (insn & rep->mask) == rep->opcode)
-	      && value < 4)
-	    as_fatal
-	      (_("line %d: rep or repi must include at least 4 instructions"),
-	       fixp->fx_line);
 	  insn = d10v_insert_operand (insn, op_type, (offsetT)value, left, fixp);
 	  bfd_putb32 ((bfd_vma) insn, (unsigned char *) where);  
 	}
@@ -1507,14 +1423,8 @@ md_apply_fix3 (fixp, valuep, seg)
     case BFD_RELOC_16:
       bfd_putb16 ((bfd_vma) value, (unsigned char *) where);
       break;
-
-    case BFD_RELOC_VTABLE_INHERIT:
-    case BFD_RELOC_VTABLE_ENTRY:
-      fixp->fx_done = 0;
-      return 1;
-
     default:
-      as_fatal (_("line %d: unknown relocation type: 0x%x"),fixp->fx_line,fixp->fx_r_type);
+      as_fatal ("line %d: unknown relocation type: 0x%x",fixp->fx_line,fixp->fx_r_type);
     }
   return 0;
 }
@@ -1529,12 +1439,11 @@ d10v_cleanup ()
   segT seg;
   subsegT subseg;
 
-  if (prev_opcode && etype == 0)
+  if (prev_opcode)
     {
       seg = now_seg;
       subseg = now_subseg;
-      if (prev_seg)
-	subseg_set (prev_seg, prev_subseg);
+      subseg_set (prev_seg, prev_subseg);
       write_1_short (prev_opcode, prev_insn, fixups->next);
       subseg_set (seg, subseg);
       prev_opcode = NULL;
@@ -1602,35 +1511,3 @@ md_operand (expressionP)
     }
 }
 
-boolean
-d10v_fix_adjustable (fixP)
-   fixS *fixP;
-{
-
-  if (fixP->fx_addsy == NULL)
-    return 1;
-  
-  /* Prevent all adjustments to global symbols. */
-  if (S_IS_EXTERN (fixP->fx_addsy))
-    return 0;
-  if (S_IS_WEAK (fixP->fx_addsy))
-    return 0;
-
-  /* We need the symbol name for the VTABLE entries */
-  if (fixP->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-      || fixP->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
-    return 0;
-
-  return 1;
-}
-
-int
-d10v_force_relocation (fixp)
-      struct fix *fixp;
-{
-  if (fixp->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-      || fixp->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
-    return 1;
-
-  return 0;
-}

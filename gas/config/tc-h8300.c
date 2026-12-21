@@ -1,5 +1,5 @@
 /* tc-h8300.c -- Assemble code for the Hitachi H8/300
-   Copyright (C) 1991, 92, 93, 94, 95, 96, 97, 1998 Free Software Foundation.
+   Copyright (C) 1991, 92, 93, 94, 95, 96, 1997 Free Software Foundation.
 
    This file is part of GAS, the GNU Assembler.
 
@@ -251,7 +251,7 @@ parse_reg (src, mode, reg, direction)
       *mode = L_32 | REG | direction;
       *reg = src[2] - '0';
       if (!Hmode)
-	as_warn (_("Reg not valid for H8/300"));
+	as_warn ("Reg not valid for H8/300");
       return len;
     }
   if (len == 2 && src[0] == 'e' && src[1] >= '0' && src[1] <= '7')
@@ -259,7 +259,7 @@ parse_reg (src, mode, reg, direction)
       *mode = L_16 | REG | direction;
       *reg = src[1] - '0' + 8;
       if (!Hmode)
-	as_warn (_("Reg not valid for H8/300"));
+	as_warn ("Reg not valid for H8/300");
       return len;
     }
 
@@ -302,7 +302,7 @@ parse_exp (s, op)
   input_line_pointer = s;
   expression (op);
   if (op->X_op == O_absent)
-    as_bad (_("missing operand"));
+    as_bad ("missing operand");
   new = input_line_pointer;
   input_line_pointer = save;
   return new;
@@ -420,17 +420,17 @@ get_operand (ptr, op, dst, direction)
       high = src[6] - '0';
 
       if (high < low)
-	as_bad (_("Invalid register list for ldm/stm\n"));
+	as_bad ("Invalid register list for ldm/stm\n");
 
       if (low % 2)
-	as_bad (_("Invalid register list for ldm/stm\n"));
+	as_bad ("Invalid register list for ldm/stm\n");
 
-      if (high - low > 3)
-	as_bad (_("Invalid register list for ldm/stm\n"));
+      if (high - low > 4)
+	as_bad ("Invalid register list for ldm/stm\n");
 
-      if (high - low != 1
+      if (high - low != 2
 	  && low % 4)
-	as_bad (_("Invalid register list for ldm/stm\n"));
+	as_bad ("Invalid register list for ldm/stm\n");
 
       /* Even sicker.  We encode two registers into op->reg.  One
 	 for the low register to save, the other for the high
@@ -487,7 +487,7 @@ get_operand (ptr, op, dst, direction)
 
 
 	  if ((mode & SIZE) != PSIZE)
-	    as_bad (_("Wrong size pointer register for architecture."));
+	    as_bad ("Wrong size pointer register for architecture.");
 	  op->mode = RDDEC;
 	  op->reg = num;
 	  *ptr = src + len;
@@ -515,7 +515,7 @@ get_operand (ptr, op, dst, direction)
 
 	  if (*src != ',')
 	    {
-	      as_bad (_("expected @(exp, reg16)"));
+	      as_bad ("expected @(exp, reg16)");
 	      return;
 
 	    }
@@ -524,7 +524,7 @@ get_operand (ptr, op, dst, direction)
 	  len = parse_reg (src, &mode, &op->reg, direction);
 	  if (len == 0 || !(mode & REG))
 	    {
-	      as_bad (_("expected @(exp, reg16)"));
+	      as_bad ("expected @(exp, reg16)");
 	      return;
 	    }
 	  op->mode |= DISP | direction;
@@ -534,7 +534,7 @@ get_operand (ptr, op, dst, direction)
 
 	  if (*src != ')' && '(')
 	    {
-	      as_bad (_("expected @(exp, reg16)"));
+	      as_bad ("expected @(exp, reg16)");
 	      return;
 	    }
 	  *ptr = src + 1;
@@ -550,14 +550,14 @@ get_operand (ptr, op, dst, direction)
 	    {
 	      src++;
 	      if ((mode & SIZE) != PSIZE)
-		as_bad (_("Wrong size pointer register for architecture."));
+		as_bad ("Wrong size pointer register for architecture.");
 	      op->mode = RSINC;
 	      op->reg = num;
 	      *ptr = src;
 	      return;
 	    }
 	  if ((mode & SIZE) != PSIZE)
-	    as_bad (_("Wrong size pointer register for architecture."));
+	    as_bad ("Wrong size pointer register for architecture.");
 
 	  op->mode = direction | IND | PSIZE;
 	  op->reg = num;
@@ -614,7 +614,7 @@ get_operand (ptr, op, dst, direction)
 	    }
 	  else
 	    {
-	      as_bad (_("expect :8 or :16 here"));
+	      as_bad ("expect :8 or :16 here");
 	    }
 	}
       else
@@ -820,7 +820,7 @@ check_operand (operand, width, string)
 	    }
 	  else 
 	    {
-	      as_warn (_("operand %s0x%lx out of range."), string,
+	      as_warn ("operand %s0x%lx out of range.", string,
 		       (unsigned long) operand->exp.X_add_number);
 	    }
 	}
@@ -907,7 +907,7 @@ do_a_fix_imm (offset, operand, relaxmode)
 	    idx = R_RELLONG;
 	  break;
 	default:
-	  as_bad(_("Can't work out size of operand.\n"));
+	  as_bad("Can't work out size of operand.\n");
 	case L_16:
 	  size = 2;
 	  where = 0;
@@ -921,13 +921,7 @@ do_a_fix_imm (offset, operand, relaxmode)
 	  size = 1;
 	  where = 0;
 	  idx = R_RELBYTE;
-	  /* This used to use a cast to char, but that fails if char is an
-	     unsigned type.  We can't use `signed char', as that isn't valid
-	     K&R C.  */
-	  if (operand->exp.X_add_number & 0x80)
-	    operand->exp.X_add_number |= ((offsetT) -1 << 8);
-	  else
-	    operand->exp.X_add_number &= 0xff;
+	  operand->exp.X_add_number = (char)operand->exp.X_add_number;
 	}
 
       fix_new_exp (frag_now,
@@ -961,8 +955,7 @@ build_bytes (this_try, operand)
   char *p = asnibbles;
 
   if (!(this_try->inbase || Hmode))
-    as_warn (_("Opcode `%s' with these operand types not available in H8/300 mode"),
-	     this_try->name);
+    as_warn ("Opcode `%s' not available in H8/300 mode", this_try->name);
 
   while (*nibble_ptr != E)
     {
@@ -1013,7 +1006,7 @@ build_bytes (this_try, operand)
 		  nib = 0x8 | c;
 		  break;
 		default:
-		  as_bad (_("Need #1 or #2 here"));
+		  as_bad ("Need #1 or #2 here");
 		}
 	    }
 	  else if (c & KBIT)
@@ -1028,12 +1021,12 @@ build_bytes (this_try, operand)
 		  break;
 		case 4:
 		  if (!Hmode)
-		    as_warn (_("#4 not valid on H8/300."));
+		    as_warn ("#4 not valid on H8/300.");
 		  nib = 9;
 		  break;
 
 		default:
-		  as_bad (_("Need #1 or #2 here"));
+		  as_bad ("Need #1 or #2 here");
 		  break;
 		}
 	      /* stop it making a fix */
@@ -1109,19 +1102,12 @@ build_bytes (this_try, operand)
 
 	  if (operand[i].exp.X_add_number & 1)
 	    {
-	      as_warn (_("branch operand has odd offset (%lx)\n"),
+	      as_warn ("branch operand has odd offset (%lx)\n",
 		       (unsigned long) operand->exp.X_add_number);
 	    }
 
-	  operand[i].exp.X_add_number -= 1;
-	  /* This used to use a cast to char, but that fails if char is an
-	     unsigned type.  We can't use `signed char', as that isn't valid
-	     K&R C.  */
-	  if (operand[i].exp.X_add_number & 0x80)
-	    operand[i].exp.X_add_number |= ((offsetT) -1 << 8);
-	  else
-	    operand[i].exp.X_add_number &= 0xff;
-
+	  operand[i].exp.X_add_number =
+	    (char) (operand[i].exp.X_add_number - 1);
 	  fix_new_exp (frag_now,
 		       output - frag_now->fr_literal + where,
 		       size,
@@ -1147,7 +1133,7 @@ build_bytes (this_try, operand)
 	  check_operand (operand + i, Hmode ? 0xffffff : 0xffff, "@");
 	  if (operand[i].exp.X_add_number & 1)
 	    {
-	      as_warn (_("branch operand has odd offset (%lx)\n"),
+	      as_warn ("branch operand has odd offset (%lx)\n",
 		       (unsigned long) operand->exp.X_add_number);
 	    }
 	  if (!Hmode)
@@ -1188,7 +1174,7 @@ clever_message (opcode, operand)
 	    case RD16:
 	      if (operand[argn].mode != RD16)
 		{
-		  as_bad (_("destination operand must be 16 bit register"));
+		  as_bad ("destination operand must be 16 bit register");
 		  return;
 
 		}
@@ -1198,7 +1184,7 @@ clever_message (opcode, operand)
 
 	      if (operand[argn].mode != RS8)
 		{
-		  as_bad (_("source operand must be 8 bit register"));
+		  as_bad ("source operand must be 8 bit register");
 		  return;
 		}
 	      break;
@@ -1206,14 +1192,14 @@ clever_message (opcode, operand)
 	    case ABS16DST:
 	      if (operand[argn].mode != ABS16DST)
 		{
-		  as_bad (_("destination operand must be 16bit absolute address"));
+		  as_bad ("destination operand must be 16bit absolute address");
 		  return;
 		}
 	      break;
 	    case RD8:
 	      if (operand[argn].mode != RD8)
 		{
-		  as_bad (_("destination operand must be 8 bit register"));
+		  as_bad ("destination operand must be 8 bit register");
 		  return;
 		}
 	      break;
@@ -1222,7 +1208,7 @@ clever_message (opcode, operand)
 	    case ABS16SRC:
 	      if (operand[argn].mode != ABS16SRC)
 		{
-		  as_bad (_("source operand must be 16bit absolute address"));
+		  as_bad ("source operand must be 16bit absolute address");
 		  return;
 		}
 	      break;
@@ -1230,7 +1216,7 @@ clever_message (opcode, operand)
 	    }
 	}
     }
-  as_bad (_("invalid operands"));
+  as_bad ("invalid operands");
 }
 
 /* This is the guts of the machine-dependent assembler.  STR points to a
@@ -1276,7 +1262,7 @@ md_assemble (str)
 
   if (op_end == op_start)
     {
-      as_bad (_("can't find opcode "));
+      as_bad ("can't find opcode ");
     }
   c = *op_end;
 
@@ -1287,7 +1273,7 @@ md_assemble (str)
 
   if (opcode == NULL)
     {
-      as_bad (_("unknown opcode"));
+      as_bad ("unknown opcode");
       return;
     }
 
@@ -1333,7 +1319,7 @@ md_assemble (str)
     {
       if (opcode->size != *dot)
 	{
-	  as_warn (_("mismatch between opcode size and operand size"));
+	  as_warn ("mismatch between opcode size and operand size");
 	}
     }
 
@@ -1345,7 +1331,7 @@ void
 tc_crawl_symbol_chain (headers)
      object_headers * headers;
 {
-  printf (_("call to tc_crawl_symbol_chain \n"));
+  printf ("call to tc_crawl_symbol_chain \n");
 }
 
 symbolS *
@@ -1359,7 +1345,7 @@ void
 tc_headers_hook (headers)
      object_headers * headers;
 {
-  printf (_("call to tc_headers_hook \n"));
+  printf ("call to tc_headers_hook \n");
 }
 
 /* Various routines to kill one day */
@@ -1410,7 +1396,7 @@ md_atof (type, litP, sizeP)
 
     default:
       *sizeP = 0;
-      return _("Bad call to MD_ATOF()");
+      return "Bad call to MD_ATOF()";
     }
   t = atof_ieee (input_line_pointer, type, words);
   if (t)
@@ -1445,11 +1431,34 @@ md_show_usage (stream)
 {
 }
 
+int md_short_jump_size;
+
 void
 tc_aout_fix_to_chars ()
 {
-  printf (_("call to tc_aout_fix_to_chars \n"));
+  printf ("call to tc_aout_fix_to_chars \n");
   abort ();
+}
+
+void
+md_create_short_jump (ptr, from_addr, to_addr, frag, to_symbol)
+     char *ptr;
+     addressT from_addr;
+     addressT to_addr;
+     fragS *frag;
+     symbolS *to_symbol;
+{
+  as_fatal ("failed sanity check.");
+}
+
+void
+md_create_long_jump (ptr, from_addr, to_addr, frag, to_symbol)
+     char *ptr;
+     addressT from_addr, to_addr;
+     fragS *frag;
+     symbolS *to_symbol;
+{
+  as_fatal ("failed sanity check.");
 }
 
 void
@@ -1458,7 +1467,7 @@ md_convert_frag (headers, seg, fragP)
      segT seg;
      fragS *fragP;
 {
-  printf (_("call to md_convert_frag \n"));
+  printf ("call to md_convert_frag \n");
   abort ();
 }
 
@@ -1498,12 +1507,14 @@ md_apply_fix (fixP, val)
     }
 }
 
+int md_long_jump_size;
+
 int
 md_estimate_size_before_relax (fragP, segment_type)
      register fragS *fragP;
      register segT segment_type;
 {
-  printf (_("call tomd_estimate_size_before_relax \n"));
+  printf ("call tomd_estimate_size_before_relax \n");
   abort ();
 }
 

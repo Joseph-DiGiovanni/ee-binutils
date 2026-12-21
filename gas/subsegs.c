@@ -298,16 +298,6 @@ subseg_set_rest (seg, subseg)
 
       *lastPP = newP;
       newP->frch_next = frcP;	/* perhaps NULL */
-
-#ifdef BFD_ASSEMBLER
-      {
-	segment_info_type *seginfo;
-	seginfo = seg_info (seg);
-	if (seginfo && seginfo->frchainP == frcP)
-	  seginfo->frchainP = newP;
-      }
-#endif
-      
       frcP = newP;
     }
   /*
@@ -376,7 +366,7 @@ subseg_new (segname, subseg)
     return new_seg;
   }
 #else
-  as_bad (_("Attempt to switch to nonexistent segment \"%s\""), segname);
+  as_bad ("Attempt to switch to nonexistent segment \"%s\"", segname);
   return now_seg;
 #endif
 }
@@ -533,25 +523,10 @@ section_symbol (sec)
       || symbol_table_frozen
 #endif
       )
-    {
-      /* Here we know it won't be going into the symbol table.  */
-      s = symbol_create (sec->name, sec, 0, &zero_address_frag);
-    }
+    /* Here we know it won't be going into the symbol table.  */
+    s = symbol_create (sec->name, sec, 0, &zero_address_frag);
   else
-    {
-      s = symbol_find_base (sec->name, 0);
-      if (s == NULL)
-	s = symbol_new (sec->name, sec, 0, &zero_address_frag);
-      else
-	{
-	  if (S_GET_SEGMENT (s) == undefined_section)
-	    {
-	      S_SET_SEGMENT (s, sec);
-	      s->sy_frag = &zero_address_frag;
-	    }
-	}
-    }
-
+    s = symbol_new (sec->name, sec, 0, &zero_address_frag);
   S_CLEAR_EXTERNAL (s);
 
   /* Use the BFD section symbol, if possible.  */

@@ -1,5 +1,5 @@
 /* tc-m32r.c -- Assembler for the Mitsubishi M32R.
-   Copyright (C) 1996, 1997, 1998, 1999 Free Software Foundation.
+   Copyright (C) 1996, 1997, 1998 Free Software Foundation.
 
    This file is part of GAS, the GNU Assembler.
 
@@ -23,40 +23,22 @@
 #include "as.h"
 #include "subsegs.h"     
 #include "symcat.h"
-#include "opcodes/m32r-desc.h"
-#include "opcodes/m32r-opc.h"
-#include "cgen.h"
+#include "cgen-opc.h"
 
-/* Linked list of symbols that are debugging symbols to be defined as the
-   beginning of the current instruction.  */
-typedef struct sym_link
-{
-  struct sym_link *next;
-  symbolS	  *symbol;
-} sym_linkS;
-
-static sym_linkS *debug_sym_link = (sym_linkS *)0;
-  
-/* Structure to hold all of the different components describing
-   an individual instruction.  */
+/* Structure to hold all of the different components describing an individual instruction.  */
 typedef struct
 {
   const CGEN_INSN *	insn;
   const CGEN_INSN *	orig_insn;
   CGEN_FIELDS		fields;
-#if CGEN_INT_INSN_P
-  CGEN_INSN_INT         buffer [1];
-#define INSN_VALUE(buf) (*(buf))
+#ifdef CGEN_INT_INSN
+  cgen_insn_t       	buffer [CGEN_MAX_INSN_SIZE / sizeof (cgen_insn_t)];
 #else
-  unsigned char         buffer [CGEN_MAX_INSN_SIZE];
-#define INSN_VALUE(buf) (buf)
+  char                  buffer [CGEN_MAX_INSN_SIZE];
 #endif
   char *		addr;
   fragS *		frag;
-  int                   num_fixups;
-  fixS *                fixups [GAS_CGEN_MAX_FIXUPS];
   int                   indices [MAX_OPERAND_INSTANCES];
-  sym_linkS		*debug_sym_link;
 }
 m32r_insn;
 
@@ -74,22 +56,9 @@ static int seen_relaxable_p = 0;
    This flag does not apply to them.  */
 static int m32r_relax;
 
-#if 0 /* not supported yet */
 /* If non-NULL, pointer to cpu description file to read.
    This allows runtime additions to the assembler.  */
-static const char * m32r_cpu_desc;
-#endif
-
-/* Non-zero if warn when a high/shigh reloc has no matching low reloc.
-   Each high/shigh reloc must be paired with it's low cousin in order to
-   properly calculate the addend in a relocatable link (since there is a
-   potential carry from the low to the high/shigh).
-   This option is off by default though for user-written assembler code it
-   might make sense to make the default be on (i.e. have gcc pass a flag
-   to turn it off).  This warning must not be on for GCC created code as
-   optimization may delete the low but not the high/shigh (at least we
-   shouldn't assume or require it to).  */
-static int warn_unmatched_high = 0;
+static char * m32r_cpu_desc;
 
 
 /* stuff for .scomm symbols.  */
@@ -134,18 +103,10 @@ const char * md_shortopts = M32R_SHORTOPTS;
 struct option md_longopts[] =
 {
 
-  /* Sigh.  I guess all warnings must now have both variants.  */
-#define OPTION_WARN_UNMATCHED (OPTION_MD_BASE + 4)
-  {"warn-unmatched-high", OPTION_WARN_UNMATCHED},
-  {"Wuh", OPTION_WARN_UNMATCHED},
-#define OPTION_NO_WARN_UNMATCHED (OPTION_MD_BASE + 5)
-  {"no-warn-unmatched-high", OPTION_WARN_UNMATCHED},
-  {"Wnuh", OPTION_WARN_UNMATCHED},
-
 #if 0 /* not supported yet */
-#define OPTION_RELAX  (OPTION_MD_BASE + 6)
+#define OPTION_RELAX  (OPTION_MD_BASE + 3)
   {"relax", no_argument, NULL, OPTION_RELAX},
-#define OPTION_CPU_DESC (OPTION_MD_BASE + 7)
+#define OPTION_CPU_DESC (OPTION_MD_BASE + 4)
   {"cpu-desc", required_argument, NULL, OPTION_CPU_DESC},
 #endif
 
@@ -160,14 +121,6 @@ md_parse_option (c, arg)
 {
   switch (c)
     {
-
-    case OPTION_WARN_UNMATCHED:
-      warn_unmatched_high = 1;
-      break;
-
-    case OPTION_NO_WARN_UNMATCHED:
-      warn_unmatched_high = 0;
-      break;
       
 #if 0 /* not supported yet */
     case OPTION_RELAX:
@@ -177,7 +130,6 @@ md_parse_option (c, arg)
       m32r_cpu_desc = arg;
       break;
 #endif
-
     default:
       return 0;
     }
@@ -188,30 +140,17 @@ void
 md_show_usage (stream)
   FILE * stream;
 {
-  fprintf (stream, _(" M32R specific command line options:\n"));
-
-
-  fprintf (stream, _("\
-  -warn-unmatched-high    warn when an (s)high reloc has no matching low reloc\n"));
-  fprintf (stream, _("\
-  -no-warn-unmatched-high do not warn about missing low relocs\n"));
-  fprintf (stream, _("\
-  -Wuh                    synonym for -warn-unmatched-high\n"));
-  fprintf (stream, _("\
-  -Wnuh                   synonym for -no-warn-unmatched-high\n"));
 
 #if 0
-  fprintf (stream, _("\
-  -relax                 create linker relaxable code\n"));
-  fprintf (stream, _("\
-  -cpu-desc              provide runtime cpu description file\n"));
+  fprintf (stream, "\
+--relax			create linker relaxable code\n");
+  fprintf (stream, "\
+--cpu-desc		provide runtime cpu description file\n");
 #endif
 } 
 
 static void fill_insn PARAMS ((int));
 static void m32r_scomm PARAMS ((int));
-static void debug_sym PARAMS ((int));
-static void expand_debug_syms PARAMS ((sym_linkS *, int));
 
 /* Set by md_assemble for use by m32r_fill_insn.  */
 static subsegT prev_subseg;
@@ -220,10 +159,9 @@ static segT prev_seg;
 /* The target specific pseudo-ops which we support.  */
 const pseudo_typeS md_pseudo_table[] =
 {
-  { "word",	cons,		4 },
-  { "fillinsn", fill_insn,	0 },
-  { "scomm",	m32r_scomm,	0 },
-  { "debugsym",	debug_sym,	0 },
+  { "word", cons, 4 },
+  { "fillinsn", fill_insn, 0 },
+  { "scomm", m32r_scomm, 0 },
   { NULL, NULL, 0 }
 };
 
@@ -243,8 +181,7 @@ m32r_do_align (n, fill, len, max)
      int          len;
      int          max;
 {
-  /* Only do this if the fill pattern wasn't specified.  */
-  if (fill == NULL
+  if ((fill == NULL || (* fill == 0 && len == 1))
       && (now_seg->flags & SEC_CODE) != 0
       /* Only do this special handling if aligning to at least a
 	 4 byte boundary.  */
@@ -273,12 +210,18 @@ m32r_do_align (n, fill, len, max)
 	  frag_align_pattern (n, multi_nop_pattern, sizeof multi_nop_pattern,
 			      max ? max - 2 : 0);
 	}
-      
-      prev_insn.insn = NULL;
       return 1;
     }
 
   return 0;
+}
+
+static void
+assemble_nop (opcode)
+     int opcode;
+{
+  char * f = frag_more (2);
+  md_number_to_chars (f, opcode, 2);
 }
 
 /* If the last instruction was the first of 2 16 bit insns,
@@ -299,78 +242,8 @@ fill_insn (ignore)
   seen_relaxable_p = 0;
 }
 
-/* Record the symbol so that when we output the insn, we can create
-   a symbol that is at the start of the instruction.  This is used
-   to emit the label for the start of a breakpoint without causing
-   the assembler to emit a NOP if the previous instruction was a
-   16 bit instruction.  */
-
-static void
-debug_sym (ignore)
-     int ignore;
-{
-  register char *name;
-  register char delim;
-  register char *end_name;
-  register symbolS *symbolP;
-  register sym_linkS *link;
-
-  name = input_line_pointer;
-  delim = get_symbol_end ();
-  end_name = input_line_pointer;
- 
-  if ((symbolP = symbol_find (name)) == NULL
-      && (symbolP = md_undefined_symbol (name)) == NULL)
-    {
-      symbolP = symbol_new (name, undefined_section, 0, &zero_address_frag);
-    }
-
-  symbol_table_insert (symbolP);
-  if (S_IS_DEFINED (symbolP) && S_GET_SEGMENT (symbolP) != reg_section)
-    /* xgettext:c-format */
-    as_bad (_("symbol `%s' already defined"), S_GET_NAME (symbolP));
-
-  else
-    {
-      link = (sym_linkS *) xmalloc (sizeof (sym_linkS));
-      link->symbol = symbolP;
-      link->next = debug_sym_link;
-      debug_sym_link = link;
-      symbolP->local = 1;
-    }
-
-  *end_name = delim;
-  demand_empty_rest_of_line ();
-}
-
-/* Second pass to expanding the debug symbols, go through linked
-   list of symbols and reassign the address.  */
-
-static void
-expand_debug_syms (syms, align)
-     sym_linkS *syms;
-     int align;
-{
-  char *save_input_line = input_line_pointer;
-  sym_linkS *next_syms;
-
-  if (!syms)
-    return;
-
-  (void) m32r_do_align (align, NULL, 0, 0);
-  for (; syms != (sym_linkS *)0; syms = next_syms)
-    {
-      symbolS *symbolP = syms->symbol;
-      next_syms = syms->next;
-      input_line_pointer = ".\n";
-      pseudo_set (symbolP);
-      free ((char *)syms);
-    }
-
-  input_line_pointer = save_input_line;
-}
-
 /* Cover function to fill_insn called after a label and at end of assembly.
+
    The result is always 1: we're called in a conditional to see if the
    current line is a label.  */
 
@@ -386,16 +259,10 @@ m32r_fill_insn (done)
       subseg_set (prev_seg, prev_subseg);
       
       fill_insn (0);
-
+      
       subseg_set (seg, subseg);
     }
-
-  if (done && debug_sym_link)
-    {
-      expand_debug_syms (debug_sym_link, 1);
-      debug_sym_link = (sym_linkS *)0;
-    }
-
+  
   return 1;
 }
 
@@ -407,21 +274,14 @@ md_begin ()
   subsegT  subseg;
 
   /* Initialize the `cgen' interface.  */
-  
-  /* Set the machine number and endian.  */
-  gas_cgen_cpu_desc = m32r_cgen_cpu_open (CGEN_CPU_OPEN_MACHS, 0,
-					  CGEN_CPU_OPEN_ENDIAN,
-					  CGEN_ENDIAN_BIG,
-					  CGEN_CPU_OPEN_END);
-  m32r_cgen_init_asm (gas_cgen_cpu_desc);
-
-  /* The operand instance table is used during optimization to determine
-     which insns can be executed in parallel.  It is also used to give
-     warnings regarding operand interference in parallel insns.  */
-  m32r_cgen_init_opinst_table (gas_cgen_cpu_desc);
 
   /* This is a callback from cgen to gas to parse operands.  */
-  cgen_set_parse_operand_fn (gas_cgen_cpu_desc, gas_cgen_parse_operand);
+  cgen_parse_operand_fn = cgen_parse_operand;
+  
+  /* Set the machine number and endian.  */
+  CGEN_SYM (init_asm) (0 /* mach number */,
+		       target_big_endian ?
+		       CGEN_ENDIAN_BIG : CGEN_ENDIAN_LITTLE);
 
 #if 0 /* not supported yet */
   /* If a runtime cpu description file was provided, parse it.  */
@@ -429,7 +289,7 @@ md_begin ()
     {
       const char * errmsg;
 
-      errmsg = cgen_read_cpu_file (gas_cgen_cpu_desc, m32r_cpu_desc);
+      errmsg = cgen_read_cpu_file (m32r_cpu_desc);
       if (errmsg != NULL)
 	as_bad ("%s: %s", m32r_cpu_desc, errmsg);
     }
@@ -477,15 +337,10 @@ md_assemble (str)
   char *    str2 = NULL;
 
   /* Initialize GAS's cgen interface for a new instruction.  */
-  gas_cgen_init_parse ();
+  cgen_asm_init_parse ();
 
   
-  insn.debug_sym_link = debug_sym_link;
-  debug_sym_link = (sym_linkS *)0;
-
-  insn.insn = m32r_cgen_assemble_insn
-    (gas_cgen_cpu_desc, str, & insn.fields, insn.buffer, & errmsg);
-  
+  insn.insn = CGEN_SYM (assemble_insn) (str, & insn.fields, insn.buffer, & errmsg);
   if (!insn.insn)
     {
       as_bad (errmsg);
@@ -499,68 +354,55 @@ md_assemble (str)
       if (prev_insn.insn || seen_relaxable_p)
 	{
 	  /* ??? If calling fill_insn too many times turns us into a memory
-	     pig, can we call a fn to assemble a nop instead of
-	     !seen_relaxable_p?  */
+	     pig, can we call assemble_nop instead of !seen_relaxable_p?  */
 	  fill_insn (0);
 	}
-
-      expand_debug_syms (insn.debug_sym_link, 2);
-
-      /* Doesn't really matter what we pass for RELAX_P here.  */
-      gas_cgen_finish_insn (insn.insn, insn.buffer,
-			    CGEN_FIELDS_BITSIZE (& insn.fields), 1, NULL);
+      
+      (void) cgen_asm_finish_insn (insn.insn, insn.buffer,
+				   CGEN_FIELDS_BITSIZE (& insn.fields));
     }
   else
     {
-      int on_32bit_boundary_p;
-
+      
       if (CGEN_INSN_BITSIZE (insn.insn) != 16)
 	abort();
-
-      insn.orig_insn = insn.insn;
-
-      /* Compute whether we're on a 32 bit boundary or not.
-	 prev_insn.insn is NULL when we're on a 32 bit boundary.  */
-      on_32bit_boundary_p = prev_insn.insn == NULL;
-
-
-      expand_debug_syms (insn.debug_sym_link, 1);
-
-      {
-	int i;
-	finished_insnS fi;
-
-	/* Ensure each pair of 16 bit insns is in the same frag.  */
-	frag_grow (4);
-
-	gas_cgen_finish_insn (insn.orig_insn, insn.buffer,
-			      CGEN_FIELDS_BITSIZE (& insn.fields),
-			      1 /*relax_p*/, &fi);
-	insn.addr = fi.addr;
-	insn.frag = fi.frag;
-	insn.num_fixups = fi.num_fixups;
-	for (i = 0; i < fi.num_fixups; ++i)
-	  insn.fixups[i] = fi.fixups[i];
-      }
-
+      
+      /* Get the indices of the operands of the instruction.  */
+      insn.insn = m32r_cgen_get_insn_operands (insn.insn,
+					       bfd_getb16 ((char *) insn.buffer),
+					       16,
+					       insn.indices);
+      if (insn.insn == NULL)
+	as_fatal ("internal error: m32r_cgen_get_insn_operands failed");
 
       /* Keep track of whether we've seen a pair of 16 bit insns.
 	 prev_insn.insn is NULL when we're on a 32 bit boundary.  */
-      if (on_32bit_boundary_p)
-	prev_insn = insn;
+      if (prev_insn.insn)
+	{
+	  
+	  prev_insn.insn = NULL;
+	}
       else
-	prev_insn.insn = NULL;
+	{
+	  prev_insn = insn;
+	}
+
+      /* Record the frag that might be used by this insn.  */
+      insn.frag = frag_now;
+      insn.addr = cgen_asm_finish_insn (insn.insn, insn.buffer,
+				   CGEN_FIELDS_BITSIZE (& insn.fields));
+
       
       /* If the insn needs the following one to be on a 32 bit boundary
 	 (e.g. subroutine calls), fill this insn's slot.  */
-      if (on_32bit_boundary_p
-	  && CGEN_INSN_ATTR_VALUE (insn.orig_insn, CGEN_INSN_FILL_SLOT) != 0)
+      if (prev_insn.insn != NULL
+	  && CGEN_INSN_ATTR (insn.insn, CGEN_INSN_FILL_SLOT) != 0)
 	fill_insn (0);
 
       /* If this is a relaxable insn (can be replaced with a larger version)
 	 mark the fact so that we can emit an alignment directive for a
 	 following 32 bit insn if we see one.   */
-      if (CGEN_INSN_ATTR_VALUE (insn.orig_insn, CGEN_INSN_RELAXABLE) != 0)
+      if (CGEN_INSN_ATTR (insn.insn, CGEN_INSN_RELAXABLE) != 0)
 	seen_relaxable_p = 1;
     }
 
@@ -627,7 +469,7 @@ m32r_scomm (ignore)
   SKIP_WHITESPACE ();
   if (* input_line_pointer != ',')
     {
-      as_bad (_("Expected comma after symbol-name: rest of line ignored."));
+      as_bad ("Expected comma after symbol-name: rest of line ignored.");
       ignore_rest_of_line ();
       return;
     }
@@ -635,8 +477,7 @@ m32r_scomm (ignore)
   input_line_pointer ++;		/* skip ',' */
   if ((size = get_absolute_expression ()) < 0)
     {
-      /* xgettext:c-format */
-      as_warn (_(".SCOMMon length (%ld.) <0! Ignored."), (long) size);
+      as_warn (".SCOMMon length (%ld.) <0! Ignored.", (long) size);
       ignore_rest_of_line ();
       return;
     }
@@ -650,7 +491,7 @@ m32r_scomm (ignore)
       align = get_absolute_expression ();
       if (align <= 0)
 	{
-	  as_warn (_("ignoring bad alignment"));
+	  as_warn ("ignoring bad alignment");
 	  align = 8;
 	}
     }
@@ -661,7 +502,7 @@ m32r_scomm (ignore)
 	continue;
       if (align != 1)
 	{
-	  as_bad (_("Common alignment not a power of 2"));
+	  as_bad ("Common alignment not a power of 2");
 	  ignore_rest_of_line ();
 	  return;
 	}
@@ -675,8 +516,7 @@ m32r_scomm (ignore)
 
   if (S_IS_DEFINED (symbolP))
     {
-      /* xgettext:c-format */
-      as_bad (_("Ignoring attempt to re-define symbol `%s'."),
+      as_bad ("Ignoring attempt to re-define symbol `%s'.",
 	      S_GET_NAME (symbolP));
       ignore_rest_of_line ();
       return;
@@ -684,8 +524,7 @@ m32r_scomm (ignore)
 
   if (S_GET_VALUE (symbolP) && S_GET_VALUE (symbolP) != (valueT) size)
     {
-      /* xgettext:c-format */
-      as_bad (_("Length of .scomm \"%s\" is already %ld. Not changed to %ld."),
+      as_bad ("Length of .scomm \"%s\" is already %ld. Not changed to %ld.",
 	      S_GET_NAME (symbolP),
 	      (long) S_GET_VALUE (symbolP),
 	      (long) size);
@@ -818,6 +657,7 @@ md_estimate_size_before_relax (fragP, segment)
      segT    segment;
 {
   int    old_fr_fix = fragP->fr_fix;
+  char * opcode = fragP->fr_opcode;
 
   /* The only thing we have to handle here are symbols outside of the
      current segment.  They may be undefined or in a different segment in
@@ -834,7 +674,7 @@ md_estimate_size_before_relax (fragP, segment)
 
 #if 0 /* Can't use this, but leave in for illustration.  */     
       /* Change 16 bit insn to 32 bit insn.  */
-      fragP->fr_opcode[0] |= 0x80;
+      opcode[0] |= 0x80;
 
       /* Increase known (fixed) size of fragment.  */
       fragP->fr_fix += 2;
@@ -844,7 +684,7 @@ md_estimate_size_before_relax (fragP, segment)
 	       fragP->fr_symbol,
 	       fragP->fr_offset, 1 /* pcrel */,
 	       /* FIXME: Can't use a real BFD reloc here.
-		  gas_cgen_md_apply_fix3 can't handle it.  */
+		  cgen_md_apply_fix3 can't handle it.  */
 	       BFD_RELOC_M32R_26_PCREL);
 
       /* Mark this fragment as finished.  */
@@ -863,7 +703,7 @@ md_estimate_size_before_relax (fragP, segment)
 	    if ((strcmp (CGEN_INSN_MNEMONIC (insn),
 			 CGEN_INSN_MNEMONIC (fragP->fr_cgen.insn))
 		 == 0)
-		&& CGEN_INSN_ATTR_VALUE (insn, CGEN_INSN_RELAX))
+		&& CGEN_INSN_ATTR (insn, CGEN_INSN_RELAX))
 	      break;
 	  }
 	if (i == 4)
@@ -929,7 +769,7 @@ md_convert_frag (abfd, sec, fragP)
     {
       /* symbol must be resolved by linker */
       if (fragP->fr_offset & 3)
-	as_warn (_("Addend to unresolved symbol not on word boundary."));
+	as_warn ("Addend to unresolved symbol not on word boundary.");
       addend = fragP->fr_offset >> 2;
     }
   else
@@ -947,21 +787,19 @@ md_convert_frag (abfd, sec, fragP)
     {
       assert (fragP->fr_subtype != 1);
       assert (fragP->fr_cgen.insn != 0);
-      gas_cgen_record_fixup (fragP,
-			     /* Offset of branch insn in frag.  */
-			     fragP->fr_fix + extension - 4,
-			     fragP->fr_cgen.insn,
-			     4 /*length*/,
-			     /* FIXME: quick hack */
+      cgen_record_fixup (fragP,
+			 /* Offset of branch insn in frag.  */
+			 fragP->fr_fix + extension - 4,
+			 fragP->fr_cgen.insn,
+			 4 /*length*/,
+			 /* FIXME: quick hack */
 #if 0
-			     cgen_operand_lookup_by_num (gas_cgen_cpu_desc,
-							 fragP->fr_cgen.opindex),
+			 CGEN_OPERAND_ENTRY (fragP->fr_cgen.opindex),
 #else
-			     cgen_operand_lookup_by_num (gas_cgen_cpu_desc,
-							 M32R_OPERAND_DISP24),
+			 CGEN_OPERAND_ENTRY (M32R_OPERAND_DISP24),
 #endif
-			     fragP->fr_cgen.opinfo,
-			     fragP->fr_symbol, fragP->fr_offset);
+			 fragP->fr_cgen.opinfo,
+			 fragP->fr_symbol, fragP->fr_offset);
     }
 
 #define SIZE_FROM_RELAX_STATE(n) ((n) == 1 ? 1 : 3)
@@ -999,12 +837,12 @@ md_pcrel_from_section (fixP, sec)
    *FIXP may be modified if desired.  */
 
 bfd_reloc_code_real_type
-md_cgen_lookup_reloc (insn, operand, fixP)
+CGEN_SYM (lookup_reloc) (insn, operand, fixP)
      const CGEN_INSN *    insn;
      const CGEN_OPERAND * operand;
      fixS *               fixP;
 {
-  switch (operand->type)
+  switch (CGEN_OPERAND_TYPE (operand))
     {
     case M32R_OPERAND_DISP8 : return  BFD_RELOC_M32R_10_PCREL;
     case M32R_OPERAND_DISP16 : return BFD_RELOC_M32R_18_PCREL;
@@ -1014,10 +852,8 @@ md_cgen_lookup_reloc (insn, operand, fixP)
     case M32R_OPERAND_SLO16 :
     case M32R_OPERAND_ULO16 :
       /* If low/high/shigh/sda was used, it is recorded in `opinfo'.  */
-      if (fixP->fx_cgen.opinfo != 0)
-	return fixP->fx_cgen.opinfo;
-      break;
-    default : /* avoid -Wall warning */
+      if (fixP->tc_fix_data.opinfo != 0)
+	return fixP->tc_fix_data.opinfo;
       break;
     }
   return BFD_RELOC_NONE;
@@ -1058,18 +894,16 @@ m32r_cgen_record_fixup_exp (frag, where, insn, length, operand, opinfo, exp)
      int                  opinfo;
      expressionS *        exp;
 {
-  fixS * fixP = gas_cgen_record_fixup_exp (frag, where, insn, length,
-					   operand, opinfo, exp);
+  fixS * fixP = cgen_record_fixup_exp (frag, where, insn, length,
+		 		      operand, opinfo, exp);
 
-  switch (operand->type)
+  switch (CGEN_OPERAND_TYPE (operand))
     {
     case M32R_OPERAND_HI16 :
       /* If low/high/shigh/sda was used, it is recorded in `opinfo'.  */
-      if (fixP->fx_cgen.opinfo == BFD_RELOC_M32R_HI16_SLO
-	  || fixP->fx_cgen.opinfo == BFD_RELOC_M32R_HI16_ULO)
-	m32r_record_hi16 (fixP->fx_cgen.opinfo, fixP, now_seg);
-      break;
-    default : /* avoid -Wall warning */
+      if (fixP->tc_fix_data.opinfo == BFD_RELOC_M32R_HI16_SLO
+	  || fixP->tc_fix_data.opinfo == BFD_RELOC_M32R_HI16_ULO)
+	m32r_record_hi16 (fixP->tc_fix_data.opinfo, fixP, now_seg);
       break;
     }
 
@@ -1079,7 +913,7 @@ m32r_cgen_record_fixup_exp (frag, where, insn, length, operand, opinfo, exp)
 /* Return BFD reloc type from opinfo field in a fixS.
    It's tricky using fx_r_type in m32r_frob_file because the values
    are BFD_RELOC_UNUSED + operand number.  */
-#define FX_OPINFO_R_TYPE(f) ((f)->fx_cgen.opinfo)
+#define FX_OPINFO_R_TYPE(f) ((f)->tc_fix_data.opinfo)
 
 /* Sort any unmatched HI16 relocs so that they immediately precede
    the corresponding LO16 reloc.  This is called before md_apply_fix and
@@ -1155,10 +989,9 @@ m32r_frob_file ()
 	  if (f != NULL)
 	    break;
 
-	  if (pass == 1
-	      && warn_unmatched_high)
+	  if (pass == 1)
 	    as_warn_where (l->fixp->fx_file, l->fixp->fx_line,
-			   _("Unmatched high/shigh reloc"));
+			   "Unmatched high/shigh reloc");
 	}
     }
 }
@@ -1171,10 +1004,6 @@ int
 m32r_force_relocation (fix)
      fixS * fix;
 {
-  if (fix->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-      || fix->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
-    return 1;
-
   if (! m32r_relax)
     return 0;
 
@@ -1213,6 +1042,7 @@ md_atof (type, litP, sizeP)
   int              i;
   int              prec;
   LITTLENUM_TYPE   words [MAX_LITTLENUMS];
+  LITTLENUM_TYPE * wordP;
   char *           t;
   char *           atof_ieee ();
 
@@ -1236,7 +1066,7 @@ md_atof (type, litP, sizeP)
 
     default:
       * sizeP = 0;
-      return _("Bad call to md_atof()");
+      return "Bad call to md_atof()";
     }
 
   t = atof_ieee (input_line_pointer, type, words);
@@ -1275,26 +1105,4 @@ m32r_elf_section_change_hook ()
   
   if (prev_insn.insn || seen_relaxable_p)
     (void) m32r_fill_insn (0);
-}
-
-boolean
-m32r_fix_adjustable (fixP)
-   fixS *fixP;
-{
-
-  if (fixP->fx_addsy == NULL)
-    return 1;
-  
-  /* Prevent all adjustments to global symbols. */
-  if (S_IS_EXTERN (fixP->fx_addsy))
-    return 0;
-  if (S_IS_WEAK (fixP->fx_addsy))
-    return 0;
-  
-  /* We need the symbol name for the VTABLE entries */
-  if (fixP->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-      || fixP->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
-    return 0;
-
-  return 1;
 }

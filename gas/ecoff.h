@@ -20,10 +20,10 @@
    Software Foundation, 59 Temple Place - Suite 330, Boston, MA
    02111-1307, USA.  */
 
+#ifdef ECOFF_DEBUGGING
+
 #ifndef GAS_ECOFF_H
 #define GAS_ECOFF_H
-
-#ifdef ECOFF_DEBUGGING
 
 #include "coff/sym.h"
 #include "coff/ecoff.h"
@@ -99,12 +99,9 @@ extern void ecoff_fix_loc PARAMS ((fragS *, unsigned long));
 /* This function is called from read.c to peek at cur_file_ptr.  */
 extern int ecoff_no_current_file PARAMS ((void));
 
-/* This function returns the symbol associated with the current proc.  */
-extern struct symbol *ecoff_get_cur_proc_sym PARAMS ((void));
-
-#endif /* ECOFF_DEBUGGING */
-
-/* This routine is called from read.c to generate line number for .s file.  */
-extern void ecoff_generate_asm_lineno PARAMS ((void));
+/* This routine is called from read.c to generate line number for .s
+   file.  */
+extern void ecoff_generate_asm_lineno PARAMS ((const char *, int));
 
 #endif /* ! GAS_ECOFF_H */
+#endif /* ECOFF_DEBUGGING */

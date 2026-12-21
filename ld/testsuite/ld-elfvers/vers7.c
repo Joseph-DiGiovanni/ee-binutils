@@ -7,5 +7,4 @@ int
 main()
 {
   return hide_a(1) + show_b(1);
-  return 0;
 }

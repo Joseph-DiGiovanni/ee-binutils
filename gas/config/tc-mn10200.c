@@ -1,6 +1,6 @@
 /* tc-mn10200.c -- Assembler code for the Matsushita 10200
 
-   Copyright (C) 1996, 1997, 1998 Free Software Foundation.
+   Copyright (C) 1996, 1997 Free Software Foundation.
 
    This file is part of GAS, the GNU Assembler.
 
@@ -311,8 +311,8 @@ void
 md_show_usage (stream)
   FILE *stream;
 {
-  fprintf(stream, _("MN10200 options:\n\
-none yet\n"));
+  fprintf(stream, "MN10200 options:\n\
+none yet\n");
 } 
 
 int
@@ -353,7 +353,7 @@ md_atof (type, litp, sizep)
 
     default:
       *sizep = 0;
-      return _("bad call to md_atof");
+      return "bad call to md_atof";
     }
   
   t = atof_ieee (input_line_pointer, type, words);
@@ -786,7 +786,7 @@ md_assemble (str)
   opcode = (struct mn10200_opcode *)hash_find (mn10200_hash, str);
   if (opcode == NULL)
     {
-      as_bad (_("Unrecognized opcode: `%s'"), str);
+      as_bad ("Unrecognized opcode: `%s'", str);
       return;
     }
 
@@ -930,10 +930,10 @@ md_assemble (str)
 	  switch (ex.X_op) 
 	    {
 	    case O_illegal:
-	      errmsg = _("illegal operand");
+	      errmsg = "illegal operand";
 	      goto error;
 	    case O_absent:
-	      errmsg = _("missing operand");
+	      errmsg = "missing operand";
 	      goto error;
 	    case O_register:
 	      if ((operand->flags
@@ -988,7 +988,7 @@ md_assemble (str)
 
 	      /* We need to generate a fixup for this expression.  */
 	      if (fc >= MAX_INSN_FIXUPS)
-		as_fatal (_("too many fixups"));
+		as_fatal ("too many fixups");
 	      fixups[fc].exp = ex;
 	      fixups[fc].opindex = *opindex_ptr;
 	      fixups[fc].reloc = BFD_RELOC_UNUSED;
@@ -1029,7 +1029,7 @@ keep_going:
     ++str;
 
   if (*str != '\0')
-    as_bad (_("junk at end of line: `%s'"), str);
+    as_bad ("junk at end of line: `%s'", str);
 
   input_line_pointer = str;
 
@@ -1054,19 +1054,7 @@ keep_going:
 
       /* bCC */
       if (size == 2 && opcode->opcode != 0xfc0000)
-	{
-	  /* Handle bra specially.  Basically treat it like jmp so
-	     that we automatically handle 8, 16 and 32 bit offsets
-	     correctly as well as jumps to an undefined address.
-
-	     It is also important to not treat it like other bCC
-	     instructions since the long forms of bra is different
-	     from other bCC instructions.  */
-          if (opcode->opcode == 0xea00)
-            type = 8;
-	  else
-	    type = 0;
-	}
+	type = 0;
       /* jsr */
       else if (size == 3 && opcode->opcode == 0xfd0000)
 	type = 6;
@@ -1231,7 +1219,7 @@ tc_gen_reloc (seg, fixp)
   if (reloc->howto == (reloc_howto_type *) NULL)
     {
       as_bad_where (fixp->fx_file, fixp->fx_line,
-                    _("reloc %d not supported by object file format"),
+                    "reloc %d not supported by object file format",
 		    (int)fixp->fx_r_type);
       return NULL;
     }
@@ -1239,13 +1227,6 @@ tc_gen_reloc (seg, fixp)
 
   if (fixp->fx_addsy && fixp->fx_subsy)
     {
-      if ((S_GET_SEGMENT (fixp->fx_addsy) != S_GET_SEGMENT (fixp->fx_subsy))
-	  || S_GET_SEGMENT (fixp->fx_addsy) == undefined_section)
-	{
-	  as_bad_where (fixp->fx_file, fixp->fx_line,
-			"Difference of symbols in different sections is not supported");
-	  return NULL;
-	}
       reloc->sym_ptr_ptr = &bfd_abs_symbol;
       reloc->addend = (S_GET_VALUE (fixp->fx_addsy)
 		       - S_GET_VALUE (fixp->fx_subsy) + fixp->fx_offset);
@@ -1351,7 +1332,7 @@ mn10200_insert_operand (insnp, extensionp, operand, val, file, line, shift)
       if (test < (offsetT) min || test > (offsetT) max)
         {
           const char *err =
-            _("operand out of range (%s not between %ld and %ld)");
+            "operand out of range (%s not between %ld and %ld)";
           char buf[100];
 
           sprint_value (buf, test);

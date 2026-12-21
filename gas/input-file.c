@@ -1,5 +1,5 @@
 /* input_file.c - Deal with Input Files -
-   Copyright (C) 1987, 1990, 1991, 1992, 1998 Free Software Foundation, Inc.
+   Copyright (C) 1987, 1990, 1991, 1992 Free Software Foundation, Inc.
 
    This file is part of GAS, the GNU Assembler.
 
@@ -145,11 +145,11 @@ input_file_open (filename, pre)
   else
     {				/* use stdin for the input file. */
       f_in = stdin;
-      file_name = _("{standard input}");	/* For error messages. */
+      file_name = "{standard input}";	/* For error messages. */
     }
   if (f_in == (FILE *) 0)
     {
-      as_bad (_("Can't open %s for reading."), file_name);
+      as_bad ("Can't open %s for reading.", file_name);
       as_perror ("%s", file_name);
       return;
     }
@@ -200,7 +200,7 @@ input_file_get (from)
   size = fread (buf, sizeof (char), sizeof buf, f_in);
   if (size < 0)
     {
-      as_perror (_("Can't read from %s"), file_name);
+      as_perror ("Can't read from %s", file_name);
       size = 0;
     }
   *from = buf;
@@ -230,7 +230,7 @@ input_file_give_next_buffer (where)
     size = fread (where, sizeof (char), BUFFER_SIZE, f_in);
   if (size < 0)
     {
-      as_perror (_("Can't read from %s"), file_name);
+      as_perror ("Can't read from %s", file_name);
       size = 0;
     }
   if (size)
@@ -238,7 +238,7 @@ input_file_give_next_buffer (where)
   else
     {
       if (fclose (f_in))
-	as_perror (_("Can't close %s"), file_name);
+	as_perror ("Can't close %s", file_name);
       f_in = (FILE *) 0;
       return_value = 0;
     }

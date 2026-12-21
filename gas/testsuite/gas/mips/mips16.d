@@ -1,5 +1,5 @@
-#objdump: -dr -mmips:4000
-#as: -mips3 -mcpu=r4000
+#objdump: -dr -mmips:3000
+#as: -mips3
 #name: mips16
 
 # Test the mips16 instruction set.
@@ -579,13 +579,13 @@ Disassembly of section .text:
  76a:	eb54      	dsllv	\$v0,\$v1
  76c:	f000 e848 	dsrl	\$v0,0
  770:	e948      	dsrl	\$v0,1
- 772:	e848      	dsrl	\$v0,8
+ 772:	e848      	dsrl	\$v0,0
  774:	f240 e848 	dsrl	\$v0,9
  778:	f7e0 e848 	dsrl	\$v0,63
  77c:	eb56      	dsrlv	\$v0,\$v1
  77e:	f000 e853 	dsra	\$v0,0
  782:	e953      	dsra	\$v0,1
- 784:	e853      	dsra	\$v0,8
+ 784:	e853      	dsra	\$v0,0
  786:	f240 e853 	dsra	\$v0,9
  78a:	f7e0 e853 	dsra	\$v0,63
  78e:	eb57      	dsrav	\$v0,\$v1

@@ -1,5 +1,5 @@
 /* Opcode table for the ARC.
-   Copyright (c) 1994, 1995, 1997, 1998 Free Software Foundation, Inc.
+   Copyright 1994, 1995, 1997, 1998 Free Software Foundation, Inc.
    Contributed by Doug Evans (dje@cygnus.com).
    
    This program is free software; you can redistribute it and/or modify
@@ -19,7 +19,6 @@
 #include <stdio.h>
 #include "ansidecl.h"
 #include "opcode/arc.h"
-#include "opintl.h"
 
 #ifndef NULL
 #define NULL 0
@@ -626,7 +625,7 @@ insert_reg (insn, operand, mods, reg, value, errmsg)
 	}
       else
 	{
-	  *errmsg = _("unable to fit different valued constants into instruction");
+	  *errmsg = "unable to fit different valued constants into instruction";
 	}
     }
   else
@@ -636,7 +635,7 @@ insert_reg (insn, operand, mods, reg, value, errmsg)
       if (reg->type == AUXREG)
 	{
 	  if (!(mods & ARC_MOD_AUXREG))
-	    *errmsg = _("auxiliary register not allowed here");
+	    *errmsg = "auxiliary register not allowed here";
 	  else
 	    {
 	      insn |= ARC_REG_SHIMM << operand->shift;
@@ -648,8 +647,7 @@ insert_reg (insn, operand, mods, reg, value, errmsg)
 	  /* We should never get an invalid register number here.  */
 	  if ((unsigned int) reg->value > 60)
 	    {
-	      /* xgettext:c-format */
-	      sprintf (buf, _("invalid register number `%d'"), reg->value);
+	      sprintf (buf, "invalid register number `%d'", reg->value);
 	      *errmsg = buf;
 	    }
 	  else
@@ -771,8 +769,7 @@ insert_shimmoffset (insn, operand, mods, reg, value, errmsg)
 	}
       if (value < minval || value > maxval)
 	{
-	  /* xgettext:c-format */
-	  sprintf (buf, _("value won't fit in range %ld - %ld"),
+	  sprintf (buf, "value won't fit in range %ld - %ld",
 		   minval, maxval);
 	  *errmsg = buf;
 	}
@@ -868,7 +865,7 @@ insert_reladdr (insn, operand, mods, reg, value, errmsg)
      const char **errmsg;
 {
   if (value & 3)
-    *errmsg = _("branch address not on 4 byte boundary");
+    *errmsg = "branch address not on 4 byte boundary";
   insn |= ((value >> 2) & ((1 << operand->bits) - 1)) << operand->shift;
   return insn;
 }

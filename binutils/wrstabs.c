@@ -363,7 +363,7 @@ stab_write_symbol (info, type, desc, value, string)
       h = string_hash_lookup (&info->strhash, string, true, true);
       if (h == NULL)
 	{
-	  fprintf (stderr, _("string_hash_lookup failed: %s\n"),
+	  fprintf (stderr, "string_hash_lookup failed: %s\n",
 		   bfd_errmsg (bfd_get_error ()));
 	  return false;
 	}
@@ -663,7 +663,7 @@ stab_int_type (p, size, unsignedp)
 
   if (size <= 0 || (size > sizeof (long) && size != 8))
     {
-      fprintf (stderr, _("stab_int_type: bad size %u\n"), size);
+      fprintf (stderr, "stab_int_type: bad size %u\n", size);
       return false;
     }
 
@@ -1465,7 +1465,7 @@ stab_struct_field (p, name, bitpos, bitsize, visibility)
       bitsize = size * 8;
       if (bitsize == 0)
 	fprintf (stderr,
-		 _("%s: warning: unknown size for field `%s' in struct\n"),
+		 "%s: warning: unknown size for field `%s' in struct\n",
 		 bfd_get_filename (info->abfd), name);
     }
 
@@ -2025,7 +2025,7 @@ stab_typdef (p, name)
   h = string_hash_lookup (&info->typedef_hash, name, true, false);
   if (h == NULL)
     {
-      fprintf (stderr, _("string_hash_lookup failed: %s\n"),
+      fprintf (stderr, "string_hash_lookup failed: %s\n",
 	       bfd_errmsg (bfd_get_error ()));
       return false;
     }

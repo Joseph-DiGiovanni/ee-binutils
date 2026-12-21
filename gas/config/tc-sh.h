@@ -1,5 +1,5 @@
 /* This file is tc-sh.h
-   Copyright (C) 1993, 94, 95, 96, 97, 1998 Free Software Foundation, Inc.
+   Copyright (C) 1993, 94, 95, 96, 1997 Free Software Foundation, Inc.
 
    This file is part of GAS, the GNU Assembler.
 
@@ -23,11 +23,6 @@
 #define TARGET_BYTES_BIG_ENDIAN 0
 
 #define TARGET_ARCH bfd_arch_sh
-
-#if ANSI_PROTOTYPES
-struct segment_info_struct;
-struct internal_reloc;
-#endif
 
 /* Whether in little endian mode.  */
 extern int shl;
@@ -53,10 +48,6 @@ extern void sh_handle_align PARAMS ((fragS *));
 /* We need to force out some relocations when relaxing.  */
 #define TC_FORCE_RELOCATION(fix) sh_force_relocation (fix)
 extern int sh_force_relocation ();
-
-#ifdef OBJ_ELF
-#define obj_fix_adjustable(fixP) sh_fix_adjustable(fixP)
-#endif
 
 #define IGNORE_NONSTANDARD_ESCAPES
 
@@ -114,9 +105,7 @@ extern void sh_frob_file PARAMS ((void));
 
 #define TC_RELOC_MANGLE(seg, fix, int, paddr) \
   sh_coff_reloc_mangle ((seg), (fix), (int), (paddr))
-extern void sh_coff_reloc_mangle
-  PARAMS ((struct segment_info_struct *, struct fix *,
-	   struct internal_reloc *, unsigned int));
+extern void sh_coff_reloc_mangle ();
 
 #define tc_coff_symbol_emit_hook(a) ; /* not used */
 

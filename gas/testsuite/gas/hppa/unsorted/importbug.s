@@ -29,14 +29,14 @@ main:
 	stw %r2,-20(0,%r30)
 	copy %r3,%r1
 	copy %r30,%r3
-	stwm %r1,64(%r30)
+	stwm %r1,64(0,%r30)
 	.CALL 
 	bl __main,%r2
 	nop
 L$0001:
-	ldw -20(%r3),%r2
+	ldw -20(0,%r3),%r2
 	ldo 64(%r3),%r30
-	ldwm -64(%r30),%r3
-	bv,n %r0(%r2)
+	ldwm -64(0,%r30),%r3
+	bv,n 0(%r2)
 	.EXIT
 	.PROCEND

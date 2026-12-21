@@ -1,5 +1,5 @@
 /* srconv.c -- Sysroff conversion program
-   Copyright (C) 1994, 95, 96, 98, 1999 Free Software Foundation, Inc.
+   Copyright (C) 1994, 95, 96, 1998 Free Software Foundation, Inc.
 
    This file is part of GNU Binutils.
 
@@ -65,6 +65,16 @@ static int ids2[20000];
 
 static int base1 = 0x18;
 static int base2 = 0x2018;
+
+char *
+xcalloc (a, b)
+     int a;
+     int b;
+{
+  char *r = xmalloc (a * b);
+  memset (r, 0, a * b);
+  return r;
+}
 
 static int
 get_member_id (x)
@@ -1876,14 +1886,14 @@ show_usage (file, status)
      FILE *file;
      int status;
 {
-  fprintf (file, _("Usage: %s [-dhVq] in-file [out-file]\n"), program_name);
+  fprintf (file, "Usage: %s [-dhVq] in-file [out-file]\n", program_name);
   exit (status);
 }
 
 static void
 show_help ()
 {
-  printf (_("%s: Convert a COFF object file into a SYSROFF object file\n"),
+  printf ("%s: Convert a COFF object file into a SYSROFF object file\n",
 	  program_name);
   show_usage (stdout, 0);
 }
@@ -1907,14 +1917,8 @@ main (ac, av)
   };
   char **matching;
   char *input_file;
+
   char *output_file;
-
-#if defined (HAVE_SETLOCALE) && defined (HAVE_LC_MESSAGES)
-  setlocale (LC_MESSAGES, "");
-#endif
-  bindtextdomain (PACKAGE, LOCALEDIR);
-  textdomain (PACKAGE);
-
   program_name = av[0];
   xmalloc_set_program_name (program_name);
 
@@ -1937,7 +1941,7 @@ main (ac, av)
 	  show_help ();
 	  /*NOTREACHED */
 	case 'V':
-	  printf (_("GNU %s version %s\n"), program_name, PROGRAM_VERSION);
+	  printf ("GNU %s version %s\n", program_name, PROGRAM_VERSION);
 	  exit (0);
 	  /*NOTREACHED */
 	case 0:
@@ -1963,7 +1967,7 @@ main (ac, av)
 	  if (strcmp (input_file, output_file) == 0)
 	    {
 	      fprintf (stderr,
-		       _("%s: input and output files must be different\n"),
+		       "%s: input and output files must be different\n",
 		       program_name);
 	      exit (1);
 	    }
@@ -1974,7 +1978,7 @@ main (ac, av)
 
   if (!input_file)
     {
-      fprintf (stderr, _("%s: no input file specified\n"),
+      fprintf (stderr, "%s: no input file specified\n",
 	       program_name);
       exit (1);
     }
@@ -2021,7 +2025,7 @@ main (ac, av)
 
   if (!file)
     {
-      fprintf (stderr, _("%s: unable to open output file %s\n"),
+      fprintf (stderr, "%s: unable to open output file %s\n",
 	       program_name, output_file);
       exit (1);
     }

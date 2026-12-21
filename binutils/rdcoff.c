@@ -1,5 +1,5 @@
 /* stabs.c -- Parse COFF debugging information
-   Copyright (C) 1996, 1998 Free Software Foundation, Inc.
+   Copyright (C) 1996 Free Software Foundation, Inc.
    Written by Ian Lance Taylor <ian@cygnus.com>.
 
    This file is part of GNU Binutils.
@@ -201,7 +201,7 @@ parse_coff_type (abfd, symbols, types, coff_symno, ntype, pauxent, useaux,
 	}
       else
 	{
-	  fprintf (stderr, _("%s: parse_coff_type: Bad type code 0x%x\n"),
+	  fprintf (stderr, "%s: parse_coff_type: Bad type code 0x%x\n",
 		   program_name, ntype);
 	  return DEBUG_TYPE_NULL;
 	}
@@ -420,7 +420,7 @@ parse_coff_struct_type (abfd, symbols, types, ntype, pauxent, dhandle)
 
       if (! bfd_coff_get_syment (abfd, sym, &syment))
 	{
-	  fprintf (stderr, _("%s: bfd_coff_get_syment failed: %s\n"),
+	  fprintf (stderr, "%s: bfd_coff_get_syment failed: %s\n",
 		   program_name, bfd_errmsg (bfd_get_error ()));
 	  return DEBUG_TYPE_NULL;
 	}
@@ -436,7 +436,7 @@ parse_coff_struct_type (abfd, symbols, types, ntype, pauxent, dhandle)
 	{
 	  if (! bfd_coff_get_auxent (abfd, sym, 0, &auxent))
 	    {
-	      fprintf (stderr, _("%s: bfd_coff_get_auxent failed: %s\n"),
+	      fprintf (stderr, "%s: bfd_coff_get_auxent failed: %s\n",
 		       program_name, bfd_errmsg (bfd_get_error ()));
 	      return DEBUG_TYPE_NULL;
 	    }
@@ -528,7 +528,7 @@ parse_coff_enum_type (abfd, symbols, types, pauxent, dhandle)
 
       if (! bfd_coff_get_syment (abfd, sym, &syment))
 	{
-	  fprintf (stderr, _("%s: bfd_coff_get_syment failed: %s\n"),
+	  fprintf (stderr, "%s: bfd_coff_get_syment failed: %s\n",
 		   program_name, bfd_errmsg (bfd_get_error ()));
 	  return DEBUG_TYPE_NULL;
 	}
@@ -709,7 +709,7 @@ parse_coff (abfd, syms, symcount, dhandle)
 
       if (! bfd_coff_get_syment (abfd, sym, &syment))
 	{
-	  fprintf (stderr, _("%s: bfd_coff_get_syment failed: %s\n"),
+	  fprintf (stderr, "%s: bfd_coff_get_syment failed: %s\n",
 		   program_name, bfd_errmsg (bfd_get_error ()));
 	  return false;
 	}
@@ -729,7 +729,7 @@ parse_coff (abfd, syms, symcount, dhandle)
 	{
 	  if (! bfd_coff_get_auxent (abfd, sym, 0, &auxent))
 	    {
-	      fprintf (stderr, _("%s: bfd_coff_get_auxent failed: %s\n"),
+	      fprintf (stderr, "%s: bfd_coff_get_auxent failed: %s\n",
 		       program_name, bfd_errmsg (bfd_get_error ()));
 	      return false;
 	    }
@@ -795,7 +795,7 @@ parse_coff (abfd, syms, symcount, dhandle)
 	    {
 	      if (fnname == NULL)
 		{
-		  fprintf (stderr, _("%s: %ld: .bf without preceding function\n"),
+		  fprintf (stderr, "%s: %ld: .bf without preceding function\n",
 			   program_name, this_coff_symno);
 		  return false;
 		}
@@ -845,7 +845,7 @@ parse_coff (abfd, syms, symcount, dhandle)
 	    {
 	      if (! within_function)
 		{
-		  fprintf (stderr, _("%s: %ld: unexpected .ef\n"),
+		  fprintf (stderr, "%s: %ld: unexpected .ef\n",
 			   program_name, this_coff_symno);
 		  return false;
 		}

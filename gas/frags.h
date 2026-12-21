@@ -71,12 +71,8 @@ struct frag
 #ifdef USING_CGEN
   /* Don't include this unless using CGEN to keep frag size down.  */
   struct {
-    /* CGEN_INSN entry for this instruction.  */
     const struct cgen_insn *insn;
-    /* Index into operand table.  */
-    int opindex;
-    /* Target specific data, usually reloc number.  */
-    int opinfo;
+    unsigned char opindex, opinfo;
   } fr_cgen;
 #endif
 

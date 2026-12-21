@@ -194,51 +194,29 @@ static int file_mips_isa;
 /* The CPU type as a number: 2000, 3000, 4000, 4400, etc.  */
 static int mips_cpu = -1;
 
-/* The argument of the -mabi= flag. */
-static char* mips_abi_string = 0;
+/* Whether the 4650 instructions (mad/madu) are permitted.  */
+static int mips_4650 = -1;
 
-/* Wether we should mark the file EABI64 or EABI32. */
-static int mips_eabi64 = 0;
+/* Whether the 4010 instructions are permitted.  */
+static int mips_4010 = -1;
 
-/* If they asked for mips1 or mips2 and a cpu that is
-   mips3 or greater, then mark the object file 32BITMODE. */
-static int mips_32bitmode = 0;
+/* Whether the 4100 MADD16 and DMADD16 are permitted. */
+static int mips_4100 = -1;
+
+/* Whether Toshiba r3900 instructions are permitted. */
+static int mips_3900 = -1;
+
 
 /* Whether the processor uses hardware interlocks to protect 
    reads from the HI and LO registers, and thus does not
-   require nops to be inserted.
-
-   FIXME: GCC makes a distinction between -mcpu=FOO and -mFOO:
-   -mcpu=FOO schedules for FOO, but still produces code that meets the
-   requirements of MIPS ISA I.  For example, it won't generate any
-   FOO-specific instructions, and it will still assume that any
-   scheduling hazards described in MIPS ISA I are there, even if FOO
-   has interlocks.  -mFOO gives GCC permission to generate code that
-   will only run on a FOO; it will generate FOO-specific instructions,
-   and assume interlocks provided by a FOO.
-
-   However, GAS currently doesn't make this distinction; before Jan 28
-   1999, GAS's -mcpu=FOO implied -mFOO, which violates GCC's
-   assumptions.  The GCC driver passes these flags through to GAS, so
-   if GAS actually does anything that doesn't meet MIPS ISA I with
-   -mFOO, then GCC's -mcpu=FOO flag isn't going to work.
-
-   And furthermore, it did not assume that -mFOO implied -mcpu=FOO,
-   which seems senseless --- why generate code which will only run on
-   a FOO, but schedule for something else?
-
-   So now, at least, -mcpu=FOO and -mFOO are exactly equivalent.
-
-   -- Jim Blandy <jimb@cygnus.com> */
-
-#define hilo_interlocks (mips_cpu == 4010                           \
+   require nops to be inserted.  */
+#define hilo_interlocks (mips_4010 || mips_cpu == 4300 || mips_3900 \
                          )
 
 /* Whether the processor uses hardware interlocks to protect reads
    from the GPRs, and thus does not require nops to be inserted.  */
-#define gpr_interlocks \
-  (mips_opts.isa >= 2  \
-   || mips_cpu == 3900)
+#define gpr_interlocks (mips_opts.isa >= 2 || mips_3900)
+
 
 /* As with other "interlocks" this is used by hardware that has FP
    (co-processor) interlocks.  */
@@ -583,9 +561,9 @@ static const int mips16_to_32_reg_map[] =
 
 #ifdef __STDC__
 #define internalError() \
-    as_fatal (_("internal Error, line %d, %s"), __LINE__, __FILE__)
+    as_fatal ("internal Error, line %d, %s", __LINE__, __FILE__)
 #else
-#define internalError() as_fatal (_("MIPS internal Error"));
+#define internalError() as_fatal ("MIPS internal Error");
 #endif
 
 enum mips_regclass { MIPS_GR_REG, MIPS_FP_REG, MIPS16_REG };
@@ -648,15 +626,11 @@ static void s_insn PARAMS ((int));
 static void md_obj_begin PARAMS ((void));
 static void md_obj_end PARAMS ((void));
 static long get_number PARAMS ((void));
-static void s_mips_ent PARAMS ((int));
-static void s_mips_end PARAMS ((int));
-static void s_mips_frame PARAMS ((int));
-static void s_mips_mask PARAMS ((int));
-static void s_mips_stab PARAMS ((int));
-static void s_mips_weakext PARAMS ((int));
+static void s_ent PARAMS ((int));
+static void s_mipsend PARAMS ((int));
 static void s_file PARAMS ((int));
+static void s_mips_stab PARAMS ((int));
 static int mips16_extended_frag PARAMS ((fragS *, asection *, long));
-
 
 static int validate_mips_insn PARAMS ((const struct mips_opcode *));
 
@@ -676,7 +650,7 @@ static int validate_mips_insn PARAMS ((const struct mips_opcode *));
    not MIPS CPU specific, but are also not specific to the object file
    format.  This file is probably the best place to define them, but
    they are not currently supported: .asm0, .endr, .lab, .repeat,
-   .struct.  */
+   .struct, .weakext.  */
 
 static const pseudo_typeS mips_pseudo_table[] =
 {
@@ -700,7 +674,6 @@ static const pseudo_typeS mips_pseudo_table[] =
   {"err", s_err, 0},
   {"half", s_cons, 1},
   {"dword", s_cons, 3},
-  {"weakext", s_mips_weakext, 0},
 
  /* These pseudo-ops are defined in read.c, but must be overridden
      here for one reason or another.  */
@@ -727,16 +700,16 @@ static const pseudo_typeS mips_pseudo_table[] =
 static const pseudo_typeS mips_nonecoff_pseudo_table[] = {
  /* These pseudo-ops should be defined by the object file format.
     However, a.out doesn't support them, so we have versions here.  */
-  {"aent", s_mips_ent, 1},
+  {"aent", s_ent, 1},
   {"bgnb", s_ignore, 0},
-  {"end", s_mips_end, 0},
+  {"end", s_mipsend, 0},
   {"endb", s_ignore, 0},
-  {"ent", s_mips_ent, 0},
+  {"ent", s_ent, 0},
   {"file", s_file, 0},
-  {"fmask", s_mips_mask, 'F'},
-  {"frame", s_mips_frame, 0},
+  {"fmask", s_ignore, 'F'},
+  {"frame", s_ignore, 0},
   {"loc", s_ignore, 0},
-  {"mask", s_mips_mask, 'R'},
+  {"mask", s_ignore, 'R'},
   {"verstamp", s_ignore, 0},
   { 0 },
 };
@@ -796,12 +769,6 @@ static boolean imm_unmatched_hi;
 
 static boolean mips16_small, mips16_ext;
 
-#ifdef MIPS_STABS_ELF
-/* The pdr segment for per procedure frame/regmask info */
-
-static segT pdr_seg;
-#endif
-
 /*
  * This function is called once, at assembler startup time.  It should
  * set up all the tables, etc. that the MD part of the assembler will need.
@@ -815,7 +782,6 @@ md_begin ()
   const char *cpu;
   char *a = NULL;
   int broken = 0;
-  int mips_isa_from_cpu;
 
   cpu = TARGET_CPU;
   if (strcmp (cpu + (sizeof TARGET_CPU) - 3, "el") == 0)
@@ -877,9 +843,6 @@ md_begin ()
       else if (strcmp (cpu, "mips64vr4300") == 0)
         mips_cpu = 4300;
 
-      else if (strcmp (cpu, "mips64vr4111") == 0)
-        mips_cpu = 4111;
-
       else if (strcmp (cpu, "mips64vr4100") == 0)
         mips_cpu = 4100;
 
@@ -907,37 +870,31 @@ md_begin ()
         mips_cpu = 3000;
     }
 
-  if (mips_cpu == 3000
-      || mips_cpu == 3900)
-    mips_isa_from_cpu = 1;
-
-  else if (mips_cpu == 6000
-	   || mips_cpu == 4010)
-    mips_isa_from_cpu = 2;
-
-  else if (mips_cpu == 4000
-	   || mips_cpu == 4100
-	   || mips_cpu == 4111
-	   || mips_cpu == 4400
-	   || mips_cpu == 4300
-	   || mips_cpu == 4600
-	   || mips_cpu == 4650)
-    mips_isa_from_cpu = 3;
-
-  else if (mips_cpu == 5000
-	   || mips_cpu == 8000
-               || mips_cpu == 10000)
-    mips_isa_from_cpu = 4;
-
-  else
-    mips_isa_from_cpu = -1;
-
   if (mips_opts.isa == -1)
     {
-      if (mips_isa_from_cpu != -1)
-	mips_opts.isa = mips_isa_from_cpu;
+      if (mips_cpu == 3000
+          || mips_cpu == 3900)
+        mips_opts.isa = 1;
+
+      else if (mips_cpu == 6000
+               || mips_cpu == 4010)
+        mips_opts.isa = 2;
+
+      else if (mips_cpu == 4000
+               || mips_cpu == 4100
+               || mips_cpu == 4400
+               || mips_cpu == 4300
+               || mips_cpu == 4600
+               || mips_cpu == 4650)
+        mips_opts.isa = 3;
+
+      else if (mips_cpu == 5000
+               || mips_cpu == 8000
+               || mips_cpu == 10000)
+        mips_opts.isa = 4;
+      
       else
-	mips_opts.isa = 1;
+        mips_opts.isa = 1;
     }
 
   if (mips_opts.mips16 < 0)
@@ -947,6 +904,21 @@ md_begin ()
       else
 	mips_opts.mips16 = 0;
     }
+
+  if (mips_4650 < 0)
+    mips_4650 = (mips_cpu == 4650);
+
+  if (mips_4010 < 0)
+    mips_4010 = (mips_cpu == 4010);
+
+  if (mips_4100 < 0)
+    mips_4100 = (mips_cpu == 4100);
+
+
+
+  if (mips_3900 < 0)
+    mips_3900 = (mips_cpu == 3900);
+
 
   /* End of TARGET_CPU processing, get rid of malloced memory
      if necessary. */
@@ -958,25 +930,11 @@ md_begin ()
     }
 
   if (mips_opts.isa < 2 && mips_trap)
-    as_bad (_("trap exception not supported at ISA 1"));
-
-  /* Set the EABI kind based on the ISA before the user gets
-     to change the ISA with directives.  This isn't really
-     the best, but then neither is basing the abi on the isa. */     
-  if (mips_opts.isa > 2 
-      && mips_abi_string
-      && 0 == strcmp (mips_abi_string,"eabi"))
-    mips_eabi64 = 1;
+    as_bad ("trap exception not supported at ISA 1");
 
   if (mips_cpu != 0 && mips_cpu != -1)
     {
       ok = bfd_set_arch_mach (stdoutput, bfd_arch_mips, mips_cpu);
-
-      /* If they asked for mips1 or mips2 and a cpu that is
-	 mips3 or greater, then mark the object file 32BITMODE. */
-      if (mips_isa_from_cpu != -1
-	  && mips_opts.isa <= 2 && mips_isa_from_cpu > 2)
-	mips_32bitmode = 1;
     }
   else
     {
@@ -998,7 +956,7 @@ md_begin ()
     }
 
   if (! ok)
-    as_warn (_("Could not set architecture and machine"));
+    as_warn ("Could not set architecture and machine");
 
   file_mips_isa = mips_opts.isa;
 
@@ -1011,10 +969,10 @@ md_begin ()
       retval = hash_insert (op_hash, name, (PTR) &mips_opcodes[i]);
       if (retval != NULL)
 	{
-	  fprintf (stderr, _("internal error: can't hash `%s': %s\n"),
+	  fprintf (stderr, "internal error: can't hash `%s': %s\n",
 		   mips_opcodes[i].name, retval);
 	  /* Probably a memory allocation problem?  Give up now.  */
-	  as_fatal (_("Broken assembler.  No assembly attempted."));
+	  as_fatal ("Broken assembler.  No assembly attempted.");
 	}
       do
 	{
@@ -1037,7 +995,7 @@ md_begin ()
 
       retval = hash_insert (mips16_op_hash, name, (PTR) &mips16_opcodes[i]);
       if (retval != NULL)
-	as_fatal (_("internal: can't hash `%s': %s"),
+	as_fatal ("internal: can't hash `%s': %s",
 		  mips16_opcodes[i].name, retval);
       do
 	{
@@ -1045,7 +1003,7 @@ md_begin ()
 	      && ((mips16_opcodes[i].match & mips16_opcodes[i].mask)
 		  != mips16_opcodes[i].match))
 	    {
-	      fprintf (stderr, _("internal error: bad mips16 opcode: %s %s\n"),
+	      fprintf (stderr, "internal error: bad mips16 opcode: %s %s\n",
 		       mips16_opcodes[i].name, mips16_opcodes[i].args);
 	      broken = 1;
 	    }
@@ -1056,7 +1014,7 @@ md_begin ()
     }
 
   if (broken)
-    as_fatal (_("Broken assembler.  No assembly attempted."));
+    as_fatal ("Broken assembler.  No assembly attempted.");
 
   /* We add all the general register names to the symbol table.  This
      helps us detect invalid uses of them.  */
@@ -1175,13 +1133,6 @@ md_begin ()
 	    (void) bfd_set_section_alignment (stdoutput, sec, 2);
 	  }
 
-#ifdef MIPS_STABS_ELF
-	pdr_seg = subseg_new (".pdr", (subsegT) 0);
-	(void) bfd_set_section_flags (stdoutput, pdr_seg,
-			     SEC_READONLY | SEC_RELOC | SEC_DEBUGGING);
-	(void) bfd_set_section_alignment (stdoutput, pdr_seg, 2);
-#endif
-
 	subseg_set (seg, subseg);
       }
     }
@@ -1214,7 +1165,7 @@ md_assemble (str)
   else
     {
       mips_ip (str, &insn);
-      DBG((_("returned from mips_ip(%s) insn_opcode = 0x%x\n"), 
+      DBG(("returned from mips_ip(%s) insn_opcode = 0x%x\n", 
 		str, insn.insn_opcode));
     }
 
@@ -1534,48 +1485,21 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	{
 	  /* The previous instruction reads the LO register; if the
 	     current instruction writes to the LO register, we must
-	     insert two NOPS.  Some newer processors have interlocks. 
-	     Also the tx39's multiply instructions can be exectuted 
-             immediatly after a read from HI/LO (without the delay),
-             though the tx39's divide insns still do require the 
-	     delay. */
-	  if (! (hilo_interlocks
-		 || (mips_cpu == 3900 && (pinfo & INSN_MULT)))
+	     insert two NOPS.  Some newer processors have interlocks.  */
+	  if (! hilo_interlocks
 	      && (mips_optimize == 0
 		  || (pinfo & INSN_WRITE_LO)))
 	    nops += 2;
-	  /* Most mips16 branch insns don't have a delay slot.
-	     If a read from LO is immediately followed by a branch
-	     to a write to LO we have a read followed by a write
-	     less than 2 insns away.  We assume the target of
-	     a branch might be a write to LO, and insert a nop
-	     between a read and an immediately following branch. */
-	  else if (mips_opts.mips16
-		   && (mips_optimize == 0
-		       || (pinfo & MIPS16_INSN_BRANCH)))
-	    nops += 1;
 	}
       else if (prev_insn.insn_mo->pinfo & INSN_READ_HI)
 	{
 	  /* The previous instruction reads the HI register; if the
 	     current instruction writes to the HI register, we must
-	     insert a NOP.  Some newer processors have interlocks.
-	     Also the note tx39's multiply above. */
-	  if (! (hilo_interlocks
-		 || (mips_cpu == 3900 && (pinfo & INSN_MULT)))
+	     insert a NOP.  Some newer processors have interlocks.  */
+	  if (! hilo_interlocks
 	      && (mips_optimize == 0
 		  || (pinfo & INSN_WRITE_HI)))
 	    nops += 2;
-	  /* Most mips16 branch insns don't have a delay slot.
-	     If a read from HI is immediately followed by a branch
-	     to a write to HI we have a read followed by a write
-	     less than 2 insns away.  We assume the target of
-	     a branch might be a write to HI, and insert a nop
-	     between a read and an immediately following branch. */
-	  else if (mips_opts.mips16
-		   && (mips_optimize == 0
-		       || (pinfo & MIPS16_INSN_BRANCH)))
-	    nops += 1;
 	}
 
       /* If the previous instruction was in a noreorder section, then
@@ -1600,12 +1524,10 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	   && ! cop_interlocks)
 	  || ((prev_prev_insn.insn_mo->pinfo & INSN_READ_LO)
 	      && (pinfo & INSN_WRITE_LO)
-	      && ! (hilo_interlocks
-		    || (mips_cpu == 3900 && (pinfo & INSN_MULT))))
+	      && ! hilo_interlocks)
 	  || ((prev_prev_insn.insn_mo->pinfo & INSN_READ_HI)
 	      && (pinfo & INSN_WRITE_HI)
-	      && ! (hilo_interlocks
-		    || (mips_cpu == 3900 && (pinfo & INSN_MULT)))))
+	      && ! hilo_interlocks))
 	prev_prev_nop = 1;
       else
 	prev_prev_nop = 0;
@@ -1737,7 +1659,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
       if (mips_opts.mips16
 	  && mips_opts.noreorder
 	  && (prev_pinfo & INSN_UNCOND_BRANCH_DELAY) != 0)
-	as_warn (_("extended instruction in delay slot"));
+	as_warn ("extended instruction in delay slot");
 
       f = frag_more (4);
     }
@@ -1759,14 +1681,14 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 
 	    case BFD_RELOC_MIPS_JMP:
 	      if ((address_expr->X_add_number & 3) != 0)
-		as_bad (_("jump to misaligned address (0x%lx)"),
+		as_bad ("jump to misaligned address (0x%lx)",
 			(unsigned long) address_expr->X_add_number);
 	      ip->insn_opcode |= (address_expr->X_add_number >> 2) & 0x3ffffff;
 	      break;
 
 	    case BFD_RELOC_MIPS16_JMP:
 	      if ((address_expr->X_add_number & 3) != 0)
-		as_bad (_("jump to misaligned address (0x%lx)"),
+		as_bad ("jump to misaligned address (0x%lx)",
 			(unsigned long) address_expr->X_add_number);
 	      ip->insn_opcode |=
 		(((address_expr->X_add_number & 0x7c0000) << 3)
@@ -1955,8 +1877,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 		      & (INSN_LOAD_COPROC_DELAY
 			 | INSN_COPROC_MOVE_DELAY
 			 | INSN_WRITE_COND_CODE)))
-	      || (! (hilo_interlocks
-		     || (mips_cpu == 3900 && (pinfo & INSN_MULT)))
+	      || (! hilo_interlocks
 		  && (prev_pinfo
 		      & (INSN_READ_LO
 			 | INSN_READ_HI)))
@@ -2095,10 +2016,7 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	      /* If the previous instruction had a fixup in mips16
                  mode, we can not swap.  This normally means that the
                  previous instruction was a 4 byte branch anyhow.  */
-	      || (mips_opts.mips16 && prev_insn_fixp)
-	      /* If the previous instruction is a sync, sync.l, or 
-		 sync.p, we can not swap. */
-	      || (prev_pinfo && INSN_SYNC))
+	      || (mips_opts.mips16 && prev_insn_fixp))
 	    {
 	      /* We could do even better for unconditional branches to
 		 portions of this object file; we could pick up the
@@ -2417,7 +2335,7 @@ macro_build (place, counter, ep, name, fmt, va_alist)
    * to generate a better warning message here...
    */
   if (mips_opts.warn_about_macros && place == NULL && *counter == 1)
-    as_warn (_("Macro instruction expanded into multiple instructions"));
+    as_warn ("Macro instruction expanded into multiple instructions");
 
   if (place == NULL)
     *counter += 1;		/* bump instruction counter */
@@ -2451,17 +2369,15 @@ macro_build (place, counter, ep, name, fmt, va_alist)
       if (strcmp (fmt, insn.insn_mo->args) == 0
 	  && insn.insn_mo->pinfo != INSN_MACRO
 	  && (insn_isa <= mips_opts.isa
-	      || (mips_cpu == 4650
+	      || (mips_4650
 		  && (insn.insn_mo->membership & INSN_4650) != 0)
-	      || (mips_cpu == 4010
+	      || (mips_4010
 		  && (insn.insn_mo->membership & INSN_4010) != 0)
-	      || ((mips_cpu == 4100
-		   || mips_cpu == 4111
-		   )
+	      || (mips_4100
 		  && (insn.insn_mo->membership & INSN_4100) != 0)
-	      || (mips_cpu == 3900
+	      || (mips_3900
 		  && (insn.insn_mo->membership & INSN_3900) != 0))
-	  && (mips_cpu != 4650 || (insn.insn_mo->pinfo & FP_D) == 0))
+	  && (! mips_4650 || (insn.insn_mo->pinfo & FP_D) == 0))
 	break;
 
       ++insn.insn_mo;
@@ -2516,10 +2432,6 @@ macro_build (place, counter, ep, name, fmt, va_alist)
 	  continue;
 
 	case 'B':
-	  insn.insn_opcode |= va_arg (args, int) << 6;
-	  continue;
-
-	case 'q':
 	  insn.insn_opcode |= va_arg (args, int) << 6;
 	  continue;
 
@@ -2780,7 +2692,7 @@ macro_build_lui (place, counter, ep, regnum)
    * to generate a better warning message here...
    */
   if (mips_opts.warn_about_macros && place == NULL && *counter == 1)
-    as_warn (_("Macro instruction expanded into multiple instructions"));
+    as_warn ("Macro instruction expanded into multiple instructions");
 
   if (place == NULL)
     *counter += 1;		/* bump instruction counter */
@@ -2833,9 +2745,9 @@ check_absolute_expr (ip, ex)
      expressionS *ex;
 {
   if (ex->X_op == O_big)
-    as_bad (_("unsupported large constant"));
+    as_bad ("unsupported large constant");
   else if (ex->X_op != O_constant)
-    as_bad (_("Instruction %s requires absolute expression"), ip->insn_mo->name);
+    as_bad ("Instruction %s requires absolute expression", ip->insn_mo->name);
 }
 
 /* Count the leading zeroes by performing a binary chop. This is a
@@ -2981,7 +2893,7 @@ load_register (counter, reg, ep, dbl)
 
   if (mips_opts.isa < 3)
     {
-      as_bad (_("Number larger than 32 bits"));
+      as_bad ("Number larger than 32 bits");
       macro_build ((char *) NULL, counter, ep, "addiu", "t,r,j", reg, 0,
 		   (int) BFD_RELOC_LO16);
       return;
@@ -3002,7 +2914,7 @@ load_register (counter, reg, ep, dbl)
       if (ep->X_add_number == 3)
 	generic_bignum[3] = 0;
       else if (ep->X_add_number > 4)
-	as_bad (_("Number larger than 64 bits"));
+	as_bad ("Number larger than 64 bits");
       lo32.X_op = O_constant;
       lo32.X_add_number = generic_bignum[0] + (generic_bignum[1] << 16);
       hi32.X_op = O_constant;
@@ -3194,7 +3106,7 @@ load_address (counter, reg, ep)
   if (ep->X_op != O_constant
       && ep->X_op != O_symbol)
     {
-      as_bad (_("expression too complex"));
+      as_bad ("expression too complex");
       ep->X_op = O_constant;
     }
 
@@ -3268,7 +3180,7 @@ load_address (counter, reg, ep)
       if (ex.X_add_number != 0)
 	{
 	  if (ex.X_add_number < -0x8000 || ex.X_add_number >= 0x8000)
-	    as_bad (_("PIC code offset overflow (max 16 signed bits)"));
+	    as_bad ("PIC code offset overflow (max 16 signed bits)");
 	  ex.X_op = O_constant;
 	  macro_build ((char *) NULL, counter, &ex,
 		       ((bfd_arch_bits_per_address (stdoutput) == 32
@@ -3340,7 +3252,7 @@ load_address (counter, reg, ep)
       if (ex.X_add_number != 0)
 	{
 	  if (ex.X_add_number < -0x8000 || ex.X_add_number >= 0x8000)
-	    as_bad (_("PIC code offset overflow (max 16 signed bits)"));
+	    as_bad ("PIC code offset overflow (max 16 signed bits)");
 	  ex.X_op = O_constant;
 	  macro_build ((char *) NULL, counter, &ex,
 		       ((bfd_arch_bits_per_address (stdoutput) == 32
@@ -3399,7 +3311,6 @@ macro (ip)
   int dbl = 0;
   int coproc = 0;
   int lr = 0;
-  int imm = 0;
   offsetT maxnum;
   int off;
   bfd_reloc_code_real_type r;
@@ -3579,19 +3490,19 @@ macro (ip)
 	  /* result is always false */
 	  if (! likely)
 	    {
-	      as_warn (_("Branch %s is always false (nop)"), ip->insn_mo->name);
+	      as_warn ("Branch %s is always false (nop)", ip->insn_mo->name);
 	      macro_build ((char *) NULL, &icnt, NULL, "nop", "", 0);
 	    }
 	  else
 	    {
-	      as_warn (_("Branch likely %s is always false"), ip->insn_mo->name);
+	      as_warn ("Branch likely %s is always false", ip->insn_mo->name);
 	      macro_build ((char *) NULL, &icnt, &offset_expr, "bnel",
 			   "s,t,p", 0, 0);
 	    }
 	  return;
 	}
       if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
+	as_bad ("Unsupported large constant");
       imm_expr.X_add_number++;
       /* FALLTHROUGH */
     case M_BGE_I:
@@ -3627,7 +3538,7 @@ macro (ip)
 	{
 	do_true:
 	  /* result is always true */
-	  as_warn (_("Branch %s is always true"), ip->insn_mo->name);
+	  as_warn ("Branch %s is always true", ip->insn_mo->name);
 	  macro_build ((char *) NULL, &icnt, &offset_expr, "b", "p");
 	  return;
 	}
@@ -3665,7 +3576,7 @@ macro (ip)
 	      && imm_expr.X_add_number == 0xffffffff))
 	goto do_false;
       if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
+	as_bad ("Unsupported large constant");
       imm_expr.X_add_number++;
       /* FALLTHROUGH */
     case M_BGEU_I:
@@ -3768,7 +3679,7 @@ macro (ip)
 	  && (mips_opts.isa < 3 || sizeof (maxnum) > 4))
 	goto do_true;
       if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
+	as_bad ("Unsupported large constant");
       imm_expr.X_add_number++;
       /* FALLTHROUGH */
     case M_BLT_I:
@@ -3823,7 +3734,7 @@ macro (ip)
 	      && imm_expr.X_add_number == 0xffffffff))
 	goto do_true;
       if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
+	as_bad ("Unsupported large constant");
       imm_expr.X_add_number++;
       /* FALLTHROUGH */
     case M_BLTU_I:
@@ -3899,11 +3810,11 @@ macro (ip)
     do_div3:
       if (treg == 0)
 	{
-	  as_warn (_("Divide by zero."));
+	  as_warn ("Divide by zero.");
 	  if (mips_trap)
 	    macro_build ((char *) NULL, &icnt, NULL, "teq", "s,t", 0, 0);
 	  else
-	      macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
+	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
 	  return;
 	}
 
@@ -3924,7 +3835,7 @@ macro (ip)
 	  macro_build ((char *) NULL, &icnt, NULL,
 		       dbl ? "ddiv" : "div",
 		       "z,s,t", sreg, treg);
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
+	  macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
 	}
       expr1.X_add_number = -1;
       macro_build ((char *) NULL, &icnt, &expr1,
@@ -3947,24 +3858,15 @@ macro (ip)
 		       (int) BFD_RELOC_HI16);
 	}
       if (mips_trap)
-	{
-	  macro_build ((char *) NULL, &icnt, NULL, "teq", "s,t", sreg, AT);
-	  /* We want to close the noreorder block as soon as possible, so
-	     that later insns are available for delay slot filling.  */
-	  --mips_opts.noreorder;
-	}
+	macro_build ((char *) NULL, &icnt, NULL, "teq", "s,t", sreg, AT);
       else
 	{
 	  expr1.X_add_number = 8;
 	  macro_build ((char *) NULL, &icnt, &expr1, "bne", "s,t,p", sreg, AT);
 	  macro_build ((char *) NULL, &icnt, NULL, "nop", "", 0);
-
-	  /* We want to close the noreorder block as soon as possible, so
-	     that later insns are available for delay slot filling.  */
-	  --mips_opts.noreorder;
-
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 6);
+	  macro_build ((char *) NULL, &icnt, NULL, "break", "c", 6);
 	}
+      --mips_opts.noreorder;
       macro_build ((char *) NULL, &icnt, NULL, s, "d", dreg);
       break;
 
@@ -4006,11 +3908,11 @@ macro (ip)
     do_divi:
       if (imm_expr.X_op == O_constant && imm_expr.X_add_number == 0)
 	{
-	  as_warn (_("Divide by zero."));
+	  as_warn ("Divide by zero.");
 	  if (mips_trap)
 	    macro_build ((char *) NULL, &icnt, NULL, "teq", "s,t", 0, 0);
 	  else
-	      macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
+	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
 	  return;
 	}
       if (imm_expr.X_op == O_constant && imm_expr.X_add_number == 1)
@@ -4068,21 +3970,15 @@ macro (ip)
 	{
 	  macro_build ((char *) NULL, &icnt, NULL, "teq", "s,t", treg, 0);
 	  macro_build ((char *) NULL, &icnt, NULL, s, "z,s,t", sreg, treg);
-	  /* We want to close the noreorder block as soon as possible, so
-	     that later insns are available for delay slot filling.  */
-	  --mips_opts.noreorder;
 	}
       else
 	{
 	  expr1.X_add_number = 8;
 	  macro_build ((char *) NULL, &icnt, &expr1, "bne", "s,t,p", treg, 0);
 	  macro_build ((char *) NULL, &icnt, NULL, s, "z,s,t", sreg, treg);
-
-	  /* We want to close the noreorder block as soon as possible, so
-	     that later insns are available for delay slot filling.  */
-	  --mips_opts.noreorder;
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
+	  macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
 	}
+      --mips_opts.noreorder;
       macro_build ((char *) NULL, &icnt, NULL, s2, "d", dreg);
       return;
 
@@ -4125,7 +4021,7 @@ macro (ip)
       if (offset_expr.X_op != O_symbol
 	  && offset_expr.X_op != O_constant)
 	{
-	  as_bad (_("expression too complex"));
+	  as_bad ("expression too complex");
 	  offset_expr.X_op = O_constant;
 	}
 
@@ -4589,12 +4485,12 @@ macro (ip)
       else if (mips_pic == SVR4_PIC)
 	{
 	  if (sreg != PIC_CALL_REG)
-	    as_warn (_("MIPS PIC call to register other than $25"));
+	    as_warn ("MIPS PIC call to register other than $25");
       
 	  macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "jalr",
 		       "d,s", dreg, sreg);
 	  if (mips_cprestore_offset < 0)
-	    as_warn (_("No .cprestore pseudo-op used in PIC code"));
+	    as_warn ("No .cprestore pseudo-op used in PIC code");
 	  else
 	    {
 	      expr1.X_add_number = mips_cprestore_offset;
@@ -4706,7 +4602,7 @@ macro (ip)
 	  macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
 		       "jalr", "s", PIC_CALL_REG);
 	  if (mips_cprestore_offset < 0)
-	    as_warn (_("No .cprestore pseudo-op used in PIC code"));
+	    as_warn ("No .cprestore pseudo-op used in PIC code");
 	  else
 	    {
 	      if (mips_opts.noreorder)
@@ -4777,9 +4673,9 @@ macro (ip)
       lr = 1;
       goto ld;
     case M_LDC1_AB:
-      if (mips_cpu == 4650)
+      if (mips_4650)
 	{
-	  as_bad (_("opcode not supported on this processor"));
+	  as_bad ("opcode not supported on this processor");
 	  return;
 	}
       s = "ldc1";
@@ -4866,9 +4762,9 @@ macro (ip)
       s = "scd";
       goto st;
     case M_SDC1_AB:
-      if (mips_cpu == 4650)
+      if (mips_4650)
 	{
-	  as_bad (_("opcode not supported on this processor"));
+	  as_bad ("opcode not supported on this processor");
 	  return;
 	}
       s = "sdc1";
@@ -4910,7 +4806,7 @@ macro (ip)
       if (offset_expr.X_op != O_constant
 	  && offset_expr.X_op != O_symbol)
 	{
-	  as_bad (_("expression too complex"));
+	  as_bad ("expression too complex");
 	  offset_expr.X_op = O_constant;
 	}
 
@@ -5018,7 +4914,7 @@ macro (ip)
 	  offset_expr.X_add_number = 0;
 	  if (expr1.X_add_number < -0x8000
 	      || expr1.X_add_number >= 0x8000)
-	    as_bad (_("PIC code offset overflow (max 16 signed bits)"));
+	    as_bad ("PIC code offset overflow (max 16 signed bits)");
 	  frag_grow (20);
 	  macro_build ((char *) NULL, &icnt, &offset_expr,
 		       ((bfd_arch_bits_per_address (stdoutput) == 32
@@ -5069,7 +4965,7 @@ macro (ip)
 	  offset_expr.X_add_number = 0;
 	  if (expr1.X_add_number < -0x8000
 	      || expr1.X_add_number >= 0x8000)
-	    as_bad (_("PIC code offset overflow (max 16 signed bits)"));
+	    as_bad ("PIC code offset overflow (max 16 signed bits)");
 	  if (reg_needs_delay (GP))
 	    gpdel = 4;
 	  else
@@ -5354,9 +5250,9 @@ macro (ip)
 	}
 
     case M_L_DOB:
-      if (mips_cpu == 4650)
+      if (mips_4650)
 	{
-	  as_bad (_("opcode not supported on this processor"));
+	  as_bad ("opcode not supported on this processor");
 	  return;
 	}
       /* Even on a big endian machine $fn comes before $fn+1.  We have
@@ -5395,9 +5291,9 @@ macro (ip)
        * But, the resulting address is the same after relocation so why
        * generate the extra instruction?
        */
-      if (mips_cpu == 4650)
+      if (mips_4650)
 	{
-	  as_bad (_("opcode not supported on this processor"));
+	  as_bad ("opcode not supported on this processor");
 	  return;
 	}
       /* Itbl support may require additional care here. */
@@ -5413,9 +5309,9 @@ macro (ip)
       goto ldd_std;
 
     case M_S_DAB:
-      if (mips_cpu == 4650)
+      if (mips_4650)
 	{
-	  as_bad (_("opcode not supported on this processor"));
+	  as_bad ("opcode not supported on this processor");
 	  return;
 	}
 
@@ -5456,7 +5352,7 @@ macro (ip)
       if (offset_expr.X_op != O_symbol
 	  && offset_expr.X_op != O_constant)
 	{
-	  as_bad (_("expression too complex"));
+	  as_bad ("expression too complex");
 	  offset_expr.X_op = O_constant;
 	}
 
@@ -5605,7 +5501,7 @@ macro (ip)
 	  offset_expr.X_add_number = 0;
 	  if (expr1.X_add_number < -0x8000
 	      || expr1.X_add_number >= 0x8000 - 4)
-	    as_bad (_("PIC code offset overflow (max 16 signed bits)"));
+	    as_bad ("PIC code offset overflow (max 16 signed bits)");
 	  if (breg == 0)
 	    off = 0;
 	  else
@@ -5668,7 +5564,7 @@ macro (ip)
 	  offset_expr.X_add_number = 0;
 	  if (expr1.X_add_number < -0x8000
 	      || expr1.X_add_number >= 0x8000 - 4)
-	    as_bad (_("PIC code offset overflow (max 16 signed bits)"));
+	    as_bad ("PIC code offset overflow (max 16 signed bits)");
 	  if (reg_needs_delay (GP))
 	    gpdel = 4;
 	  else
@@ -5874,7 +5770,7 @@ macro (ip)
       return;
     }
   if (mips_opts.noat)
-    as_warn (_("Macro used $at after \".set noat\""));
+    as_warn ("Macro used $at after \".set noat\"");
 }
           
 static void
@@ -5894,7 +5790,6 @@ macro2 (ip)
   int dbl = 0;
   int coproc = 0;
   int lr = 0;
-  int imm = 0;
   int off;
   offsetT maxnum;
   bfd_reloc_code_real_type r;
@@ -5936,24 +5831,15 @@ macro2 (ip)
       macro_build ((char *) NULL, &icnt, NULL, "mflo", "d", dreg);
       break;
 
-    case M_DMULO_I:
-      dbl = 1;
-    case M_MULO_I:
-      imm = 1;
-      goto do_mulo;
-
     case M_DMULO:
       dbl = 1;
     case M_MULO:
-    do_mulo:
       mips_emit_delays (true);
       ++mips_opts.noreorder;
       mips_any_noreorder = 1;
-      if (imm)
-	load_register (&icnt, AT, &imm_expr, dbl);
       macro_build ((char *) NULL, &icnt, NULL,
 		   dbl ? "dmult" : "mult",
-		   "s,t", sreg, imm ? AT : treg);
+		   "s,t", sreg, treg);
       macro_build ((char *) NULL, &icnt, NULL, "mflo", "d", dreg);
       macro_build ((char *) NULL, &icnt, NULL,
 		   dbl ? "dsra32" : "sra",
@@ -5966,30 +5852,21 @@ macro2 (ip)
 	  expr1.X_add_number = 8;
 	  macro_build ((char *) NULL, &icnt, &expr1, "beq", "s,t,p", dreg, AT);
 	  macro_build ((char *) NULL, &icnt, NULL, "nop", "", 0);
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 6);
+	  macro_build ((char *) NULL, &icnt, NULL, "break", "c", 6);
 	}
       --mips_opts.noreorder;
       macro_build ((char *) NULL, &icnt, NULL, "mflo", "d", dreg);
       break;
 
-    case M_DMULOU_I:
-      dbl = 1;
-    case M_MULOU_I:
-      imm = 1;
-      goto do_mulou;
-
     case M_DMULOU:
       dbl = 1;
     case M_MULOU:
-    do_mulou:
       mips_emit_delays (true);
       ++mips_opts.noreorder;
       mips_any_noreorder = 1;
-      if (imm)
-	load_register (&icnt, AT, &imm_expr, dbl);
       macro_build ((char *) NULL, &icnt, NULL,
 		   dbl ? "dmultu" : "multu",
-		   "s,t", sreg, imm ? AT : treg);
+		   "s,t", sreg, treg);
       macro_build ((char *) NULL, &icnt, NULL, "mfhi", "d", AT);
       macro_build ((char *) NULL, &icnt, NULL, "mflo", "d", dreg);
       if (mips_trap)
@@ -5999,7 +5876,7 @@ macro2 (ip)
 	  expr1.X_add_number = 8;
 	  macro_build ((char *) NULL, &icnt, &expr1, "beq", "s,t,p", AT, 0);
 	  macro_build ((char *) NULL, &icnt, NULL, "nop", "", 0);
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 6);
+	  macro_build ((char *) NULL, &icnt, NULL, "break", "c", 6);
 	}
       --mips_opts.noreorder;
       break;
@@ -6014,7 +5891,7 @@ macro2 (ip)
 
     case M_ROL_I:
       if (imm_expr.X_op != O_constant)
-	as_bad (_("rotate count too large"));
+	as_bad ("rotate count too large");
       macro_build ((char *) NULL, &icnt, NULL, "sll", "d,w,<", AT, sreg,
 		   (int) (imm_expr.X_add_number & 0x1f));
       macro_build ((char *) NULL, &icnt, NULL, "srl", "d,w,<", dreg, sreg,
@@ -6032,7 +5909,7 @@ macro2 (ip)
 
     case M_ROR_I:
       if (imm_expr.X_op != O_constant)
-	as_bad (_("rotate count too large"));
+	as_bad ("rotate count too large");
       macro_build ((char *) NULL, &icnt, NULL, "srl", "d,w,<", AT, sreg,
 		   (int) (imm_expr.X_add_number & 0x1f));
       macro_build ((char *) NULL, &icnt, NULL, "sll", "d,w,<", dreg, sreg,
@@ -6041,9 +5918,9 @@ macro2 (ip)
       break;
 
     case M_S_DOB:
-      if (mips_cpu == 4650)
+      if (mips_4650)
 	{
-	  as_bad (_("opcode not supported on this processor"));
+	  as_bad ("opcode not supported on this processor");
 	  return;
 	}
       assert (mips_opts.isa < 2);
@@ -6083,7 +5960,7 @@ macro2 (ip)
 	}
       if (sreg == 0)
 	{
-	  as_warn (_("Instruction %s: result is always false"),
+	  as_warn ("Instruction %s: result is always false",
 		   ip->insn_mo->name);
 	  macro_build ((char *) NULL, &icnt, NULL, "move", "d,s", dreg, 0);
 	  return;
@@ -6139,7 +6016,7 @@ macro2 (ip)
 	  && imm_expr.X_add_number >= -0x8000
 	  && imm_expr.X_add_number < 0x8000)
 	{
-	  macro_build ((char *) NULL, &icnt, &imm_expr,
+	  macro_build ((char *) NULL, &icnt, &expr1,
 		       mask == M_SGE_I ? "slti" : "sltiu",
 		       "t,r,j", dreg, sreg, (int) BFD_RELOC_LO16);
 	  used_at = 0;
@@ -6252,7 +6129,7 @@ macro2 (ip)
 	}
       if (sreg == 0)
 	{
-	  as_warn (_("Instruction %s: result is always true"),
+	  as_warn ("Instruction %s: result is always true",
 		   ip->insn_mo->name);
 	  macro_build ((char *) NULL, &icnt, &expr1,
 		       ((bfd_arch_bits_per_address (stdoutput) == 32
@@ -6391,7 +6268,7 @@ macro2 (ip)
       s = "lbu";
     ulh:
       if (offset_expr.X_add_number >= 0x7fff)
-	as_bad (_("operand overflow"));
+	as_bad ("operand overflow");
       /* avoid load delay */
       if (! target_big_endian)
 	offset_expr.X_add_number += 1;
@@ -6418,7 +6295,7 @@ macro2 (ip)
       off = 3;
     ulw:
       if (offset_expr.X_add_number >= 0x8000 - off)
-	as_bad (_("operand overflow"));
+	as_bad ("operand overflow");
       if (! target_big_endian)
 	offset_expr.X_add_number += off;
       macro_build ((char *) NULL, &icnt, &offset_expr, s, "t,o(b)", treg,
@@ -6490,7 +6367,7 @@ macro2 (ip)
 
     case M_USH:
       if (offset_expr.X_add_number >= 0x7fff)
-	as_bad (_("operand overflow"));
+	as_bad ("operand overflow");
       if (target_big_endian)
 	offset_expr.X_add_number += 1;
       macro_build ((char *) NULL, &icnt, &offset_expr, "sb", "t,o(b)", treg,
@@ -6515,7 +6392,7 @@ macro2 (ip)
       off = 3;
     usw:
       if (offset_expr.X_add_number >= 0x8000 - off)
-	as_bad (_("operand overflow"));
+	as_bad ("operand overflow");
       if (! target_big_endian)
 	offset_expr.X_add_number += off;
       macro_build ((char *) NULL, &icnt, &offset_expr, s, "t,o(b)", treg,
@@ -6594,11 +6471,11 @@ macro2 (ip)
     default:
       /* FIXME: Check if this is one of the itbl macros, since they
 	 are added dynamically. */
-      as_bad (_("Macro %s not implemented yet"), ip->insn_mo->name);
+      as_bad ("Macro %s not implemented yet", ip->insn_mo->name);
       break;
     }
   if (mips_opts.noat)
-    as_warn (_("Macro used $at after \".set noat\""));
+    as_warn ("Macro used $at after \".set noat\"");
 }
 
 /* Implement macros in mips16 mode.  */
@@ -6652,8 +6529,7 @@ mips16_macro (ip)
 		   "0,x,y", xreg, yreg);
       expr1.X_add_number = 2;
       macro_build ((char *) NULL, &icnt, &expr1, "bnez", "x,p", yreg);
-	macro_build ((char *) NULL, &icnt, NULL, "break", "6", 7);
-      
+      macro_build ((char *) NULL, &icnt, NULL, "break", "6", 7);
       /* FIXME: The normal code checks for of -1 / -0x80000000 here,
          since that causes an overflow.  We should do that as well,
          but I don't see how to do the comparisons without a temporary
@@ -6684,7 +6560,7 @@ mips16_macro (ip)
       macro_build ((char *) NULL, &icnt, NULL, s, "0,x,y", xreg, yreg);
       expr1.X_add_number = 2;
       macro_build ((char *) NULL, &icnt, &expr1, "bnez", "x,p", yreg);
-	macro_build ((char *) NULL, &icnt, NULL, "break", "6", 7);
+      macro_build ((char *) NULL, &icnt, NULL, "break", "6", 7);
       --mips_opts.noreorder;
       macro_build ((char *) NULL, &icnt, NULL, s2, "x", zreg);
       break;
@@ -6704,7 +6580,7 @@ mips16_macro (ip)
     case M_SUBU_I:
     do_subu:
       if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
+	as_bad ("Unsupported large constant");
       imm_expr.X_add_number = -imm_expr.X_add_number;
       macro_build ((char *) NULL, &icnt, &imm_expr,
 		   dbl ? "daddiu" : "addiu",
@@ -6713,7 +6589,7 @@ mips16_macro (ip)
 
     case M_SUBU_I_2:
       if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
+	as_bad ("Unsupported large constant");
       imm_expr.X_add_number = -imm_expr.X_add_number;
       macro_build ((char *) NULL, &icnt, &imm_expr, "addiu",
 		   "x,k", xreg);
@@ -6721,7 +6597,7 @@ mips16_macro (ip)
 
     case M_DSUBU_I_2:
       if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
+	as_bad ("Unsupported large constant");
       imm_expr.X_add_number = -imm_expr.X_add_number;
       macro_build ((char *) NULL, &icnt, &imm_expr, "daddiu",
 		   "y,j", yreg);
@@ -6830,7 +6706,7 @@ mips16_macro (ip)
 
     do_addone_branch_i:
       if (imm_expr.X_op != O_constant)
-	as_bad (_("Unsupported large constant"));
+	as_bad ("Unsupported large constant");
       ++imm_expr.X_add_number;
 
     do_branch_i:
@@ -6864,7 +6740,7 @@ validate_mips_insn (opc)
 
   if ((used_bits & opc->match) != opc->match)
     {
-      as_bad (_("internal: bad mips opcode (mask error): %s %s"),
+      as_bad ("internal: bad mips opcode (mask error): %s %s",
 	      opc->name, opc->args);
       return 0;
     }
@@ -6905,7 +6781,6 @@ validate_mips_insn (opc)
       case 'l': break;
       case 'o': USE_BITS (OP_MASK_DELTA,	OP_SH_DELTA);	break;
       case 'p':	USE_BITS (OP_MASK_DELTA,	OP_SH_DELTA);	break;
-      case 'q':	USE_BITS (OP_MASK_CODE2,	OP_SH_CODE2);	break;
       case 'r': USE_BITS (OP_MASK_RS,		OP_SH_RS);	break;
       case 's':	USE_BITS (OP_MASK_RS,		OP_SH_RS);	break;
       case 't':	USE_BITS (OP_MASK_RT,		OP_SH_RT);	break;
@@ -6916,14 +6791,31 @@ validate_mips_insn (opc)
       case 'z': break;
       case 'P': USE_BITS (OP_MASK_PERFREG,	OP_SH_PERFREG);	break;
       default:
-	as_bad (_("internal: bad mips opcode (unknown operand type `%c'): %s %s"),
+	as_bad ("internal: bad mips opcode (unknown operand type `%c'): %s %s",
 		c, opc->name, opc->args);
 	return 0;
       }
 #undef USE_BITS
+  /* Some of the trapping instructions (break, t*, sdbbp) have "code"
+     fields that cannot currently be set by assembly code.  Ignore them
+     for now.  */
+  if (opc->pinfo & INSN_TRAP)
+    {
+      static const char *const trap_insns[] = {
+	"break", "sdbbp",
+	"teq", "tge", "tgeu", "tlt", "tltu", "tne",
+      };
+      int i;
+      for (i = sizeof(trap_insns)/sizeof(trap_insns[0]) - 1; i >= 0; i--)
+	if (!strcmp (trap_insns[i], opc->name))
+	  {
+	    used_bits |= 0xffc0;
+	    break;
+	  }
+    }
   if (used_bits != 0xffffffff)
     {
-      as_bad (_("internal: bad mips opcode (bits 0x%lx undefined): %s %s"),
+      as_bad ("internal: bad mips opcode (bits 0x%lx undefined): %s %s",
 	      ~used_bits & 0xffffffff, opc->name, opc->args);
       return 0;
     }
@@ -6949,7 +6841,6 @@ mips_ip (str, ip)
   unsigned int lastregno = 0;
   char *s_reset;
   char save_c = 0;
-  int full_opcode_match = 1;
 
   insn_error = NULL;
 
@@ -6997,8 +6888,6 @@ mips_ip (str, ip)
 	  insn_error = "unrecognized opcode";
 	  return;
 	}
-
-      full_opcode_match = 0;
     }
 
   argsStart = s;
@@ -7024,20 +6913,17 @@ mips_ip (str, ip)
 	ok = true;
       else if (insn->pinfo == INSN_MACRO)
 	ok = false;
-      else if ((mips_cpu == 4650 && (insn->membership & INSN_4650) != 0)
-	       || (mips_cpu == 4010 && (insn->membership & INSN_4010) != 0)
-	       || ((mips_cpu == 4100
-		    || mips_cpu == 4111
-		    )
-		   && (insn->membership & INSN_4100) != 0)
-	       || (mips_cpu == 3900 && (insn->membership & INSN_3900) != 0))
+      else if ((mips_4650 && (insn->membership & INSN_4650) != 0)
+	       || (mips_4010 && (insn->membership & INSN_4010) != 0)
+	       || (mips_4100 && (insn->membership & INSN_4100) != 0)
+	       || (mips_3900 && (insn->membership & INSN_3900) != 0))
 	ok = true;
       else
 	ok = false;
 
       if (insn->pinfo != INSN_MACRO)
 	{
-	  if (mips_cpu == 4650 && (insn->pinfo & FP_D) != 0)
+	  if (mips_4650 && (insn->pinfo & FP_D) != 0)
 	    ok = false;
 	}
 
@@ -7051,12 +6937,12 @@ mips_ip (str, ip)
 	    }
 	  if (insn_isa == 15 
               || insn_isa <= mips_opts.isa)
-	    insn_error = _("opcode not supported on this processor");
+	    insn_error = "opcode not supported on this processor";
 	  else
 	    {
 	      static char buf[100];
 
-	      sprintf (buf, _("opcode requires -mips%d or greater"), insn_isa);
+	      sprintf (buf, "opcode requires -mips%d or greater", insn_isa);
 	      insn_error = buf;
 	    }
 	  return;
@@ -7124,7 +7010,7 @@ mips_ip (str, ip)
 	      check_absolute_expr (ip, &imm_expr);
 	      if ((unsigned long) imm_expr.X_add_number > 31)
 		{
-		  as_warn (_("Improper shift amount (%ld)"),
+		  as_warn ("Improper shift amount (%ld)",
 			   (long) imm_expr.X_add_number);
 		  imm_expr.X_add_number = imm_expr.X_add_number & 0x1f;
 		}
@@ -7151,7 +7037,7 @@ mips_ip (str, ip)
 	      check_absolute_expr (ip, &imm_expr);
 	      if ((unsigned long) imm_expr.X_add_number > 31)
 		{
-		  as_warn (_("Invalid value for `%s' (%lu)"),
+		  as_warn ("Invalid value for `%s' (%lu)",
 			   ip->insn_mo->name,
 			   (unsigned long) imm_expr.X_add_number);
 		  imm_expr.X_add_number &= 0x1f;
@@ -7168,26 +7054,9 @@ mips_ip (str, ip)
 	      my_getExpression (&imm_expr, s);
 	      check_absolute_expr (ip, &imm_expr);
 	      if ((unsigned) imm_expr.X_add_number > 1023)
-		{
-		  as_warn (_("Illegal break code (%ld)"),
-			   (long) imm_expr.X_add_number);
-		  imm_expr.X_add_number &= 0x3ff;
-		}
+		as_warn ("Illegal break code (%ld)",
+			 (long) imm_expr.X_add_number);
 	      ip->insn_opcode |= imm_expr.X_add_number << 16;
-	      imm_expr.X_op = O_absent;
-	      s = expr_end;
-	      continue;
-
-	    case 'q':		/* lower break code */
-	      my_getExpression (&imm_expr, s);
-	      check_absolute_expr (ip, &imm_expr);
-	      if ((unsigned) imm_expr.X_add_number > 1023)
-		{
-		  as_warn (_("Illegal lower break code (%ld)"),
-			   (long) imm_expr.X_add_number);
-		  imm_expr.X_add_number &= 0x3ff;
-		}
-	      ip->insn_opcode |= imm_expr.X_add_number << 6;
 	      imm_expr.X_op = O_absent;
 	      s = expr_end;
 	      continue;
@@ -7196,7 +7065,7 @@ mips_ip (str, ip)
 	      my_getExpression (&imm_expr, s);
 	      check_absolute_expr (ip, &imm_expr);
 	      if ((unsigned) imm_expr.X_add_number > 0xfffff)
-		as_warn (_("Illegal syscall code (%ld)"),
+		as_warn ("Illegal syscall code (%ld)",
 			 (long) imm_expr.X_add_number);
 	      ip->insn_opcode |= imm_expr.X_add_number << 6;
 	      imm_expr.X_op = O_absent;
@@ -7208,7 +7077,7 @@ mips_ip (str, ip)
 	      check_absolute_expr (ip, &imm_expr);
               if ((unsigned long) imm_expr.X_add_number >= (1<<25))
 		{
-                  as_warn (_("Coproccesor code > 25 bits (%ld)"),
+                  as_warn ("Coproccesor code > 25 bits (%ld)",
 			   (long) imm_expr.X_add_number);
                   imm_expr.X_add_number &= ((1<<25) - 1);
 		}
@@ -7222,7 +7091,7 @@ mips_ip (str, ip)
 	      check_absolute_expr (ip, &imm_expr);
               if (imm_expr.X_add_number != 0 && imm_expr.X_add_number != 1)
 		{
-                  as_warn (_("Invalidate performance regster (%ld)"),
+                  as_warn ("Invalidate performance regster (%ld)",
 			   (long) imm_expr.X_add_number);
                   imm_expr.X_add_number &= 1;
 		}
@@ -7245,7 +7114,6 @@ mips_ip (str, ip)
 	      s_reset = s;
 	      if (s[0] == '$')
 		{
-
 		  if (isdigit (s[1]))
 		    {
 		      ++s;
@@ -7258,7 +7126,7 @@ mips_ip (str, ip)
 			}
 		      while (isdigit (*s));
 		      if (regno > 31)
-			as_bad (_("Invalid register number (%d)"), regno);
+			as_bad ("Invalid register number (%d)", regno);
 		    }
 		  else if (*args == 'E' || *args == 'G')
 		    goto notreg;
@@ -7326,7 +7194,7 @@ mips_ip (str, ip)
 		      && ! mips_opts.noat
 		      && *args != 'E'
 		      && *args != 'G')
-		    as_warn (_("Used $at without \".set noat\""));
+		    as_warn ("Used $at without \".set noat\"");
 		  c = *args;
 		  if (*s == ' ')
 		    s++;
@@ -7419,7 +7287,7 @@ mips_ip (str, ip)
 		  while (isdigit (*s));
 
 		  if (regno > 31)
-		    as_bad (_("Invalid float register number (%d)"), regno);
+		    as_bad ("Invalid float register number (%d)", regno);
 
 		  if ((regno & 1) != 0
 		      && mips_opts.isa < 3
@@ -7429,7 +7297,7 @@ mips_ip (str, ip)
 			    || strcmp (str, "swc1") == 0
 			    || strcmp (str, "l.s") == 0
 			    || strcmp (str, "s.s") == 0))
-		    as_warn (_("Float register should be even, was %d"),
+		    as_warn ("Float register should be even, was %d",
 			     regno);
 
 		  c = *args;
@@ -7481,7 +7349,7 @@ mips_ip (str, ip)
 	      my_getExpression (&imm_expr, s);
 	      if (imm_expr.X_op != O_big
 		  && imm_expr.X_op != O_constant)
-		insn_error = _("absolute expression required");
+		insn_error = "absolute expression required";
 	      s = expr_end;
 	      continue;
 
@@ -7542,7 +7410,7 @@ mips_ip (str, ip)
 		input_line_pointer = save_in;
 		if (err != NULL && *err != '\0')
 		  {
-		    as_bad (_("Bad floating point constant: %s"), err);
+		    as_bad ("Bad floating point constant: %s", err);
 		    memset (temp, '\0', sizeof temp);
 		    length = f64 ? 8 : 4;
 		  }
@@ -7659,7 +7527,7 @@ mips_ip (str, ip)
 		    else
 		      record_alignment (new_seg, *args == 'l' ? 2 : 3);
 		    if (seg == now_seg)
-		      as_bad (_("Can't use floating point insn in this section"));
+		      as_bad ("Can't use floating point insn in this section");
 
 		    /* Set the argument to the current address in the
 		       section.  */
@@ -7698,8 +7566,6 @@ mips_ip (str, ip)
 		      else
 			imm_reloc = BFD_RELOC_HI16;
 		    }
-		  else if (imm_expr.X_op == O_constant)
-		    imm_expr.X_add_number &= 0xffff;
 		}
 	      if (*args == 'i')
 		{
@@ -7713,9 +7579,9 @@ mips_ip (str, ip)
 			break;
 		      if (imm_expr.X_op != O_constant
 			  && imm_expr.X_op != O_big)
-			insn_error = _("absolute expression required");
+			insn_error = "absolute expression required";
 		      else
-			as_bad (_("16 bit expression not in range 0..65535"));
+			as_bad ("16 bit expression not in range 0..65535");
 		    }
 		}
 	      else
@@ -7752,9 +7618,9 @@ mips_ip (str, ip)
 			break;
 		      if (imm_expr.X_op != O_constant
 			  && imm_expr.X_op != O_big)
-			insn_error = _("absolute expression required");
+			insn_error = "absolute expression required";
 		      else
-			as_bad (_("16 bit expression not in range -32768..32767"));
+			as_bad ("16 bit expression not in range -32768..32767");
 		    }
 		}
 	      s = expr_end;
@@ -7785,14 +7651,13 @@ mips_ip (str, ip)
 			  != text_section)))
 		break;
 
+	      offset_reloc = BFD_RELOC_LO16;
 	      if (c == 'h' || c == 'H')
 		{
-		  if (offset_expr.X_op != O_constant)
-		    break;
+		  assert (offset_expr.X_op == O_constant);
 		  offset_expr.X_add_number =
 		    (offset_expr.X_add_number >> 16) & 0xffff;
 		}
-	      offset_reloc = BFD_RELOC_LO16;
 	      s = expr_end;
 	      continue;
 
@@ -7804,6 +7669,10 @@ mips_ip (str, ip)
 
 	    case 'u':		/* upper 16 bits */
 	      c = my_getSmallExpression (&imm_expr, s);
+	      if (imm_expr.X_op == O_constant
+		  && (imm_expr.X_add_number < 0
+		      || imm_expr.X_add_number >= 0x10000))
+		as_bad ("lui expression not in range 0..65535");
 	      imm_reloc = BFD_RELOC_LO16;
 	      if (c)
 		{
@@ -7820,13 +7689,7 @@ mips_ip (str, ip)
 		      else
 			imm_reloc = BFD_RELOC_HI16;
 		    }
-		  else if (imm_expr.X_op == O_constant)
-		    imm_expr.X_add_number &= 0xffff;
 		}
-	      if (imm_expr.X_op == O_constant
-		  && (imm_expr.X_add_number < 0
-		      || imm_expr.X_add_number >= 0x10000))
-		as_bad (_("lui expression not in range 0..65535"));
 	      s = expr_end;
 	      continue;
 
@@ -7850,7 +7713,7 @@ mips_ip (str, ip)
 		}
 	      while (isdigit (*s));
 	      if (regno > 7)
-		as_bad (_("invalid condition code register $fcc%d"), regno);
+		as_bad ("invalid condition code register $fcc%d", regno);
 	      if (*args == 'N')
 		ip->insn_opcode |= regno << OP_SH_BCC;
 	      else
@@ -7858,7 +7721,7 @@ mips_ip (str, ip)
               continue;
 
 	    default:
-	      as_bad (_("bad char = '%c'\n"), *args);
+	      as_bad ("bad char = '%c'\n", *args);
 	      internalError ();
 	    }
 	  break;
@@ -7871,7 +7734,7 @@ mips_ip (str, ip)
 	  s = argsStart;
 	  continue;
 	}
-      insn_error = _("illegal operands");
+      insn_error = "illegal operands";
       return;
     }
 }
@@ -7929,7 +7792,7 @@ mips16_ip (str, ip)
 	}
       /* Fall through.  */
     default:
-      insn_error = _("unknown opcode");
+      insn_error = "unknown opcode";
       return;
     }
 
@@ -7938,7 +7801,7 @@ mips16_ip (str, ip)
 
   if ((insn = (struct mips_opcode *) hash_find (mips16_op_hash, str)) == NULL)
     {
-      insn_error = _("unrecognized opcode");
+      insn_error = "unrecognized opcode";
       return;
     }
 
@@ -8047,7 +7910,7 @@ mips16_ip (str, ip)
 		  while (isdigit (*s));
 		  if (regno > 31)
 		    {
-		      as_bad (_("invalid register number (%d)"), regno);
+		      as_bad ("invalid register number (%d)", regno);
 		      regno = 2;
 		    }
 		}
@@ -8128,7 +7991,7 @@ mips16_ip (str, ip)
 		case 'X':
 		case 'Y':
 		  if (regno == AT && ! mips_opts.noat)
-		    as_warn (_("used $at without \".set noat\""));
+		    as_warn ("used $at without \".set noat\"");
 		  break;
 
 		default:
@@ -8269,7 +8132,7 @@ mips16_ip (str, ip)
 	      check_absolute_expr (ip, &imm_expr);
 	      if ((unsigned long) imm_expr.X_add_number > 63)
 		{
-		  as_warn (_("Invalid value for `%s' (%lu)"),
+		  as_warn ("Invalid value for `%s' (%lu)",
 			   ip->insn_mo->name,
 			   (unsigned long) imm_expr.X_add_number);
 		  imm_expr.X_add_number &= 0x3f;
@@ -8303,7 +8166,7 @@ mips16_ip (str, ip)
 		      ++s;
 		    if (*s != '$')
 		      {
-			as_bad (_("can't parse register list"));
+			as_bad ("can't parse register list");
 			break;
 		      }
 		    ++s;
@@ -8337,7 +8200,7 @@ mips16_ip (str, ip)
 			      ++s;
 			    else
 			      {
-				as_bad (_("invalid register list"));
+				as_bad ("invalid register list");
 				break;
 			      }
 			  }
@@ -8367,7 +8230,7 @@ mips16_ip (str, ip)
 		      mask |= 1;
 		    else
 		      {
-			as_bad (_("invalid register list"));
+			as_bad ("invalid register list");
 			break;
 		      }
 		  }
@@ -8384,7 +8247,7 @@ mips16_ip (str, ip)
 	      check_absolute_expr (ip, &imm_expr);
 	      if ((unsigned long) imm_expr.X_add_number > 0x7ff)
 		{
-		  as_warn (_("Invalid value for `%s' (%lu)"),
+		  as_warn ("Invalid value for `%s' (%lu)",
 			   ip->insn_mo->name,
 			   (unsigned long) imm_expr.X_add_number);
 		  imm_expr.X_add_number &= 0x7ff;
@@ -8409,7 +8272,7 @@ mips16_ip (str, ip)
 	  continue;
 	}
 
-      insn_error = _("illegal operands");
+      insn_error = "illegal operands";
 
       return;
     }
@@ -8534,9 +8397,9 @@ mips16_immed (file, line, type, val, warn, small, ext, insn, use_extend,
     needext = false;
 
   if (warn && ext && ! needext)
-    as_warn_where (file, line, _("extended operand requested but not required"));
+    as_warn_where (file, line, "extended operand requested but not required");
   if (small && needext)
-    as_bad_where (file, line, _("invalid unextended operand value"));
+    as_bad_where (file, line, "invalid unextended operand value");
 
   if (small || (! ext && ! needext))
     {
@@ -8564,7 +8427,7 @@ mips16_immed (file, line, type, val, warn, small, ext, insn, use_extend,
 	}
       if (val < minext || val > maxext)
 	as_bad_where (file, line,
-		      _("operand value out of range for instruction"));
+		      "operand value out of range for instruction");
 
       *use_extend = true;
       if (op->extbits == 16)
@@ -8733,7 +8596,7 @@ md_atof (type, litP, sizeP)
 
     default:
       *sizeP = 0;
-      return _("bad call to md_atof");
+      return "bad call to md_atof";
     }
 
   t = atof_ieee (input_line_pointer, type, words);
@@ -8821,9 +8684,6 @@ struct option md_longopts[] = {
 #define OPTION_NO_M3900 (OPTION_MD_BASE + 27)
   {"no-m3900", no_argument, NULL, OPTION_NO_M3900},
 
-
-#define OPTION_MABI (OPTION_MD_BASE + 38)
-  {"mabi", required_argument, NULL, OPTION_MABI},
 
 #define OPTION_CALL_SHARED (OPTION_MD_BASE + 7)
 #define OPTION_NON_SHARED (OPTION_MD_BASE + 8)
@@ -8958,8 +8818,6 @@ md_parse_option (c, arg)
 		  mips_cpu = 4000;
 		else if (strcmp (p, "4100") == 0)
                     mips_cpu = 4100;
-		else if (strcmp (p, "4111") == 0)
-                    mips_cpu = 4111;
 		else if (strcmp (p, "4300") == 0)
 		  mips_cpu = 4300;
 		else if (strcmp (p, "4400") == 0)
@@ -9002,16 +8860,15 @@ md_parse_option (c, arg)
 	    if (sv
 		&& (mips_cpu != 4300
 		    && mips_cpu != 4100
-		    && mips_cpu != 4111
 		    && mips_cpu != 5000))
 	      {
-		as_bad (_("ignoring invalid leading 'v' in -mcpu=%s switch"), arg);
+		as_bad ("ignoring invalid leading 'v' in -mcpu=%s switch", arg);
 		return 0;
 	      }
 
 	    if (mips_cpu == -1)
 	      {
-		as_bad (_("invalid architecture -mcpu=%s"), arg);
+		as_bad ("invalid architecture -mcpu=%s", arg);
 		return 0;
 	      }
 	  }
@@ -9019,32 +8876,36 @@ md_parse_option (c, arg)
       break;
 
     case OPTION_M4650:
-      mips_cpu = 4650;
+      mips_4650 = 1;
       break;
 
     case OPTION_NO_M4650:
+      mips_4650 = 0;
       break;
 
     case OPTION_M4010:
-      mips_cpu = 4010;
+      mips_4010 = 1;
       break;
 
     case OPTION_NO_M4010:
+      mips_4010 = 0;
       break;
 
     case OPTION_M4100:
-      mips_cpu = 4100;
+      mips_4100 = 1;
       break;
 
     case OPTION_NO_M4100:
+      mips_4100 = 0;
       break;
 
 
     case OPTION_M3900:
-      mips_cpu = 3900;
+      mips_3900 = 1;
       break;
       
     case OPTION_NO_M3900:
+      mips_3900 = 0;
       break;
 
     case OPTION_MIPS16:
@@ -9061,7 +8922,7 @@ md_parse_option (c, arg)
       mips_pic = EMBEDDED_PIC;
       if (USE_GLOBAL_POINTER_OPT && g_switch_seen)
 	{
-	  as_bad (_("-G may not be used with embedded PIC code"));
+	  as_bad ("-G may not be used with embedded PIC code");
 	  return 0;
 	}
       g_switch_value = 0x7fffffff;
@@ -9073,13 +8934,13 @@ md_parse_option (c, arg)
     case OPTION_CALL_SHARED:
       if (OUTPUT_FLAVOR != bfd_target_elf_flavour)
 	{
-	  as_bad (_("-call_shared is supported only for ELF format"));
+	  as_bad ("-call_shared is supported only for ELF format");
 	  return 0;
 	}
       mips_pic = SVR4_PIC;
       if (g_switch_seen && g_switch_value != 0)
 	{
-	  as_bad (_("-G may not be used with SVR4 PIC code"));
+	  as_bad ("-G may not be used with SVR4 PIC code");
 	  return 0;
 	}
       g_switch_value = 0;
@@ -9088,7 +8949,7 @@ md_parse_option (c, arg)
     case OPTION_NON_SHARED:
       if (OUTPUT_FLAVOR != bfd_target_elf_flavour)
 	{
-	  as_bad (_("-non_shared is supported only for ELF format"));
+	  as_bad ("-non_shared is supported only for ELF format");
 	  return 0;
 	}
       mips_pic = NO_PIC;
@@ -9104,12 +8965,12 @@ md_parse_option (c, arg)
     case 'G':
       if (! USE_GLOBAL_POINTER_OPT)
 	{
-	  as_bad (_("-G is not supported for this configuration"));
+	  as_bad ("-G is not supported for this configuration");
 	  return 0;
 	}
       else if (mips_pic == SVR4_PIC || mips_pic == EMBEDDED_PIC)
 	{
-	  as_bad (_("-G may not be used with SVR4 or embedded PIC code"));
+	  as_bad ("-G may not be used with SVR4 or embedded PIC code");
 	  return 0;
 	}
       else
@@ -9133,20 +8994,10 @@ md_parse_option (c, arg)
 	      || strcmp (*l, "elf64-littlemips") == 0)
 	    break;
 	if (*l == NULL)
-	  as_fatal (_("No compiled in support for 64 bit object file format"));
+	  as_fatal ("No compiled in support for 64 bit object file format");
 	free (list);
 	mips_64 = 1;
       }
-      break;
-
-
-    case OPTION_MABI:
-      if (strcmp (arg,"32") == 0
-	  || strcmp (arg,"n32") == 0
-	  || strcmp (arg,"64") == 0
-	  || strcmp (arg,"o64") == 0
-	  || strcmp (arg,"eabi") == 0)
-	mips_abi_string = arg;
       break;
 
     default:
@@ -9156,106 +9007,46 @@ md_parse_option (c, arg)
   return 1;
 }
 
-
-static void
-show (stream, string, col_p, first_p)
-     FILE *stream;
-     char *string;
-     int *col_p;
-     int *first_p;
-{
-  if (*first_p)
-    {
-      fprintf (stream, "%24s", "");
-      *col_p = 24;
-    }
-  else
-    {
-      fprintf (stream, ", ");
-      *col_p += 2;
-    }
-
-  if (*col_p + strlen (string) > 72)
-    {
-      fprintf (stream, "\n%24s", "");
-      *col_p = 24;
-    }
-
-  fprintf (stream, "%s", string);
-  *col_p += strlen (string);
-
-  *first_p = 0;
-}
-
-
 void
 md_show_usage (stream)
      FILE *stream;
 {
-  int column, first;
-
-  fprintf(stream, _("\
+  fprintf(stream, "\
 MIPS options:\n\
 -membedded-pic		generate embedded position independent code\n\
 -EB			generate big endian output\n\
 -EL			generate little endian output\n\
 -g, -g2			do not remove uneeded NOPs or swap branches\n\
 -G NUM			allow referencing objects up to NUM bytes\n\
-			implicitly with the gp register [default 8]\n"));
-  fprintf(stream, _("\
--mips1			generate MIPS ISA I instructions\n\
--mips2			generate MIPS ISA II instructions\n\
--mips3			generate MIPS ISA III instructions\n\
--mips4			generate MIPS ISA IV instructions\n\
--mcpu=CPU		generate code for CPU, where CPU is one of:\n"));
-
-  first = 1;
-
-  show (stream, "2000", &column, &first);
-  show (stream, "3000", &column, &first);
-  show (stream, "3900", &column, &first);
-  show (stream, "4000", &column, &first);
-  show (stream, "4010", &column, &first);
-  show (stream, "4100", &column, &first);
-  show (stream, "4111", &column, &first);
-  show (stream, "4300", &column, &first);
-  show (stream, "4400", &column, &first);
-  show (stream, "4600", &column, &first);
-  show (stream, "4650", &column, &first);
-  show (stream, "5000", &column, &first);
-  show (stream, "6000", &column, &first);
-  show (stream, "8000", &column, &first);
-  show (stream, "10000", &column, &first);
-  fputc ('\n', stream);
-
-  fprintf (stream, _("\
--mCPU			equivalent to -mcpu=CPU.\n\
--no-mCPU		don't generate code specific to CPU.\n\
-			For -mCPU and -no-mCPU, CPU must be one of:\n"));
-
-  first = 1;
-
-  show (stream, "3900", &column, &first);
-  show (stream, "4010", &column, &first);
-  show (stream, "4100", &column, &first);
-  show (stream, "4650", &column, &first);
-  fputc ('\n', stream);
-
-  fprintf(stream, _("\
+			implicitly with the gp register [default 8]\n");
+  fprintf(stream, "\
+-mips1, -mcpu=r{2,3}000	generate code for r2000 and r3000\n\
+-mips2, -mcpu=r6000	generate code for r6000\n\
+-mips3, -mcpu=r4000	generate code for r4000\n\
+-mips4, -mcpu=r8000	generate code for r8000\n\
+-mcpu=vr4300		generate code for vr4300\n\
+-mcpu=vr4100		generate code for vr4100\n\
+-m4650			permit R4650 instructions\n\
+-no-m4650		do not permit R4650 instructions\n\
+-m4010			permit R4010 instructions\n\
+-no-m4010		do not permit R4010 instructions\n\
+-m4100                  permit VR4100 instructions\n\
+-no-m4100		do not permit VR4100 instructions\n");
+  fprintf(stream, "\
 -mips16			generate mips16 instructions\n\
--no-mips16		do not generate mips16 instructions\n"));
-  fprintf(stream, _("\
+-no-mips16		do not generate mips16 instructions\n");
+  fprintf(stream, "\
 -O0			remove unneeded NOPs, do not swap branches\n\
 -O			remove unneeded NOPs and swap branches\n\
 --trap, --no-break	trap exception on div by 0 and mult overflow\n\
---break, --no-trap	break exception on div by 0 and mult overflow\n"));
+--break, --no-trap	break exception on div by 0 and mult overflow\n");
 #ifdef OBJ_ELF
-  fprintf(stream, _("\
+  fprintf(stream, "\
 -KPIC, -call_shared	generate SVR4 position independent code\n\
 -non_shared		do not generate position independent code\n\
 -xgot			assume a 32 bit GOT\n\
 -32			create 32 bit object file (default)\n\
--64			create 64 bit object file\n"));
+-64			create 64 bit object file\n");
 #endif
 }
 
@@ -9307,7 +9098,7 @@ cons_fix_new_mips (frag, where, nbytes, exp)
 #endif
 
   if (nbytes != 2 && nbytes != 4 && nbytes != 8)
-    as_bad (_("Unsupported reloc size %d"), nbytes);
+    as_bad ("Unsupported reloc size %d", nbytes);
 
   fix_new_exp (frag_now, where, (int) nbytes, exp, 0,
 	       (nbytes == 2
@@ -9406,12 +9197,9 @@ mips_frob_file ()
 	  if (f != NULL)
 	    break;
 
-#if 0 /* GCC code motion plus incomplete dead code elimination
-	 can leave a %hi without a %lo.  */
 	  if (pass == 1)
 	    as_warn_where (l->fixp->fx_file, l->fixp->fx_line,
-			   _("Unmatched %%hi reloc"));
-#endif
+			   "Unmatched %%hi reloc");
 	}
     }
 }
@@ -9437,10 +9225,6 @@ int
 mips_force_relocation (fixp)
      fixS *fixp;
 {
-  if (fixp->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-      || fixp->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
-    return 1;
-
   return (mips_pic == EMBEDDED_PIC
 	  && (fixp->fx_pcrel
 	      || SWITCH_TABLE (fixp)
@@ -9460,38 +9244,27 @@ md_apply_fix (fixP, valueP)
 
   assert (fixP->fx_size == 4
 	  || fixP->fx_r_type == BFD_RELOC_16
-	  || fixP->fx_r_type == BFD_RELOC_64
-	  || fixP->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-	  || fixP->fx_r_type == BFD_RELOC_VTABLE_ENTRY);
+	  || fixP->fx_r_type == BFD_RELOC_64);
 
   value = *valueP;
 
   /* If we aren't adjusting this fixup to be against the section
      symbol, we need to adjust the value.  */
 #ifdef OBJ_ELF
-  if (fixP->fx_addsy != NULL && OUTPUT_FLAVOR == bfd_target_elf_flavour)
-    if (S_GET_OTHER (fixP->fx_addsy) == STO_MIPS16 
-        || S_IS_WEAK (fixP->fx_addsy)
-        || (fixP->fx_addsy->sy_used_in_reloc
-            && (bfd_get_section_flags (stdoutput,
-                                       S_GET_SEGMENT (fixP->fx_addsy))
-                & SEC_LINK_ONCE != 0)
-               || !strncmp (segment_name (S_GET_SEGMENT (fixP->fx_addsy)),
-                            ".gnu.linkonce",
-                            sizeof (".gnu.linkonce") - 1)))
-
-      {
-        value -= S_GET_VALUE (fixP->fx_addsy);
-        if (value != 0 && ! fixP->fx_pcrel)
-          {
-            /* In this case, the bfd_install_relocation routine will
-               incorrectly add the symbol value back in.  We just want
-               the addend to appear in the object file.  */
-            value -= S_GET_VALUE (fixP->fx_addsy);
-          }
-      }
+  if (fixP->fx_addsy != NULL
+      && OUTPUT_FLAVOR == bfd_target_elf_flavour
+      && S_GET_OTHER (fixP->fx_addsy) == STO_MIPS16)
+    {
+      value -= S_GET_VALUE (fixP->fx_addsy);
+      if (value != 0 && ! fixP->fx_pcrel)
+	{
+	  /* In this case, the bfd_install_relocation routine will
+             incorrectly add the symbol value back in.  We just want
+             the addend to appear in the object file.  */
+	  value -= S_GET_VALUE (fixP->fx_addsy);
+	}
+    }
 #endif
-
 
   fixP->fx_addnumber = value;	/* Remember value for tc_gen_reloc */
 
@@ -9515,7 +9288,7 @@ md_apply_fix (fixP, valueP)
     case BFD_RELOC_MIPS16_GPREL:
       if (fixP->fx_pcrel)
 	as_bad_where (fixP->fx_file, fixP->fx_line,
-		      _("Invalid PC relative reloc"));
+		      "Invalid PC relative reloc");
       /* Nothing needed to do. The value comes from the reloc entry */
       break;
 
@@ -9614,7 +9387,7 @@ md_apply_fix (fixP, valueP)
 	{
 	  if (value < -0x8000 || value > 0x7fff)
 	    as_bad_where (fixP->fx_file, fixP->fx_line,
-			  _("relocation overflow"));
+			  "relocation overflow");
 	  buf = (unsigned char *) fixP->fx_frag->fr_literal + fixP->fx_where;
 	  if (target_big_endian)
 	    buf += 2;
@@ -9630,7 +9403,7 @@ md_apply_fix (fixP, valueP)
        */
       if ((value & 0x3) != 0)
 	as_bad_where (fixP->fx_file, fixP->fx_line,
-		      _("Branch to odd address (%lx)"), value);
+		      "Branch to odd address (%lx)", value);
       value >>= 2;
 
       /* update old instruction data */
@@ -9675,23 +9448,11 @@ md_apply_fix (fixP, valueP)
                  handle these cases, but it appears to do it
                  incorrectly.  */
 	      as_bad_where (fixP->fx_file, fixP->fx_line,
-			    _("Branch out of range"));
+			    "Branch out of range");
 	    }
 	}
 
       md_number_to_chars ((char *) buf, (valueT) insn, 4);
-      break;
-
-    case BFD_RELOC_VTABLE_INHERIT:
-      fixP->fx_done = 0;
-      if (fixP->fx_addsy
-          && !S_IS_DEFINED (fixP->fx_addsy)
-          && !S_IS_WEAK (fixP->fx_addsy))
-        S_SET_WEAK (fixP->fx_addsy);
-      break;
-
-    case BFD_RELOC_VTABLE_ENTRY:
-      fixP->fx_done = 0;
       break;
 
     default:
@@ -9785,7 +9546,7 @@ printInsn (oc)
 	  return;
 	}
     }
-  printf (_("%08lx  UNDEFINED\n"), oc);
+  printf ("%08lx  UNDEFINED\n", oc);
 }
 #endif
 
@@ -9848,10 +9609,10 @@ s_align (x)
 
   temp = get_absolute_expression ();
   if (temp > max_alignment)
-    as_bad (_("Alignment too large: %d. assumed."), temp = max_alignment);
+    as_bad ("Alignment too large: %d. assumed.", temp = max_alignment);
   else if (temp < 0)
     {
-      as_warn (_("Alignment negative: 0 assumed."));
+      as_warn ("Alignment negative: 0 assumed.");
       temp = 0;
     }
   if (*input_line_pointer == ',')
@@ -9939,7 +9700,7 @@ s_change_sec (sec)
 	}
       else
 	{
-	  as_bad (_("No read only data section in this object file format"));
+	  as_bad ("No read only data section in this object file format");
 	  demand_empty_rest_of_line ();
 	  return;
 	}
@@ -9962,7 +9723,7 @@ s_change_sec (sec)
 	}
       else
 	{
-	  as_bad (_("Global pointers not supported; recompile -G 0"));
+	  as_bad ("Global pointers not supported; recompile -G 0");
 	  demand_empty_rest_of_line ();
 	  return;
 	}
@@ -10046,7 +9807,7 @@ s_mips_globl (x)
       c = get_symbol_end ();
       sec = bfd_get_section_by_name (stdoutput, secname);
       if (sec == NULL)
-	as_bad (_("%s: no such section"), secname);
+	as_bad ("%s: no such section", secname);
       *input_line_pointer = c;
 
       if (sec != NULL && (sec->flags & SEC_CODE) != 0)
@@ -10083,18 +9844,18 @@ s_option (x)
       else if (i == 2)
 	mips_pic = SVR4_PIC;
       else
-	as_bad (_(".option pic%d not supported"), i);
+	as_bad (".option pic%d not supported", i);
 
       if (USE_GLOBAL_POINTER_OPT && mips_pic == SVR4_PIC)
 	{
 	  if (g_switch_seen && g_switch_value != 0)
-	    as_warn (_("-G may not be used with SVR4 PIC code"));
+	    as_warn ("-G may not be used with SVR4 PIC code");
 	  g_switch_value = 0;
 	  bfd_set_gp_size (stdoutput, 0);
 	}
     }
   else
-    as_warn (_("Unrecognized option \"%s\""), opt);
+    as_warn ("Unrecognized option \"%s\"", opt);
 
   *input_line_pointer = c;
   demand_empty_rest_of_line ();
@@ -10157,7 +9918,7 @@ s_mipsset (x)
   else if (strcmp (name, "nomacro") == 0)
     {
       if (mips_opts.noreorder == 0)
-	as_bad (_("`noreorder' must be set before `nomacro'"));
+	as_bad ("`noreorder' must be set before `nomacro'");
       mips_opts.warn_about_macros = 1;
     }
   else if (strcmp (name, "move") == 0 || strcmp (name, "novolatile") == 0)
@@ -10192,7 +9953,7 @@ s_mipsset (x)
       if (isa == 0)
 	mips_opts.isa = file_mips_isa;
       else if (isa < 1 || isa > 4)
-	as_bad (_("unknown ISA level"));
+	as_bad ("unknown ISA level");
       else
 	mips_opts.isa = isa;
     }
@@ -10215,7 +9976,7 @@ s_mipsset (x)
 
       s = mips_opts_stack;
       if (s == NULL)
-	as_bad (_(".set pop with no .set push"));
+	as_bad (".set pop with no .set push");
       else
 	{
 	  /* If we're changing the reorder mode we need to handle
@@ -10239,7 +10000,7 @@ s_mipsset (x)
     }
   else
     {
-      as_warn (_("Tried to set unrecognized symbol: %s\n"), name);
+      as_warn ("Tried to set unrecognized symbol: %s\n", name);
     }
   *input_line_pointer = ch;
   demand_empty_rest_of_line ();
@@ -10256,7 +10017,7 @@ s_abicalls (ignore)
   if (USE_GLOBAL_POINTER_OPT)
     {
       if (g_switch_seen && g_switch_value != 0)
-	as_warn (_("-G may not be used with SVR4 PIC code"));
+	as_warn ("-G may not be used with SVR4 PIC code");
       g_switch_value = 0;
     }
   bfd_set_gp_size (stdoutput, 0);
@@ -10289,7 +10050,7 @@ s_cpload (ignore)
 
   /* .cpload should be a in .set noreorder section.  */
   if (mips_opts.noreorder == 0)
-    as_warn (_(".cpload not in noreorder section"));
+    as_warn (".cpload not in noreorder section");
 
   ex.X_op = O_symbol;
   ex.X_add_symbol = symbol_find_or_make ("_gp_disp");
@@ -10371,7 +10132,7 @@ s_gpword (ignore)
 
   if (ex.X_op != O_symbol || ex.X_add_number != 0)
     {
-      as_bad (_("Unsupported use of .gpword"));
+      as_bad ("Unsupported use of .gpword");
       ignore_rest_of_line ();
     }
 
@@ -10446,55 +10207,6 @@ s_mips_stab (type)
   s_stab (type);
 }
 
-/* Handle the .weakext pseudo-op as defined in Kane and Heinrich.
- */
-
-static void
-s_mips_weakext (ignore)
-     int ignore;
-{
-  char *name;
-  int c;
-  symbolS *symbolP;
-  expressionS exp;
-
-  name = input_line_pointer;
-  c = get_symbol_end ();
-  symbolP = symbol_find_or_make (name);
-  S_SET_WEAK (symbolP);
-  *input_line_pointer = c;
-
-  SKIP_WHITESPACE ();
-
-  if (! is_end_of_line[(unsigned char) *input_line_pointer])
-    {
-      if (S_IS_DEFINED (symbolP))
-	{
-	  as_bad ("Ignoring attempt to redefine symbol `%s'.",
-		  S_GET_NAME (symbolP));
-	  ignore_rest_of_line ();
-	  return;
-	}
-      
-      if (*input_line_pointer == ',')
-	{
-	  ++input_line_pointer;
-	  SKIP_WHITESPACE ();
-	}
-      
-      expression (&exp);
-      if (exp.X_op != O_symbol)
-	{
-	  as_bad ("bad .weakext directive");
-	  ignore_rest_of_line();
-	  return;
-	}
-      symbolP->sy_value = exp;
-    }
-
-  demand_empty_rest_of_line ();
-}
-
 /* Parse a register string into a number.  Called from the ECOFF code
    to parse .frame.  The argument is non-zero if this is the frame
    register, so that we can record it in mips_frame_reg.  */
@@ -10508,7 +10220,7 @@ tc_get_register (frame)
   SKIP_WHITESPACE ();
   if (*input_line_pointer++ != '$')
     {
-      as_warn (_("expected `$'"));
+      as_warn ("expected `$'");
       reg = 0;
     }
   else if (isdigit ((unsigned char) *input_line_pointer))
@@ -10516,7 +10228,7 @@ tc_get_register (frame)
       reg = get_absolute_expression ();
       if (reg < 0 || reg >= 32)
 	{
-	  as_warn (_("Bad register number"));
+	  as_warn ("Bad register number");
 	  reg = 0;
 	}
     }
@@ -10532,7 +10244,7 @@ tc_get_register (frame)
 	reg = AT;
       else
 	{
-	  as_warn (_("Unrecognized register name"));
+	  as_warn ("Unrecognized register name");
 	  reg = 0;
 	}
       input_line_pointer += 2;
@@ -10725,7 +10437,7 @@ mips16_extended_frag (fragp, sec, stretch)
 	      /* FIXME: We should support this, and let the linker
                  catch branches and loads that are out of range.  */
 	      as_bad_where (fragp->fr_file, fragp->fr_line,
-			    _("unsupported PC relative reference to different section"));
+			    "unsupported PC relative reference to different section");
 
 	      return 1;
 	    }
@@ -10833,7 +10545,7 @@ mips16_extended_frag (fragp, sec, stretch)
 	}
     }
   else if (symsec != absolute_section && sec != NULL)
-    as_bad_where (fragp->fr_file, fragp->fr_line, _("unsupported relocation"));
+    as_bad_where (fragp->fr_file, fragp->fr_line, "unsupported relocation");
 
   if ((val & ((1 << op->shift) - 1)) != 0
       || val < (mintiny << op->shift)
@@ -10916,7 +10628,7 @@ md_estimate_size_before_relax (fragp, segtype)
 			  + RELAX_RELOC1 (fragp->fr_subtype));
       /* FIXME: This really needs as_warn_where.  */
       if (RELAX_WARN (fragp->fr_subtype))
-	as_warn (_("AT used after \".set noat\" or macro used after \".set nomacro\""));
+	as_warn ("AT used after \".set noat\" or macro used after \".set nomacro\"");
     }
 
   if (! change)
@@ -10937,9 +10649,6 @@ mips_fix_adjustable (fixp)
      fixS *fixp;
 {
   if (fixp->fx_r_type == BFD_RELOC_MIPS16_JMP)
-    return 0;
-  if (fixp->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-      || fixp->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
     return 0;
   if (fixp->fx_addsy == NULL)
     return 1;
@@ -10978,7 +10687,7 @@ tc_gen_reloc (section, fixp)
 	 subtrahend.  */
       reloc->addend = reloc->address - S_GET_VALUE (fixp->fx_subsy);
       if (OUTPUT_FLAVOR != bfd_target_ecoff_flavour)
-	as_fatal (_("Double check fx_r_type in tc-mips.c:tc_gen_reloc"));
+	as_fatal ("Double check fx_r_type in tc-mips.c:tc_gen_reloc");
       fixp->fx_r_type = BFD_RELOC_GPREL32;
     }
   else if (fixp->fx_r_type == BFD_RELOC_PCREL_LO16)
@@ -11097,14 +10806,6 @@ tc_gen_reloc (section, fixp)
 	abort ();
     }
 
-  /* Since MIPS ELF uses Rel instead of Rela, encode the vtable entry
-     to be used in the relocation's section offset.  */
-  if (fixp->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
-    {
-      reloc->address = reloc->addend;
-      reloc->addend = 0;
-    }
-
   /* Since DIFF_EXPR_OK is defined in tc-mips.h, it is possible that
      fixup_segment converted a non-PC relative reloc into a PC
      relative reloc.  In such a case, we need to convert the reloc
@@ -11136,7 +10837,7 @@ tc_gen_reloc (section, fixp)
 	  break;
 	default:
 	  as_bad_where (fixp->fx_file, fixp->fx_line,
-			_("Cannot make %s relocation PC relative"),
+			"Cannot make %s relocation PC relative",
 			bfd_get_reloc_code_name (code));
 	}
     }
@@ -11154,7 +10855,7 @@ tc_gen_reloc (section, fixp)
   if (reloc->howto == NULL)
     {
       as_bad_where (fixp->fx_file, fixp->fx_line,
-		    _("Can not represent %s relocation in this object file format"),
+		    "Can not represent %s relocation in this object file format",
 		    bfd_get_reloc_code_name (code));
       retval[0] = NULL;
     }
@@ -11267,7 +10968,7 @@ md_convert_frag (abfd, asec, fragp)
 	  && (RELAX_MIPS16_JAL_DSLOT (fragp->fr_subtype)
 	      || RELAX_MIPS16_DSLOT (fragp->fr_subtype)))
 	as_warn_where (fragp->fr_file, fragp->fr_line,
-		       _("extended instruction in delay slot"));
+		       "extended instruction in delay slot");
 
       buf = (bfd_byte *) (fragp->fr_literal + fragp->fr_fix);
 
@@ -11409,56 +11110,77 @@ mips_elf_final_processing ()
     elf_elfheader (stdoutput)->e_flags |= EF_MIPS_NOREORDER;
   if (mips_pic != NO_PIC)
     elf_elfheader (stdoutput)->e_flags |= EF_MIPS_PIC;
-
-  /* Set the MIPS ELF ABI flags. */
-  if (mips_abi_string == 0)
-    ;
-  else if (strcmp (mips_abi_string,"32") == 0)
-    elf_elfheader (stdoutput)->e_flags |= E_MIPS_ABI_O32;
-  else if (strcmp (mips_abi_string,"o64") == 0)
-    elf_elfheader (stdoutput)->e_flags |= E_MIPS_ABI_O64;
-  else if (strcmp (mips_abi_string,"eabi") == 0)
-    {
-      if (mips_eabi64)
-	elf_elfheader (stdoutput)->e_flags |= E_MIPS_ABI_EABI64;
-      else
-	elf_elfheader (stdoutput)->e_flags |= E_MIPS_ABI_EABI32;
-    }
-
-  if (mips_32bitmode)
-    elf_elfheader (stdoutput)->e_flags |= EF_MIPS_32BITMODE;
 }
 
 #endif /* OBJ_ELF || OBJ_MAYBE_ELF */
 
+/* These functions should really be defined by the object file format,
+   since they are related to debugging information.  However, this
+   code has to work for the a.out format, which does not define them,
+   so we provide simple versions here.  These don't actually generate
+   any debugging information, but they do simple checking and someday
+   somebody may make them useful.  */
+
+typedef struct loc
+{
+  struct loc *loc_next;
+  unsigned long loc_fileno;
+  unsigned long loc_lineno;
+  unsigned long loc_offset;
+  unsigned short loc_delta;
+  unsigned short loc_count;
+#if 0
+  fragS *loc_frag;
+#endif
+}
+locS;
+
 typedef struct proc
   {
-    struct symbol *isym;
-    unsigned long reg_mask;
-    unsigned long reg_offset;
-    unsigned long fpreg_mask;
-    unsigned long fpreg_offset;
-    unsigned long frame_offset;
-    unsigned long frame_reg;
-    unsigned long pc_reg;
+    struct proc *proc_next;
+    struct symbol *proc_isym;
+    struct symbol *proc_end;
+    unsigned long proc_reg_mask;
+    unsigned long proc_reg_offset;
+    unsigned long proc_fpreg_mask;
+    unsigned long proc_fpreg_offset;
+    unsigned long proc_frameoffset;
+    unsigned long proc_framereg;
+    unsigned long proc_pcreg;
+    locS *proc_iline;
+    struct file *proc_file;
+    int proc_index;
   }
 procS;
 
-static procS cur_proc;
-static procS *cur_proc_ptr;
+typedef struct file
+  {
+    struct file *file_next;
+    unsigned long file_fileno;
+    struct symbol *file_symbol;
+    struct symbol *file_end;
+    struct proc *file_proc;
+    int file_numprocs;
+  }
+fileS;
+
+static struct obstack proc_frags;
+static procS *proc_lastP;
+static procS *proc_rootP;
 static int numprocs;
 
 static void
 md_obj_begin ()
 {
+  obstack_begin (&proc_frags, 0x2000);
 }
 
 static void
 md_obj_end ()
 {
   /* check for premature end, nesting errors, etc */
-  if (cur_proc_ptr)
-    as_warn (_("missing `.end' at end of assembly"));
+  if (proc_lastP && proc_lastP->proc_end == NULL)
+    as_warn ("missing `.end' at end of assembly");
 }
 
 static long
@@ -11473,7 +11195,7 @@ get_number ()
       negative = 1;
     }
   if (!isdigit (*input_line_pointer))
-    as_bad (_("Expected simple number."));
+    as_bad ("Expected simple number.");
   if (input_line_pointer[0] == '0')
     {
       if (input_line_pointer[1] == 'x')
@@ -11499,9 +11221,9 @@ get_number ()
     }
   if (!isdigit (*input_line_pointer))
     {
-      printf (_(" *input_line_pointer == '%c' 0x%02x\n"),
+      printf (" *input_line_pointer == '%c' 0x%02x\n",
 	      *input_line_pointer, *input_line_pointer);
-      as_warn (_("Invalid number"));
+      as_warn ("Invalid number");
       return -1;
     }
   while (isdigit (*input_line_pointer))
@@ -11529,11 +11251,10 @@ s_file (x)
 /* The .end directive.  */
 
 static void
-s_mips_end (x)
+s_mipsend (x)
      int x;
 {
   symbolS *p;
-  int maybe_text;
 
   if (!is_end_of_line[(unsigned char) *input_line_pointer])
     {
@@ -11542,89 +11263,33 @@ s_mips_end (x)
     }
   else
     p = NULL;
-
-#ifdef BFD_ASSEMBLER
-  if ((bfd_get_section_flags (stdoutput, now_seg) & SEC_CODE) != 0)
-    maybe_text = 1;
-  else
-    maybe_text = 0;
-#else
-  if (now_seg != data_section && now_seg != bss_section)
-    maybe_text = 1;
-  else
-    maybe_text = 0;
-#endif
-
-  if (!maybe_text)
-    as_warn (_(".end not in text section"));
-
-  if (!cur_proc_ptr)
+  if (now_seg != text_section)
+    as_warn (".end not in text section");
+  if (!proc_lastP)
     {
-      as_warn (_(".end directive without a preceding .ent directive."));
-      demand_empty_rest_of_line ();
+      as_warn (".end and no .ent seen yet.");
       return;
     }
 
   if (p != NULL)
     {
       assert (S_GET_NAME (p));
-      if (strcmp (S_GET_NAME (p), S_GET_NAME (cur_proc_ptr->isym)))
-	as_warn (_(".end symbol does not match .ent symbol."));
+      if (strcmp (S_GET_NAME (p), S_GET_NAME (proc_lastP->proc_isym)))
+	as_warn (".end symbol does not match .ent symbol.");
     }
-  else
-    as_warn (_(".end directive missing or unknown symbol"));
 
-#ifdef MIPS_STABS_ELF
-  {
-    segT saved_seg = now_seg;
-    subsegT saved_subseg = now_subseg;
-    fragS *saved_frag = frag_now;
-    valueT dot;
-    segT seg;
-    expressionS exp;
-    char *fragp;
-
-    dot = frag_now_fix ();
-
-#ifdef md_flush_pending_output
-    md_flush_pending_output ();
-#endif
-
-    assert (pdr_seg);
-    subseg_set (pdr_seg, 0);
-
-    /* Write the symbol */
-    exp.X_op = O_symbol;
-    exp.X_add_symbol = p;
-    exp.X_add_number = 0;
-    emit_expr (&exp, 4);
-
-    fragp = frag_more (7*4);
-
-    md_number_to_chars (fragp,     (valueT) cur_proc_ptr->reg_mask, 4);
-    md_number_to_chars (fragp + 4, (valueT) cur_proc_ptr->reg_offset, 4);
-    md_number_to_chars (fragp + 8, (valueT) cur_proc_ptr->fpreg_mask, 4);
-    md_number_to_chars (fragp +12, (valueT) cur_proc_ptr->fpreg_offset, 4);
-    md_number_to_chars (fragp +16, (valueT) cur_proc_ptr->frame_offset, 4);
-    md_number_to_chars (fragp +20, (valueT) cur_proc_ptr->frame_reg, 4);
-    md_number_to_chars (fragp +24, (valueT) cur_proc_ptr->pc_reg, 4);
-
-    subseg_set (saved_seg, saved_subseg);
-  }
-#endif
-
-  cur_proc_ptr = NULL;
+  proc_lastP->proc_end = (symbolS *) 1;
 }
 
 /* The .aent and .ent directives.  */
 
 static void
-s_mips_ent (aent)
+s_ent (aent)
      int aent;
 {
   int number = 0;
+  procS *procP;
   symbolS *symbolP;
-  int maybe_text;
 
   symbolP = get_symbol ();
   if (*input_line_pointer == ',')
@@ -11632,128 +11297,138 @@ s_mips_ent (aent)
   SKIP_WHITESPACE ();
   if (isdigit (*input_line_pointer) || *input_line_pointer == '-')
     number = get_number ();
+  if (now_seg != text_section)
+    as_warn (".ent or .aent not in text section.");
 
-#ifdef BFD_ASSEMBLER
-  if ((bfd_get_section_flags (stdoutput, now_seg) & SEC_CODE) != 0)
-    maybe_text = 1;
-  else
-    maybe_text = 0;
-#else
-  if (now_seg != data_section && now_seg != bss_section)
-    maybe_text = 1;
-  else
-    maybe_text = 0;
-#endif
-
-  if (!maybe_text)
-    as_warn (_(".ent or .aent not in text section."));
-
-  if (!aent && cur_proc_ptr)
-    as_warn (_("missing `.end'"));
+  if (!aent && proc_lastP && proc_lastP->proc_end == NULL)
+    as_warn ("missing `.end'");
 
   if (!aent)
     {
-      cur_proc_ptr = &cur_proc;
-      memset (cur_proc_ptr, '\0', sizeof (procS));
-
-      cur_proc_ptr->isym = symbolP;
-
-      symbolP->bsym->flags |= BSF_FUNCTION;
-
+      procP = (procS *) obstack_alloc (&proc_frags, sizeof (*procP));
+      procP->proc_isym = symbolP;
+      procP->proc_reg_mask = 0;
+      procP->proc_reg_offset = 0;
+      procP->proc_fpreg_mask = 0;
+      procP->proc_fpreg_offset = 0;
+      procP->proc_frameoffset = 0;
+      procP->proc_framereg = 0;
+      procP->proc_pcreg = 0;
+      procP->proc_end = NULL;
+      procP->proc_next = NULL;
+      if (proc_lastP)
+	proc_lastP->proc_next = procP;
+      else
+	proc_rootP = procP;
+      proc_lastP = procP;
       numprocs++;
     }
-
   demand_empty_rest_of_line ();
 }
 
-/* The .frame directive. If the mdebug section is present (IRIX 5 native)
-   then ecoff.c (ecoff_directive_frame) is used. For embedded targets, 
-   s_mips_frame is used so that we can set the PDR information correctly.
-   We can't use the ecoff routines because they make reference to the ecoff 
-   symbol table (in the mdebug section).  */
+/* The .frame directive.  */
 
+#if 0
 static void
-s_mips_frame (ignore)
-     int ignore;
+s_frame (x)
+     int x;
 {
-#ifdef MIPS_STABS_ELF
+  char str[100];
+  symbolS *symP;
+  int frame_reg;
+  int frame_off;
+  int pcreg;
 
-  long val;
+  frame_reg = tc_get_register (1);
+  if (*input_line_pointer == ',')
+    input_line_pointer++;
+  frame_off = get_absolute_expression ();
+  if (*input_line_pointer == ',')
+    input_line_pointer++;
+  pcreg = tc_get_register (0);
 
-  if (cur_proc_ptr ==  (procS *) NULL)
+  /* bob third eye */
+  assert (proc_rootP);
+  proc_rootP->proc_framereg = frame_reg;
+  proc_rootP->proc_frameoffset = frame_off;
+  proc_rootP->proc_pcreg = pcreg;
+  /* bob macho .frame */
+
+  /* We don't have to write out a frame stab for unoptimized code. */
+  if (!(frame_reg == FP && frame_off == 0))
     {
-      as_warn (_(".frame outside of .ent"));
-      demand_empty_rest_of_line ();
-      return;
+      if (!proc_lastP)
+	as_warn ("No .ent for .frame to use.");
+      (void) sprintf (str, "R%d;%d", frame_reg, frame_off);
+      symP = symbol_new (str, N_VFP, 0, frag_now);
+      S_SET_TYPE (symP, N_RMASK);
+      S_SET_OTHER (symP, 0);
+      S_SET_DESC (symP, 0);
+      symP->sy_forward = proc_lastP->proc_isym;
+      /* bob perhaps I should have used pseudo set */
     }
-
-  cur_proc_ptr->frame_reg = tc_get_register (1);
-
-  SKIP_WHITESPACE ();
-  if (*input_line_pointer++ != ','
-      || get_absolute_expression_and_terminator (&val) != ',')
-    {
-      as_warn (_("Bad .frame directive"));
-      --input_line_pointer;
-      demand_empty_rest_of_line ();
-      return;
-    }
-
-  cur_proc_ptr->frame_offset = val;
-  cur_proc_ptr->pc_reg = tc_get_register (0);
-
   demand_empty_rest_of_line ();
-#else
-  s_ignore (ignore);
-#endif /* MIPS_STABS_ELF */
 }
+#endif
 
-/* The .fmask and .mask directives. If the mdebug section is present 
-   (IRIX 5 native) then ecoff.c (ecoff_directive_mask) is used. For 
-   embedded targets, s_mips_mask is used so that we can set the PDR
-   information correctly. We can't use the ecoff routines because they 
-   make reference to the ecoff symbol table (in the mdebug section).  */
+/* The .fmask and .mask directives.  */
 
+#if 0
 static void
-s_mips_mask (reg_type)
+s_mask (reg_type)
      char reg_type;
 {
-#ifdef MIPS_STABS_ELF
-  long mask, off;
-  
-  if (cur_proc_ptr == (procS *) NULL)
-    {
-      as_warn (_(".mask/.fmask outside of .ent"));
-      demand_empty_rest_of_line ();
-      return;
-    }
+  char str[100], *strP;
+  symbolS *symP;
+  int i;
+  unsigned int mask;
+  int off;
 
-  if (get_absolute_expression_and_terminator (&mask) != ',')
-    {
-      as_warn (_("Bad .mask/.fmask directive"));
-      --input_line_pointer;
-      demand_empty_rest_of_line ();
-      return;
-    }
-
+  mask = get_number ();
+  if (*input_line_pointer == ',')
+    input_line_pointer++;
   off = get_absolute_expression ();
 
+  /* bob only for coff */
+  assert (proc_rootP);
   if (reg_type == 'F')
     {
-      cur_proc_ptr->fpreg_mask = mask;
-      cur_proc_ptr->fpreg_offset = off;
+      proc_rootP->proc_fpreg_mask = mask;
+      proc_rootP->proc_fpreg_offset = off;
     }
   else
     {
-      cur_proc_ptr->reg_mask = mask;
-      cur_proc_ptr->reg_offset = off;
+      proc_rootP->proc_reg_mask = mask;
+      proc_rootP->proc_reg_offset = off;
     }
 
-  demand_empty_rest_of_line ();
-#else
-  s_ignore (reg_type);
-#endif /* MIPS_STABS_ELF */
+  /* bob macho .mask + .fmask */
+
+  /* We don't have to write out a mask stab if no saved regs. */
+  if (!(mask == 0))
+    {
+      if (!proc_lastP)
+	as_warn ("No .ent for .mask to use.");
+      strP = str;
+      for (i = 0; i < 32; i++)
+	{
+	  if (mask % 2)
+	    {
+	      sprintf (strP, "%c%d,", reg_type, i);
+	      strP += strlen (strP);
+	    }
+	  mask /= 2;
+	}
+      sprintf (strP, ";%d,", off);
+      symP = symbol_new (str, N_RMASK, 0, frag_now);
+      S_SET_TYPE (symP, N_RMASK);
+      S_SET_OTHER (symP, 0);
+      S_SET_DESC (symP, 0);
+      symP->sy_forward = proc_lastP->proc_isym;
+      /* bob perhaps I should have used pseudo set */
+    }
 }
+#endif
 
 /* The .loc directive.  */
 
@@ -11778,6 +11453,3 @@ s_loc (x)
   symbolP->sy_segment = now_seg;
 }
 #endif
-
-
-  

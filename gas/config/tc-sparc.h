@@ -1,5 +1,5 @@
 /* tc-sparc.h - Macros and type defines for the sparc.
-   Copyright (C) 1989, 90-96, 97, 98, 1999 Free Software Foundation, Inc.
+   Copyright (C) 1989, 90-96, 97, 1998 Free Software Foundation, Inc.
 
    This file is part of GAS, the GNU Assembler.
 
@@ -35,21 +35,19 @@ struct frag;
 extern const char *sparc_target_format PARAMS ((void));
 #define TARGET_FORMAT sparc_target_format ()
 
-#if 0
 #ifdef TE_SPARCAOUT
 /* Bi-endian support may eventually be unconditional, but until things are
    working well it's only provided for targets that need it.  */
 #define SPARC_BIENDIAN
 #endif
-#endif
-/* Make it unconditional and check if -EL is valid after option parsing */
-#define SPARC_BIENDIAN
 
 #define WORKING_DOT_WORD
 
-#define md_convert_frag(b,s,f)		{as_fatal (_("sparc convert_frag\n"));}
+#define md_convert_frag(b,s,f)		{as_fatal ("sparc convert_frag\n");}
+#define md_create_long_jump(p,f,t,fr,s)	as_fatal("sparc_create_long_jump")
+#define md_create_short_jump(p,f,t,fr,s) as_fatal("sparc_create_short_jump")
 #define md_estimate_size_before_relax(f,s) \
-			(as_fatal(_("estimate_size_before_relax called")),1)
+			(as_fatal("estimate_size_before_relax called"),1)
 
 #define LISTING_HEADER "SPARC GAS "
 
@@ -60,7 +58,7 @@ if ((n) && (n) <= 10 && !need_pass_2 && !(fill)				\
     && now_seg != data_section && now_seg != bss_section)		\
   {									\
     char *p;								\
-    p = frag_var (rs_align_code, 1 << n, 1, (relax_substateT) 1024,	\
+    p = frag_var (rs_align_code, 1024, 1, (relax_substateT) 1024,	\
                   (symbolS *) 0, (offsetT) (n), (char *) 0);		\
     *p = 0x00;								\
     goto around;							\
@@ -108,11 +106,6 @@ extern void sparc_handle_align PARAMS ((struct frag *));
 #define RELOC_REQUIRES_SYMBOL
 #endif
 
-#ifdef OBJ_ELF
-#define TC_FORCE_RELOCATION(fixp) elf32_sparc_force_relocation(fixp)
-extern int elf32_sparc_force_relocation PARAMS ((struct fix *));
-#endif
-
 #define MD_APPLY_FIX3
 #define TC_HANDLES_FX_DONE
 
@@ -135,15 +128,11 @@ extern int elf32_sparc_force_relocation PARAMS ((struct fix *));
 
 #ifdef OBJ_AOUT
 /* When generating PIC code, we must not adjust any reloc which will
-   turn into a reloc against the global offset table, nor any reloc
-   which we will need if a symbol is overridden.  */
-#define tc_fix_adjustable(FIX)						\
-  (! sparc_pic_code							\
-   || ((FIX)->fx_pcrel							\
-       && ((FIX)->fx_addsy == NULL					\
-	   || (! S_IS_EXTERNAL ((FIX)->fx_addsy)			\
-	       && ! S_IS_WEAK ((FIX)->fx_addsy))))			\
-   || (FIX)->fx_r_type == BFD_RELOC_16					\
+   turn into a reloc against the global offset table.  */
+#define tc_fix_adjustable(FIX) \
+  (! sparc_pic_code \
+   || (FIX)->fx_pcrel \
+   || (FIX)->fx_r_type == BFD_RELOC_16 \
    || (FIX)->fx_r_type == BFD_RELOC_32)
 #endif
 
@@ -156,9 +145,5 @@ extern void sparc_md_end PARAMS ((void));
 #define md_end() sparc_md_end ()
 
 #endif
-
-#define TC_CONS_FIX_NEW cons_fix_new_sparc
-extern void cons_fix_new_sparc
-  PARAMS ((struct frag *, int, unsigned int, struct expressionS *));
 
 /* end of tc-sparc.h */

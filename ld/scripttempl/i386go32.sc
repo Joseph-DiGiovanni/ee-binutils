@@ -2,12 +2,6 @@
 
 test -z "$ENTRY" && ENTRY=start
 EXE=${CONSTRUCTING+${RELOCATING+-exe}}
-
-# These are substituted in as variables in order to get '}' in a shell
-# conditional expansion.
-CTOR='.ctor : { *(.ctor) }'
-DTOR='.dtor : { *(.dtor) }'
-
 cat <<EOF
 OUTPUT_FORMAT("${OUTPUT_FORMAT}${EXE}")
 
@@ -33,8 +27,8 @@ SECTIONS
     ${RELOCATING+ edata  =  . ; _edata = .};
     ${RELOCATING+ . = ALIGN(${SEGMENT_SIZE});}
   }
-  ${CONSTRUCTING+${RELOCATING-$CTOR}}
-  ${CONSTRUCTING+${RELOCATING-$DTOR}}
+  ${CONSTRUCTING+${RELOCATING-.ctor : { *(.ctor) }}}
+  ${CONSTRUCTING+${RELOCATING-.dtor : { *(.dtor) }}}
   .bss ${RELOCATING+ SIZEOF(.data) + ADDR(.data)} :
   { 					
     *(.bss)

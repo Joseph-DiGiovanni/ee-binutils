@@ -1,5 +1,5 @@
 /* Matsushita 10200 specific support for 32-bit ELF
-   Copyright (C) 1996, 1997, 1998 Free Software Foundation, Inc.
+   Copyright (C) 1996, 1997 Free Software Foundation, Inc.
 
 This file is part of BFD, the Binary File Descriptor library.
 
@@ -167,7 +167,7 @@ static reloc_howto_type elf_mn10200_howto_table[] =
 
 struct mn10200_reloc_map
 {
-  bfd_reloc_code_real_type bfd_reloc_val;
+  unsigned char bfd_reloc_val;
   unsigned char elf_reloc_val;
 };
 
@@ -259,7 +259,7 @@ mn10200_elf_final_link_relocate (howto, input_bfd, output_bfd,
     case R_MN10200_8:
       value += addend;
 
-      if ((long)value > 0x7f || (long)value < -0x80)
+      if ((long)value > 0x7fff || (long)value < -0x8000)
 	return bfd_reloc_overflow;
 
       bfd_put_8 (input_bfd, value, hit_data);
@@ -452,19 +452,19 @@ mn10200_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 	      break;
 
 	    case bfd_reloc_outofrange:
-	      msg = _("internal error: out of range error");
+	      msg = "internal error: out of range error";
 	      goto common_error;
 
 	    case bfd_reloc_notsupported:
-	      msg = _("internal error: unsupported relocation error");
+	      msg = "internal error: unsupported relocation error";
 	      goto common_error;
 
 	    case bfd_reloc_dangerous:
-	      msg = _("internal error: dangerous error");
+	      msg = "internal error: dangerous error";
 	      goto common_error;
 
 	    default:
-	      msg = _("internal error: unknown error");
+	      msg = "internal error: unknown error";
 	      /* fall through */
 
 	    common_error:

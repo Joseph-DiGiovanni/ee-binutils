@@ -633,7 +633,7 @@ make_pcrel_absolute(fixP, add_number)
       opcode[1] = 0xb9;
     }
   else
-    as_fatal (_("Unknown PC relative instruction"));
+    as_fatal ("Unknown PC relative instruction");
   *add_number -= 4;
   return 0;
 }
@@ -756,21 +756,9 @@ get_reloc_code (size, pcrel, pic)
 	}
     }
 
-  if (pcrel)
-    {
-      if (pic == pic_none)
-	as_bad (_("Can not do %d byte pc-relative relocation"), size);
-      else
-	as_bad (_("Can not do %d byte pc-relative pic relocation"), size);
-    }
-  else
-    {
-      if (pic == pic_none)
-	as_bad (_("Can not do %d byte relocation"), size);
-      else
-	as_bad (_("Can not do %d byte pic relocation"), size);
-    }
-
+  as_bad ("Can not do %d byte %s%srelocation", size,
+	  pcrel ? "pc-relative " : "",
+	  pic == pic_none ? "" : "pic ");
   return BFD_RELOC_NONE;
 }
 
@@ -784,8 +772,7 @@ tc_m68k_fix_adjustable (fixP)
      fixS *fixP;
 {
   /* Prevent all adjustments to global symbols. */
-  if (S_IS_EXTERNAL (fixP->fx_addsy)
-      || S_IS_WEAK (fixP->fx_addsy))
+  if (S_IS_EXTERNAL (fixP->fx_addsy))
     return 0;
 
   /* adjust_reloc_syms doesn't know about the GOT */
@@ -803,10 +790,6 @@ tc_m68k_fix_adjustable (fixP)
     case BFD_RELOC_8_PLTOFF:
     case BFD_RELOC_16_PLTOFF:
     case BFD_RELOC_32_PLTOFF:
-      return 0;
-
-    case BFD_RELOC_VTABLE_INHERIT:
-    case BFD_RELOC_VTABLE_ENTRY:
       return 0;
 
     default:
@@ -872,7 +855,7 @@ tc_gen_reloc (section, fixp)
 	      break;
 	    default:
 	      as_bad_where (fixp->fx_file, fixp->fx_line,
-			    _("Cannot make %s relocation PC relative"),
+			    "Cannot make %s relocation PC relative",
 			    bfd_get_reloc_code_name (code));
 	    }
 	}
@@ -923,27 +906,6 @@ tc_gen_reloc (section, fixp)
 
 #endif /* BFD_ASSEMBLER */
 
-/* Return zero if the reference to SYMBOL from within the same segment may
-   be relaxed.  */
-#ifdef OBJ_ELF
-
-/* On an ELF system, we can't relax an externally visible symbol,
-   because it may be overridden by a shared library.  However, if
-   TARGET_OS is "elf", then we presume that we are assembling for an
-   embedded system, in which case we don't have to worry about shared
-   libraries, and we can relax anything.  */
-
-#define relaxable_symbol(symbol)		\
-  (strcmp (TARGET_OS, "elf") == 0		\
-   || (! S_IS_EXTERNAL (symbol)			\
-       && ! S_IS_WEAK (symbol)))
-
-#else
-
-#define relaxable_symbol(symbol) 1
-
-#endif
- 
 /* Handle of the OPCODE hash table.  NULL means any use before
    m68k_ip_begin() will crash.  */
 static struct hash_control *op_hash;
@@ -984,7 +946,7 @@ m68k_ip (instring)
 
   if (p == instring)
     {
-      the_ins.error = _("No operator");
+      the_ins.error = "No operator";
       return;
     }
 
@@ -1014,7 +976,7 @@ m68k_ip (instring)
 
   if (opcode == NULL)
     {
-      the_ins.error = _("Unknown operator");
+      the_ins.error = "Unknown operator";
       return;
     }
 
@@ -1761,24 +1723,24 @@ m68k_ip (instring)
 	      char buf[200], *cp;
 
 	      strcpy (buf,
-		      _("invalid instruction for this architecture; needs "));
+		      "invalid instruction for this architecture; needs ");
 	      cp = buf + strlen (buf);
 	      switch (ok_arch)
 		{
 		case mfloat:
-		  strcpy (cp, _("fpu (68040, 68060 or 68881/68882)"));
+		  strcpy (cp, "fpu (68040, 68060 or 68881/68882)");
 		  break;
 		case mmmu:
-		  strcpy (cp, _("mmu (68030 or 68851)"));
+		  strcpy (cp, "mmu (68030 or 68851)");
 		  break;
 		case m68020up:
-		  strcpy (cp, _("68020 or higher"));
+		  strcpy (cp, "68020 or higher");
 		  break;
 		case m68000up:
-		  strcpy (cp, _("68000 or higher"));
+		  strcpy (cp, "68000 or higher");
 		  break;
 		case m68010up:
-		  strcpy (cp, _("68010 or higher"));
+		  strcpy (cp, "68010 or higher");
 		  break;
 		default:
 		  {
@@ -1806,7 +1768,7 @@ m68k_ip (instring)
 	      the_ins.error = cp;
 	    }
 	  else
-	    the_ins.error = _("operands mismatch");
+	    the_ins.error = "operands mismatch";
 	  return;
 	}			/* Fell off the end */
 
@@ -1863,19 +1825,19 @@ m68k_ip (instring)
 		{
 		case 'b':
 		  if (!isbyte (nextword))
-		    opP->error = _("operand out of range");
+		    opP->error = "operand out of range";
 		  addword (nextword);
 		  baseo = 0;
 		  break;
 		case 'w':
 		  if (!isword (nextword))
-		    opP->error = _("operand out of range");
+		    opP->error = "operand out of range";
 		  addword (nextword);
 		  baseo = 0;
 		  break;
 		case 'W':
 		  if (!issword (nextword))
-		    opP->error = _("operand out of range");
+		    opP->error = "operand out of range";
 		  addword (nextword);
 		  baseo = 0;
 		  break;
@@ -1932,7 +1894,7 @@ m68k_ip (instring)
 		{
 		  if (offs (&opP->disp) > baseo)
 		    {
-		      as_warn (_("Bignum too big for %c format; truncated"),
+		      as_warn ("Bignum too big for %c format; truncated",
 			       s[1]);
 		      offs (&opP->disp) = baseo;
 		    }
@@ -2000,7 +1962,7 @@ m68k_ip (instring)
 		  if (cpu_of_arch (current_architecture) < m68020
 		      || cpu_of_arch (current_architecture) == mcf5200)
 		    opP->error =
-		      _("displacement too large for this architecture; needs 68020 or higher");
+		      "displacement too large for this architecture; needs 68020 or higher";
 		  if (opP->reg == PC)
 		    tmpreg = 0x3B;	/* 7.3 */
 		  else
@@ -2110,7 +2072,7 @@ m68k_ip (instring)
 			  && current_architecture == mcf5200))
 		    {
 		      opP->error =
-			_("scale factor invalid on this architecture; needs cpu32 or 68020 or higher");
+			"scale factor invalid on this architecture; needs cpu32 or 68020 or higher";
 		    }
 
 		  switch (opP->index.scale)
@@ -2164,9 +2126,9 @@ m68k_ip (instring)
 			  else if (siz1 != SIZE_BYTE)
 			    {
 			      if (siz1 != SIZE_UNSPEC)
-				as_warn (_("Forcing byte displacement"));
+				as_warn ("Forcing byte displacement");
 			      if (! issbyte (baseo))
-				opP->error = _("byte displacement out of range");
+				opP->error = "byte displacement out of range";
 			    }
 
 			  break;
@@ -2213,7 +2175,7 @@ m68k_ip (instring)
 	      if (cpu_of_arch (current_architecture) < m68020
 		  || cpu_of_arch (current_architecture) == mcf5200)
 		opP->error =
-		  _("invalid operand mode for this architecture; needs 68020 or higher");
+		  "invalid operand mode for this architecture; needs 68020 or higher";
 
 	      nextword |= 0x100;
 	      /* If the guy specified a width, we assume that it is
@@ -2237,7 +2199,7 @@ m68k_ip (instring)
 		    }
 		  break;
 		case SIZE_BYTE:
-		  as_warn (_(":b not permitted; defaulting to :w"));
+		  as_warn (":b not permitted; defaulting to :w");
 		  /* Fall through.  */
 		case SIZE_WORD:
 		  nextword |= 0x20;
@@ -2251,7 +2213,7 @@ m68k_ip (instring)
 	      if (opP->mode == POST || opP->mode == PRE)
 		{
 		  if (cpu_of_arch (current_architecture) & cpu32)
-		    opP->error = _("invalid operand mode for this architecture; needs 68020 or higher");
+		    opP->error = "invalid operand mode for this architecture; needs 68020 or higher";
 		  switch (siz2)
 		    {
 		    case SIZE_UNSPEC:
@@ -2271,7 +2233,7 @@ m68k_ip (instring)
 			}
 		      break;
 		    case 1:
-		      as_warn (_(":b not permitted; defaulting to :w"));
+		      as_warn (":b not permitted; defaulting to :w");
 		      /* Fall through.  */
 		    case 2:
 		      nextword |= 0x2;
@@ -2331,7 +2293,6 @@ m68k_ip (instring)
 		      && opP->disp.pic_reloc == pic_none
 #endif
 		      && S_GET_SEGMENT (adds (&opP->disp)) == now_seg
-		      && relaxable_symbol (adds (&opP->disp))
 		      && HAVE_LONG_BRANCH(current_architecture)
 		      && !flag_long_jumps
 		      && !strchr ("~%&$?", s[0]))
@@ -2353,7 +2314,7 @@ m68k_ip (instring)
 		  break;
 
 		case SIZE_BYTE:
-		  as_bad (_("unsupported byte value; use a different suffix"));
+		  as_bad ("unsupported byte value; use a different suffix");
 		  /* Fall through.  */
 		case SIZE_WORD:	/* Word */
 		  if (isvar (&opP->disp))
@@ -2367,7 +2328,7 @@ m68k_ip (instring)
 	    case CONTROL:
 	    case FPREG:
 	    default:
-	      as_bad (_("unknown/incorrect operand"));
+	      as_bad ("unknown/incorrect operand");
 	      /* abort(); */
 	    }
 	  install_gen_operand (s[1], tmpreg);
@@ -2400,7 +2361,7 @@ m68k_ip (instring)
 				   certain types of overflow.
 				   user beware! */
 	      if (!isbyte (tmpreg))
-		opP->error = _("out of range");
+		opP->error = "out of range";
 	      insop (tmpreg, opcode);
 	      if (isvar (&opP->disp))
 		the_ins.reloc[the_ins.nrel - 1].n =
@@ -2408,21 +2369,20 @@ m68k_ip (instring)
 	      break;
 	    case 'B':
 	      if (!issbyte (tmpreg))
-		opP->error = _("out of range");
-	      the_ins.opcode[the_ins.numo - 1] |= tmpreg & 0xff;
+		opP->error = "out of range";
 	      if (isvar (&opP->disp))
 		the_ins.reloc[the_ins.nrel - 1].n = opcode->m_codenum * 2 - 1;
 	      break;
 	    case 'w':
 	      if (!isword (tmpreg))
-		opP->error = _("out of range");
+		opP->error = "out of range";
 	      insop (tmpreg, opcode);
 	      if (isvar (&opP->disp))
 		the_ins.reloc[the_ins.nrel - 1].n = (opcode->m_codenum) * 2;
 	      break;
 	    case 'W':
 	      if (!issword (tmpreg))
-		opP->error = _("out of range");
+		opP->error = "out of range";
 	      insop (tmpreg, opcode);
 	      if (isvar (&opP->disp))
 		the_ins.reloc[the_ins.nrel - 1].n = (opcode->m_codenum) * 2;
@@ -2472,7 +2432,7 @@ m68k_ip (instring)
 	    case 'L':
 	    long_branch:
 	      if (!HAVE_LONG_BRANCH(current_architecture))
-		as_warn (_("Can't use long branches on 68000/68010/5200"));
+		as_warn ("Can't use long branches on 68000/68010/5200");
 	      the_ins.opcode[the_ins.numo - 1] |= 0xff;
 	      add_fix ('l', &opP->disp, 1, 0);
 	      addword (0);
@@ -2560,7 +2520,7 @@ m68k_ip (instring)
 	  tmpreg = get_num (&opP->disp, 80);
 	  if (!issword (tmpreg))
 	    {
-	      as_warn (_("Expression out of range, using 0"));
+	      as_warn ("Expression out of range, using 0");
 	      tmpreg = 0;
 	    }
 	  addword (tmpreg);
@@ -2665,13 +2625,13 @@ m68k_ip (instring)
 	  if (s[1] == 'w')
 	    {
 	      if (tmpreg & 0x7FF0000)
-		as_bad (_("Floating point register in register list"));
+		as_bad ("Floating point register in register list");
 	      insop (reverse_16_bits (tmpreg), opcode);
 	    }
 	  else
 	    {
 	      if (tmpreg & 0x700FFFF)
-		as_bad (_("Wrong register in floating-point reglist"));
+		as_bad ("Wrong register in floating-point reglist");
 	      install_operand (s[1], reverse_8_bits (tmpreg >> 16));
 	    }
 	  break;
@@ -2681,19 +2641,19 @@ m68k_ip (instring)
 	  if (s[1] == 'w')
 	    {
 	      if (tmpreg & 0x7FF0000)
-		as_bad (_("Floating point register in register list"));
+		as_bad ("Floating point register in register list");
 	      insop (tmpreg, opcode);
 	    }
 	  else if (s[1] == '8')
 	    {
 	      if (tmpreg & 0x0FFFFFF)
-		as_bad (_("incorrect register in reglist"));
+		as_bad ("incorrect register in reglist");
 	      install_operand (s[1], tmpreg >> 24);
 	    }
 	  else
 	    {
 	      if (tmpreg & 0x700FFFF)
-		as_bad (_("wrong register in floating-point reglist"));
+		as_bad ("wrong register in floating-point reglist");
 	      else
 		install_operand (s[1], tmpreg >> 16);
 	    }
@@ -2769,7 +2729,7 @@ m68k_ip (instring)
 	      tmpreg = 3;
 	      break;
 	    default:
-	      as_fatal (_("failed sanity check"));
+	      as_fatal ("failed sanity check");
 	    }			/* switch on cache token */
 	  install_operand (s[1], tmpreg);
 	  break;
@@ -3042,7 +3002,7 @@ install_operand (mode, val)
       break;
     case 'c':
     default:
-      as_fatal (_("failed sanity check."));
+      as_fatal ("failed sanity check.");
     }
 }				/* install_operand() */
 
@@ -3071,7 +3031,7 @@ install_gen_operand (mode, val)
       break;
       /* more stuff goes here */
     default:
-      as_fatal (_("failed sanity check."));
+      as_fatal ("failed sanity check.");
     }
 }				/* install_gen_operand() */
 
@@ -3105,7 +3065,7 @@ crack_operand (str, opP)
 	    {
 	      if (!parens)
 		{			/* ERROR */
-		  opP->error = _("Extra )");
+		  opP->error = "Extra )";
 		  return str;
 		}
 	      --parens;
@@ -3116,7 +3076,7 @@ crack_operand (str, opP)
     }
   if (!*str && parens)
     {				/* ERROR */
-      opP->error = _("Missing )");
+      opP->error = "Missing )";
       return str;
     }
   c = *str;
@@ -3133,7 +3093,7 @@ crack_operand (str, opP)
     {
       c = *++str;
       if (!c)
-	as_bad (_("Missing operand"));
+	as_bad ("Missing operand");
     }
 
   /* Detect MRI REG symbols and convert them to REGLSTs.  */
@@ -3424,7 +3384,7 @@ md_assemble (str)
     }
   if (er)
     {
-      as_bad (_("%s -- statement `%s' ignored"), er, str);
+      as_bad ("%s -- statement `%s' ignored", er, str);
       return;
     }
 
@@ -3468,7 +3428,7 @@ md_assemble (str)
 	      n = 4;
 	      break;
 	    default:
-	      as_fatal (_("Don't know how to figure width of %c in md_assemble()"),
+	      as_fatal ("Don't know how to figure width of %c in md_assemble()",
 			the_ins.reloc[m].wid);
 	    }
 
@@ -3627,7 +3587,7 @@ md_begin ()
 
       retval = hash_insert (op_hash, ins->name, (char *) hack);
       if (retval)
-	as_fatal (_("Internal Error:  Can't hash %s: %s"), ins->name, retval);
+	as_fatal ("Internal Error:  Can't hash %s: %s", ins->name, retval);
     }
 
   for (i = 0; i < m68k_numaliases; i++)
@@ -3636,10 +3596,10 @@ md_begin ()
       const char *alias = m68k_opcode_aliases[i].alias;
       PTR val = hash_find (op_hash, name);
       if (!val)
-	as_fatal (_("Internal Error: Can't find %s in hash table"), name);
+	as_fatal ("Internal Error: Can't find %s in hash table", name);
       retval = hash_insert (op_hash, alias, val);
       if (retval)
-	as_fatal (_("Internal Error: Can't hash %s: %s"), alias, retval);
+	as_fatal ("Internal Error: Can't hash %s: %s", alias, retval);
     }
 
   /* In MRI mode, all unsized branches are variable sized.  Normally,
@@ -3672,10 +3632,10 @@ md_begin ()
 	  const char *alias = mri_aliases[i].alias;
 	  PTR val = hash_find (op_hash, name);
 	  if (!val)
-	    as_fatal (_("Internal Error: Can't find %s in hash table"), name);
+	    as_fatal ("Internal Error: Can't find %s in hash table", name);
 	  retval = hash_jam (op_hash, alias, val);
 	  if (retval)
-	    as_fatal (_("Internal Error: Can't hash %s: %s"), alias, retval);
+	    as_fatal ("Internal Error: Can't hash %s: %s", alias, retval);
 	}
     }
 
@@ -3801,7 +3761,7 @@ m68k_init_after_args ()
 	  break;
       if (i == n_archs)
 	{
-	  as_bad (_("unrecognized default cpu `%s' ???"), TARGET_CPU);
+	  as_bad ("unrecognized default cpu `%s' ???", TARGET_CPU);
 	  current_architecture |= m68020;
 	}
       else
@@ -3813,7 +3773,7 @@ m68k_init_after_args ()
     {
       if (current_architecture & m68040)
 	{
-	  as_warn (_("68040 and 68851 specified; mmu instructions may assemble incorrectly"));
+	  as_warn ("68040 and 68851 specified; mmu instructions may assemble incorrectly");
 	}
     }
   /* What other incompatibilities could we check for?  */
@@ -3833,9 +3793,9 @@ m68k_init_after_args ()
       current_architecture |= m68851;
     }
   if (no_68881 && (current_architecture & m68881))
-    as_bad (_("options for 68881 and no-68881 both given"));
+    as_bad ("options for 68881 and no-68881 both given");
   if (no_68851 && (current_architecture & m68851))
-    as_bad (_("options for 68851 and no-68851 both given"));
+    as_bad ("options for 68851 and no-68851 both given");
 
 #ifdef OBJ_AOUT
   /* Work out the magic number.  This isn't very general.  */
@@ -3906,7 +3866,7 @@ m68k_frob_symbol (sym)
 	    {
 	      if (l->text)
 		as_warn_where (l->file, l->line,
-			       _("text label `%s' aligned to odd boundary"),
+			       "text label `%s' aligned to odd boundary",
 			       S_GET_NAME (sym));
 	      break;
 	    }
@@ -4000,7 +3960,7 @@ md_atof (type, litP, sizeP)
 
     default:
       *sizeP = 0;
-      return _("Bad call to MD_ATOF()");
+      return "Bad call to MD_ATOF()";
     }
   t = atof_ieee (input_line_pointer, type, words);
   if (t)
@@ -4048,19 +4008,8 @@ md_apply_fix_2 (fixP, val)
     {
       memset (buf, 0, fixP->fx_size);
       fixP->fx_addnumber = val;	/* Remember value for emit_reloc */
-
-      if (fixP->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-	  && !S_IS_DEFINED (fixP->fx_addsy)
-	  && !S_IS_WEAK (fixP->fx_addsy))
-	S_SET_WEAK (fixP->fx_addsy);
       return;
     }
-#endif
-
-#ifdef BFD_ASSEMBLER
-  if (fixP->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-      || fixP->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
-    return;
 #endif
 
   switch (fixP->fx_size)
@@ -4107,7 +4056,7 @@ md_apply_fix_2 (fixP, val)
 
   if ((addressT) val > upper_limit
       && (val > 0 || val < lower_limit))
-    as_bad_where (fixP->fx_file, fixP->fx_line, _("value out of range"));
+    as_bad_where (fixP->fx_file, fixP->fx_line, "value out of range");
 
   /* A one byte PC-relative reloc means a short branch.  We can't use
      a short branch with a value of 0 or -1, because those indicate
@@ -4123,7 +4072,7 @@ md_apply_fix_2 (fixP, val)
       && (fixP->fx_addsy == NULL
 	  || S_IS_DEFINED (fixP->fx_addsy))
       && (val == 0 || val == -1))
-    as_bad_where (fixP->fx_file, fixP->fx_line, _("invalid byte branch offset"));
+    as_bad_where (fixP->fx_file, fixP->fx_line, "invalid byte branch offset");
 }
 
 #ifdef BFD_ASSEMBLER
@@ -4180,7 +4129,7 @@ md_convert_frag_1 (fragP)
     case TAB (ABRANCH, BYTE):
       know (issbyte (disp));
       if (disp == 0)
-	as_bad (_("short branch with zero offset: use :w"));
+	as_bad ("short branch with zero offset: use :w");
       fragP->fr_opcode[1] = disp;
       ext = 0;
       break;
@@ -4226,7 +4175,7 @@ md_convert_frag_1 (fragP)
 	    }
 	  else
 	    {
-	      as_bad (_("Long branch offset not supported."));
+	      as_bad ("Long branch offset not supported.");
 	    }
 	}
       else
@@ -4287,7 +4236,7 @@ md_convert_frag_1 (fragP)
       fix_new (fragP, fragP->fr_fix, 4, fragP->fr_symbol, fragP->fr_offset,
 	       0, NO_RELOC);
       if ((fragP->fr_opcode[1] & 0x3F) != 0x3A)
-	as_bad (_("Internal error (long PC-relative operand) for insn 0x%04x at 0x%lx"),
+	as_bad ("Internal error (long PC-relative operand) for insn 0x%04x at 0x%lx",
 		(unsigned) fragP->fr_opcode[0],
 		(unsigned long) fragP->fr_address);
       fragP->fr_opcode[1] &= ~0x3F;
@@ -4318,7 +4267,7 @@ md_convert_frag_1 (fragP)
       disp += 2;
       if (!issbyte (disp))
 	{
-	  as_bad (_("displacement doesn't fit in one byte"));
+	  as_bad ("displacement doesn't fit in one byte");
 	  disp = 0;
 	}
       assert (fragP->fr_fix >= 2);
@@ -4401,8 +4350,7 @@ md_estimate_size_before_relax (fragP, segment)
     case TAB (ABRANCH, SZ_UNDEF):
       {
 	if ((fragP->fr_symbol != NULL)	/* Not absolute */
-	    && S_GET_SEGMENT (fragP->fr_symbol) == segment
-	    && relaxable_symbol (fragP->fr_symbol))
+	    && S_GET_SEGMENT (fragP->fr_symbol) == segment)
 	  {
 	    fragP->fr_subtype = TAB (TABTYPE (fragP->fr_subtype), BYTE);
 	    break;
@@ -4431,7 +4379,7 @@ md_estimate_size_before_relax (fragP, segment)
 	      }
 	    else
 	      {
-		as_warn (_("Long branch offset to extern symbol not supported."));
+		as_warn ("Long branch offset to extern symbol not supported.");
 	      }
 	  }
 	else
@@ -4449,9 +4397,7 @@ md_estimate_size_before_relax (fragP, segment)
 
     case TAB (FBRANCH, SZ_UNDEF):
       {
-	if ((S_GET_SEGMENT (fragP->fr_symbol) == segment
-	     && relaxable_symbol (fragP->fr_symbol))
-	    || flag_short_refs)
+	if (S_GET_SEGMENT (fragP->fr_symbol) == segment || flag_short_refs)
 	  {
 	    fragP->fr_subtype = TAB (FBRANCH, SHORT);
 	    fragP->fr_var += 2;
@@ -4469,8 +4415,7 @@ md_estimate_size_before_relax (fragP, segment)
 
     case TAB (PCREL, SZ_UNDEF):
       {
-	if ((S_GET_SEGMENT (fragP->fr_symbol) == segment
-	     && relaxable_symbol (fragP->fr_symbol))
+	if (S_GET_SEGMENT (fragP->fr_symbol) == segment
 	    || flag_short_refs
 	    || cpu_of_arch (current_architecture) < m68020
 	    || cpu_of_arch (current_architecture) == mcf5200)
@@ -4489,8 +4434,7 @@ md_estimate_size_before_relax (fragP, segment)
     case TAB (BCC68000, SZ_UNDEF):
       {
 	if ((fragP->fr_symbol != NULL)
-	    && S_GET_SEGMENT (fragP->fr_symbol) == segment
-	    && relaxable_symbol (fragP->fr_symbol))
+	    && S_GET_SEGMENT (fragP->fr_symbol) == segment)
 	  {
 	    fragP->fr_subtype = TAB (BCC68000, BYTE);
 	    break;
@@ -4526,9 +4470,7 @@ md_estimate_size_before_relax (fragP, segment)
 
     case TAB (DBCC, SZ_UNDEF):
       {
-	if (fragP->fr_symbol != NULL
-	    && S_GET_SEGMENT (fragP->fr_symbol) == segment
-	    && relaxable_symbol (fragP->fr_symbol))
+	if (fragP->fr_symbol != NULL && S_GET_SEGMENT (fragP->fr_symbol) == segment)
 	  {
 	    fragP->fr_subtype = TAB (DBCC, SHORT);
 	    fragP->fr_var += 2;
@@ -4570,8 +4512,7 @@ md_estimate_size_before_relax (fragP, segment)
 
     case TAB (PCLEA, SZ_UNDEF):
       {
-	if (((S_GET_SEGMENT (fragP->fr_symbol)) == segment
-	     && relaxable_symbol (fragP->fr_symbol))
+	if ((S_GET_SEGMENT (fragP->fr_symbol)) == segment
 	    || flag_short_refs
 	    || cpu_of_arch (current_architecture) < m68020
 	    || cpu_of_arch (current_architecture) == mcf5200)
@@ -4588,8 +4529,7 @@ md_estimate_size_before_relax (fragP, segment)
       }				/* TAB(PCLEA,SZ_UNDEF) */
 
     case TAB (PCINDEX, SZ_UNDEF):
-      if ((S_GET_SEGMENT (fragP->fr_symbol) == segment
-	   && relaxable_symbol (fragP->fr_symbol))
+      if (S_GET_SEGMENT (fragP->fr_symbol) == segment
 	  || cpu_of_arch (current_architecture) < m68020
 	  || cpu_of_arch (current_architecture) == mcf5200)
 	{
@@ -4780,7 +4720,7 @@ get_num (exp, ok)
       offs (exp) = 0;
       if (ok == 10)
 	{
-	  as_warn (_("expression out of range: defaulting to 1"));
+	  as_warn ("expression out of range: defaulting to 1");
 	  offs (exp) = 1;
 	}
     }
@@ -4791,7 +4731,7 @@ get_num (exp, ok)
 	case 10:
 	  if (offs (exp) < 1 || offs (exp) > 8)
 	    {
-	      as_warn (_("expression out of range: defaulting to 1"));
+	      as_warn ("expression out of range: defaulting to 1");
 	      offs (exp) = 1;
 	    }
 	  break;
@@ -4823,7 +4763,7 @@ get_num (exp, ok)
 	  if (offs (exp) < 0 || offs (exp) > 4095)
 	    {
 	    outrange:
-	      as_warn (_("expression out of range: defaulting to 0"));
+	      as_warn ("expression out of range: defaulting to 0");
 	      offs (exp) = 0;
 	    }
 	  break;
@@ -4856,7 +4796,7 @@ get_num (exp, ok)
 	  adds (exp) = 0;
 	  subs (exp) = 0;
 	  offs (exp) = (ok == 10) ? 1 : 0;
-	  as_warn (_("Can't deal with expression; defaulting to %ld"),
+	  as_warn ("Can't deal with expression; defaulting to %ld",
 		   offs (exp));
 	}
     }
@@ -4868,7 +4808,7 @@ get_num (exp, ok)
 	  adds (exp) = 0;
 	  subs (exp) = 0;
 	  offs (exp) = (ok == 10) ? 1 : 0;
-	  as_warn (_("Can't deal with expression; defaulting to %ld"),
+	  as_warn ("Can't deal with expression; defaulting to %ld",
 		   offs (exp));
 	}
     }
@@ -4882,11 +4822,11 @@ get_num (exp, ok)
 	  break;
 	case SIZE_BYTE:
 	  if (!isbyte (offs (exp)))
-	    as_warn (_("expression doesn't fit in BYTE"));
+	    as_warn ("expression doesn't fit in BYTE");
 	  break;
 	case SIZE_WORD:
 	  if (!isword (offs (exp)))
-	    as_warn (_("expression doesn't fit in WORD"));
+	    as_warn ("expression doesn't fit in WORD");
 	  break;
 	}
     }
@@ -4979,7 +4919,7 @@ mri_chip ()
       break;
   if (i >= n_archs)
     {
-      as_bad (_("%s: unrecognized processor name"), s);
+      as_bad ("%s: unrecognized processor name", s);
       *input_line_pointer = c;
       ignore_rest_of_line ();
       return;
@@ -5044,13 +4984,13 @@ s_fopt (ignore)
       input_line_pointer += 3;
       temp = get_absolute_expression ();
       if (temp < 0 || temp > 7)
-	as_bad (_("bad coprocessor id"));
+	as_bad ("bad coprocessor id");
       else
 	m68k_float_copnum = COP0 + temp;
     }
   else
     {
-      as_bad (_("unrecognized fopt option"));
+      as_bad ("unrecognized fopt option");
       ignore_rest_of_line ();
       return;
     }
@@ -5184,7 +5124,7 @@ s_opt (ignore)
 	      else if (o->pvar != NULL)
 		{
 		  if (! t && o->arg == o->notarg)
-		    as_bad (_("option `%s' may not be negated"), s);
+		    as_bad ("option `%s' may not be negated", s);
 		  *input_line_pointer = c;
 		  *o->pvar = t ? o->arg : o->notarg;
 		}
@@ -5195,7 +5135,7 @@ s_opt (ignore)
 	}
       if (i >= OPTCOUNT)
 	{
-	  as_bad (_("option `%s' not recognized"), s);
+	  as_bad ("option `%s' not recognized", s);
 	  *input_line_pointer = c;
 	}
     }
@@ -5228,7 +5168,7 @@ opt_nest (arg, on)
 {
   if (*input_line_pointer != '=')
     {
-      as_bad (_("bad format of OPT NEST=depth"));
+      as_bad ("bad format of OPT NEST=depth");
       return;
     }
 
@@ -5291,7 +5231,7 @@ s_reg (ignore)
 
   if (line_label == NULL)
     {
-      as_bad (_("missing label"));
+      as_bad ("missing label");
       ignore_rest_of_line ();
       return;
     }
@@ -5315,9 +5255,9 @@ s_reg (ignore)
   if (m68k_ip_op (s, &rop) != 0)
     {
       if (rop.error == NULL)
-	as_bad (_("bad register list"));
+	as_bad ("bad register list");
       else
-	as_bad (_("bad register list: %s"), rop.error);
+	as_bad ("bad register list: %s", rop.error);
       *input_line_pointer = c;
       ignore_rest_of_line ();
       return;
@@ -5344,7 +5284,7 @@ s_reg (ignore)
     mask = 1 << 26;
   else
     {
-      as_bad (_("bad register list"));
+      as_bad ("bad register list");
       ignore_rest_of_line ();
       return;
     }
@@ -5415,7 +5355,7 @@ s_restore (ignore)
 
   if (save_stack == NULL)
     {
-      as_bad (_("restore without save"));
+      as_bad ("restore without save");
       ignore_rest_of_line ();
       return;
     }
@@ -5488,7 +5428,6 @@ static int mri_control_index;
 
 /* Some function prototypes.  */
 
-static void mri_assemble PARAMS ((char *));
 static char *mri_control_label PARAMS ((void));
 static struct mri_control_info *push_mri_control
   PARAMS ((enum mri_control_type));
@@ -5503,24 +5442,6 @@ static void build_mri_control_operand
 	   const char *, int));
 static void parse_mri_control_expression
   PARAMS ((char *, int, const char *, const char *, int));
-
-/* Assemble an instruction for an MRI structured control directive.  */
-
-static void
-mri_assemble (str)
-     char *str;
-{
-  char *s;
-
-  /* md_assemble expects the opcode to be in lower case.  */
-  for (s = str; *s != ' ' && *s != '\0'; s++)
-    {
-      if (isupper ((unsigned char) *s))
-	*s = tolower ((unsigned char) *s);
-    }
-
-  md_assemble (str);
-}
 
 /* Generate a new MRI label structured control directive label name.  */
 
@@ -5592,7 +5513,7 @@ parse_mri_condition (pcc)
 
   if (*input_line_pointer != '>')
     {
-      as_bad (_("syntax error in structured control directive"));
+      as_bad ("syntax error in structured control directive");
       return 0;
     }
 
@@ -5643,7 +5564,7 @@ parse_mri_control_operand (pcc, leftstart, leftstop, rightstart, rightstop)
     }
   if (*s == '\0')
     {
-      as_bad (_("missing condition code in structured control directive"));
+      as_bad ("missing condition code in structured control directive");
       return 0;
     }
 
@@ -5814,7 +5735,7 @@ build_mri_control_operand (qual, cc, leftstart, leftstop, rightstart,
       memcpy (s, rightstart, rightstop - rightstart);
       s += rightstop - rightstart;
       *s = '\0';
-      mri_assemble (buf);
+      md_assemble (buf);
       free (buf);
     }
       
@@ -5827,7 +5748,7 @@ build_mri_control_operand (qual, cc, leftstart, leftstop, rightstart,
     *s++ = extent;
   *s++ = ' ';
   strcpy (s, truelab);
-  mri_assemble (buf);
+  md_assemble (buf);
   free (buf);
 }
 
@@ -5941,7 +5862,7 @@ parse_mri_control_expression (stop, qual, truelab, falselab, extent)
 
   *stop = c;
   if (input_line_pointer != stop)
-    as_bad (_("syntax error in structured control directive"));
+    as_bad ("syntax error in structured control directive");
 }
 
 /* Handle the MRI IF pseudo-op.  This may be a structured control
@@ -5975,7 +5896,7 @@ s_mri_if (qual)
     {
       if (qual != '\0')
 	{
-	  as_bad (_("missing then"));
+	  as_bad ("missing then");
 	  ignore_rest_of_line ();
 	  return;
 	}
@@ -6057,7 +5978,7 @@ s_mri_else (qual)
       || mri_control_stack->type != mri_if
       || mri_control_stack->else_seen)
     {
-      as_bad (_("else without matching if"));
+      as_bad ("else without matching if");
       ignore_rest_of_line ();
       return;
     }
@@ -6068,7 +5989,7 @@ s_mri_else (qual)
   q[0] = qual;
   q[1] = '\0';
   sprintf (buf, "bra%s %s", q, mri_control_stack->bottom);
-  mri_assemble (buf);
+  md_assemble (buf);
   free (buf);
 
   colon (mri_control_stack->next);
@@ -6091,7 +6012,7 @@ s_mri_endi (ignore)
   if (mri_control_stack == NULL
       || mri_control_stack->type != mri_if)
     {
-      as_bad (_("endi without matching if"));
+      as_bad ("endi without matching if");
       ignore_rest_of_line ();
       return;
     }
@@ -6132,7 +6053,7 @@ s_mri_break (extent)
     n = n->outer;
   if (n == NULL)
     {
-      as_bad (_("break outside of structured loop"));
+      as_bad ("break outside of structured loop");
       ignore_rest_of_line ();
       return;
     }
@@ -6141,7 +6062,7 @@ s_mri_break (extent)
   ex[0] = extent;
   ex[1] = '\0';
   sprintf (buf, "bra%s %s", ex, n->bottom);
-  mri_assemble (buf);
+  md_assemble (buf);
   free (buf);
 
   if (flag_mri)
@@ -6171,7 +6092,7 @@ s_mri_next (extent)
     n = n->outer;
   if (n == NULL)
     {
-      as_bad (_("next outside of structured loop"));
+      as_bad ("next outside of structured loop");
       ignore_rest_of_line ();
       return;
     }
@@ -6180,7 +6101,7 @@ s_mri_next (extent)
   ex[0] = extent;
   ex[1] = '\0';
   sprintf (buf, "bra%s %s", ex, n->next);
-  mri_assemble (buf);
+  md_assemble (buf);
   free (buf);
 
   if (flag_mri)
@@ -6223,7 +6144,7 @@ s_mri_for (qual)
     ++input_line_pointer;
   if (*input_line_pointer != '=')
     {
-      as_bad (_("missing ="));
+      as_bad ("missing =");
       ignore_rest_of_line ();
       return;
     }
@@ -6261,7 +6182,7 @@ s_mri_for (qual)
     }
   if (initstop == NULL)
     {
-      as_bad (_("missing to or downto"));
+      as_bad ("missing to or downto");
       ignore_rest_of_line ();
       return;
     }
@@ -6297,7 +6218,7 @@ s_mri_for (qual)
     }
   if (endstop == NULL)
     {
-      as_bad (_("missing do"));
+      as_bad ("missing do");
       ignore_rest_of_line ();
       return;
     }
@@ -6331,7 +6252,7 @@ s_mri_for (qual)
 	}
       if (bystop == NULL)
 	{
-	  as_bad (_("missing do"));
+	  as_bad ("missing do");
 	  ignore_rest_of_line ();
 	  return;
 	}
@@ -6369,7 +6290,7 @@ s_mri_for (qual)
   memcpy (s, varstart, varstop - varstart);
   s += varstop - varstart;
   *s = '\0';
-  mri_assemble (buf);
+  md_assemble (buf);
 
   colon (n->top);
 
@@ -6387,7 +6308,7 @@ s_mri_for (qual)
   memcpy (s, varstart, varstop - varstart);
   s += varstop - varstart;
   *s = '\0';
-  mri_assemble (buf);
+  md_assemble (buf);
 
   /* bcc bottom */
   ex[0] = extent;
@@ -6396,7 +6317,7 @@ s_mri_for (qual)
     sprintf (buf, "blt%s %s", ex, n->bottom);
   else
     sprintf (buf, "bgt%s %s", ex, n->bottom);
-  mri_assemble (buf);
+  md_assemble (buf);
 
   /* Put together the add or sub instruction used by ENDF.  */
   s = buf;
@@ -6434,17 +6355,17 @@ s_mri_endf (ignore)
   if (mri_control_stack == NULL
       || mri_control_stack->type != mri_for)
     {
-      as_bad (_("endf without for"));
+      as_bad ("endf without for");
       ignore_rest_of_line ();
       return;
     }
 
   colon (mri_control_stack->next);
 
-  mri_assemble (mri_control_stack->incr);
+  md_assemble (mri_control_stack->incr);
 
   sprintf (mri_control_stack->incr, "bra %s", mri_control_stack->top);
-  mri_assemble (mri_control_stack->incr);
+  md_assemble (mri_control_stack->incr);
 
   free (mri_control_stack->incr);
 
@@ -6490,7 +6411,7 @@ s_mri_until (qual)
   if (mri_control_stack == NULL
       || mri_control_stack->type != mri_repeat)
     {
-      as_bad (_("until without repeat"));
+      as_bad ("until without repeat");
       ignore_rest_of_line ();
       return;
     }
@@ -6541,7 +6462,7 @@ s_mri_while (qual)
   if (s - input_line_pointer < 2
       || strncasecmp (s - 1, "DO", 2) != 0)
     {
-      as_bad (_("missing do"));
+      as_bad ("missing do");
       ignore_rest_of_line ();
       return;
     }
@@ -6577,14 +6498,14 @@ s_mri_endw (ignore)
   if (mri_control_stack == NULL
       || mri_control_stack->type != mri_while)
     {
-      as_bad (_("endw without while"));
+      as_bad ("endw without while");
       ignore_rest_of_line ();
       return;
     }
 
   buf = (char *) xmalloc (20 + strlen (mri_control_stack->next));
   sprintf (buf, "bra %s", mri_control_stack->next);
-  mri_assemble (buf);
+  md_assemble (buf);
   free (buf);
 
   colon (mri_control_stack->bottom);
@@ -6693,7 +6614,7 @@ md_parse_option (c, arg)
 	  if (i == n_archs)
 	    {
 	    unknown:
-	      as_bad (_("unrecognized option `%s'"), oarg);
+	      as_bad ("unrecognized option `%s'", oarg);
 	      return 0;
 	    }
 	  arch = archs[i].arch;
@@ -6738,7 +6659,7 @@ md_parse_option (c, arg)
 	      }
 	  if (i == n_archs)
 	    {
-	      as_bad (_("unrecognized architecture specification `%s'"), arg);
+	      as_bad ("unrecognized architecture specification `%s'", arg);
 	      return 0;
 	    }
 	}
@@ -6808,7 +6729,7 @@ void
 md_show_usage (stream)
      FILE *stream;
 {
-  fprintf(stream, _("\
+  fprintf(stream, "\
 680X0 options:\n\
 -l			use 1 word for refs to undefined symbols [default 2]\n\
 -m68000 | -m68008 | -m68010 | -m68020 | -m68030 | -m68040 | -m68060\n\
@@ -6817,8 +6738,8 @@ md_show_usage (stream)
 			specify variant of 680X0 architecture [default 68020]\n\
 -m68881 | -m68882 | -mno-68881 | -mno-68882\n\
 			target has/lacks floating-point coprocessor\n\
-			[default yes for 68020, 68030, and cpu32]\n"));
-  fprintf(stream, _("\
+			[default yes for 68020, 68030, and cpu32]\n");
+  fprintf(stream, "\
 -m68851 | -mno-68851\n\
 			target has/lacks memory-management unit coprocessor\n\
 			[default yes for 68020 and up]\n\
@@ -6826,12 +6747,12 @@ md_show_usage (stream)
 -S			turn jbsr into jsr\n\
 --register-prefix-optional\n\
 			recognize register names without prefix character\n\
---bitwise-or		do not treat `|' as a comment character\n"));
-  fprintf (stream, _("\
+--bitwise-or		do not treat `|' as a comment character\n");
+  fprintf (stream, "\
 --base-size-default-16	base reg without size is 16 bits\n\
 --base-size-default-32	base reg without size is 32 bits (default)\n\
 --disp-size-default-16	displacement with unknown size is 16 bits\n\
---disp-size-default-32	displacement with unknown size is 32 bits (default)\n"));
+--disp-size-default-32	displacement with unknown size is 32 bits (default)\n");
 }
 
 #ifdef TEST2
@@ -6862,11 +6783,11 @@ main ()
       m68k_ip (&the_ins, buf);
       if (the_ins.error)
 	{
-	  printf (_("Error %s in %s\n"), the_ins.error, buf);
+	  printf ("Error %s in %s\n", the_ins.error, buf);
 	}
       else
 	{
-	  printf (_("Opcode(%d.%s): "), the_ins.numo, the_ins.args);
+	  printf ("Opcode(%d.%s): ", the_ins.numo, the_ins.args);
 	  for (n = 0; n < the_ins.numo; n++)
 	    printf (" 0x%x", the_ins.opcode[n] & 0xffff);
 	  printf ("    ");

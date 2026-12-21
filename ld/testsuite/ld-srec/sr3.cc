@@ -35,17 +35,17 @@ terminate(void)
 }
 
 extern "C" {
-void
+int
 __main ()
 {
 }
 
-void
+int
 __builtin_delete ()
 {
 }
 
-void
+int
 __builtin_new ()
 {
 }
@@ -65,13 +65,6 @@ void *__eh_pc;
 void ***
 __get_dynamic_handler_chain ()
 {
-  return 0;
-}
-
-void *
-__get_eh_context ()
-{
-  return 0;
 }
 
 }

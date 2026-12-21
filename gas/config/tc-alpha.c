@@ -1,5 +1,5 @@
 /* tc-alpha.c - Processor-specific code for the DEC Alpha AXP CPU.
-   Copyright (C) 1989, 93-98, 1999 Free Software Foundation, Inc.
+   Copyright (C) 1989, 93, 94, 95, 96, 1997 Free Software Foundation, Inc.
    Contributed by Carnegie Mellon University, 1993.
    Written by Alessandro Forin, based on earlier gas-1.38 target CPU files.
    Modified by Ken Raeburn for gas-2.x and ECOFF support.
@@ -51,7 +51,6 @@
 
 #include "as.h"
 #include "subsegs.h"
-#include "ecoff.h"
 
 #include "opcode/alpha.h"
 
@@ -204,6 +203,8 @@ static void s_alpha_text PARAMS ((int));
 static void s_alpha_data PARAMS ((int));
 #ifndef OBJ_ELF
 static void s_alpha_comm PARAMS ((int));
+#endif
+#if defined (OBJ_ECOFF) || defined (OBJ_EVAX)
 static void s_alpha_rdata PARAMS ((int));
 #endif
 #ifdef OBJ_ECOFF
@@ -211,12 +212,6 @@ static void s_alpha_sdata PARAMS ((int));
 #endif
 #ifdef OBJ_ELF
 static void s_alpha_section PARAMS ((int));
-static void s_alpha_ent PARAMS ((int));
-static void s_alpha_end PARAMS ((int));
-static void s_alpha_mask PARAMS ((int));
-static void s_alpha_frame PARAMS ((int));
-static void s_alpha_prologue PARAMS ((int));
-static void s_alpha_coff_wrapper PARAMS ((int));
 #endif
 #ifdef OBJ_EVAX
 static void s_alpha_section PARAMS ((int));
@@ -239,6 +234,11 @@ static void alpha_align PARAMS ((int, char *, symbolS *, int));
 
 /* Generic assembler global variables which must be defined by all
    targets.  */
+
+/* These are exported to relaxing code, even though we don't do any
+   relaxing on this processor currently.  */
+int md_short_jump_size = 4;
+int md_long_jump_size = 4;
 
 /* Characters which always start a comment.  */
 const char comment_chars[] = "#";
@@ -274,12 +274,6 @@ struct option md_longopts[] = {
   { "32addr", no_argument, NULL, OPTION_32ADDR },
 #define OPTION_RELAX (OPTION_32ADDR+1)
   { "relax", no_argument, NULL, OPTION_RELAX },
-#ifdef OBJ_ELF
-#define OPTION_MDEBUG (OPTION_RELAX+1)
-#define OPTION_NO_MDEBUG (OPTION_MDEBUG+1)
-  { "mdebug", no_argument, NULL, OPTION_MDEBUG },
-  { "no-mdebug", no_argument, NULL, OPTION_NO_MDEBUG },
-#endif
   { NULL, no_argument, NULL, 0 }
 };
 
@@ -360,11 +354,6 @@ static offsetT alpha_lit4_literal;
 static offsetT alpha_lit8_literal;
 #endif
 
-/* The active .ent symbol.  */
-#ifdef OBJ_ELF
-static symbolS *alpha_cur_ent_sym;
-#endif
-
 /* Is the assembler not allowed to use $at? */
 static int alpha_noat_on = 0;
 
@@ -396,11 +385,6 @@ unsigned long alpha_gprmask, alpha_fprmask;
 
 /* Whether the debugging option was seen.  */
 static int alpha_debug;
-
-#ifdef OBJ_ELF
-/* Whether we are emitting an mdebug section.  */
-int alpha_flag_mdebug = 1;
-#endif
 
 /* Don't fully resolve relocations, allowing code movement in the linker.  */
 static int alpha_flag_relax;
@@ -451,11 +435,14 @@ static const struct cpu_type
   { "21066", AXP_OPCODE_BASE|AXP_OPCODE_EV4 },
   { "21068", AXP_OPCODE_BASE|AXP_OPCODE_EV4 },
   { "21164", AXP_OPCODE_BASE|AXP_OPCODE_EV5 },
+  /* Do we have CIX extension here? */
   { "21164a", AXP_OPCODE_BASE|AXP_OPCODE_EV5|AXP_OPCODE_BWX },
+  /* Still same PALcodes? */
   { "21164pc", (AXP_OPCODE_BASE|AXP_OPCODE_EV5|AXP_OPCODE_BWX
 		|AXP_OPCODE_MAX) },
-  { "21264", (AXP_OPCODE_BASE|AXP_OPCODE_EV6|AXP_OPCODE_BWX
-	      |AXP_OPCODE_MAX|AXP_OPCODE_CIX) },
+  /* All new PALcodes?  Extras? */
+  { "21264", (AXP_OPCODE_BASE|AXP_OPCODE_BWX
+	      |AXP_OPCODE_CIX|AXP_OPCODE_MAX) },
 
   { "ev4", AXP_OPCODE_BASE },
   { "ev45", AXP_OPCODE_BASE },
@@ -463,7 +450,7 @@ static const struct cpu_type
   { "ev5", AXP_OPCODE_BASE },
   { "ev56", AXP_OPCODE_BASE|AXP_OPCODE_BWX },
   { "pca56", AXP_OPCODE_BASE|AXP_OPCODE_BWX|AXP_OPCODE_MAX },
-  { "ev6", AXP_OPCODE_BASE|AXP_OPCODE_BWX|AXP_OPCODE_MAX|AXP_OPCODE_CIX },
+  { "ev6", AXP_OPCODE_BASE|AXP_OPCODE_BWX|AXP_OPCODE_CIX|AXP_OPCODE_MAX },
 
   { "all", AXP_OPCODE_BASE },
   { 0 }
@@ -719,7 +706,7 @@ md_begin ()
       name = alpha_opcodes[i].name;
       retval = hash_insert (alpha_opcode_hash, name, (PTR)&alpha_opcodes[i]);
       if (retval)
-	as_fatal (_("internal error: can't hash opcode `%s': %s"), name, retval);
+	as_fatal ("internal error: can't hash opcode `%s': %s", name, retval);
 
       /* Some opcodes include modifiers of various sorts with a "/mod"
 	 syntax, like the architecture manual suggests.  However, for
@@ -753,7 +740,7 @@ md_begin ()
       name = alpha_macros[i].name;
       retval = hash_insert (alpha_macro_hash, name, (PTR)&alpha_macros[i]);
       if (retval)
-	as_fatal (_("internal error: can't hash macro `%s': %s"), name, retval);
+	as_fatal ("internal error: can't hash macro `%s': %s", name, retval);
 
       while (++i < alpha_num_macros
 	     && (alpha_macros[i].name == name
@@ -799,9 +786,20 @@ md_begin ()
 #ifdef OBJ_ELF
   if (ECOFF_DEBUGGING)
     {
-      segT sec = subseg_new(".mdebug", (subsegT)0);
+      segT sec;
+
+      sec = subseg_new(".mdebug", (subsegT)0);
       bfd_set_section_flags(stdoutput, sec, SEC_HAS_CONTENTS|SEC_READONLY);
       bfd_set_section_alignment(stdoutput, sec, 3);
+
+#ifdef ERIC_neverdef
+      sec = subseg_new(".reginfo", (subsegT)0);
+      /* The ABI says this section should be loaded so that the running
+	 program can access it.  */
+      bfd_set_section_flags(stdoutput, sec,
+			    SEC_ALLOC|SEC_LOAD|SEC_READONLY|SEC_DATA);
+      bfd_set_section_alignement(stdoutput, sec, 3);
+#endif
     }
 #endif /* OBJ_ELF */
 
@@ -819,7 +817,7 @@ md_assemble (str)
   int ntok, opnamelen, trunclen;
 
   /* split off the opcode */
-  opnamelen = strspn (str, "abcdefghijklmnopqrstuvwxyz_/468");
+  opnamelen = strspn (str, "abcdefghijklmnopqrstuvwxyz_/48");
   trunclen = (opnamelen < sizeof (opname) - 1
 	      ? opnamelen
 	      : sizeof (opname) - 1);
@@ -829,7 +827,7 @@ md_assemble (str)
   /* tokenize the rest of the line */
   if ((ntok = tokenize_arguments (str + opnamelen, tok, MAX_INSN_ARGS)) < 0)
     {
-      as_bad (_("syntax error"));
+      as_bad ("syntax error");
       return;
     }
 
@@ -902,7 +900,7 @@ md_atof (type, litP, sizeP)
 
     default:
       *sizeP = 0;
-      return _("Bad call to MD_ATOF()");
+      return "Bad call to MD_ATOF()";
     }
   t = atof_ieee (input_line_pointer, type, words);
   if (t)
@@ -952,7 +950,7 @@ md_parse_option (c, arg)
 	      alpha_target_name = p->name, alpha_target = p->flags;
 	      goto found;
 	    }
-	as_warn(_("Unknown CPU identifier `%s'"), arg);
+	as_warn("Unknown CPU identifier `%s'", arg);
       found:;
       }
       break;
@@ -974,15 +972,6 @@ md_parse_option (c, arg)
       alpha_flag_relax = 1;
       break;
 
-#ifdef OBJ_ELF
-    case OPTION_MDEBUG:
-      alpha_flag_mdebug = 1;
-      break;
-    case OPTION_NO_MDEBUG:
-      alpha_flag_mdebug = 0;
-      break;
-#endif
-
     default:
       return 0;
     }
@@ -996,20 +985,19 @@ void
 md_show_usage (stream)
      FILE *stream;
 {
-  fputs(_("\
+  fputs("\
 Alpha options:\n\
 -32addr			treat addresses as 32-bit values\n\
 -F			lack floating point instructions support\n\
--mev4 | -mev45 | -mev5 | -mev56 | -mpca56 | -mev6 | -mall\n\
-			specify variant of Alpha architecture\n\
--m21064 | -m21066 | -m21164 | -m21164a | -m21164pc | -m21264\n\
-			these variants include PALcode opcodes\n"),
+-m21064 | -m21066 | -m21164 | -m21164a\n\
+-mev4 | -mev45 | -mev5 | -mev56 | -mall\n\
+			specify variant of Alpha architecture\n",
 	stream);
 #ifdef OBJ_EVAX
-  fputs (_("\
+  fputs ("\
 VMS options:\n\
 -+			hash encode (don't truncate) names longer than 64 characters\n\
--H			show new symbol after hash truncation\n"),
+-H			show new symbol after hash truncation\n",
 	stream);
 #endif
 }
@@ -1162,7 +1150,7 @@ md_apply_fix (fixP, valueP)
 	const struct alpha_operand *operand;
 
 	if ((int)fixP->fx_r_type >= 0)
-	  as_fatal (_("unhandled relocation type %s"),
+	  as_fatal ("unhandled relocation type %s",
 		    bfd_get_reloc_code_name (fixP->fx_r_type));
 
 	assert (-(int)fixP->fx_r_type < alpha_num_operands);
@@ -1175,7 +1163,7 @@ md_apply_fix (fixP, valueP)
 	if (fixP->fx_addsy != 0
 	    && fixP->fx_addsy->bsym->section != absolute_section)
 	  as_bad_where (fixP->fx_file, fixP->fx_line,
-			_("non-absolute expression in constant field"));
+			"non-absolute expression in constant field");
 
 	image = bfd_getl32(fixpos);
 	image = insert_operand(image, operand, (offsetT)value,
@@ -1189,7 +1177,7 @@ md_apply_fix (fixP, valueP)
   else
     {
       as_warn_where(fixP->fx_file, fixP->fx_line,
-		    _("type %d reloc done?\n"), (int)fixP->fx_r_type);
+		    "type %d reloc done?\n", (int)fixP->fx_r_type);
       goto done;
     }
 
@@ -1240,14 +1228,14 @@ md_undefined_symbol(name)
 	    break;
 
 	  if (!alpha_noat_on && num == AXP_REG_AT)
-	    as_warn(_("Used $at without \".set noat\""));
+	    as_warn("Used $at without \".set noat\"");
 	  return alpha_register_table[num + is_float];
 
 	case 'a':
 	  if (name[1] == 't' && name[2] == '\0')
 	    {
 	      if (!alpha_noat_on)
-		as_warn(_("Used $at without \".set noat\""));
+		as_warn("Used $at without \".set noat\"");
 	      return alpha_register_table[AXP_REG_AT];
 	    }
 	  break;
@@ -1339,7 +1327,7 @@ alpha_fix_adjustable (f)
 {
 #ifdef OBJ_ELF
   /* Prevent all adjustments to global symbols */
-  if (S_IS_EXTERN (f->fx_addsy) || S_IS_WEAK (f->fx_addsy))
+  if (S_IS_EXTERN (f->fx_addsy))
     return 0;
 #endif
 
@@ -1404,14 +1392,14 @@ tc_gen_reloc (sec, fixp)
   if (reloc->howto == NULL)
     {
       as_bad_where (fixp->fx_file, fixp->fx_line,
-		    _("cannot represent `%s' relocation in object file"),
+		    "cannot represent `%s' relocation in object file",
 		    bfd_get_reloc_code_name (fixp->fx_r_type));
       return NULL;
     }
 
   if (!fixp->fx_pcrel != !reloc->howto->pc_relative)
     {
-      as_fatal (_("internal error? cannot generate `%s' relocation"),
+      as_fatal ("internal error? cannot generate `%s' relocation",
 		bfd_get_reloc_code_name (fixp->fx_r_type));
     }
   assert (!fixp->fx_pcrel == !reloc->howto->pc_relative);
@@ -1433,8 +1421,7 @@ tc_gen_reloc (sec, fixp)
        * at assembly time.  bfd_perform_reloc doesn't know about this sort
        * of thing, and as a result we need to fake it out here.
        */
-      if ((S_IS_EXTERN (fixp->fx_addsy) || S_IS_WEAK (fixp->fx_addsy))
-	  && !S_IS_COMMON(fixp->fx_addsy))
+      if (S_IS_EXTERN (fixp->fx_addsy) && !S_IS_COMMON(fixp->fx_addsy))
 	reloc->addend -= fixp->fx_addsy->bsym->value;
 #endif
     }
@@ -1465,7 +1452,7 @@ tc_get_register (frame)
       if (sym && (framereg = S_GET_VALUE (sym)) <= 31)
 	goto found;
     }
-  as_warn (_("frame reg expected, using $%d."), framereg);
+  as_warn ("frame reg expected, using $%d.", framereg);
 
 found:
   note_gpreg (framereg);
@@ -1645,9 +1632,6 @@ find_opcode_match(first_opcode, tok, pntok, pcpumatch)
 		case O_pregister:
 		case O_cpregister:
 		  goto match_failed;
-
-		default:
-		  break;
 		}
 	      break;
 
@@ -1740,9 +1724,6 @@ find_macro_match(first_macro, tok, pntok)
 		case O_pregister:
 		case O_cpregister:
 		  goto match_failed;
-
-		default:
-		  break;
 		}
 	      ++tokidx;
 	      break;
@@ -1790,7 +1771,7 @@ insert_operand(insn, operand, val, file, line)
       if (val < min || val > max)
 	{
 	  const char *err =
-	    _("operand out of range (%s not between %d and %d)");
+	    "operand out of range (%s not between %d and %d)";
 	  char buf[sizeof (val) * 3 + 2];
 
 	  sprint_value(buf, val);
@@ -1887,7 +1868,7 @@ assemble_insn(opcode, tok, ntok, insn)
 	    struct alpha_fixup *fixup;
 
 	    if (insn->nfixups >= MAX_INSN_FIXUPS)
-	      as_fatal(_("too many fixups"));
+	      as_fatal("too many fixups");
 
 	    fixup = &insn->fixups[insn->nfixups++];
 
@@ -1926,18 +1907,13 @@ emit_insn (insn)
   /* Apply the fixups in order */
   for (i = 0; i < insn->nfixups; ++i)
     {
-      const struct alpha_operand *operand;
       struct alpha_fixup *fixup = &insn->fixups[i];
       int size, pcrel;
       fixS *fixP;
 
       /* Some fixups are only used internally and so have no howto */
       if ((int)fixup->reloc < 0)
-	{
-	  operand = &alpha_operands[-(int)fixup->reloc];
-	  size = 4;
-	  pcrel = ((operand->flags & AXP_OPERAND_RELATIVE) != 0);
-	}
+	size = 4, pcrel = 0;
 #ifdef OBJ_ELF
       /* These relocation types are only used internally. */
       else if (fixup->reloc == BFD_RELOC_ALPHA_GPDISP_HI16
@@ -1973,13 +1949,7 @@ emit_insn (insn)
 	case BFD_RELOC_GPREL32:
 	  fixP->fx_no_overflow = 1;
 	  break;
-
 	default:
-	  if ((int)fixup->reloc < 0)
-	    {
-	      if (operand->flags & AXP_OPERAND_NOOVERFLOW)
-		fixP->fx_no_overflow = 1;
-	    }
 	  break;
 	}
     }
@@ -2012,13 +1982,13 @@ assemble_tokens_to_insn(opname, tok, ntok, insn)
 	  return;
 	}
       else if (cpumatch)
-	as_bad (_("inappropriate arguments for opcode `%s'"), opname);
+	as_bad ("inappropriate arguments for opcode `%s'", opname);
       else
-	as_bad (_("opcode `%s' not supported for target %s"), opname,
+	as_bad ("opcode `%s' not supported for target %s", opname,
 	        alpha_target_name);
     }
   else
-    as_bad (_("unknown opcode `%s'"), opname);
+    as_bad ("unknown opcode `%s'", opname);
 }
 
 /* Given an opcode name and a pre-tokenized set of arguments, take the
@@ -2070,12 +2040,12 @@ assemble_tokens (opname, tok, ntok, local_macros_on)
 
   if (found_something)
     if (cpumatch)
-      as_bad (_("inappropriate arguments for opcode `%s'"), opname);
+      as_bad ("inappropriate arguments for opcode `%s'", opname);
     else
-      as_bad (_("opcode `%s' not supported for target %s"), opname,
+      as_bad ("opcode `%s' not supported for target %s", opname,
 	      alpha_target_name);
   else
-    as_bad (_("unknown opcode `%s'"), opname);
+    as_bad ("unknown opcode `%s'", opname);
 }
 
 
@@ -2126,8 +2096,7 @@ FIXME
   addend = tok[1];
 
 #ifdef OBJ_ECOFF
-  if (addend.X_op != O_constant)
-    as_bad (_("can not resolve expression"));
+  assert (addend.X_op == O_constant);
   addend.X_op = O_symbol;
   addend.X_add_symbol = alpha_gp_symbol;
 #endif
@@ -2265,16 +2234,16 @@ load_expression (targreg, exp, pbasereg, poffset)
 	  }
 
 	if (lit >= 0x8000)
-	  as_fatal (_("overflow in literal (.lita) table"));
+	  as_fatal ("overflow in literal (.lita) table");
 
 	/* emit "ldq r, lit(gp)" */
 
 	if (basereg != alpha_gp_register && targreg == basereg)
 	  {
 	    if (alpha_noat_on)
-	      as_bad (_("macro requires $at register while noat in effect"));
+	      as_bad ("macro requires $at register while noat in effect");
 	    if (targreg == AXP_REG_AT)
-	      as_bad (_("macro requires $at while $at in use"));
+	      as_bad ("macro requires $at while $at in use");
 
 	    set_tok_reg (newtok[0], AXP_REG_AT);
 	  }
@@ -2294,9 +2263,9 @@ load_expression (targreg, exp, pbasereg, poffset)
 	if (basereg != alpha_gp_register && targreg == basereg)
 	  {
 	    if (alpha_noat_on)
-	      as_bad (_("macro requires $at register while noat in effect"));
+	      as_bad ("macro requires $at register while noat in effect");
 	    if (targreg == AXP_REG_AT)
-	      as_bad (_("macro requires $at while $at in use"));
+	      as_bad ("macro requires $at while $at in use");
 
 	    set_tok_reg (newtok[0], AXP_REG_AT);
 	  }
@@ -2306,8 +2275,8 @@ load_expression (targreg, exp, pbasereg, poffset)
 	/* XXX: Disable this .got minimizing optimization so that we can get
 	   better instruction offset knowledge in the compiler.  This happens
 	   very infrequently anyway.  */
-	if (1 || (!range_signed_32 (addend)
-	    && (alpha_noat_on || targreg == AXP_REG_AT)))
+	if (1 || !range_signed_32 (addend)
+	    && (alpha_noat_on || targreg == AXP_REG_AT))
 	  {
 	    newtok[1] = *exp;
 	    addend = 0;
@@ -2403,17 +2372,13 @@ load_expression (targreg, exp, pbasereg, poffset)
       return 0;
 
     case O_big:
-      if (exp->X_add_number > 0)
-	as_bad (_("bignum invalid; zero assumed"));
-      else
-	as_bad (_("floating point number invalid; zero assumed"));
+      as_bad ("%s number invalid; zero assumed",
+	      exp->X_add_number > 0 ? "bignum" : "floating point");
       addend = 0;
       break;
 
     default:
-      as_bad (_("can't handle expression"));
-      addend = 0;
-      break;
+      abort();
     }
 
   if (!range_signed_32 (addend))
@@ -2442,22 +2407,22 @@ load_expression (targreg, exp, pbasereg, poffset)
 	  alpha_lit8_literal = add_to_literal_pool (alpha_lit8_symbol, 0x8000,
 						    alpha_lita_section, 8);
 	  if (alpha_lit8_literal >= 0x8000)
-	    as_fatal (_("overflow in literal (.lita) table"));
+	    as_fatal ("overflow in literal (.lita) table");
 #endif
 	}
 
       lit = add_to_literal_pool (NULL, addend, alpha_lit8_section, 8) - 0x8000;
       if (lit >= 0x8000)
-	as_fatal (_("overflow in literal (.lit8) table"));
+	as_fatal ("overflow in literal (.lit8) table");
 
       /* emit "lda litreg, .lit8+0x8000" */
 
       if (targreg == basereg)
 	{
 	  if (alpha_noat_on)
-	    as_bad (_("macro requires $at register while noat in effect"));
+	    as_bad ("macro requires $at register while noat in effect");
 	  if (targreg == AXP_REG_AT)
-	    as_bad (_("macro requires $at while $at in use"));
+	    as_bad ("macro requires $at while $at in use");
 
 	  set_tok_reg (newtok[0], AXP_REG_AT);
 	}
@@ -2677,7 +2642,7 @@ emit_loadstore (tok, ntok, opname)
   if (tok[1].X_op != O_constant || !range_signed_16(tok[1].X_add_number))
     {
       if (alpha_noat_on)
-	as_bad (_("macro requires $at register while noat in effect"));
+	as_bad ("macro requires $at register while noat in effect");
 
       lituse = load_expression (AXP_REG_AT, &tok[1], &basereg, &newtok[1]);
     }
@@ -2724,7 +2689,7 @@ emit_ldXu (tok, ntok, vlgsize)
       expressionS newtok[3];
 
       if (alpha_noat_on)
-	as_bad (_("macro requires $at register while noat in effect"));
+	as_bad ("macro requires $at register while noat in effect");
 
       /* emit "lda $at, exp" */
 
@@ -2772,7 +2737,7 @@ emit_uldXu (tok, ntok, vlgsize)
   expressionS newtok[3];
 
   if (alpha_noat_on)
-    as_bad (_("macro requires $at register while noat in effect"));
+    as_bad ("macro requires $at register while noat in effect");
 
   /* emit "lda $at, exp" */
 
@@ -2861,7 +2826,7 @@ emit_stX (tok, ntok, vlgsize)
       expressionS newtok[3];
 
       if (alpha_noat_on)
-	as_bad(_("macro requires $at register while noat in effect"));
+	as_bad("macro requires $at register while noat in effect");
 
       /* emit "lda $at, exp" */
 
@@ -3062,7 +3027,7 @@ emit_division (tok, ntok, symname)
       /* They are in exactly the wrong order -- swap through AT */
 
       if (alpha_noat_on)
-	as_bad (_("macro requires $at register while noat in effect"));
+	as_bad ("macro requires $at register while noat in effect");
 
       set_tok_reg (newtok[0], AXP_REG_R16);
       set_tok_reg (newtok[1], AXP_REG_AT);
@@ -3163,7 +3128,7 @@ emit_division (tok, ntok, symname)
       /* They are in exactly the wrong order -- swap through AT */
 
       if (alpha_noat_on)
-	as_bad (_("macro requires $at register while noat in effect"));
+	as_bad ("macro requires $at register while noat in effect");
 
       set_tok_reg (newtok[0], AXP_REG_T10);
       set_tok_reg (newtok[1], AXP_REG_AT);
@@ -3397,36 +3362,23 @@ s_alpha_comm (ignore)
     }
   if ((temp = get_absolute_expression ()) < 0)
     {
-      as_warn (_(".COMMon length (%ld.) <0! Ignored."), (long) temp);
+      as_warn (".COMMon length (%ld.) <0! Ignored.", (long) temp);
       ignore_rest_of_line ();
       return;
     }
 
   *p = 0;
   symbolP = symbol_find_or_make (name);
+  *p = c;
 
 #ifdef OBJ_EVAX
   /* Make a section for the common symbol.  */
   new_seg = subseg_new (xstrdup (name), 0);
 #endif
 
-  *p = c;
-
-#ifdef OBJ_EVAX
-  /* alignment might follow  */
-  if (*input_line_pointer == ',')
-    {
-      offsetT align;
-
-      input_line_pointer++;      
-      align = get_absolute_expression ();
-      bfd_set_section_alignment (stdoutput, new_seg, align);
-    }
-#endif
-
   if (S_IS_DEFINED (symbolP) && ! S_IS_COMMON (symbolP))
     {
-      as_bad (_("Ignoring attempt to re-define symbol"));
+      as_bad ("Ignoring attempt to re-define symbol");
       ignore_rest_of_line ();
       return;
     }
@@ -3435,7 +3387,7 @@ s_alpha_comm (ignore)
   if (bfd_section_size (stdoutput, new_seg) > 0)
     { 
       if (bfd_section_size (stdoutput, new_seg) != temp)
-	as_bad (_("Length of .comm \"%s\" is already %ld. Not changed to %ld."),
+	as_bad ("Length of .comm \"%s\" is already %ld. Not changed to %ld.",
 		S_GET_NAME (symbolP),
 		(long) bfd_section_size (stdoutput, new_seg),
 		(long) temp);
@@ -3444,7 +3396,7 @@ s_alpha_comm (ignore)
   if (S_GET_VALUE (symbolP))
     {
       if (S_GET_VALUE (symbolP) != (valueT) temp)
-	as_bad (_("Length of .comm \"%s\" is already %ld. Not changed to %ld."),
+	as_bad ("Length of .comm \"%s\" is already %ld. Not changed to %ld.",
 		S_GET_NAME (symbolP),
 		(long) S_GET_VALUE (symbolP),
 		(long) temp);
@@ -3532,180 +3484,7 @@ s_alpha_section (ignore)
   alpha_current_align = 0;
 }
 
-static void
-s_alpha_ent (dummy)
-     int dummy;
-{
-  if (ECOFF_DEBUGGING)
-    ecoff_directive_ent (0);
-  else
-    {
-      char *name, name_end;
-      name = input_line_pointer;
-      name_end = get_symbol_end ();
-
-      if (! is_name_beginner (*name))
-	{
-	  as_warn (_(".ent directive has no name"));
-	  *input_line_pointer = name_end;
-	}
-      else
-	{
-	  symbolS *sym;
-
-	  if (alpha_cur_ent_sym)
-	    as_warn (_("nested .ent directives"));
-
-	  sym = symbol_find_or_make (name);
-	  sym->bsym->flags |= BSF_FUNCTION;
-	  alpha_cur_ent_sym = sym;
-
-	  /* The .ent directive is sometimes followed by a number.  Not sure
-	     what it really means, but ignore it.  */
-	  *input_line_pointer = name_end;
-	  SKIP_WHITESPACE ();
-	  if (*input_line_pointer == ',')
-	    {
-	      input_line_pointer++;
-	      SKIP_WHITESPACE ();
-	    }
-	  if (isdigit (*input_line_pointer) || *input_line_pointer == '-')
-	    (void) get_absolute_expression ();
-	}
-      demand_empty_rest_of_line ();
-    }
-}
-
-static void
-s_alpha_end (dummy)
-     int dummy;
-{
-  if (ECOFF_DEBUGGING)
-    ecoff_directive_end (0);
-  else
-    {
-      char *name, name_end;
-      name = input_line_pointer;
-      name_end = get_symbol_end ();
-
-      if (! is_name_beginner (*name))
-	{
-	  as_warn (_(".end directive has no name"));
-	  *input_line_pointer = name_end;
-	}
-      else
-	{
-	  symbolS *sym;
-
-	  sym = symbol_find (name);
-	  if (sym != alpha_cur_ent_sym)
-	    as_warn (_(".end directive names different symbol than .ent"));
-
-	  /* Create an expression to calculate the size of the function.  */
-	  if (sym)
-	    {
-	      sym->sy_obj.size = (expressionS *) xmalloc (sizeof (expressionS));
-	      sym->sy_obj.size->X_op = O_subtract;
-	      sym->sy_obj.size->X_add_symbol
-	        = symbol_new ("L0\001", now_seg, frag_now_fix (), frag_now);
-	      sym->sy_obj.size->X_op_symbol = sym;
-	      sym->sy_obj.size->X_add_number = 0;
-	    }
-
-	  alpha_cur_ent_sym = NULL;
-
-	  *input_line_pointer = name_end;
-	}
-      demand_empty_rest_of_line ();
-    }
-}
-
-static void
-s_alpha_mask (fp)
-     int fp;
-{
-  if (ECOFF_DEBUGGING)
-    {
-      if (fp)
-        ecoff_directive_fmask (0);
-      else
-        ecoff_directive_mask (0);
-    }
-  else
-    discard_rest_of_line ();
-}
-
-static void
-s_alpha_frame (dummy)
-     int dummy;
-{
-  if (ECOFF_DEBUGGING)
-    ecoff_directive_frame (0);
-  else
-    discard_rest_of_line ();
-}
-
-static void
-s_alpha_prologue (ignore)
-     int ignore;
-{
-  symbolS *sym;
-  int arg;
-
-  arg = get_absolute_expression ();
-  demand_empty_rest_of_line ();
-
-  if (ECOFF_DEBUGGING)
-    sym = ecoff_get_cur_proc_sym ();
-  else
-    sym = alpha_cur_ent_sym;
-  know (sym != NULL);
-
-  switch (arg)
-    {
-      case 0: /* No PV required.  */
-	S_SET_OTHER (sym, STO_ALPHA_NOPV);
-	break;
-      case 1: /* Std GP load.  */
-	S_SET_OTHER (sym, STO_ALPHA_STD_GPLOAD);
-	break;
-      case 2: /* Non-std use of PV.  */
-	break;
-
-      default:
-	as_bad (_("Invalid argument %d to .prologue."), arg);
-	break;
-    }  
-}
-
-static void
-s_alpha_coff_wrapper (which)
-     int which;
-{
-  static void (* const fns[]) PARAMS ((int)) = {
-    ecoff_directive_begin,
-    ecoff_directive_bend,
-    ecoff_directive_def,
-    ecoff_directive_dim,
-    ecoff_directive_endef,
-    ecoff_directive_file,
-    ecoff_directive_scl,
-    ecoff_directive_tag,
-    ecoff_directive_val,
-    ecoff_directive_loc,
-  };
-
-  assert (which >= 0 && which < sizeof(fns)/sizeof(*fns));
-
-  if (ECOFF_DEBUGGING)
-    (*fns[which])(0);
-  else
-    {
-      as_bad (_("ECOFF debugging is disabled."));
-      ignore_rest_of_line ();
-    }
-}
-#endif /* OBJ_ELF */
+#endif
 
 #ifdef OBJ_EVAX
   
@@ -3722,7 +3501,7 @@ s_alpha_section (secid)
 
   if ((secid <= 0) || (secid > EVAX_SECTION_COUNT))
     {
-      as_fatal (_("Unknown section directive"));
+      as_fatal ("Unknown section directive");
       demand_empty_rest_of_line ();
       return;
     }
@@ -3732,6 +3511,18 @@ s_alpha_section (secid)
   alpha_insn_label = NULL;
   alpha_auto_align_on = 1;
   alpha_current_align = 0;
+}
+
+
+/* .prologue */
+
+static void
+s_alpha_prologue (ignore)
+     int ignore;
+{
+  demand_empty_rest_of_line ();
+
+  return;
 }
 
 
@@ -3759,7 +3550,7 @@ s_alpha_ent (ignore)
 
   if (symexpr.X_op != O_symbol)
     {
-      as_fatal (_(".ent directive has no symbol"));
+      as_fatal (".ent directive has no symbol");
       demand_empty_rest_of_line ();
       return;
     }
@@ -3787,7 +3578,7 @@ s_alpha_frame (ignore)
   if (*input_line_pointer++ != ','
       || get_absolute_expression_and_terminator (&val) != ',')
     {
-      as_warn (_("Bad .frame directive 1./2. param"));
+      as_warn ("Bad .frame directive 1./2. param");
       --input_line_pointer;
       demand_empty_rest_of_line ();
       return;
@@ -3799,7 +3590,7 @@ s_alpha_frame (ignore)
   SKIP_WHITESPACE ();
   if (*input_line_pointer++ != ',')
     {
-      as_warn (_("Bad .frame directive 3./4. param"));
+      as_warn ("Bad .frame directive 3./4. param");
       --input_line_pointer;
       demand_empty_rest_of_line ();
       return;
@@ -3824,7 +3615,7 @@ s_alpha_pdesc (ignore)
 
   if (now_seg != alpha_link_section)
     {
-      as_bad (_(".pdesc directive not in link (.link) section"));
+      as_bad (".pdesc directive not in link (.link) section");
       demand_empty_rest_of_line ();
       return;
     }
@@ -3832,7 +3623,7 @@ s_alpha_pdesc (ignore)
   if ((alpha_evax_proc.symbol == 0)
       || (!S_IS_DEFINED (alpha_evax_proc.symbol)))
     {
-      as_fatal (_(".pdesc has no matching .ent"));
+      as_fatal (".pdesc has no matching .ent");
       demand_empty_rest_of_line ();
       return;
     }
@@ -3842,7 +3633,7 @@ s_alpha_pdesc (ignore)
   expression (&exp);
   if (exp.X_op != O_symbol)
     {
-      as_warn (_(".pdesc directive has no entry symbol"));
+      as_warn (".pdesc directive has no entry symbol");
       demand_empty_rest_of_line ();
       return;
     }
@@ -3854,7 +3645,7 @@ s_alpha_pdesc (ignore)
   SKIP_WHITESPACE ();
   if (*input_line_pointer++ != ',')
     {
-      as_warn (_("No comma after .pdesc <entryname>"));
+      as_warn ("No comma after .pdesc <entryname>");
       demand_empty_rest_of_line ();
       return;
     }
@@ -3877,7 +3668,7 @@ s_alpha_pdesc (ignore)
     }
   else
     {
-      as_fatal (_("unknown procedure kind"));
+      as_fatal ("unknown procedure kind");
       demand_empty_rest_of_line ();
       return;
     }
@@ -3972,7 +3763,7 @@ s_alpha_name (ignore)
 
   if (now_seg != alpha_link_section)
     {
-      as_bad (_(".name directive not in link (.link) section"));
+      as_bad (".name directive not in link (.link) section");
       demand_empty_rest_of_line ();
       return;
     }
@@ -3980,7 +3771,7 @@ s_alpha_name (ignore)
   expression (&exp);
   if (exp.X_op != O_symbol)
     {
-      as_warn (_(".name directive has no symbol"));
+      as_warn (".name directive has no symbol");
       demand_empty_rest_of_line ();
       return;
     }
@@ -4015,7 +3806,7 @@ s_alpha_linkage (ignore)
   expression (&exp);
   if (exp.X_op != O_symbol)
     {
-      as_fatal (_("No symbol after .linkage"));
+      as_fatal ("No symbol after .linkage");
     }
   else
     {
@@ -4044,7 +3835,7 @@ s_alpha_code_address (ignore)
   expression (&exp);
   if (exp.X_op != O_symbol)
     {
-      as_fatal (_("No symbol after .code_address"));
+      as_fatal ("No symbol after .code_address");
     }
   else
     {
@@ -4079,7 +3870,7 @@ s_alpha_mask (ignore)
 
   if (get_absolute_expression_and_terminator (&val) != ',')
     {
-      as_warn (_("Bad .mask directive"));
+      as_warn ("Bad .mask directive");
       --input_line_pointer;
     }
   else
@@ -4101,7 +3892,7 @@ s_alpha_fmask (ignore)
 
   if (get_absolute_expression_and_terminator (&val) != ',')
     {
-      as_warn (_("Bad .fmask directive"));
+      as_warn ("Bad .fmask directive");
       --input_line_pointer;
     }
   else
@@ -4272,7 +4063,7 @@ s_alpha_proc (is_static)
   if (*input_line_pointer != ',')
     {
       *p = 0;
-      as_warn (_("Expected comma after name \"%s\""), name);
+      as_warn ("Expected comma after name \"%s\"", name);
       *p = c;
       temp = 0;
       ignore_rest_of_line ();
@@ -4283,7 +4074,7 @@ s_alpha_proc (is_static)
       temp = get_absolute_expression ();
     }
   /*  symbolP->sy_other = (signed char) temp; */
-  as_warn (_("unhandled: .proc %s,%d"), name, temp);
+  as_warn ("unhandled: .proc %s,%d", name, temp);
   demand_empty_rest_of_line ();
 }
 
@@ -4318,7 +4109,7 @@ s_alpha_set (x)
   else if (!strcmp ("volatile", s))
     /* ignore */ ;
   else
-    as_warn (_("Tried to .set unrecognized mode `%s'"), name);
+    as_warn ("Tried to .set unrecognized mode `%s'", name);
 
   *input_line_pointer = ch;
   demand_empty_rest_of_line ();
@@ -4335,7 +4126,7 @@ s_alpha_base (ignore)
   if (first_32bit_quadrant)
     {
       /* not fatal, but it might not work in the end */
-      as_warn (_("File overrides no-base-register option."));
+      as_warn ("File overrides no-base-register option.");
       first_32bit_quadrant = 0;
     }
 #endif
@@ -4352,7 +4143,7 @@ s_alpha_base (ignore)
   if (alpha_gp_register < 0 || alpha_gp_register > 31)
     {
       alpha_gp_register = AXP_REG_GP;
-      as_warn (_("Bad base register, using $%d."), alpha_gp_register);
+      as_warn ("Bad base register, using $%d.", alpha_gp_register);
     }
 
   demand_empty_rest_of_line ();
@@ -4374,11 +4165,11 @@ s_alpha_align (ignore)
   if (align > max_alignment)
     {
       align = max_alignment;
-      as_bad (_("Alignment too large: %d. assumed"), align);
+      as_bad ("Alignment too large: %d. assumed", align);
     }
   else if (align < 0)
     {
-      as_warn (_("Alignment negative: 0 assumed"));
+      as_warn ("Alignment negative: 0 assumed");
       align = 0;
     }
 
@@ -4553,28 +4344,6 @@ const pseudo_typeS md_pseudo_table[] =
   { "ctors", s_alpha_section, 4},
   { "dtors", s_alpha_section, 5},
 #endif
-#ifdef OBJ_ELF
-  /* Frame related pseudos.  */
-  {"ent", s_alpha_ent, 0},
-  {"end", s_alpha_end, 0},
-  {"mask", s_alpha_mask, 0},
-  {"fmask", s_alpha_mask, 1},
-  {"frame", s_alpha_frame, 0},
-  {"prologue", s_alpha_prologue, 0},
-  /* COFF debugging related pseudos.  */
-  {"begin", s_alpha_coff_wrapper, 0},
-  {"bend", s_alpha_coff_wrapper, 1},
-  {"def", s_alpha_coff_wrapper, 2},
-  {"dim", s_alpha_coff_wrapper, 3},
-  {"endef", s_alpha_coff_wrapper, 4},
-  {"file", s_alpha_coff_wrapper, 5},
-  {"scl", s_alpha_coff_wrapper, 6},
-  {"tag", s_alpha_coff_wrapper, 7},
-  {"val", s_alpha_coff_wrapper, 8},
-  {"loc", s_alpha_coff_wrapper, 9},
-#else
-  {"prologue", s_ignore, 0},
-#endif
   {"gprel32", s_alpha_gprel32, 0},
   {"t_floating", s_alpha_float_cons, 'd'},
   {"s_floating", s_alpha_float_cons, 'f'},
@@ -4589,6 +4358,7 @@ const pseudo_typeS md_pseudo_table[] =
   {"livereg", s_ignore, 0},
   {"base", s_alpha_base, 0},		/*??*/
   {"option", s_ignore, 0},
+  {"prologue", s_ignore, 0},
   {"aent", s_ignore, 0},
   {"ugen", s_ignore, 0},
   {"eflag", s_ignore, 0},
@@ -4691,7 +4461,7 @@ select_gp_value ()
   S_SET_VALUE (alpha_gp_symbol, alpha_gp_value);
 
 #ifdef DEBUG1
-  printf (_("Chose GP value of %lx\n"), alpha_gp_value);
+  printf ("Chose GP value of %lx\n", alpha_gp_value);
 #endif
 }
 #endif /* OBJ_ECOFF */

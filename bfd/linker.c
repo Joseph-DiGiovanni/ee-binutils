@@ -1,5 +1,5 @@
 /* linker.c -- BFD linker routines
-   Copyright (C) 1993, 94, 95, 96, 97, 1998 Free Software Foundation, Inc.
+   Copyright (C) 1993, 94, 95, 96, 1997 Free Software Foundation, Inc.
    Written by Steve Chamberlain and Ian Lance Taylor, Cygnus Support
 
 This file is part of BFD, the Binary File Descriptor library.
@@ -693,7 +693,7 @@ static boolean
 generic_link_read_symbols (abfd)
      bfd *abfd;
 {
-  if (bfd_get_outsymbols (abfd) == (asymbol **) NULL)
+  if (abfd->outsymbols == (asymbol **) NULL)
     {
       long symsize;
       long symcount;
@@ -701,13 +701,13 @@ generic_link_read_symbols (abfd)
       symsize = bfd_get_symtab_upper_bound (abfd);
       if (symsize < 0)
 	return false;
-      bfd_get_outsymbols (abfd) = (asymbol **) bfd_alloc (abfd, symsize);
-      if (bfd_get_outsymbols (abfd) == NULL && symsize != 0)
+      abfd->outsymbols = (asymbol **) bfd_alloc (abfd, symsize);
+      if (abfd->outsymbols == NULL && symsize != 0)
 	return false;
-      symcount = bfd_canonicalize_symtab (abfd, bfd_get_outsymbols (abfd));
+      symcount = bfd_canonicalize_symtab (abfd, abfd->outsymbols);
       if (symcount < 0)
 	return false;
-      bfd_get_symcount (abfd) = symcount;
+      abfd->symcount = symcount;
     }
 
   return true;
@@ -1935,8 +1935,8 @@ _bfd_generic_final_link (abfd, info)
   size_t outsymalloc;
   struct generic_write_global_symbol_info wginfo;
 
-  bfd_get_outsymbols (abfd) = (asymbol **) NULL;
-  bfd_get_symcount (abfd) = 0;
+  abfd->outsymbols = (asymbol **) NULL;
+  abfd->symcount = 0;
   outsymalloc = 0;
 
   /* Mark all sections which will be included in the output file.  */
@@ -1957,12 +1957,6 @@ _bfd_generic_final_link (abfd, info)
   _bfd_generic_link_hash_traverse (_bfd_generic_hash_table (info),
 				   _bfd_generic_link_write_global_symbol,
 				   (PTR) &wginfo);
-
-  /* Make sure we have a trailing NULL pointer on OUTSYMBOLS.  We
-     shouldn't really need one, since we have SYMCOUNT, but some old
-     code still expects one.  */
-  if (! generic_add_output_symbol (abfd, &outsymalloc, NULL))
-    return false;
 
   if (info->relocateable)
     {
@@ -2053,7 +2047,7 @@ _bfd_generic_final_link (abfd, info)
 	    }
 	}
     }
-  
+
   return true;
 }
 
@@ -2065,7 +2059,7 @@ generic_add_output_symbol (output_bfd, psymalloc, sym)
      size_t *psymalloc;
      asymbol *sym;
 {
-  if (bfd_get_symcount (output_bfd) >= *psymalloc)
+  if (output_bfd->symcount >= *psymalloc)
     {
       asymbol **newsyms;
 
@@ -2073,16 +2067,15 @@ generic_add_output_symbol (output_bfd, psymalloc, sym)
 	*psymalloc = 124;
       else
 	*psymalloc *= 2;
-      newsyms = (asymbol **) bfd_realloc (bfd_get_outsymbols (output_bfd),
+      newsyms = (asymbol **) bfd_realloc (output_bfd->outsymbols,
 					  *psymalloc * sizeof (asymbol *));
       if (newsyms == (asymbol **) NULL)
 	return false;
-      bfd_get_outsymbols (output_bfd) = newsyms;
+      output_bfd->outsymbols = newsyms;
     }
 
-  bfd_get_outsymbols (output_bfd) [bfd_get_symcount (output_bfd)] = sym;
-  if (sym != NULL)
-    ++ bfd_get_symcount (output_bfd);
+  output_bfd->outsymbols[output_bfd->symcount] = sym;
+  ++output_bfd->symcount;
 
   return true;
 }
@@ -2669,7 +2662,7 @@ default_indirect_link_order (output_bfd, info, output_section, link_order,
 	 types of object files.  Handling this case correctly is
 	 difficult, and sometimes impossible.  */
       (*_bfd_error_handler)
-	(_("Attempt to do relocateable link with %s input and %s output"),
+	("Attempt to do relocateable link with %s input and %s output",
 	 bfd_get_target (input_bfd), bfd_get_target (output_bfd));
       bfd_set_error (bfd_error_wrong_format);
       return false;

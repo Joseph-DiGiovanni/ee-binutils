@@ -21,7 +21,7 @@ BUGS
 
 char *
 strrchr (s, c)
-  register const char *s;
+  register CONST char *s;
   int c;
 {
   char *rtnval = 0;

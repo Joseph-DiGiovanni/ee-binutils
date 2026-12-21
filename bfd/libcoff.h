@@ -761,8 +761,7 @@ typedef struct
        struct bfd_link_hash_entry **hashp));
 
  boolean (*_bfd_coff_link_output_has_begun) PARAMS ((
-       bfd * abfd,
-       struct coff_final_link_info * pfinfo));
+       bfd * abfd ));
  boolean (*_bfd_coff_final_link_postscript) PARAMS ((
        bfd * abfd,
        struct coff_final_link_info * pfinfo));
@@ -881,8 +880,8 @@ typedef struct
         ((coff_backend_info (abfd)->_bfd_coff_link_add_one_symbol)\
          (info, abfd, name, flags, section, value, string, cp, coll, hashp))
 
-#define bfd_coff_link_output_has_begun(a,p) \
-        ((coff_backend_info (a)->_bfd_coff_link_output_has_begun) (a,p))
+#define bfd_coff_link_output_has_begun(a) \
+        ((coff_backend_info (a)->_bfd_coff_link_output_has_begun) (a))
 #define bfd_coff_final_link_postscript(a,p) \
         ((coff_backend_info (a)->_bfd_coff_final_link_postscript) (a,p))
 

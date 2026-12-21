@@ -1,6 +1,5 @@
 /* nm.c -- Describe symbol table of a rel file.
-   Copyright 1991, 92, 93, 94, 95, 96, 97, 98, 1999
-   Free Software Foundation, Inc.
+   Copyright 1991, 92, 93, 94, 95, 96, 97, 1998 Free Software Foundation, Inc.
 
    This file is part of GNU Binutils.
 
@@ -16,8 +15,7 @@
 
    You should have received a copy of the GNU General Public License
    along with this program; if not, write to the Free Software
-   Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA
-   02111-1307, USA.  */
+   Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 
 #include "bfd.h"
 #include "progress.h"
@@ -289,7 +287,7 @@ usage (stream, status)
      FILE *stream;
      int status;
 {
-  fprintf (stream, _("\
+  fprintf (stream, "\
 Usage: %s [-aABCDglnopPrsuvV] [-t radix] [--radix=radix] [--target=bfdname]\n\
        [--debug-syms] [--extern-only] [--print-armap] [--print-file-name]\n\
        [--numeric-sort] [--no-sort] [--reverse-sort] [--size-sort]\n\
@@ -297,11 +295,11 @@ Usage: %s [-aABCDglnopPrsuvV] [-t radix] [--radix=radix] [--target=bfdname]\n\
        [--format={bsd,sysv,posix}] [--demangle] [--no-demangle] [--dynamic]\n\
        [--defined-only] [--line-numbers]\n\
        [--version] [--help]\n\
-       [file...]\n"),
+       [file...]\n",
 	   program_name);
   list_supported_targets (program_name, stream);
   if (status == 0)
-    fprintf (stream, _("Report bugs to bug-gnu-utils@gnu.org\n"));
+    fprintf (stream, "Report bugs to bug-gnu-utils@gnu.org\n");
   exit (status);
 }
 
@@ -334,7 +332,7 @@ set_print_radix (radix)
       other_format[3] = desc_format[3] = *radix;
       break;
     default:
-      fprintf (stderr, _("%s: %s: invalid radix\n"), program_name, radix);
+      fprintf (stderr, "%s: %s: invalid radix\n", program_name, radix);
       exit (1);
     }
 }
@@ -360,7 +358,7 @@ set_output_format (f)
       i = FORMAT_SYSV;
       break;
     default:
-      fprintf (stderr, _("%s: %s: invalid output format\n"), program_name, f);
+      fprintf (stderr, "%s: %s: invalid output format\n", program_name, f);
       exit (1);
     }
   format = &formats[i];
@@ -373,12 +371,6 @@ main (argc, argv)
 {
   int c;
   int retval;
-
-#if defined (HAVE_SETLOCALE) && defined (HAVE_LC_MESSAGES)
-  setlocale (LC_MESSAGES, "");
-#endif
-  bindtextdomain (PACKAGE, LOCALEDIR);
-  textdomain (PACKAGE);
 
   program_name = *argv;
   xmalloc_set_program_name (program_name);
@@ -485,9 +477,10 @@ main (argc, argv)
 #ifdef HAVE_SBRK
   if (show_stats)
     {
+      extern char **environ;
       char *lim = (char *) sbrk (0);
 
-      fprintf (stderr, _("%s: data size %ld\n"), program_name,
+      fprintf (stderr, "%s: data size %ld\n", program_name,
 	       (long) (lim - (char *) &environ));
     }
 #endif
@@ -899,7 +892,7 @@ display_rel_file (abfd, archive_bfd)
     {
       if (!(bfd_get_file_flags (abfd) & HAS_SYMS))
 	{
-	  fprintf (stderr, _("%s: no symbols\n"), bfd_get_filename (abfd));
+	  printf ("No symbols in \"%s\".\n", bfd_get_filename (abfd));
 	  return;
 	}
     }
@@ -910,7 +903,7 @@ display_rel_file (abfd, archive_bfd)
 
   if (symcount == 0)
     {
-      fprintf (stderr, _("%s: no symbols\n"), bfd_get_filename (abfd));
+      fprintf (stderr, "%s: no symbols\n", bfd_get_filename (abfd));
       return;
     }
 
@@ -1278,11 +1271,11 @@ print_object_filename_sysv (filename)
      char *filename;
 {
   if (undefined_only)
-    printf (_("\n\nUndefined symbols from %s:\n\n"), filename);
+    printf ("\n\nUndefined symbols from %s:\n\n", filename);
   else
-    printf (_("\n\nSymbols from %s:\n\n"), filename);
-  printf (_("\
-Name                  Value   Class        Type         Size   Line  Section\n\n"));
+    printf ("\n\nSymbols from %s:\n\n", filename);
+  printf ("\
+Name                  Value   Class        Type         Size   Line  Section\n\n");
 }
 
 static void
@@ -1332,11 +1325,11 @@ print_archive_member_sysv (archive, filename)
      CONST char *filename;
 {
   if (undefined_only)
-    printf (_("\n\nUndefined symbols from %s[%s]:\n\n"), archive, filename);
+    printf ("\n\nUndefined symbols from %s[%s]:\n\n", archive, filename);
   else
-    printf (_("\n\nSymbols from %s[%s]:\n\n"), archive, filename);
-  printf (_("\
-Name                  Value   Class        Type         Size   Line  Section\n\n"));
+    printf ("\n\nSymbols from %s[%s]:\n\n", archive, filename);
+  printf ("\
+Name                  Value   Class        Type         Size   Line  Section\n\n");
 }
 
 static void
@@ -1505,7 +1498,7 @@ print_symdef_entry (abfd)
       bfd *elt;
       if (!everprinted)
 	{
-	  printf (_("\nArchive index:\n"));
+	  printf ("\nArchive index:\n");
 	  everprinted = true;
 	}
       elt = bfd_get_elt_at_index (abfd, idx);

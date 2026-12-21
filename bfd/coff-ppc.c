@@ -22,8 +22,7 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
 along with this program; if not, write to the Free Software
-Foundation, 59 Temple Place - Suite 330,
-Boston, MA 02111-1307, USA.  */
+Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.  */
 
 /* Current State:
    - objdump works
@@ -88,7 +87,7 @@ extern void dump_toc PARAMS ((PTR));
  if (strcmp(addr->eye_catcher, EYE) != 0) \
   { \
     fprintf(stderr,\
-    _("File %s, line %d, Hash check failure, bad eye %8s\n"), \
+    "File %s, line %d, Hash check failure, bad eye %8s\n", \
     __FILE__, __LINE__, addr->eye_catcher); \
     abort(); \
  }
@@ -788,7 +787,7 @@ static reloc_howto_type ppc_coff_howto_table[] =
    if (i == 0)                                               \
      {                                                       \
        i = 1;                                                \
-       fprintf(stderr,_("Unimplemented Relocation -- %s\n"),x); \
+       fprintf(stderr,"Unimplemented Relocation -- %s\n",x); \
      }                                                       \
 }
 
@@ -951,7 +950,7 @@ ppc_record_toc_entry(abfd, info, sec, sym, toc_kind)
 	  /* The size must fit in a 16bit displacment */
 	  if (global_toc_size > 65535)
 	    {
-	      (*_bfd_error_handler) (_("TOC overflow"));
+	      (*_bfd_error_handler) ("TOC overflow");
 	      bfd_set_error (bfd_error_file_too_big);
 	      return false;
 	    }
@@ -971,7 +970,7 @@ ppc_record_toc_entry(abfd, info, sec, sym, toc_kind)
 	  /* The size must fit in a 16bit displacment */
 	  if (global_toc_size >= 65535)
 	    {
-	      (*_bfd_error_handler) (_("TOC overflow"));
+	      (*_bfd_error_handler) ("TOC overflow");
 	      bfd_set_error (bfd_error_file_too_big);
 	      return false;
 	    }
@@ -1075,7 +1074,7 @@ pe_ppc_reloc (abfd, reloc_entry, symbol_in, data, input_section, output_bfd,
   if ((part1_consth_active) && (r_type != IMAGE_REL_PPC_PAIR)) 
     {
       part1_consth_active = false;
-      *error_message = (char *) _("Missing PAIR");
+      *error_message = (char *) "Missing PAIR";
       return(bfd_reloc_dangerous);
     }
 
@@ -1209,7 +1208,7 @@ coff_ppc_relocate_section (output_bfd, info, input_bfd, input_section,
 	{
 	default:
 	  (*_bfd_error_handler)
-	    (_("%s: unsupported relocation type 0x%02x"),
+	    ("%s: unsupported relocation type 0x%02x",
 	     bfd_get_filename (input_bfd), r_type);
 	  bfd_set_error (bfd_error_bad_value);
 	  return false;
@@ -1306,7 +1305,7 @@ coff_ppc_relocate_section (output_bfd, info, input_bfd, input_section,
 		    if (our_toc_offset >= 65535)
 		      {
 			(*_bfd_error_handler)
-			  (_("%s: Relocation for %s of %x exceeds Toc size limit"), 
+			  ("%s: Relocation for %s of %x exceeds Toc size limit", 
 			   bfd_get_filename (input_bfd), name, our_toc_offset);
 			bfd_set_error (bfd_error_bad_value);
 			return false;
@@ -1362,7 +1361,7 @@ coff_ppc_relocate_section (output_bfd, info, input_bfd, input_section,
 		our_toc_offset > toc_section->_raw_size)
 	      {
 		(*_bfd_error_handler)
-		  (_("%s: Relocation exceeds allocated TOC (%x)"), 
+		  ("%s: Relocation exceeds allocated TOC (%x)", 
 		   bfd_get_filename (input_bfd),
 		   toc_section->_raw_size);
 		bfd_set_error (bfd_error_bad_value);
@@ -1421,7 +1420,7 @@ coff_ppc_relocate_section (output_bfd, info, input_bfd, input_section,
 	      }
 
 	    fprintf(stderr, 
-		    _("Warning: unsupported reloc %s <file %s, section %s>\n"), 
+		    "Warning: unsupported reloc %s <file %s, section %s>\n", 
 		    howto->name,
 		    bfd_get_filename(input_bfd),
 		    input_section->name);
@@ -1441,7 +1440,7 @@ coff_ppc_relocate_section (output_bfd, info, input_bfd, input_section,
 	    my_name = h->root.root.root.string;
 
 	    (*_bfd_error_handler)
-	      (_("%s: Out of order IMGLUE reloc for %s"), 
+	      ("%s: Out of order IMGLUE reloc for %s", 
 	       bfd_get_filename (input_bfd), my_name);
 	    bfd_set_error (bfd_error_bad_value);
 	    return false;
@@ -1646,11 +1645,11 @@ struct list_ele *head;
 struct list_ele *tail;
 
 static char *
-h1 = N_("\n\t\t\tTOC MAPPING\n\n");
+h1 = "\n\t\t\tTOC MAPPING\n\n";
 static char *
-h2 = N_(" TOC    disassembly  Comments       Name\n");
+h2 = " TOC    disassembly  Comments       Name\n";
 static char *
-h3 = N_(" Offset  spelling                   (if present)\n");
+h3 = " Offset  spelling                   (if present)\n";
 
 void
 dump_toc (vfile)
@@ -1659,31 +1658,31 @@ dump_toc (vfile)
   FILE *file = (FILE *) vfile;
   struct list_ele *t;
 
-  fprintf(file, _(h1));
-  fprintf(file, _(h2));
-  fprintf(file, _(h3));
+  fprintf(file, h1);
+  fprintf(file, h2);
+  fprintf(file, h3);
 
   for(t = head; t != 0; t=t->next)
     {
       const char *cat = "";
 
       if (t->cat == priv)
-	cat = _("private       ");
+	cat = "private       ";
       else if (t->cat == pub)
-	cat = _("public        ");
+	cat = "public        ";
       else if (t->cat == data)
-	cat = _("data-in-toc   ");
+	cat = "data-in-toc   ";
 
       if (t->offset > global_toc_size)
 	{
 	  if (t->offset <= global_toc_size + thunk_size)
-	    cat = _("IAT reference ");
+	    cat = "IAT reference ";
 	  else
 	    {
 	      fprintf(file,
-		      _("**** global_toc_size %ld(%lx), thunk_size %ld(%lx)\n"),
+		      "**** global_toc_size %ld(%lx), thunk_size %ld(%lx)\n",
 		      global_toc_size, global_toc_size, thunk_size, thunk_size);
-	      cat = _("Out of bounds!");
+	      cat = "Out of bounds!";
 	    }
 	}
 
@@ -2080,7 +2079,7 @@ ppc_coff_rtype2howto (relent, internal)
       break;
     default:
       fprintf(stderr, 
-	      _("Warning: Unsupported reloc %s [%d] used -- it may not work.\n"),
+	      "Warning: Unsupported reloc %s [%d] used -- it may not work.\n",
 	      ppc_coff_howto_table[r_type].name,
 	      r_type);
       howto = ppc_coff_howto_table + r_type;      
@@ -2155,7 +2154,7 @@ coff_ppc_rtype_to_howto (abfd, sec, rel, h, sym, addendp)
       break;
     default:
       fprintf(stderr, 
-	      _("Warning: Unsupported reloc %s [%d] used -- it may not work.\n"),
+	      "Warning: Unsupported reloc %s [%d] used -- it may not work.\n",
 	      ppc_coff_howto_table[r_type].name,
 	      r_type);
       howto = ppc_coff_howto_table + r_type;

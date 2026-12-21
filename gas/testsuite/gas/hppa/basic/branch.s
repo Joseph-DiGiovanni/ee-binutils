@@ -25,8 +25,8 @@ branch_tests:
 	blr,n %r4,%r2
 	blr %r4,%r0
 	blr,n %r4,%r0
-	bv %r0(%r2)
-	bv,n %r0(%r2)
+	bv 0(%r2)
+	bv,n 0(%r2)
 	be 0x1234(%sr1,%r2)
 	be,n 0x1234(%sr1,%r2)
 	ble 0x1234(%sr1,%r2)

@@ -29,13 +29,11 @@
 @set ARC
 @set ARM
 @set D10V
-@set D30V
 @set H8/300
 @set H8/500
 @set SH
 @set I80386
 @set I960
-@set MCORE
 @set MIPS
 @set M32R
 @set M680X0

@@ -16,7 +16,7 @@ foo:
 	.PROC
 	.CALLINFO FRAME=128,NO_CALLS,ENTRY_GR=1,ENTRY_FR=11
 	.ENTRY
-	bv,n %r0(%r2)
+	bv,n 0(%r2)
 	.EXIT
 	.PROCEND
 	.SPACE $TEXT$

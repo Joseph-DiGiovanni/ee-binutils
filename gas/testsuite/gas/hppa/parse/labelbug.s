@@ -26,10 +26,10 @@ L$2:	add %r2,%r2,%r2
 L$3
 	add %r2,%r2,%r2
 
-L$4	add %r2,%r2,%r2
-L$5:	add %r2,%r2,%r2
+L$4	add 2,%r2,%r2
+L$5:	add 2,%r2,%r2
 L$6
-	add %r2,%r2,%r2
+	add 2,%r2,%r2
 
 ; An instruction or pseudo-op may begin anywhere after column 0.
  b,n label_without_colon

@@ -31,17 +31,17 @@ main:
 	.PROC
 	.CALLINFO FRAME=128,CALLS,SAVE_RP
 	.ENTRY
-	stw %r2,-20(%r30)
+	stw %r2,-20(0,%r30)
 	ldo 128(%r30),%r30
 	.CALL 
-	bl __main,%r2
+	bl __main,2
 	nop
 	ldil L'LC$0000,%r26
 	.CALL ARGW0=GR
-	bl printf,%r2
+	bl printf,2
 	ldo R'LC$0000(%r26),%r26
-	ldw -148(%r30),%r2
-	bv %r0(%r2)
+	ldw -148(0,%r30),%r2
+	bv 0(%r2)
 	ldo -128(%r30),%r30
 	.EXIT
 	.PROCEND

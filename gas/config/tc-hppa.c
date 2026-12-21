@@ -1,11 +1,11 @@
 /* tc-hppa.c -- Assemble for the PA
-   Copyright (C) 1989, 93, 94, 95, 96, 97, 1998 Free Software Foundation, Inc.
+   Copyright (C) 1989, 1996, 1997 Free Software Foundation, Inc.
 
    This file is part of GAS, the GNU Assembler.
 
    GAS is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
-   the Free Software Foundation; either version 2, or (at your option)
+   the Free Software Foundation; either version 1, or (at your option)
    any later version.
 
    GAS is distributed in the hope that it will be useful,
@@ -14,9 +14,8 @@
    GNU General Public License for more details.
 
    You should have received a copy of the GNU General Public License
-   along with GAS; see the file COPYING.  If not, write to the Free
-   Software Foundation, 59 Temple Place - Suite 330, Boston, MA
-   02111-1307, USA.  */
+   along with GAS; see the file COPYING.  If not, write to
+   the Free Software Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 
 
 /* HP PA-RISC support was contributed by the Center for Software Science
@@ -166,7 +165,7 @@ struct call_info
    SGL and DBL).  */
 typedef enum
   {
-    SGL, DBL, ILLEGAL_FMT, QUAD, W, UW, DW, UDW, QW, UQW
+    SGL, DBL, ILLEGAL_FMT, QUAD
   }
 fp_operand_format;
 
@@ -203,7 +202,6 @@ struct pa_it
     /* Floating point formats for operand1 and operand2.  */
     fp_operand_format fpof1;
     fp_operand_format fpof2;
-
 
     /* Holds the field selector for this instruction
        (for example L%, LR%, etc).  */
@@ -492,9 +490,6 @@ static void pa_call_args PARAMS ((struct call_desc *));
 static void pa_callinfo PARAMS ((int));
 static void pa_code PARAMS ((int));
 static void pa_comm PARAMS ((int));
-#ifdef OBJ_SOM
-static void pa_compiler PARAMS ((int));
-#endif
 static void pa_copyright PARAMS ((int));
 static void pa_end PARAMS ((int));
 static void pa_enter PARAMS ((int));
@@ -582,6 +577,10 @@ static struct call_info *last_call_info;
 /* The last call description (for actual calls).  */
 static struct call_desc last_call_desc;
 
+/* Jumps are always the same size -- one instruction.  */
+int md_short_jump_size = 4;
+int md_long_jump_size = 4;
+
 /* handle of the OPCODE hash table */
 static struct hash_control *op_hash = NULL;
 
@@ -606,9 +605,6 @@ const pseudo_typeS md_pseudo_table[] =
   {"callinfo", pa_callinfo, 0},
   {"code", pa_code, 0},
   {"comm", pa_comm, 0},
-#ifdef OBJ_SOM
-  {"compiler", pa_compiler, 0},
-#endif
   {"copyright", pa_copyright, 0},
   {"data", pa_data, 0},
   {"double", pa_float_cons, 'd'},
@@ -700,7 +696,6 @@ static label_symbol_struct *label_symbols_rootp = NULL;
 
 /* Holds the last field selector.  */
 static int hppa_field_selector;
-
 
 /* A dummy bfd symbol so that all relocations have symbols of some kind.  */
 static symbolS *dummy_symbol;
@@ -1063,7 +1058,7 @@ static struct default_space_dict pa_def_spaces[] =
     if ((FIELD) > (HIGH) || (FIELD) < (LOW)) \
       { \
 	if (! IGNORE) \
-          as_bad (_("Field out of range [%d..%d] (%d)."), (LOW), (HIGH), \
+          as_bad ("Field out of range [%d..%d] (%d).", (LOW), (HIGH), \
 		  (int) (FIELD));\
         break; \
       } \
@@ -1092,10 +1087,10 @@ void
 pa_check_eof ()
 {
   if (within_entry_exit)
-    as_fatal (_("Missing .exit\n"));
+    as_fatal ("Missing .exit\n");
 
   if (within_procedure)
-    as_fatal (_("Missing .procend\n"));
+    as_fatal ("Missing .procend\n");
 }
 
 /* Check to make sure we have a valid space and subspace.  */
@@ -1104,10 +1099,10 @@ static void
 pa_check_current_space_and_subspace ()
 {
   if (current_space == NULL)
-    as_fatal (_("Not in a space.\n"));
+    as_fatal ("Not in a space.\n");
 
   if (current_subspace == NULL)
-    as_fatal (_("Not in a subspace.\n"));
+    as_fatal ("Not in a subspace.\n");
 }
 
 /* Returns a pointer to the label_symbol_struct for the current space.
@@ -1269,7 +1264,7 @@ cons_fix_new_hppa (frag, where, size, exp)
     rel_type = R_HPPA;
 
   if (hppa_field_selector != e_psel && hppa_field_selector != e_fsel)
-    as_warn (_("Invalid field selector.  Assuming F%%."));
+    as_warn ("Invalid field selector.  Assuming F%%.");
 
   fix_new_hppa (frag, where, size,
 		(symbolS *) NULL, (offsetT) 0, exp, 0, rel_type,
@@ -1294,13 +1289,13 @@ md_begin ()
 
   /* Set the default machine type.  */
   if (!bfd_set_arch_mach (stdoutput, bfd_arch_hppa, 10))
-    as_warn (_("could not set architecture and machine"));
+    as_warn ("could not set architecture and machine");
 
   /* Folding of text and data segments fails miserably on the PA.
      Warn user and disable "-R" option.  */
   if (flag_readonly_data_in_text)
     {
-      as_warn (_("-R option not supported on this target."));
+      as_warn ("-R option not supported on this target.");
       flag_readonly_data_in_text = 0;
     }
 
@@ -1314,7 +1309,7 @@ md_begin ()
       retval = hash_insert (op_hash, name, (struct pa_opcode *) &pa_opcodes[i]);
       if (retval != NULL && *retval != '\0')
 	{
-	  as_fatal (_("Internal error: can't hash `%s': %s\n"), name, retval);
+	  as_fatal ("Internal error: can't hash `%s': %s\n", name, retval);
 	  lose = 1;
 	}
       do
@@ -1322,7 +1317,7 @@ md_begin ()
 	  if ((pa_opcodes[i].match & pa_opcodes[i].mask)
 	      != pa_opcodes[i].match)
 	    {
-	      fprintf (stderr, _("internal error: losing opcode: `%s' \"%s\"\n"),
+	      fprintf (stderr, "internal error: losing opcode: `%s' \"%s\"\n",
 		       pa_opcodes[i].name, pa_opcodes[i].args);
 	      lose = 1;
 	    }
@@ -1332,7 +1327,7 @@ md_begin ()
     }
 
   if (lose)
-    as_fatal (_("Broken assembler.  No assembly attempted."));
+    as_fatal ("Broken assembler.  No assembly attempted.");
 
   /* SOM will change text_section.  To make sure we never put
      anything into the old one switch to the new one now.  */
@@ -1384,10 +1379,10 @@ md_assemble (str)
 #endif
 	    }
 	  else
-	    as_bad (_("Missing function name for .PROC (corrupted label chain)"));
+	    as_bad ("Missing function name for .PROC (corrupted label chain)");
 	}
       else
-	as_bad (_("Missing function name for .PROC"));
+	as_bad ("Missing function name for .PROC");
     }
 
   /* Assemble the instruction.  Results are saved into "the_insn".  */
@@ -1446,7 +1441,7 @@ pa_ip (str)
       break;
 
     default:
-      as_fatal (_("Unknown opcode: `%s'"), str);
+      as_fatal ("Unknown opcode: `%s'", str);
     }
 
   save_s = str;
@@ -1478,24 +1473,16 @@ pa_ip (str)
     {
       /* Do some initialization.  */
       opcode = insn->match;
-      memset (&the_insn, 0, sizeof (the_insn));
+      bzero (&the_insn, sizeof (the_insn));
 
       the_insn.reloc = R_HPPA_NONE;
 
       /* If this instruction is specific to a particular architecture,
 	 then set a new architecture.  */
-      /* But do not automatically promote to pa2.0.  The automatic promotion
-	 crud is for compatability with HP's old assemblers only.  */
-      if (insn->arch < 20
-	  && bfd_get_mach (stdoutput) < insn->arch)
+      if (bfd_get_mach (stdoutput) < insn->arch)
 	{
 	  if (!bfd_set_arch_mach (stdoutput, bfd_arch_hppa, insn->arch))
-	    as_warn (_("could not update architecture and machine"));
-	}
-      else if (bfd_get_mach (stdoutput) < insn->arch)
-	{
-	  match = FALSE;
-	  goto failed;
+	    as_warn ("could not update architecture and machine");
 	}
 
       /* Build the opcode, checking as we go to make
@@ -1570,7 +1557,7 @@ pa_ip (str)
 	      num = pa_get_absolute_expression (&the_insn, &s);
 	      s = expr_end;
 	      CHECK_FIELD (num, 15, -16, 0)
-	      low_sign_unext (num, 5, &num);
+		low_sign_unext (num, 5, &num);
 	      INSERT_FIELD_AND_CONTINUE (opcode, num, 0);
 
 	    /* Handle an unsigned 5 bit immediate at 31.  */
@@ -1621,12 +1608,12 @@ pa_ip (str)
 		    else if (strncasecmp (s, "s", 1) == 0)
 		      uu = 1;
 		    else
-		      as_bad (_("Invalid Indexed Load Completer."));
+		      as_bad ("Invalid Indexed Load Completer.");
 		    s++;
 		    i++;
 		  }
 		if (i > 2)
-		  as_bad (_("Invalid Indexed Load Completer Syntax."));
+		  as_bad ("Invalid Indexed Load Completer Syntax.");
 		opcode |= m << 5;
 		INSERT_FIELD_AND_CONTINUE (opcode, uu, 13);
 	      }
@@ -1650,15 +1637,11 @@ pa_ip (str)
 			m = 1;
 		      }
 		    else
-		      as_bad (_("Invalid Short Load/Store Completer."));
+		      as_bad ("Invalid Short Load/Store Completer.");
 		    s += 2;
 		  }
-
-		if (*args == 'C')
-		  {
-		    opcode |= m << 5;
-		    INSERT_FIELD_AND_CONTINUE (opcode, a, 13);
-		  }
+		opcode |= m << 5;
+		INSERT_FIELD_AND_CONTINUE (opcode, a, 13);
 	      }
 
 	    /* Handle a stbys completer.  */
@@ -1677,12 +1660,12 @@ pa_ip (str)
 		    else if (strncasecmp (s, "e", 1) == 0)
 		      a = 1;
 		    else
-		      as_bad (_("Invalid Store Bytes Short Completer"));
+		      as_bad ("Invalid Store Bytes Short Completer");
 		    s++;
 		    i++;
 		  }
 		if (i > 2)
-		  as_bad (_("Invalid Store Bytes Short Completer"));
+		  as_bad ("Invalid Store Bytes Short Completer");
 		opcode |= m << 5;
 		INSERT_FIELD_AND_CONTINUE (opcode, a, 13);
 	      }
@@ -1692,7 +1675,7 @@ pa_ip (str)
 	      cmpltr = pa_parse_nonneg_cmpsub_cmpltr (&s, 1);
 	      if (cmpltr < 0)
 		{
-		  as_bad (_("Invalid Compare/Subtract Condition: %c"), *s);
+		  as_bad ("Invalid Compare/Subtract Condition: %c", *s);
 		  cmpltr = 0;
 		}
 	      INSERT_FIELD_AND_CONTINUE (opcode, cmpltr, 13);
@@ -1707,7 +1690,7 @@ pa_ip (str)
 		  cmpltr = pa_parse_neg_cmpsub_cmpltr (&s, 1);
 		  if (cmpltr < 0)
 		    {
-		      as_bad (_("Invalid Compare/Subtract Condition."));
+		      as_bad ("Invalid Compare/Subtract Condition.");
 		      cmpltr = 0;
 		    }
 		  else
@@ -1716,7 +1699,6 @@ pa_ip (str)
 		      opcode |= 1 << 27;
 		    }
 		}
-	
 	      INSERT_FIELD_AND_CONTINUE (opcode, cmpltr, 13);
 
 	    /* Handle non-negated add condition.  */
@@ -1724,7 +1706,7 @@ pa_ip (str)
 	      cmpltr = pa_parse_nonneg_add_cmpltr (&s, 1);
 	      if (cmpltr < 0)
 		{
-		  as_bad (_("Invalid Compare/Subtract Condition: %c"), *s);
+		  as_bad ("Invalid Compare/Subtract Condition: %c", *s);
 		  cmpltr = 0;
 		}
 	      INSERT_FIELD_AND_CONTINUE (opcode, cmpltr, 13);
@@ -1739,7 +1721,7 @@ pa_ip (str)
 		  cmpltr = pa_parse_neg_add_cmpltr (&s, 1);
 		  if (cmpltr < 0)
 		    {
-		      as_bad (_("Invalid Compare/Subtract Condition"));
+		      as_bad ("Invalid Compare/Subtract Condition");
 		      cmpltr = 0;
 		    }
 		  else
@@ -1754,71 +1736,20 @@ pa_ip (str)
 	    case 'a':
 	      cmpltr = 0;
 	      flag = 0;
+	      save_s = s;
 	      if (*s == ',')
 		{
-		  s++;
-		  name = s;
-		  while (*s != ',' && *s != ' ' && *s != '\t')
-		    s += 1;
-		  c = *s;
-		  *s = 0x00;
-		  if (strcmp (name, "=") == 0)
-		    cmpltr = 1;
-		  else if (strcmp (name, "<") == 0)
-		    cmpltr = 2;
-		  else if (strcmp (name, "<=") == 0)
-		    cmpltr = 3;
-		  else if (strcasecmp (name, "<<") == 0)
-		    cmpltr = 4;
-		  else if (strcasecmp (name, "<<=") == 0)
-		    cmpltr = 5;
-		  else if (strcasecmp (name, "sv") == 0)
-		    cmpltr = 6;
-		  else if (strcasecmp (name, "od") == 0)
-		    cmpltr = 7;
-		  else if (strcasecmp (name, "tr") == 0)
+		  cmpltr = pa_parse_nonneg_cmpsub_cmpltr (&s, 0);
+		  if (cmpltr < 0)
 		    {
-		      cmpltr = 0;
 		      flag = 1;
+		      s = save_s;
+		      cmpltr = pa_parse_neg_cmpsub_cmpltr (&s, 0);
+		      if (cmpltr < 0)
+			{
+			  as_bad ("Invalid Compare/Subtract Condition");
+			}
 		    }
-		  else if (strcmp (name, "<>") == 0)
-		    {
-		      cmpltr = 1;
-		      flag = 1;
-		    }
-		  else if (strcmp (name, ">=") == 0)
-		    {
-		      cmpltr = 2;
-		      flag = 1;
-		    }
-		  else if (strcmp (name, ">") == 0)
-		    {
-		      cmpltr = 3;
-		      flag = 1;
-		    }
-		  else if (strcasecmp (name, ">>=") == 0)
-		    {
-		      cmpltr = 4;
-		      flag = 1;
-		    }
-		  else if (strcasecmp (name, ">>") == 0)
-		    {
-		      cmpltr = 5;
-		      flag = 1;
-		    }
-		  else if (strcasecmp (name, "nsv") == 0)
-		    {
-		      cmpltr = 6;
-		      flag = 1;
-		    }
-		  else if (strcasecmp (name, "ev") == 0)
-		    {
-		      cmpltr = 7;
-		      flag = 1;
-		    }
-		  else
-		    as_bad (_("Invalid Add Condition: %s"), name);
-		  *s = c;
 		}
 	      opcode |= cmpltr << 13;
 	      INSERT_FIELD_AND_CONTINUE (opcode, flag, 12);
@@ -1826,6 +1757,7 @@ pa_ip (str)
 	    /* Handle a non-negated add condition.  */
 	    case 'd':
 	      cmpltr = 0;
+	      nullif = 0;
 	      flag = 0;
 	      if (*s == ',')
 		{
@@ -1849,6 +1781,8 @@ pa_ip (str)
 		    cmpltr = 6;
 		  else if (strcasecmp (name, "od") == 0)
 		    cmpltr = 7;
+		  else if (strcasecmp (name, "n") == 0)
+		    nullif = 1;
 		  else if (strcasecmp (name, "tr") == 0)
 		    {
 		      cmpltr = 0;
@@ -1890,9 +1824,11 @@ pa_ip (str)
 		      flag = 1;
 		    }
 		  else
-		    as_bad (_("Invalid Add Condition: %s"), name);
+		    as_bad ("Invalid Add Condition: %s", name);
 		  *s = c;
 		}
+	      nullif = pa_parse_nullif (&s);
+	      opcode |= nullif << 1;
 	      opcode |= cmpltr << 13;
 	      INSERT_FIELD_AND_CONTINUE (opcode, flag, 12);
 
@@ -1908,8 +1844,6 @@ pa_ip (str)
 		    s += 1;
 		  c = *s;
 		  *s = 0x00;
-
-
 		  if (strcmp (name, "=") == 0)
 		    cmpltr = 1;
 		  else if (strcmp (name, "<") == 0)
@@ -1944,7 +1878,7 @@ pa_ip (str)
 		      flag = 1;
 		    }
 		  else
-		    as_bad (_("Invalid Logical Instruction Condition."));
+		    as_bad ("Invalid Logical Instruction Condition.");
 		  *s = c;
 		}
 	      opcode |= cmpltr << 13;
@@ -1957,8 +1891,6 @@ pa_ip (str)
 	      if (*s == ',')
 		{
 		  s++;
-
-
 		  if (strncasecmp (s, "sbz", 3) == 0)
 		    {
 		      cmpltr = 2;
@@ -2021,7 +1953,7 @@ pa_ip (str)
 		      s += 3;
 		    }
 		  else
-		    as_bad (_("Invalid Logical Instruction Condition."));
+		    as_bad ("Invalid Logical Instruction Condition.");
 		}
 	      opcode |= cmpltr << 13;
 	      INSERT_FIELD_AND_CONTINUE (opcode, flag, 12);
@@ -2033,8 +1965,6 @@ pa_ip (str)
 	      if (*s == ',')
 		{
 		  save_s = s++;
-
-
 		  name = s;
 		  while (*s != ',' && *s != ' ' && *s != '\t')
 		    s += 1;
@@ -2063,7 +1993,7 @@ pa_ip (str)
 		      continue;
 		    }
 		  else
-		    as_bad (_("Invalid Shift/Extract/Deposit Condition."));
+		    as_bad ("Invalid Shift/Extract/Deposit Condition.");
 		  *s = c;
 		}
 	      INSERT_FIELD_AND_CONTINUE (opcode, cmpltr, 13);
@@ -2076,18 +2006,18 @@ pa_ip (str)
 		  s++;
 		  if (strncmp (s, "<", 1) == 0)
 		    {
-		      cmpltr = 0;
+		      cmpltr = 2;
 		      s++;
 		    }
 		  else if (strncmp (s, ">=", 2) == 0)
 		    {
-		      cmpltr = 1;
+		      cmpltr = 6;
 		      s += 2;
 		    }
 		  else
-		    as_bad (_("Invalid Bit Branch Condition: %c"), *s);
+		    as_bad ("Invalid Bit Branch Condition: %c", *s);
 		}
-	      INSERT_FIELD_AND_CONTINUE (opcode, cmpltr, 15);
+	      INSERT_FIELD_AND_CONTINUE (opcode, cmpltr, 13);
 
 	    /* Handle a system control completer.  */
 	    case 'Z':
@@ -2110,7 +2040,6 @@ pa_ip (str)
 	    case 'N':
 	      nullif = pa_parse_nullif (&s);
 	      INSERT_FIELD_AND_CONTINUE (opcode, nullif, 5);
-
 
 	    /* Handle a 11 bit immediate at 31.  */
 	    case 'i':
@@ -2135,7 +2064,6 @@ pa_ip (str)
 		  the_insn.format = 11;
 		  continue;
 		}
-
 
 	    /* Handle a 14 bit immediate at 31.  */
 	    case 'j':
@@ -2198,7 +2126,7 @@ pa_ip (str)
 		  num = evaluate_absolute (&the_insn);
 		  if (num % 4)
 		    {
-		      as_bad (_("Branch to unaligned address"));
+		      as_bad ("Branch to unaligned address");
 		      break;
 		    }
 		  CHECK_FIELD (num, 8199, -8184, 0);
@@ -2211,7 +2139,7 @@ pa_ip (str)
 		  the_insn.reloc = R_HPPA_PCREL_CALL;
 		  the_insn.format = 12;
 		  the_insn.arg_reloc = last_call_desc.arg_reloc;
-		  memset (&last_call_desc, 0, sizeof (struct call_desc));
+		  bzero (&last_call_desc, sizeof (struct call_desc));
 		  s = expr_end;
 		  continue;
 		}
@@ -2231,7 +2159,7 @@ pa_ip (str)
 		  num = evaluate_absolute (&the_insn);
 		  if (num % 4)
 		    {
-		      as_bad (_("Branch to unaligned address"));
+		      as_bad ("Branch to unaligned address");
 		      break;
 		    }
 		  CHECK_FIELD (num, 262143, -262144, 0);
@@ -2249,7 +2177,7 @@ pa_ip (str)
 		  the_insn.reloc = R_HPPA_PCREL_CALL;
 		  the_insn.format = 17;
 		  the_insn.arg_reloc = last_call_desc.arg_reloc;
-		  memset (&last_call_desc, 0, sizeof (struct call_desc));
+		  bzero (&last_call_desc, sizeof (struct call_desc));
 		  continue;
 		}
 
@@ -2268,7 +2196,7 @@ pa_ip (str)
 		  num = evaluate_absolute (&the_insn);
 		  if (num % 4)
 		    {
-		      as_bad (_("Branch to unaligned address"));
+		      as_bad ("Branch to unaligned address");
 		      break;
 		    }
 		  CHECK_FIELD (num, 262143, -262144, 0);
@@ -2286,7 +2214,7 @@ pa_ip (str)
 		  the_insn.reloc = R_HPPA_ABS_CALL;
 		  the_insn.format = 17;
 		  the_insn.arg_reloc = last_call_desc.arg_reloc;
-		  memset (&last_call_desc, 0, sizeof (struct call_desc));
+		  bzero (&last_call_desc, sizeof (struct call_desc));
 		  continue;
 		}
 
@@ -2306,10 +2234,7 @@ pa_ip (str)
 
 	    /* Handle a 5 bit immediate at 10.  */
 	    case 'Q':
-
 	      num = pa_get_absolute_expression (&the_insn, &s);
-	      if (the_insn.exp.X_op != O_constant)
-		break;
 	      s = expr_end;
 	      CHECK_FIELD (num, 31, 0, 0);
 	      INSERT_FIELD_AND_CONTINUE (opcode, num, 21);
@@ -2331,7 +2256,7 @@ pa_ip (str)
 	    /* Handle a 3 bit SFU identifier at 25.  */
 	    case 'f':
 	      if (*s++ != ',')
-		as_bad (_("Invalid SFU identifier"));
+		as_bad ("Invalid SFU identifier");
 	      num = pa_get_absolute_expression (&the_insn, &s);
 	      s = expr_end;
 	      CHECK_FIELD (num, 7, 0, 0);
@@ -2371,7 +2296,7 @@ pa_ip (str)
 	    /* Handle a 3-bit co-processor ID field.  */
 	    case 'u':
 	      if (*s++ != ',')
-		as_bad (_("Invalid COPR identifier"));
+		as_bad ("Invalid COPR identifier");
 	      num = pa_get_absolute_expression (&the_insn, &s);
 	      s = expr_end;
 	      CHECK_FIELD (num, 7, 0, 0);
@@ -2384,7 +2309,6 @@ pa_ip (str)
 	      CHECK_FIELD (num, 4194303, 0, 0);
 	      num = (num & 0x1f) | ((num & 0x003fffe0) << 4);
 	      INSERT_FIELD_AND_CONTINUE (opcode, num, 0);
-
 
 	    /* Handle a source FP operand format completer.  */
 	    case 'F':
@@ -2440,35 +2364,6 @@ pa_ip (str)
 		continue;
 	      }
 
-	    /* Handle L/R register halves like 'b'.  */
-	    case '3':
-	      {
-		struct pa_11_fp_reg_struct result;
-		int regnum;
-
-		pa_parse_number (&s, &result);
-		CHECK_FIELD (result.number_part, 31, 0, 0);
-		opcode |= (result.number_part & 0x1c) << 11;
-		opcode |= (result.number_part & 0x3) << 9;
-		opcode |= (result.l_r_select & 1) << 8;
-		continue;
-	      }
-
-	    /* Handle L/R register halves like 'x'.  */
-	    case 'e':
-	      {
-		struct pa_11_fp_reg_struct result;
-
-		pa_parse_number (&s, &result);
-		CHECK_FIELD (result.number_part, 31, 0, 0);
-		opcode |= (result.number_part & 0x1f) << 16;
-		if (need_pa11_opcode (&the_insn, &result))
-		  {
-		    opcode |= (result.l_r_select & 1) << 1;
-		  }
-		continue;
-	      }
-
 	    /* Handle L/R register halves like 'x'.  */
 	    case 'X':
 	      {
@@ -2496,7 +2391,7 @@ pa_ip (str)
 		  {
 		    if (result.number_part < 16)
 		      {
-			as_bad  (_("Invalid register for single precision fmpyadd or fmpysub"));
+			as_bad  ("Invalid register for single precision fmpyadd or fmpysub");
 			break;
 		      }
 
@@ -2517,7 +2412,7 @@ pa_ip (str)
 		  {
 		    if (result.number_part < 16)
 		      {
-			as_bad  (_("Invalid register for single precision fmpyadd or fmpysub"));
+			as_bad  ("Invalid register for single precision fmpyadd or fmpysub");
 			break;
 		      }
 		    result.number_part &= 0xF;
@@ -2537,7 +2432,7 @@ pa_ip (str)
 		  {
 		    if (result.number_part < 16)
 		      {
-			as_bad  (_("Invalid register for single precision fmpyadd or fmpysub"));
+			as_bad  ("Invalid register for single precision fmpyadd or fmpysub");
 			break;
 		      }
 		    result.number_part &= 0xF;
@@ -2557,7 +2452,7 @@ pa_ip (str)
 		  {
 		    if (result.number_part < 16)
 		      {
-			as_bad  (_("Invalid register for single precision fmpyadd or fmpysub"));
+			as_bad  ("Invalid register for single precision fmpyadd or fmpysub");
 			break;
 		      }
 		    result.number_part &= 0xF;
@@ -2577,7 +2472,7 @@ pa_ip (str)
 		  {
 		    if (result.number_part < 16)
 		      {
-			as_bad  (_("Invalid register for single precision fmpyadd or fmpysub"));
+			as_bad  ("Invalid register for single precision fmpyadd or fmpysub");
 			break;
 		      }
 		    result.number_part &= 0xF;
@@ -2601,7 +2496,7 @@ pa_ip (str)
 		case QUAD:
 		case ILLEGAL_FMT:
 		default:
-		  as_bad (_("Invalid Floating Point Operand Format."));
+		  as_bad ("Invalid Floating Point Operand Format.");
 		}
 	      break;
 
@@ -2611,11 +2506,10 @@ pa_ip (str)
 	  break;
 	}
 
- failed:
       /* Check if the args matched.  */
       if (match == FALSE)
 	{
-	  if (&insn[1] - pa_opcodes < (int) NUMOPCODES
+	  if (&insn[1] - pa_opcodes < NUMOPCODES
 	      && !strcmp (insn->name, insn[1].name))
 	    {
 	      ++insn;
@@ -2624,7 +2518,7 @@ pa_ip (str)
 	    }
 	  else
 	    {
-	      as_bad (_("Invalid operands %s"), error_message);
+	      as_bad ("Invalid operands %s", error_message);
 	      return;
 	    }
 	}
@@ -2680,7 +2574,7 @@ md_atof (type, litP, sizeP)
 
     default:
       *sizeP = 0;
-      return _("Bad call to MD_ATOF()");
+      return "Bad call to MD_ATOF()";
     }
   t = atof_ieee (input_line_pointer, type, words);
   if (t)
@@ -2820,7 +2714,7 @@ tc_gen_reloc (section, fixp)
 	     of two symbols.  With that in mind we fill in all four
 	     relocs now and break out of the loop.  */
 	  assert (i == 1);
-	  relocs[0]->sym_ptr_ptr = (asymbol **) &bfd_abs_symbol;
+	  relocs[0]->sym_ptr_ptr = &bfd_abs_symbol;
 	  relocs[0]->howto = bfd_reloc_type_lookup (stdoutput, *codes[0]);
 	  relocs[0]->address = fixp->fx_frag->fr_address + fixp->fx_where;
 	  relocs[0]->addend = 0;
@@ -2832,11 +2726,11 @@ tc_gen_reloc (section, fixp)
 	  relocs[2]->howto = bfd_reloc_type_lookup (stdoutput, *codes[2]);
 	  relocs[2]->address = fixp->fx_frag->fr_address + fixp->fx_where;
 	  relocs[2]->addend = 0;
-	  relocs[3]->sym_ptr_ptr = (asymbol **) &bfd_abs_symbol;
+	  relocs[3]->sym_ptr_ptr = &bfd_abs_symbol;
 	  relocs[3]->howto = bfd_reloc_type_lookup (stdoutput, *codes[3]);
 	  relocs[3]->address = fixp->fx_frag->fr_address + fixp->fx_where;
 	  relocs[3]->addend = 0;
-	  relocs[4]->sym_ptr_ptr = (asymbol **) &bfd_abs_symbol;
+	  relocs[4]->sym_ptr_ptr = &bfd_abs_symbol;
 	  relocs[4]->howto = bfd_reloc_type_lookup (stdoutput, *codes[4]);
 	  relocs[4]->address = fixp->fx_frag->fr_address + fixp->fx_where;
 	  relocs[4]->addend = 0;
@@ -2943,6 +2837,30 @@ md_section_align (segment, size)
   return (size + align2) & ~align2;
 }
 
+/* Create a short jump from FROM_ADDR to TO_ADDR.  Not used on the PA.  */
+void
+md_create_short_jump (ptr, from_addr, to_addr, frag, to_symbol)
+     char *ptr;
+     addressT from_addr, to_addr;
+     fragS *frag;
+     symbolS *to_symbol;
+{
+  fprintf (stderr, "pa_create_short_jmp\n");
+  abort ();
+}
+
+/* Create a long jump from FROM_ADDR to TO_ADDR.  Not used on the PA.  */
+void
+md_create_long_jump (ptr, from_addr, to_addr, frag, to_symbol)
+     char *ptr;
+     addressT from_addr, to_addr;
+     fragS *frag;
+     symbolS *to_symbol;
+{
+  fprintf (stderr, "pa_create_long_jump\n");
+  abort ();
+}
+
 /* Return the approximate size of a frag before relaxation has occurred.  */
 int
 md_estimate_size_before_relax (fragP, segment)
@@ -3037,18 +2955,16 @@ md_apply_fix (fixP, valp)
 	   || fixP->fx_r_type == R_HPPA_NONE)
 #ifdef OBJ_SOM
 	  && fmt != 32
+	  || hppa_fixP->fx_r_field == e_psel
+	  || hppa_fixP->fx_r_field == e_rpsel
+	  || hppa_fixP->fx_r_field == e_lpsel
+	  || hppa_fixP->fx_r_field == e_tsel
+	  || hppa_fixP->fx_r_field == e_rtsel
+	  || hppa_fixP->fx_r_field == e_ltsel
 #endif
 	  )
 	new_val = ((fmt == 12 || fmt == 17) ? 8 : 0);
 #ifdef OBJ_SOM
-      /* These field selectors imply that we do not want an addend.  */
-      else if (hppa_fixP->fx_r_field == e_psel
-	       || hppa_fixP->fx_r_field == e_rpsel
-	       || hppa_fixP->fx_r_field == e_lpsel
-	       || hppa_fixP->fx_r_field == e_tsel
-	       || hppa_fixP->fx_r_field == e_rtsel
-	       || hppa_fixP->fx_r_field == e_ltsel)
-	new_val = ((fmt == 12 || fmt == 17) ? 8 : 0);
       /* This is truely disgusting.  The machine independent code blindly
 	 adds in the value of the symbol being relocated against.  Damn!  */
       else if (fmt == 32
@@ -3066,8 +2982,8 @@ md_apply_fix (fixP, valp)
       if ((fmt == 12 || fmt == 17)
 	  && fixP->fx_addsy
 	  && fixP->fx_pcrel
-	  && !arg_reloc_stub_needed ((long) ((obj_symbol_type *)
-			fixP->fx_addsy->bsym)->tc_data.ap.hppa_arg_reloc,
+	  && !arg_reloc_stub_needed (((obj_symbol_type *)
+				fixP->fx_addsy->bsym)->tc_data.hppa_arg_reloc,
 				    hppa_fixP->fx_arg_reloc)
 	  && ((int)(*valp) > -262144 && (int)(*valp) < 262143)
 	  && S_GET_SEGMENT (fixP->fx_addsy) == hppa_fixP->segment
@@ -3159,7 +3075,7 @@ md_apply_fix (fixP, valp)
 	  break;
 
 	default:
-	  as_bad (_("Unknown relocation encountered in md_apply_fix."));
+	  as_bad ("Unknown relocation encountered in md_apply_fix.");
 	  return 0;
 	}
 
@@ -3169,7 +3085,7 @@ md_apply_fix (fixP, valp)
     }
   else
     {
-      printf (_("no hppa_fixup entry for this fixup (fixP = 0x%x, type = 0x%x)\n"),
+      printf ("no hppa_fixup entry for this fixup (fixP = 0x%x, type = 0x%x)\n",
 	      (unsigned int) fixP, fixP->fx_r_type);
       return 0;
     }
@@ -3311,7 +3227,7 @@ pa_parse_number (s, result)
 	  else if (!isdigit (*p))
 	    {
 	      if (print_errors)
-		as_bad (_("Undefined register: '%s'."), name);
+		as_bad ("Undefined register: '%s'.", name);
 	      num = -1;
 	    }
 	  else
@@ -3336,7 +3252,7 @@ pa_parse_number (s, result)
 	  else
 	    {
 	      if (print_errors)
-		as_bad (_("Undefined register: '%s'."), name);
+		as_bad ("Undefined register: '%s'.", name);
 	      num = -1;
 	    }
 	  *p = c;
@@ -3374,7 +3290,7 @@ pa_parse_number (s, result)
 	  else
 	    {
 	      if (print_errors)
-		as_bad (_("Non-absolute symbol: '%s'."), name);
+		as_bad ("Non-absolute symbol: '%s'.", name);
 	      num = -1;
 	    }
 	}
@@ -3389,7 +3305,7 @@ pa_parse_number (s, result)
 	  else
 	    {
 	      if (print_errors)
-		as_bad (_("Undefined absolute constant: '%s'."), name);
+		as_bad ("Undefined absolute constant: '%s'.", name);
 	      num = -1;
 	    }
 	}
@@ -3459,7 +3375,7 @@ need_pa11_opcode (insn, result)
       if (bfd_get_mach (stdoutput) < pa11)
 	{
 	  if (!bfd_set_arch_mach (stdoutput, bfd_arch_hppa, pa11))
-	    as_warn (_("could not update architecture and machine"));
+	    as_warn ("could not update architecture and machine");
 	}
       return TRUE;
     }
@@ -3498,7 +3414,7 @@ pa_parse_fp_cmp_cond (s)
 	}
     }
 
-  as_bad (_("Invalid FP Compare Condition: %s"), *s);
+  as_bad ("Invalid FP Compare Condition: %s", *s);
 
   /* Advance over the bogus completer.  */
   while (**s != ',' && **s != ' ' && **s != '\t')
@@ -3506,7 +3422,6 @@ pa_parse_fp_cmp_cond (s)
 
   return 0;
 }
-
 
 /* Parse an FP operand format completer returning the completer
    type.  */
@@ -3539,7 +3454,7 @@ pa_parse_fp_format (s)
       else
 	{
 	  format = ILLEGAL_FMT;
-	  as_bad (_("Invalid FP Operand Format: %3s"), *s);
+	  as_bad ("Invalid FP Operand Format: %3s", *s);
 	}
     }
 
@@ -3620,7 +3535,7 @@ get_expression (str)
 	|| seg == undefined_section
 	|| SEG_NORMAL (seg)))
     {
-      as_warn (_("Bad segment in expression."));
+      as_warn ("Bad segment in expression.");
       expr_end = input_line_pointer;
       input_line_pointer = save_in;
       return 1;
@@ -3642,36 +3557,9 @@ pa_get_absolute_expression (insn, strp)
   save_in = input_line_pointer;
   input_line_pointer = *strp;
   expression (&insn->exp);
-  /* This is not perfect, but is a huge improvement over doing nothing.
-
-     The PA assembly syntax is ambigious in a variety of ways.  Consider
-     this string "4 %r5"  Is that the number 4 followed by the register
-     r5, or is that 4 MOD 5?
-
-     If we get a modulo expresion When looking for an absolute, we try
-     again cutting off the input string at the first whitespace character.  */
-  if (insn->exp.X_op == O_modulus)
-    {
-      char *s, c;
-      int retval;
-
-      input_line_pointer = *strp;
-      s = *strp;
-      while (*s != ',' && *s != ' ' && *s != '\t')
-        s++;
-
-      c = *s;
-      *s = 0;
-
-      retval = pa_get_absolute_expression (insn, strp);
-
-      input_line_pointer = save_in;
-      *s = c;
-      return evaluate_absolute (insn);
-    }
   if (insn->exp.X_op != O_constant)
     {
-      as_bad (_("Bad segment (should be absolute)."));
+      as_bad ("Bad segment (should be absolute).");
       expr_end = input_line_pointer;
       input_line_pointer = save_in;
       return 0;
@@ -3770,7 +3658,7 @@ pa_build_arg_reloc (type_name)
   else if (strncasecmp (type_name, "fu", 2) == 0)
     return 3;
   else
-    as_bad (_("Invalid argument location: %s\n"), type_name);
+    as_bad ("Invalid argument location: %s\n", type_name);
 
   return 0;
 }
@@ -3801,7 +3689,7 @@ pa_align_arg_reloc (reg, arg_reloc)
       new_reloc <<= 2;
       break;
     default:
-      as_bad (_("Invalid argument description: %d"), reg);
+      as_bad ("Invalid argument description: %d", reg);
     }
 
   return new_reloc;
@@ -3824,7 +3712,7 @@ pa_parse_nullif (s)
 	nullif = 1;
       else
 	{
-	  as_bad (_("Invalid Nullification: (%c)"), **s);
+	  as_bad ("Invalid Nullification: (%c)", **s);
 	  nullif = 0;
 	}
       *s = *s + 1;
@@ -3849,7 +3737,6 @@ pa_parse_nonneg_cmpsub_cmpltr (s, isbranch)
   char *name = *s + 1;
   char c;
   char *save_s = *s;
-  int nullify = 0;
 
   cmpltr = 0;
   if (**s == ',')
@@ -3859,8 +3746,6 @@ pa_parse_nonneg_cmpsub_cmpltr (s, isbranch)
 	*s += 1;
       c = **s;
       **s = 0x00;
-
-
       if (strcmp (name, "=") == 0)
 	{
 	  cmpltr = 1;
@@ -3894,7 +3779,6 @@ pa_parse_nonneg_cmpsub_cmpltr (s, isbranch)
       else if (strcasecmp (name, "n") == 0 && isbranch)
 	{
 	  cmpltr = 0;
-	  nullify = 1;
 	}
       else
 	{
@@ -3904,9 +3788,8 @@ pa_parse_nonneg_cmpsub_cmpltr (s, isbranch)
     }
 
   /* Reset pointers if this was really a ,n for a branch instruction.  */
-  if (nullify)
+  if (cmpltr == 0 && *name == 'n' && isbranch)
     *s = save_s;
-
 
   return cmpltr;
 }
@@ -3927,7 +3810,6 @@ pa_parse_neg_cmpsub_cmpltr (s, isbranch)
   char *name = *s + 1;
   char c;
   char *save_s = *s;
-  int nullify = 0;
 
   cmpltr = 0;
   if (**s == ',')
@@ -3937,8 +3819,6 @@ pa_parse_neg_cmpsub_cmpltr (s, isbranch)
 	*s += 1;
       c = **s;
       **s = 0x00;
-
-
       if (strcasecmp (name, "tr") == 0)
 	{
 	  cmpltr = 0;
@@ -3976,7 +3856,6 @@ pa_parse_neg_cmpsub_cmpltr (s, isbranch)
       else if (strcasecmp (name, "n") == 0 && isbranch)
 	{
 	  cmpltr = 0;
-	  nullify = 1;
 	}
       else
 	{
@@ -3986,13 +3865,11 @@ pa_parse_neg_cmpsub_cmpltr (s, isbranch)
     }
 
   /* Reset pointers if this was really a ,n for a branch instruction.  */
-  if (nullify)
+  if (cmpltr == 0 && *name == 'n' && isbranch)
     *s = save_s;
-
 
   return cmpltr;
 }
-
 
 /* Parse a non-negated addition completer returning the number
    (for encoding in instrutions) of the given completer.
@@ -4170,7 +4047,7 @@ pa_block (z)
   char *p;
   long int temp_fill;
   unsigned int temp_size;
-  unsigned int i;
+  int i;
 
   /* We must have a valid space and subspace.  */
   pa_check_current_space_and_subspace ();
@@ -4182,7 +4059,7 @@ pa_block (z)
 
   p = frag_var (rs_fill, (int) temp_size, (int) temp_size,
 		(relax_substateT) 0, (symbolS *) 0, (offsetT) 1, NULL);
-  memset (p, 0, temp_size);
+  bzero (p, temp_size);
 
   /* Convert 2 bytes at a time.  */
 
@@ -4297,7 +4174,7 @@ pa_call_args (call_desc)
 	}
       else
 	{
-	  as_bad (_("Invalid .CALL argument: %s"), name);
+	  as_bad ("Invalid .CALL argument: %s", name);
 	}
       p = input_line_pointer;
       *p = c;
@@ -4416,7 +4293,7 @@ pa_callinfo (unused)
 
   /* .CALLINFO must appear within a procedure definition.  */
   if (!within_procedure)
-    as_bad (_(".callinfo is not within a procedure definition"));
+    as_bad (".callinfo is not within a procedure definition");
 
   /* Mark the fact that we found the .CALLINFO for the
      current procedure.  */
@@ -4436,7 +4313,7 @@ pa_callinfo (unused)
 	  temp = get_absolute_expression ();
 	  if ((temp & 0x3) != 0)
 	    {
-	      as_bad (_("FRAME parameter must be a multiple of 8: %d\n"), temp);
+	      as_bad ("FRAME parameter must be a multiple of 8: %d\n", temp);
 	      temp = 0;
 	    }
 
@@ -4455,7 +4332,7 @@ pa_callinfo (unused)
 	     even though %r19 is caller saved.  I think this is a bug in
 	     the HP assembler, and we are not going to emulate it.  */
 	  if (temp < 3 || temp > 18)
-	    as_bad (_("Value for ENTRY_GR must be in the range 3..18\n"));
+	    as_bad ("Value for ENTRY_GR must be in the range 3..18\n");
 	  last_call_info->ci_unwind.descriptor.entry_gr = temp - 2;
 	}
       else if ((strncasecmp (name, "entry_fr", 8) == 0))
@@ -4467,7 +4344,7 @@ pa_callinfo (unused)
 	  /* Similarly the HP assembler takes 31 as the high bound even
 	     though %fr21 is the last callee saved floating point register.  */
 	  if (temp < 12 || temp > 21)
-	    as_bad (_("Value for ENTRY_FR must be in the range 12..21\n"));
+	    as_bad ("Value for ENTRY_FR must be in the range 12..21\n");
 	  last_call_info->ci_unwind.descriptor.entry_fr = temp - 11;
 	}
       else if ((strncasecmp (name, "entry_sr", 8) == 0))
@@ -4477,7 +4354,7 @@ pa_callinfo (unused)
 	  input_line_pointer++;
 	  temp = get_absolute_expression ();
 	  if (temp != 3)
-	    as_bad (_("Value for ENTRY_SR must be 3\n"));
+	    as_bad ("Value for ENTRY_SR must be 3\n");
 	}
       /* Note whether or not this function performs any calls.  */
       else if ((strncasecmp (name, "calls", 5) == 0) ||
@@ -4533,7 +4410,7 @@ pa_callinfo (unused)
 	}
       else
 	{
-	  as_bad (_("Invalid .CALLINFO argument: %s"), name);
+	  as_bad ("Invalid .CALLINFO argument: %s", name);
 	  *input_line_pointer = c;
 	}
       if (!is_end_of_statement ())
@@ -4623,8 +4500,7 @@ pa_enter (unused)
   /* We must have a valid space and subspace.  */
   pa_check_current_space_and_subspace ();
 
-  as_bad (_("The .ENTER pseudo-op is not supported"));
-  demand_empty_rest_of_line ();
+  abort ();
 }
 
 /* Process a .ENTRY pseudo-op.  .ENTRY marks the beginning of the
@@ -4637,11 +4513,11 @@ pa_entry (unused)
   pa_check_current_space_and_subspace ();
 
   if (!within_procedure)
-    as_bad (_("Misplaced .entry. Ignored."));
+    as_bad ("Misplaced .entry. Ignored.");
   else
     {
       if (!callinfo_found)
-	as_bad (_("Missing .callinfo."));
+	as_bad ("Missing .callinfo.");
     }
   demand_empty_rest_of_line ();
   within_entry_exit = TRUE;
@@ -4689,9 +4565,9 @@ pa_equ (reg)
   else
     {
       if (reg)
-	as_bad (_(".REG must use a label"));
+	as_bad (".REG must use a label");
       else
-	as_bad (_(".EQU must use a label"));
+	as_bad (".EQU must use a label");
     }
 
   pa_undefine_label ();
@@ -4742,15 +4618,15 @@ pa_exit (unused)
   pa_check_current_space_and_subspace ();
 
   if (!within_procedure)
-    as_bad (_(".EXIT must appear within a procedure"));
+    as_bad (".EXIT must appear within a procedure");
   else
     {
       if (!callinfo_found)
-	as_bad (_("Missing .callinfo"));
+	as_bad ("Missing .callinfo");
       else
 	{
 	  if (!within_entry_exit)
-	    as_bad (_("No .ENTRY for this .EXIT"));
+	    as_bad ("No .ENTRY for this .EXIT");
 	  else
 	    {
 	      within_entry_exit = FALSE;
@@ -4777,7 +4653,7 @@ pa_export (unused)
   /* Make sure the given symbol exists.  */
   if ((symbol = symbol_find_or_make (name)) == NULL)
     {
-      as_bad (_("Cannot define export symbol: %s\n"), name);
+      as_bad ("Cannot define export symbol: %s\n", name);
       p = input_line_pointer;
       *p = c;
       input_line_pointer++;
@@ -4830,7 +4706,7 @@ pa_type_args (symbolP, is_export)
       if (symbolP->bsym->flags & BSF_FUNCTION)
 	{
 	  if (is_export)
-	    as_tsktsk (_("Using ENTRY rather than CODE in export directive for %s"), symbolP->bsym->name);
+	    as_tsktsk ("Using ENTRY rather than CODE in export directive for %s", symbolP->bsym->name);
 
 	  symbolP->bsym->flags |= BSF_FUNCTION;
 	  type = SYMBOL_TYPE_ENTRY;
@@ -4903,7 +4779,7 @@ pa_type_args (symbolP, is_export)
 	  name = input_line_pointer;
 	  c = get_symbol_end ();
 	  arg_reloc = pa_align_arg_reloc (temp, pa_build_arg_reloc (name));
-	  symbol->tc_data.ap.hppa_arg_reloc |= arg_reloc;
+	  symbol->tc_data.hppa_arg_reloc |= arg_reloc;
 	  *input_line_pointer = c;
 	}
       /* The return value.  */
@@ -4915,7 +4791,7 @@ pa_type_args (symbolP, is_export)
 	  name = input_line_pointer;
 	  c = get_symbol_end ();
 	  arg_reloc = pa_build_arg_reloc (name);
-	  symbol->tc_data.ap.hppa_arg_reloc |= arg_reloc;
+	  symbol->tc_data.hppa_arg_reloc |= arg_reloc;
 	  *input_line_pointer = c;
 	}
       /* Privelege level.  */
@@ -4925,13 +4801,12 @@ pa_type_args (symbolP, is_export)
 	  *p = c;
 	  input_line_pointer++;
 	  temp = atoi (input_line_pointer);
-	  symbol->tc_data.ap.hppa_priv_level = temp;
 	  c = get_symbol_end ();
 	  *input_line_pointer = c;
 	}
       else
 	{
-	  as_bad (_("Undefined .EXPORT/.IMPORT argument (ignored): %s"), name);
+	  as_bad ("Undefined .EXPORT/.IMPORT argument (ignored): %s", name);
 	  p = input_line_pointer;
 	  *p = c;
 	}
@@ -5013,12 +4888,12 @@ pa_label (unused)
     }
   else
     {
-      as_warn (_("Missing label name on .LABEL"));
+      as_warn ("Missing label name on .LABEL");
     }
 
   if (!is_end_of_statement ())
     {
-      as_warn (_("extra .LABEL arguments ignored."));
+      as_warn ("extra .LABEL arguments ignored.");
       ignore_rest_of_line ();
     }
   demand_empty_rest_of_line ();
@@ -5033,8 +4908,7 @@ pa_leave (unused)
   /* We must have a valid space and subspace.  */
   pa_check_current_space_and_subspace ();
 
-  as_bad (_("The .LEAVE pseudo-op is not supported"));
-  demand_empty_rest_of_line ();
+  abort ();
 }
 
 /* Handle a .LEVEL pseudo-op.  */
@@ -5050,23 +4924,17 @@ pa_level (unused)
     {
       input_line_pointer += 3;
       if (!bfd_set_arch_mach (stdoutput, bfd_arch_hppa, 10))
-	as_warn (_("could not set architecture and machine"));
+	as_warn ("could not set architecture and machine");
     }
   else if (strncmp (level, "1.1", 3) == 0)
     {
       input_line_pointer += 3;
       if (!bfd_set_arch_mach (stdoutput, bfd_arch_hppa, 11))
-	as_warn (_("could not set architecture and machine"));
-    }
-  else if (strncmp (level, "2.0", 3) == 0)
-    {
-      input_line_pointer += 3;
-      if (!bfd_set_arch_mach (stdoutput, bfd_arch_hppa, 20))
-	as_warn (_("could not set architecture and machine"));
+	as_warn ("could not set architecture and machine");
     }
   else
     {
-      as_bad (_("Unrecognized .LEVEL argument\n"));
+      as_bad ("Unrecognized .LEVEL argument\n");
       ignore_rest_of_line ();
     }
   demand_empty_rest_of_line ();
@@ -5100,7 +4968,7 @@ pa_param (unused)
 
   if ((symbol = symbol_find_or_make (name)) == NULL)
     {
-      as_bad (_("Cannot define static symbol: %s\n"), name);
+      as_bad ("Cannot define static symbol: %s\n", name);
       p = input_line_pointer;
       *p = c;
       input_line_pointer++;
@@ -5133,7 +5001,7 @@ pa_proc (unused)
   pa_check_current_space_and_subspace ();
 
   if (within_procedure)
-    as_fatal (_("Nested procedures"));
+    as_fatal ("Nested procedures");
 
   /* Reset global variables for new procedure.  */
   callinfo_found = FALSE;
@@ -5143,9 +5011,9 @@ pa_proc (unused)
   call_info = (struct call_info *) xmalloc (sizeof (struct call_info));
 
   if (!call_info)
-    as_fatal (_("Cannot allocate unwind descriptor\n"));
+    as_fatal ("Cannot allocate unwind descriptor\n");
 
-  memset (call_info, 0, sizeof (struct call_info));
+  bzero (call_info, sizeof (struct call_info));
 
   call_info->ci_next = NULL;
 
@@ -5179,7 +5047,7 @@ pa_proc (unused)
 	    label_symbol->lss_label->bsym->flags |= BSF_FUNCTION;
 	  }
 	else
-	  as_bad (_("Missing function name for .PROC (corrupted label chain)"));
+	  as_bad ("Missing function name for .PROC (corrupted label chain)");
       }
     else
       last_call_info->start_symbol = NULL;
@@ -5231,20 +5099,20 @@ pa_procend (unused)
 #endif
 	    }
 	  else
-	    as_bad (_("Missing function name for .PROC (corrupted label chain)"));
+	    as_bad ("Missing function name for .PROC (corrupted label chain)");
 	}
       else
-	as_bad (_("Missing function name for .PROC"));
+	as_bad ("Missing function name for .PROC");
     }
 
   if (!within_procedure)
-    as_bad (_("misplaced .procend"));
+    as_bad ("misplaced .procend");
 
   if (!callinfo_found)
-    as_bad (_("Missing .callinfo for this procedure"));
+    as_bad ("Missing .callinfo for this procedure");
 
   if (within_entry_exit)
-    as_bad (_("Missing .EXIT for a .ENTRY"));
+    as_bad ("Missing .EXIT for a .ENTRY");
 
 #ifdef OBJ_ELF
   /* ELF needs to mark the end of each function so that it can compute
@@ -5344,7 +5212,7 @@ pa_parse_space_stmt (space_name, create_flag)
 		}
 	      else
 		{
-		  as_bad (_("Invalid .SPACE argument"));
+		  as_bad ("Invalid .SPACE argument");
 		  *input_line_pointer = c;
 		  if (!is_end_of_statement ())
 		    input_line_pointer++;
@@ -5392,7 +5260,7 @@ pa_space (unused)
 
   if (within_procedure)
     {
-      as_bad (_("Can\'t change spaces within a procedure definition. Ignored"));
+      as_bad ("Can\'t change spaces within a procedure definition. Ignored");
       ignore_rest_of_line ();
     }
   else
@@ -5519,7 +5387,7 @@ pa_spnum (unused)
       md_number_to_chars (p, SPACE_SPNUM (space), 4);
     }
   else
-    as_warn (_("Undefined space: '%s' Assuming space number = 0."), name);
+    as_warn ("Undefined space: '%s' Assuming space number = 0.", name);
 
   *input_line_pointer = c;
   demand_empty_rest_of_line ();
@@ -5561,11 +5429,11 @@ pa_subspace (create_new)
   asection *section;
 
   if (current_space == NULL)
-    as_fatal (_("Must be in a space before changing or declaring subspaces.\n"));
+    as_fatal ("Must be in a space before changing or declaring subspaces.\n");
 
   if (within_procedure)
     {
-      as_bad (_("Can\'t change subspaces within a procedure definition. Ignored"));
+      as_bad ("Can\'t change subspaces within a procedure definition. Ignored");
       ignore_rest_of_line ();
     }
   else
@@ -5601,7 +5469,7 @@ pa_subspace (create_new)
 	  subseg_set (ssd->ssd_seg, ssd->ssd_subseg);
 	  current_subspace = ssd;
 	  if (!is_end_of_statement ())
-	    as_warn (_("Parameters of an existing subspace can\'t be modified"));
+	    as_warn ("Parameters of an existing subspace can\'t be modified");
 	  demand_empty_rest_of_line ();
 	  return;
 	}
@@ -5654,7 +5522,7 @@ pa_subspace (create_new)
 		  alignment = get_absolute_expression ();
 		  if (log2 (alignment) == -1)
 		    {
-		      as_bad (_("Alignment must be a power of 2"));
+		      as_bad ("Alignment must be a power of 2");
 		      alignment = 1;
 		    }
 		}
@@ -5696,9 +5564,9 @@ pa_subspace (create_new)
 		  zero = 1;
 		}
 	      else if ((strncasecmp (name, "first", 5) == 0))
-		as_bad (_("FIRST not supported as a .SUBSPACE argument"));
+		as_bad ("FIRST not supported as a .SUBSPACE argument");
 	      else
-		as_bad (_("Invalid .SUBSPACE argument"));
+		as_bad ("Invalid .SUBSPACE argument");
 	      if (!is_end_of_statement ())
 		input_line_pointer++;
 	    }
@@ -5738,7 +5606,7 @@ pa_subspace (create_new)
 	section = subseg_new (alias, 0);
       else if (!alias && USE_ALIASES)
 	{
-	  as_warn (_("Ignoring subspace decl due to ELF BFD bugs."));
+	  as_warn ("Ignoring subspace decl due to ELF BFD bugs.");
 	  demand_empty_rest_of_line ();
 	  return;
 	}
@@ -5901,7 +5769,7 @@ pa_spaces_begin ()
 						 def_space_index].segment);
       if (space == NULL)
 	{
-	  as_fatal (_("Internal error: Unable to find containing space for %s."),
+	  as_fatal ("Internal error: Unable to find containing space for %s.",
 		    pa_def_subspaces[i].name);
 	}
 
@@ -5942,7 +5810,7 @@ create_new_space (name, spnum, loadable, defined, private,
 
   chain_entry = (sd_chain_struct *) xmalloc (sizeof (sd_chain_struct));
   if (!chain_entry)
-    as_fatal (_("Out of memory: could not allocate new space chain entry: %s\n"),
+    as_fatal ("Out of memory: could not allocate new space chain entry: %s\n",
 	      name);
 
   SPACE_NAME (chain_entry) = (char *) xmalloc (strlen (name) + 1);
@@ -6028,7 +5896,7 @@ create_new_subspace (space, name, loadable, code_only, common,
 
   chain_entry = (ssd_chain_struct *) xmalloc (sizeof (ssd_chain_struct));
   if (!chain_entry)
-    as_fatal (_("Out of memory: could not allocate new subspace chain entry: %s\n"), name);
+    as_fatal ("Out of memory: could not allocate new subspace chain entry: %s\n", name);
 
   SUBSPACE_NAME (chain_entry) = (char *) xmalloc (strlen (name) + 1);
   strcpy (SUBSPACE_NAME (chain_entry), name);
@@ -6240,7 +6108,7 @@ pa_find_space_by_number (number)
        space_chain;
        space_chain = space_chain->sd_next)
     {
-      if (SPACE_SPNUM (space_chain) == (unsigned int) number)
+      if (SPACE_SPNUM (space_chain) == number)
 	return space_chain;
     }
 
@@ -6388,20 +6256,6 @@ pa_version (unused)
   obj_version (0);
   pa_undefine_label ();
 }
-
-#ifdef OBJ_SOM
-
-/* Handle a .COMPILER pseudo-op.  */
-
-static void
-pa_compiler (unused)
-     int unused;
-{
-  obj_som_compiler (0);
-  pa_undefine_label ();
-}
-
-#endif
 
 /* Handle a .COPYRIGHT pseudo-op.  */
 
@@ -6616,8 +6470,8 @@ hppa_force_relocation (fixp)
      entry if they're going to need either a argument relocation or long
      call stub.  FIXME.  Can't we need the same for absolute calls?  */
   if (fixp->fx_pcrel && fixp->fx_addsy
-      && (arg_reloc_stub_needed ((long) ((obj_symbol_type *)
-				  fixp->fx_addsy->bsym)->tc_data.ap.hppa_arg_reloc,
+      && (arg_reloc_stub_needed (((obj_symbol_type *)
+				  fixp->fx_addsy->bsym)->tc_data.hppa_arg_reloc,
 
 				 hppa_fixp->fx_arg_reloc)))
     return 1;
@@ -6684,11 +6538,11 @@ hppa_elf_mark_end_of_function ()
       if (symbolP)
 	last_call_info->end_symbol = symbolP;
       else
-	as_bad (_("Symbol '%s' could not be created."), name);
+	as_bad ("Symbol '%s' could not be created.", name);
 
     }
   else
-    as_bad (_("No memory for symbol name."));
+    as_bad ("No memory for symbol name.");
 
 }
 

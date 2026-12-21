@@ -1,5 +1,5 @@
 /* m68k.y -- bison grammar for m68k operand parsing
-   Copyright (C) 1995, 96, 1997, 1998 Free Software Foundation, Inc.
+   Copyright (C) 1995, 96, 1997 Free Software Foundation, Inc.
    Written by Ken Raeburn and Ian Lance Taylor, Cygnus Support
 
    This file is part of GAS, the GNU Assembler.
@@ -245,7 +245,7 @@ motorola_operand:
 	| '(' EXPR ',' zapc ',' zpc ')'
 		{
 		  if ($4 == PC || $4 == ZPC)
-		    yyerror (_("syntax error"));
+		    yyerror ("syntax error");
 		  op->mode = BASE;
 		  op->reg = $6;
 		  op->disp = $2;
@@ -282,7 +282,7 @@ motorola_operand:
 	| EXPR '(' zapc ',' zpc ')'
 		{
 		  if ($3 == PC || $3 == ZPC)
-		    yyerror (_("syntax error"));
+		    yyerror ("syntax error");
 		  op->mode = BASE;
 		  op->reg = $5;
 		  op->disp = $1;
@@ -293,7 +293,7 @@ motorola_operand:
 	| '(' zapc ',' zpc ')'
 		{
 		  if ($2 == PC || $2 == ZPC)
-		    yyerror (_("syntax error"));
+		    yyerror ("syntax error");
 		  op->mode = BASE;
 		  op->reg = $4;
 		  op->index.reg = $2;
@@ -359,7 +359,7 @@ motorola_operand:
 	| '(' '[' EXPR ',' zapc ',' zpc ']' optcexpr ')'
 		{
 		  if ($5 == PC || $5 == ZPC)
-		    yyerror (_("syntax error"));
+		    yyerror ("syntax error");
 		  op->mode = PRE;
 		  op->reg = $7;
 		  op->disp = $3;
@@ -371,7 +371,7 @@ motorola_operand:
 	| '(' '[' zapc ',' zpc ']' optcexpr ')'
 		{
 		  if ($3 == PC || $3 == ZPC)
-		    yyerror (_("syntax error"));
+		    yyerror ("syntax error");
 		  op->mode = PRE;
 		  op->reg = $5;
 		  op->index.reg = $3;
@@ -396,7 +396,7 @@ mit_operand:
 		{
 		  /* We use optzapc to avoid a shift/reduce conflict.  */
 		  if ($1 < ADDR0 || $1 > ADDR7)
-		    yyerror (_("syntax error"));
+		    yyerror ("syntax error");
 		  op->mode = AINDR;
 		  op->reg = $1;
 		}
@@ -404,7 +404,7 @@ mit_operand:
 		{
 		  /* We use optzapc to avoid a shift/reduce conflict.  */
 		  if ($1 < ADDR0 || $1 > ADDR7)
-		    yyerror (_("syntax error"));
+		    yyerror ("syntax error");
 		  op->mode = AINC;
 		  op->reg = $1;
 		}
@@ -412,7 +412,7 @@ mit_operand:
 		{
 		  /* We use optzapc to avoid a shift/reduce conflict.  */
 		  if ($1 < ADDR0 || $1 > ADDR7)
-		    yyerror (_("syntax error"));
+		    yyerror ("syntax error");
 		  op->mode = ADEC;
 		  op->reg = $1;
 		}
@@ -871,7 +871,7 @@ yylex ()
 	      ++s;
 	      break;
 	    default:
-	      yyerror (_("illegal size specification"));
+	      yyerror ("illegal size specification");
 	      yylval.indexreg.size = SIZE_UNSPEC;
 	      break;
 	    }
@@ -892,7 +892,7 @@ yylex ()
 	  input_line_pointer = hold;
 
 	  if (scale.X_op != O_constant)
-	    yyerror (_("scale specification must resolve to a number"));
+	    yyerror ("scale specification must resolve to a number");
 	  else
 	    {
 	      switch (scale.X_add_number)
@@ -904,7 +904,7 @@ yylex ()
 		  yylval.indexreg.scale = scale.X_add_number;
 		  break;
 		default:
-		  yyerror (_("invalid scale value"));
+		  yyerror ("invalid scale value");
 		  break;
 		}
 	    }

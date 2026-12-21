@@ -22,7 +22,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 
 #include "h8500-opc.h"
 #include "dis-asm.h"
-#include "opintl.h"
 
 /* Maximum length of an instruction.  */
 #define MAXLEN 8
@@ -135,8 +134,7 @@ if (0)  {
 		case FP:
 		  break;
 		default:
-		  /* xgettext:c-format */
-		  func (stream, _("can't cope with insert %d\n"),
+		  func (stream, "can't cope with insert %d\n",
 			opcode->bytes[byte].insert);
 		  break;
 		case RN:
@@ -340,8 +338,7 @@ if (0)  {
     }
 
   /* Couldn't understand anything */
-  /* xgettext:c-format */
-  func (stream, _("%02x\t\t*unknown*"), buffer[0]);
+  func (stream, "%02x\t\t*unknown*", buffer[0]);
   return 1;
 
 }

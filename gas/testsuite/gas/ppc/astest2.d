@@ -5,7 +5,7 @@
 
 Disassembly of section .text:
 
-0+0000000 <foo>:
+00000000 <foo>:
    0:	60 00 00 00 	nop
    4:	60 00 00 00 	nop
    8:	60 00 00 00 	nop
@@ -46,19 +46,19 @@ Disassembly of section .text:
 			5c: R_PPC_ADDR32	y
 			60: R_PPC_ADDR32	z
   64:	ff ff ff fc 	fnmsub	f31,f31,f31,f31
-			64: R_PPC_ADDR32	x\+0xf+ffffffc
+			64: R_PPC_ADDR32	x\+0xfffffffc
   68:	ff ff ff fc 	fnmsub	f31,f31,f31,f31
-			68: R_PPC_ADDR32	y\+0xf+ffffffc
+			68: R_PPC_ADDR32	y\+0xfffffffc
   6c:	ff ff ff fc 	fnmsub	f31,f31,f31,f31
-			6c: R_PPC_ADDR32	z\+0xf+ffffffc
+			6c: R_PPC_ADDR32	z\+0xfffffffc
   70:	00 00 00 08 	.long 0x8
   74:	00 00 00 08 	.long 0x8
 
-0+0000078 <a>:
+00000078 <a>:
   78:	00 00 00 00 	.long 0x0
 			78: R_PPC_ADDR32	a
 
-0+000007c <apfour>:
+0000007c <apfour>:
 	...
 			7c: R_PPC_ADDR32	b
 			80: R_PPC_ADDR32	apfour
@@ -68,8 +68,8 @@ Disassembly of section .text:
   8c:	00 00 00 00 	.long 0x0
 Disassembly of section .data:
 
-0+0000000 <x>:
+00000000 <x>:
    0:	00 00 00 00 	.long 0x0
 
-0+0000004 <y>:
+00000004 <y>:
    4:	00 00 00 00 	.long 0x0

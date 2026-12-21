@@ -1,5 +1,5 @@
 /* ns32k.c  -- Assemble on the National Semiconductor 32k series
-   Copyright (C) 1987, 92, 93, 94, 95, 96, 1997, 1998 Free Software Foundation, Inc.
+   Copyright (C) 1987, 92, 93, 94, 95, 96, 1997 Free Software Foundation, Inc.
 
    This file is part of GAS, the GNU Assembler.
 
@@ -440,7 +440,7 @@ addr_mode (operand, addr_modeP, recursive_level)
 		  return (-1);
 		}
 	    default:
-	      as_warn (_("Invalid syntax in PC-relative addressing mode"));
+	      as_warn ("Invalid syntax in PC-relative addressing mode");
 	      return (0);
 	    }
 	}
@@ -464,7 +464,7 @@ addr_mode (operand, addr_modeP, recursive_level)
 	      while (j < strl && i != 0);
 	      if (i != 0 || !(str[j + 1] == '-' || str[j + 1] == '+'))
 		{
-		  as_warn (_("Invalid syntax in External addressing mode"));
+		  as_warn ("Invalid syntax in External addressing mode");
 		  return (0);
 		}
 	      str[j] = '\000';		/* null terminate disp[0] */
@@ -533,7 +533,7 @@ addr_mode (operand, addr_modeP, recursive_level)
 		  while (strl > -1 && i != 0);
 		  if (i != 0)
 		    {
-		      as_warn (_("Invalid syntax in Memory Relative addressing mode"));
+		      as_warn ("Invalid syntax in Memory Relative addressing mode");
 		      return (0);
 		    }
 		  addr_modeP->disp[1] = str;
@@ -600,18 +600,19 @@ addr_mode (operand, addr_modeP, recursive_level)
 	      mode = 31;
 	      break;
 	    default:;
-	      as_warn (_("Invalid scaled-indexed mode, use (b,w,d,q)"));
+	      as_warn ("Invalid scaled-indexed mode, use (b,w,d,q)");
 	      if (str[strl - 3] != ':' || str[strl - 6] != '['
 		  || str[strl - 5] == 'r' || str[strl - 4] < '0'
 		  || str[strl - 4] > '7')
 		{
-		  as_warn (_("Syntax in scaled-indexed mode, use [Rn:m] where n=[0..7] m={b,w,d,q}"));
+		  as_warn ("Syntax in scaled-indexed mode, use [Rn:m]"
+			   " where n=[0..7] m={b,w,d,q}");
 		}
 	    } /* scaled index */
 	  {
 	    if (recursive_level > 0)
 	      {
-		as_warn (_("Scaled-indexed addressing mode combined with scaled-index"));
+		as_warn ("Scaled-indexed addressing mode combined with scaled-index");
 		return (0);
 	      }
 	    addr_modeP->am_size += 1;	/* scaled index byte */
@@ -620,7 +621,7 @@ addr_mode (operand, addr_modeP, recursive_level)
 	    i = addr_mode (str, addr_modeP, 1);
 	    if (!i || addr_modeP->mode == 20)
 	      {
-		as_warn (_("Invalid or illegal addressing mode combined with scaled-index"));
+		as_warn ("Invalid or illegal addressing mode combined with scaled-index");
 		return (0);
 	      }
 	    addr_modeP->scaled_mode = addr_modeP->mode;	/* store the inferior
@@ -727,7 +728,8 @@ get_addr_mode (ptr, addr_modeP)
 			    switch (*fromP)
 			      {
 			      case '\0':
-				as_warn (_("Premature end of suffix -- Defaulting to d"));
+				as_warn ("Premature end of suffix--"
+					 "Defaulting to d");
 				suffix = 4;
 				continue;
 			      case 'b':
@@ -740,7 +742,8 @@ get_addr_mode (ptr, addr_modeP)
 				suffix_sub = 4;
 				break;
 			      default:
-				as_warn (_("Bad suffix after ':' use {b|w|d} Defaulting to d"));
+				as_warn ("Bad suffix after ':' use {b|w|d} "
+					 "Defaulting to d");
 				suffix = 4;
 			      }
 			    fromP++;
@@ -781,7 +784,7 @@ optlist (str, optionP, default_map)
   strlen1 = strlen (str);
   if (strlen1 < 1)
     {
-      as_fatal (_("Very short instr to option, ie you can't do it on a NULLstr"));
+      as_fatal ("Very short instr to option, ie you can't do it on a NULLstr");
     }
   for (i = 0; optionP[i].pattern != 0; i++)
     {
@@ -825,7 +828,7 @@ list_search (str, optionP, default_map)
 	  return -1;
 	}
     }
-  as_warn (_("No such entry in list. (cpu/mmu register)"));
+  as_warn ("No such entry in list. (cpu/mmu register)");
   return 0;
 }
 
@@ -866,7 +869,7 @@ encode_operand (argc, argv, operandsP, suffixP, im_size, opcode_bit_ptr)
       i = operandsP[loop << 1] - '1';	/* what operand are we supposed
 					   to work on */
       if (i > 3)
-	as_fatal (_("Internal consistency error.  check ns32k-opcode.h"));
+	as_fatal ("Internal consistency error.  check ns32k-opcode.h");
       pcrel = 0;
       pcrel_adjust = 0;
       tmp = 0;
@@ -887,8 +890,8 @@ encode_operand (argc, argv, operandsP, suffixP, im_size, opcode_bit_ptr)
 	  get_addr_mode (argv[i], &addr_modeP);
 	  if((addr_modeP.mode == 20) &&
 	     (d == 'I' || d == 'Z' || d == 'A')) {
-	    as_fatal(d == 'A'? _("Address of immediate operand"):
-		     _("Invalid immediate write operand."));
+	    as_fatal(d == 'A'? "Address of immediate operand":
+		     "Invalid immediate write operand.");
 	  }
 
 	  if (opcode_bit_ptr == desc->opcode_size)
@@ -1015,7 +1018,7 @@ encode_operand (argc, argv, operandsP, suffixP, im_size, opcode_bit_ptr)
 	  IIF (b, 2, 1, 0, 0, 0, 0, 0, 0, 0, -1, 0);
 	  break;
 	default:
-	  as_fatal (_("Bad opcode-table-option, check in file ns32k-opcode.h"));
+	  as_fatal ("Bad opcode-table-option, check in file ns32k-opcode.h");
 	}
     }
 }
@@ -1044,7 +1047,7 @@ parse (line, recursive_level)
       *lineptr = '\0';
       if (!(desc = (struct ns32k_opcode *) hash_find (inst_hash_handle, line)))
 	{
-	  as_fatal (_("No such opcode"));
+	  as_fatal ("No such opcode");
 	}
       *lineptr = c;
     }
@@ -1112,7 +1115,7 @@ parse (line, recursive_level)
 			      suffix[argc] = 4;
 			      break;
 			    default:
-			      as_warn (_("Bad suffix, defaulting to d"));
+			      as_warn ("Bad suffix, defaulting to d");
 			      suffix[argc] = 4;
 			      if (lineptr[1] == '\0' || lineptr[1] == sep)
 				{
@@ -1134,7 +1137,7 @@ parse (line, recursive_level)
 		}
 	      else
 		{
-		  as_fatal (_("Too many operands passed to instruction"));
+		  as_fatal ("Too many operands passed to instruction");
 		}
 	    }
 	}
@@ -1145,12 +1148,12 @@ parse (line, recursive_level)
 	{			/* we can apply default, dont goof */
 	  if (parse (desc->default_args, 1) != 1)
 	    {			/* check error in default */
-	      as_fatal (_("Wrong numbers of operands in default, check ns32k-opcodes.h"));
+	      as_fatal ("Wrong numbers of operands in default, check ns32k-opcodes.h");
 	    }
 	}
       else
 	{
-	  as_fatal (_("Wrong number of operands"));
+	  as_fatal ("Wrong number of operands");
 	}
 
     }
@@ -1269,7 +1272,7 @@ convert_iif ()
 			  md_number_to_disp (memP, iif.iifP[i].object, size);
 			  break;
 			default:
-			  as_fatal (_("iif convert internal pcrel/binary"));
+			  as_fatal ("iif convert internal pcrel/binary");
 			}
 		    }
 		  break;
@@ -1285,7 +1288,7 @@ convert_iif ()
 			  /* we have a bignum ie a quad. This can only
                              happens in a long suffixed instruction */
 			  if (k * 2 > size)
-			    as_warn (_("Bignum too big for long"));
+			    as_warn ("Bignum too big for long");
 			  if (k == 3)
 			    memP += 2;
 			  for (l = 0; k > 0; k--, l += 2)
@@ -1360,12 +1363,12 @@ convert_iif ()
 			  md_number_to_disp (memP, exprP.X_add_number, size);
 			  break;
 			default:
-			  as_fatal (_("iif convert internal pcrel/pointer"));
+			  as_fatal ("iif convert internal pcrel/pointer");
 			}
 		    }
 		  break;
 		default:
-		  as_fatal (_("Internal logic error in iif.iifP[n].type"));
+		  as_fatal ("Internal logic error in iif.iifP[n].type");
 		}
 	      break;
 	    case 0:
@@ -1399,7 +1402,7 @@ convert_iif ()
 		  {			/* frag it */
 		    if (exprP.X_op_symbol)
 		      {			/* We cant relax this case */
-			as_fatal (_("Can't relax difference"));
+			as_fatal ("Can't relax difference");
 		      }
 		    else
 		      {
@@ -1448,7 +1451,7 @@ convert_iif ()
 			      }
 			    else
 			      {
-				as_warn (_("Displacement to large for :d"));
+				as_warn ("Displacement to large for :d");
 				size = 4;
 			      }
 			  }
@@ -1459,7 +1462,7 @@ convert_iif ()
 	      }
 	      break;
 	    default:
-	      as_fatal (_("Internal logic error in iif.iifP[].type"));
+	      as_fatal ("Internal logic error in iif.iifP[].type");
 	    }
 	}
     }
@@ -1513,12 +1516,8 @@ reloc (int size, int pcrel, int type)
   index = length + 3 * pcrel + 6 * type;
   if (index >= 0 && index < sizeof(relocs)/sizeof(relocs[0]))
     return relocs[index];
-  if (pcrel)
-    as_bad (_("Can not do %d byte pc-relative relocation for storage type %d"),
-	    size, type);
-  else
-    as_bad (_("Can not do %d byte relocation for storage type %d"),
-	    size, type);
+  as_bad ("Can not do %d byte %s relocation for storage type %d", size,
+	  pcrel ? "pc-relative" : "", type);
   return BFD_RELOC_NONE;
 
 }
@@ -1549,7 +1548,7 @@ md_begin ()
     {
       if ((stat = hash_insert (inst_hash_handle, ptr->name, (char *) ptr)))
 	{
-	  as_fatal (_("Can't hash %s: %s"), ptr->name, stat);	/*fatal*/
+	  as_fatal ("Can't hash %s: %s", ptr->name, stat);	/*fatal*/
 	}
     }
   freeptr_static = (char *) malloc (PRIVATE_SIZE); /* some private space
@@ -1585,7 +1584,7 @@ md_atof (type, litP, sizeP)
       break;
     default:
       *sizeP = 0;
-      return _("Bad call to MD_ATOF()");
+      return "Bad call to MD_ATOF()";
     }
   t = atof_ieee (input_line_pointer, type, words);
   if (t)
@@ -1633,7 +1632,7 @@ md_number_to_disp (buf, val, n)
     {
     case 1:
       if (val < -64 || val > 63)
-	as_warn (_("Byte displacement out of range.  line number not valid"));
+	as_warn ("Byte displacement out of range.  line number not valid");
       val &= 0x7f;
 #ifdef SHOW_NUM
       printf ("%x ", val & 0xff);
@@ -1642,7 +1641,7 @@ md_number_to_disp (buf, val, n)
       break;
     case 2:
       if (val < -8192 || val > 8191)
-	as_warn (_("Word displacement out of range.  line number not valid"));
+	as_warn ("Word displacement out of range.  line number not valid");
       val &= 0x3fff;
       val |= 0x8000;
 #ifdef SHOW_NUM
@@ -1656,7 +1655,7 @@ md_number_to_disp (buf, val, n)
       break;
     case 4:
       if (val < -0x20000000 || val >= 0x20000000)
-	as_warn (_("Double word displacement out of range"));
+	as_warn ("Double word displacement out of range");
       val |= 0xc0000000;
 #ifdef SHOW_NUM
       printf ("%x ", val >> 24 & 0xff);
@@ -1676,7 +1675,7 @@ md_number_to_disp (buf, val, n)
       *buf++ = val;
       break;
     default:
-      as_fatal (_("Internal logic error.  line %s, file \"%s\""),
+      as_fatal ("Internal logic error.  line %s, file \"%s\"",
 		__LINE__, __FILE__);
     }
 }
@@ -1724,7 +1723,7 @@ md_number_to_imm (buf, val, n)
       *buf++ = val;
       break;
     default:
-      as_fatal (_("Internal logic error. line %s, file \"%s\""),
+      as_fatal ("Internal logic error. line %s, file \"%s\"",
 		__LINE__, __FILE__);
     }
 }
@@ -1835,7 +1834,7 @@ md_number_to_field (buf, val, field_ptr)
     }
   else
     {
-      as_warn (_("Bit field out of range"));
+      as_warn ("Bit field out of range");
     }
 }
 
@@ -2084,7 +2083,7 @@ md_parse_option (c, arg)
 	}
       else
 	{
-	  as_bad (_("invalid architecture option -m%s"), arg);
+	  as_bad ("invalid architecture option -m%s", arg);
 	  return 0;
 	}
       break;
@@ -2100,9 +2099,9 @@ void
 md_show_usage (stream)
      FILE *stream;
 {
-  fprintf(stream, _("\
+  fprintf(stream, "\
 NS32K options:\n\
--m32032 | -m32532	select variant of NS32K architecture\n"));
+-m32032 | -m32532	select variant of NS32K architecture\n");
 }
 
 
@@ -2278,8 +2277,8 @@ tc_gen_reloc (section, fixp)
 
       name = S_GET_NAME (fixp->fx_addsy);
       if (name == NULL)
-	name = _("<unknown>");
-      as_fatal (_("Cannot find relocation type for symbol %s, code %d"),
+	name = "<unknown>";
+      as_fatal ("Cannot find relocation type for symbol %s, code %d",
 		name, (int) code);
     }
 

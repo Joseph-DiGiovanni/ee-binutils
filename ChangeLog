@@ -1,3 +1,11 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* bfd, binutils, config, etc, gas, gprof, include, ld, libiberty,
+	opcodes, texinfo: Restore the sources of binutils 2.9.1.
+	* intl: Remove.
+	* Makefile.in, config.guess, config.sub, configure, configure.in,
+	ltconfig, ltmain.sh, ylwrap: Restore the versions of 2.9.1.
+
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* configure.in: Unless CFLAGS is given, compile with -g -O2

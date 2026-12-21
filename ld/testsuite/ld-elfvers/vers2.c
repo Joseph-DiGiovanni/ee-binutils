@@ -3,7 +3,6 @@
  * versioned symbol foo that is in test.so.
  */
 
-void
 show_xyzzy()
 {
   printf("%d", show_foo());

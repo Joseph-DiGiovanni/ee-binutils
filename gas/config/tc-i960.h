@@ -1,5 +1,5 @@
 /* tc-i960.h - Basic 80960 instruction formats.
-   Copyright (C) 1989, 90, 91, 92, 93, 94, 95, 96, 97, 1998
+   Copyright (C) 1989, 90, 91, 92, 93, 94, 95, 96, 1997
    Free Software Foundation, Inc.
 
    This file is part of GAS, the GNU Assembler.
@@ -23,8 +23,6 @@
 #define TC_I960 1
 
 #define TARGET_BYTES_BIG_ENDIAN 0
-
-#define WORKING_DOT_WORD
 
 /*
  * The 'COJ' instructions are actually COBR instructions with the 'b' in

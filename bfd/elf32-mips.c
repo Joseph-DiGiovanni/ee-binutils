@@ -1,5 +1,5 @@
 /* MIPS-specific support for 32-bit ELF
-   Copyright 1993, 94, 95, 96, 97, 98, 1999 Free Software Foundation, Inc.
+   Copyright 1993, 94, 95, 96, 97, 1998 Free Software Foundation, Inc.
 
    Most of the information added by Ian Lance Taylor, Cygnus Support,
    <ian@cygnus.com>.
@@ -59,8 +59,6 @@ static boolean mips_elf_create_procedure_table
 static int mips_elf_additional_program_headers PARAMS ((bfd *));
 static boolean mips_elf_modify_segment_map PARAMS ((bfd *));
 static INLINE int elf_mips_isa PARAMS ((flagword));
-static INLINE int elf_mips_mach PARAMS ((flagword));
-static INLINE char* elf_mips_abi_name PARAMS ((flagword));
 static boolean mips_elf32_section_from_shdr
   PARAMS ((bfd *, Elf32_Internal_Shdr *, char *));
 static boolean mips_elf32_section_processing
@@ -157,11 +155,6 @@ struct mips_got_info
 #define STUB_LI16 0x34180000	/* ori t8,zero,0 */
 #define MIPS_FUNCTION_STUB_SIZE (16)
 
-#if 0
-/* We no longer try to identify particular sections for the .dynsym
-   section.  When we do, we wind up crashing if there are other random
-   sections with relocations.  */
-
 /* Names of sections which appear in the .dynsym section in an Irix 5
    executable.  */
 
@@ -185,8 +178,6 @@ static const char * const mips_elf_dynsym_sec_names[] =
    text segment.  */
 
 #define MIPS_TEXT_DYNSYM_SECNO (3)
-
-#endif /* 0 */
 
 /* The names of the runtime procedure table symbols used on Irix 5.  */
 
@@ -296,6 +287,33 @@ static void bfd_elf32_swap_crinfo_out
   PARAMS ((bfd *, const Elf32_crinfo *, Elf32_External_crinfo *));
 
 #define USE_REL	1		/* MIPS uses REL relocations instead of RELA */
+
+enum reloc_type
+{
+  R_MIPS_NONE = 0,
+  R_MIPS_16,		R_MIPS_32,
+  R_MIPS_REL32,		R_MIPS_26,
+  R_MIPS_HI16,		R_MIPS_LO16,
+  R_MIPS_GPREL16,	R_MIPS_LITERAL,
+  R_MIPS_GOT16,		R_MIPS_PC16,
+  R_MIPS_CALL16,	R_MIPS_GPREL32,
+  /* The remaining relocs are defined on Irix, although they are not
+     in the MIPS ELF ABI.  */
+  R_MIPS_UNUSED1,	R_MIPS_UNUSED2,
+  R_MIPS_UNUSED3,
+  R_MIPS_SHIFT5,	R_MIPS_SHIFT6,
+  R_MIPS_64,		R_MIPS_GOT_DISP,
+  R_MIPS_GOT_PAGE,	R_MIPS_GOT_OFST,
+  R_MIPS_GOT_HI16,	R_MIPS_GOT_LO16,
+  R_MIPS_SUB,		R_MIPS_INSERT_A,
+  R_MIPS_INSERT_B,	R_MIPS_DELETE,
+  R_MIPS_HIGHER,	R_MIPS_HIGHEST,
+  R_MIPS_CALL_HI16,	R_MIPS_CALL_LO16,
+  R_MIPS_max,
+  /* These relocs are used for the mips16.  */
+  R_MIPS16_26 = 100,
+  R_MIPS16_GPREL = 101
+};
 
 static reloc_howto_type elf_mips_howto_table[] =
 {
@@ -679,11 +697,7 @@ static reloc_howto_type elf_mips_howto_table[] =
 	 0x0000ffff,		/* dst_mask */
 	 false),		/* pcrel_offset */
 
-  { R_MIPS_SCN_DISP },
-  { R_MIPS_REL16 },
-  { R_MIPS_ADD_IMMEDIATE },
-  { R_MIPS_PJUMP },
-  { R_MIPS_RELGOT }
+
 };
 
 /* The reloc used for BFD_RELOC_CTOR when doing a 64 bit link.  This
@@ -741,38 +755,6 @@ static reloc_howto_type elf_mips16_gprel_howto =
 	 0xffff,		/* dst_mask */
 	 false);		/* pcrel_offset */
 
-
-/* GNU extension to record C++ vtable hierarchy */
-static reloc_howto_type elf_mips_gnu_vtinherit_howto =
-  HOWTO (R_MIPS_GNU_VTINHERIT,	/* type */
-	 0,			/* rightshift */
-	 2,			/* size (0 = byte, 1 = short, 2 = long) */
-	 0,			/* bitsize */
-	 false,			/* pc_relative */
-	 0,			/* bitpos */
-	 complain_overflow_dont, /* complain_on_overflow */
-	 NULL,			/* special_function */
-	 "R_MIPS_GNU_VTINHERIT", /* name */
-	 false,			/* partial_inplace */
-	 0,			/* src_mask */
-	 0,			/* dst_mask */
-	 false);		/* pcrel_offset */
-
-/* GNU extension to record C++ vtable member usage */
-static reloc_howto_type elf_mips_gnu_vtentry_howto =
-  HOWTO (R_MIPS_GNU_VTENTRY,	/* type */
-	 0,			/* rightshift */
-	 2,			/* size (0 = byte, 1 = short, 2 = long) */
-	 0,			/* bitsize */
-	 false,			/* pc_relative */
-	 0,			/* bitpos */
-	 complain_overflow_dont, /* complain_on_overflow */
-	 _bfd_elf_rel_vtable_reloc_fn, /* special_function */
-	 "R_MIPS_GNU_VTENTRY",	/* name */
-	 false,			/* partial_inplace */
-	 0,			/* src_mask */
-	 0,			/* dst_mask */
-	 false);		/* pcrel_offset */
 
 /* Do a R_MIPS_HI16 relocation.  This has to be done in combination
    with a R_MIPS_LO16 reloc, because there is a carry from the LO16 to
@@ -1098,7 +1080,7 @@ mips_elf_final_gp (output_bfd, symbol, relocateable, error_message, pgp)
 	      *pgp = 4;
 	      _bfd_set_gp_value (output_bfd, *pgp);
 	      *error_message =
-		(char *) _("GP relative relocation when _gp not defined");
+		(char *) "GP relative relocation when _gp not defined";
 	      return bfd_reloc_dangerous;
 	    }
 	}
@@ -1258,7 +1240,7 @@ _bfd_mips_elf_gprel32_reloc (abfd,
       && reloc_entry->addend == 0)
     {
       *error_message = (char *)
-	_("32bits gp relative relocation occurs for an external symbol");
+	"32bits gp relative relocation occurs for an external symbol";
       return bfd_reloc_outofrange;
     }
 
@@ -1407,7 +1389,7 @@ mips16_jump_reloc (abfd, reloc_entry, symbol, data, input_section,
 
     if (! warned)
       (*_bfd_error_handler)
-	(_("Linking mips16 objects into %s format is not supported"),
+	("Linking mips16 objects into %s format is not supported",
 	 bfd_get_target (input_section->output_section->owner));
     warned = true;
   }
@@ -1511,82 +1493,11 @@ elf_mips_isa (flags)
   return 4;
 }
 
-/* Return the MACH for a MIPS e_flags value.  */
-
-static INLINE int
-elf_mips_mach (flags)
-     flagword flags;
-{
-  switch (flags & EF_MIPS_MACH)
-    {
-    case E_MIPS_MACH_3900:
-      return bfd_mach_mips3900;
-
-    case E_MIPS_MACH_4010:
-      return bfd_mach_mips4010;
-
-    case E_MIPS_MACH_4100:
-      return bfd_mach_mips4100;
-
-    case E_MIPS_MACH_4111:
-      return bfd_mach_mips4111;
-
-    case E_MIPS_MACH_4650:
-      return bfd_mach_mips4650;
-
-    default:
-      switch (flags & EF_MIPS_ARCH)
-	{
-	default:
-	case E_MIPS_ARCH_1:
-	  return bfd_mach_mips3000;
-	  break;
-
-	case E_MIPS_ARCH_2:
-	  return bfd_mach_mips6000;
-	  break;
-
-	case E_MIPS_ARCH_3:
-	  return bfd_mach_mips4000;
-	  break;
-
-	case E_MIPS_ARCH_4:
-	  return bfd_mach_mips8000;
-	  break;
-	}
-    }
-
-  return 0;
-}
-
-/* Return printable name for ABI from flagword. */
-
-static INLINE char*
-elf_mips_abi_name (flags)
-     flagword flags;
-{
-  switch (flags & EF_MIPS_ABI)
-    {
-    case 0:
-      return "none";
-    case E_MIPS_ABI_O32:
-      return "O32";
-    case E_MIPS_ABI_O64:
-      return "O64";
-    case E_MIPS_ABI_EABI32:
-      return "EABI32";
-    case E_MIPS_ABI_EABI64:
-      return "EABI64";
-    default:
-      return "unknown abi";
-    }
-}
-
 /* A mapping from BFD reloc types to MIPS ELF reloc types.  */
 
 struct elf_reloc_map {
   bfd_reloc_code_real_type bfd_reloc_val;
-  enum elf_mips_reloc_type elf_reloc_val;
+  enum reloc_type elf_reloc_val;
 };
 
 static CONST struct elf_reloc_map mips_reloc_map[] =
@@ -1607,7 +1518,7 @@ static CONST struct elf_reloc_map mips_reloc_map[] =
   { BFD_RELOC_MIPS_GOT_HI16, R_MIPS_GOT_HI16 },
   { BFD_RELOC_MIPS_GOT_LO16, R_MIPS_GOT_LO16 },
   { BFD_RELOC_MIPS_CALL_HI16, R_MIPS_CALL_HI16 },
-  { BFD_RELOC_MIPS_CALL_LO16, R_MIPS_CALL_LO16 }
+  { BFD_RELOC_MIPS_CALL_LO16, R_MIPS_CALL_LO16 },
 };
 
 /* Given a BFD reloc type, return a howto structure.  */
@@ -1625,30 +1536,26 @@ bfd_elf32_bfd_reloc_type_lookup (abfd, code)
 	return &elf_mips_howto_table[(int) mips_reloc_map[i].elf_reloc_val];
     }
 
-  switch (code)
-    {
-    default:
-      bfd_set_error (bfd_error_bad_value);
-      return NULL;
+  /* We need to handle BFD_RELOC_CTOR specially.
 
-    case BFD_RELOC_CTOR:
-      /* We need to handle BFD_RELOC_CTOR specially.
-	 Select the right relocation (R_MIPS_32 or R_MIPS_64) based on the
-	 size of addresses on this architecture.  */
+     Select the right relocation (R_MIPS_32 or R_MIPS_64) based on the
+     size of addresses on this architecture.  */
+  if (code == BFD_RELOC_CTOR)
+    {
       if (bfd_arch_bits_per_address (abfd) == 32)
 	return &elf_mips_howto_table[(int) R_MIPS_32];
       else
 	return &elf_mips_ctor64_howto;
-
-    case BFD_RELOC_MIPS16_JMP:
-      return &elf_mips16_jump_howto;
-    case BFD_RELOC_MIPS16_GPREL:
-      return &elf_mips16_gprel_howto;
-    case BFD_RELOC_VTABLE_INHERIT:
-      return &elf_mips_gnu_vtinherit_howto;
-    case BFD_RELOC_VTABLE_ENTRY:
-      return &elf_mips_gnu_vtentry_howto;
     }
+
+  /* Special handling for the MIPS16 relocs, since they are made up
+     reloc types with a large value.  */
+  if (code == BFD_RELOC_MIPS16_JMP)
+    return &elf_mips16_jump_howto;
+  else if (code == BFD_RELOC_MIPS16_GPREL)
+    return &elf_mips16_gprel_howto;
+
+  return NULL;
 }
 
 /* Given a MIPS reloc type, fill in an arelent structure.  */
@@ -1662,25 +1569,14 @@ mips_info_to_howto_rel (abfd, cache_ptr, dst)
   unsigned int r_type;
 
   r_type = ELF32_R_TYPE (dst->r_info);
-  switch (r_type)
+  if (r_type == R_MIPS16_26)
+    cache_ptr->howto = &elf_mips16_jump_howto;
+  else if (r_type == R_MIPS16_GPREL)
+    cache_ptr->howto = &elf_mips16_gprel_howto;
+  else
     {
-    case R_MIPS16_26:
-      cache_ptr->howto = &elf_mips16_jump_howto;
-      break;
-    case R_MIPS16_GPREL:
-      cache_ptr->howto = &elf_mips16_gprel_howto;
-      break;
-    case R_MIPS_GNU_VTINHERIT:
-      cache_ptr->howto = &elf_mips_gnu_vtinherit_howto;
-      break;
-    case R_MIPS_GNU_VTENTRY:
-      cache_ptr->howto = &elf_mips_gnu_vtentry_howto;
-      break;
-
-    default:
       BFD_ASSERT (r_type < (unsigned int) R_MIPS_max);
       cache_ptr->howto = &elf_mips_howto_table[r_type];
-      break;
     }
 
   /* The addend for a GPREL16 or LITERAL relocation comes from the GP
@@ -1880,8 +1776,26 @@ boolean
 _bfd_mips_elf_object_p (abfd)
      bfd *abfd;
 {
-  bfd_default_set_arch_mach (abfd, bfd_arch_mips,
-			     elf_mips_mach (elf_elfheader (abfd)->e_flags));
+  switch (elf_elfheader (abfd)->e_flags & EF_MIPS_ARCH)
+    {
+    default:
+    case E_MIPS_ARCH_1:
+      (void) bfd_default_set_arch_mach (abfd, bfd_arch_mips, 3000);
+      break;
+
+    case E_MIPS_ARCH_2:
+      (void) bfd_default_set_arch_mach (abfd, bfd_arch_mips, 6000);
+      break;
+
+    case E_MIPS_ARCH_3:
+      (void) bfd_default_set_arch_mach (abfd, bfd_arch_mips, 4000);
+      break;
+
+    case E_MIPS_ARCH_4:
+      (void) bfd_default_set_arch_mach (abfd, bfd_arch_mips, 8000);
+      break;
+    }
+
   return true;
 }
 
@@ -1917,50 +1831,31 @@ _bfd_mips_elf_final_write_processing (abfd, linker)
 
   switch (bfd_get_mach (abfd))
     {
-    default:
-    case bfd_mach_mips3000:
+    case 3000:
       val = E_MIPS_ARCH_1;
       break;
 
-    case bfd_mach_mips3900:
-      val = E_MIPS_ARCH_1 | E_MIPS_MACH_3900;
-      break;
-
-    case bfd_mach_mips6000:
+    case 6000:
       val = E_MIPS_ARCH_2;
       break;
 
-    case bfd_mach_mips4000:
-    case bfd_mach_mips4300:
+    case 4000:
       val = E_MIPS_ARCH_3;
       break;
 
-    case bfd_mach_mips4010:
-      val = E_MIPS_ARCH_3 | E_MIPS_MACH_4010;
-      break;
-
-    case bfd_mach_mips4100:
-      val = E_MIPS_ARCH_3 | E_MIPS_MACH_4100;
-      break;
-
-    case bfd_mach_mips4111:
-      val = E_MIPS_ARCH_3 | E_MIPS_MACH_4111;
-      break;
-
-    case bfd_mach_mips4650:
-      val = E_MIPS_ARCH_3 | E_MIPS_MACH_4650;
-      break;
-
-    case bfd_mach_mips8000:
+    case 8000:
       val = E_MIPS_ARCH_4;
+      break;
+
+    default:
+      val = 0;
       break;
     }
 
-  elf_elfheader (abfd)->e_flags &= ~ (EF_MIPS_ARCH | EF_MIPS_MACH);
+  elf_elfheader (abfd)->e_flags &=~ EF_MIPS_ARCH;
   elf_elfheader (abfd)->e_flags |= val;
 
-  /* Set the sh_info field for .gptab sections and other appropriate
-     info for each special section.  */
+  /* Set the sh_info field for .gptab sections.  */
   for (i = 1, hdrpp = elf_elfsections (abfd) + 1;
        i < elf_elfheader (abfd)->e_shnum;
        i++, hdrpp++)
@@ -2022,7 +1917,6 @@ _bfd_mips_elf_final_write_processing (abfd, linker)
 	  BFD_ASSERT (sec != NULL);
 	  (*hdrpp)->sh_link = elf_section_data (sec)->this_idx;
 	  break;
-
 	}
     }
 }
@@ -2079,14 +1973,11 @@ _bfd_mips_elf_merge_private_bfd_data (ibfd, obfd)
   if (ibfd->xvec->byteorder != obfd->xvec->byteorder
       && obfd->xvec->byteorder != BFD_ENDIAN_UNKNOWN)
     {
-      const char *msg;
-
-      if (bfd_big_endian (ibfd))
-	msg = _("%s: compiled for a big endian system and target is little endian");
-      else
-	msg = _("%s: compiled for a little endian system and target is big endian");
-
-      (*_bfd_error_handler) (msg, bfd_get_filename (ibfd));
+      (*_bfd_error_handler)
+	("%s: compiled for a %s endian system and target is %s endian",
+	 bfd_get_filename (ibfd),
+	 bfd_big_endian (ibfd) ? "big" : "little",
+	 bfd_big_endian (obfd) ? "big" : "little");
 
       bfd_set_error (bfd_error_wrong_format);
       return false;
@@ -2131,7 +2022,7 @@ _bfd_mips_elf_merge_private_bfd_data (ibfd, obfd)
       new_flags &= ~EF_MIPS_PIC;
       old_flags &= ~EF_MIPS_PIC;
       (*_bfd_error_handler)
-	(_("%s: linking PIC files with non-PIC files"),
+	("%s: linking PIC files with non-PIC files",
 	 bfd_get_filename (ibfd));
       ok = false;
     }
@@ -2141,79 +2032,39 @@ _bfd_mips_elf_merge_private_bfd_data (ibfd, obfd)
       new_flags &= ~EF_MIPS_CPIC;
       old_flags &= ~EF_MIPS_CPIC;
       (*_bfd_error_handler)
-	(_("%s: linking abicalls files with non-abicalls files"),
+	("%s: linking abicalls files with non-abicalls files",
 	 bfd_get_filename (ibfd));
       ok = false;
     }
 
-  /* Compare the ISA's. */
-  if ((new_flags & (EF_MIPS_ARCH | EF_MIPS_MACH))
-      != (old_flags & (EF_MIPS_ARCH | EF_MIPS_MACH)))
+  /* Don't warn about mixing -mips1 and -mips2 code, or mixing -mips3
+     and -mips4 code.  They will normally use the same data sizes and
+     calling conventions.  */
+  if ((new_flags & EF_MIPS_ARCH) != (old_flags & EF_MIPS_ARCH))
     {
-      int new_mach = new_flags & EF_MIPS_MACH;
-      int old_mach = old_flags & EF_MIPS_MACH;
-      int new_isa = elf_mips_isa (new_flags);
-      int old_isa = elf_mips_isa (old_flags);
+      int new_isa, old_isa;
 
-      /* If either has no machine specified, just compare the general isa's.
-	 Some combinations of machines are ok, if the isa's match. */
-      if (! new_mach 
-	  || ! old_mach
-	  || new_mach == old_mach
-	  )
-	{
-	  /* Don't warn about mixing -mips1 and -mips2 code, or mixing -mips3
-	     and -mips4 code.  They will normally use the same data sizes and
-	     calling conventions.  */
-
-	  if ((new_isa == 1 || new_isa == 2)
-	      ? (old_isa != 1 && old_isa != 2)
-	      : (old_isa == 1 || old_isa == 2))
-	    {
-	      (*_bfd_error_handler)
-	       (_("%s: ISA mismatch (-mips%d) with previous modules (-mips%d)"),
-		bfd_get_filename (ibfd), new_isa, old_isa);
-	      ok = false;
-	    }
-	}
-
-      else
+      new_isa = elf_mips_isa (new_flags);
+      old_isa = elf_mips_isa (old_flags);
+      if ((new_isa == 1 || new_isa == 2)
+	  ? (old_isa != 1 && old_isa != 2)
+	  : (old_isa == 1 || old_isa == 2))
 	{
 	  (*_bfd_error_handler)
-	    (_("%s: ISA mismatch (%d) with previous modules (%d)"),
-	     bfd_get_filename (ibfd),
-	     elf_mips_mach (new_flags),
-	     elf_mips_mach (old_flags));
+	    ("%s: ISA mismatch (-mips%d) with previous modules (-mips%d)",
+	     bfd_get_filename (ibfd), new_isa, old_isa);
 	  ok = false;
 	}
 
-      new_flags &= ~ (EF_MIPS_ARCH | EF_MIPS_MACH);
-      old_flags &= ~ (EF_MIPS_ARCH | EF_MIPS_MACH);
-    }
-
-  /* Compare ABI's */
-  if ((new_flags & EF_MIPS_ABI) != (old_flags & EF_MIPS_ABI))
-    {
-      /* Only error if both are set (to different values). */
-      if ((new_flags & EF_MIPS_ABI)
-	  && (old_flags & EF_MIPS_ABI))
-	{
-	  (*_bfd_error_handler)
-	    (_("%s: ABI mismatch: linking %s module with previous %s modules"),
-	     bfd_get_filename (ibfd),
-	     elf_mips_abi_name (new_flags),
-	     elf_mips_abi_name (old_flags));
-	  ok = false;
-	}
-      new_flags &= ~EF_MIPS_ABI;
-      old_flags &= ~EF_MIPS_ABI;
+      new_flags &= ~ EF_MIPS_ARCH;
+      old_flags &= ~ EF_MIPS_ARCH;
     }
 
   /* Warn about any other mismatches */
   if (new_flags != old_flags)
     {
       (*_bfd_error_handler)
-	(_("%s: uses different e_flags (0x%lx) fields than previous modules (0x%lx)"),
+	("%s: uses different e_flags (0x%lx) fields than previous modules (0x%lx)",
 	 bfd_get_filename (ibfd), (unsigned long) new_flags,
 	 (unsigned long) old_flags);
       ok = false;
@@ -2224,55 +2075,6 @@ _bfd_mips_elf_merge_private_bfd_data (ibfd, obfd)
       bfd_set_error (bfd_error_bad_value);
       return false;
     }
-
-  return true;
-}
-
-static boolean
-_bfd_mips_elf_print_private_bfd_data (abfd, ptr)
-     bfd *abfd;
-     PTR ptr;
-{
-  FILE *file = (FILE *) ptr;
-
-  BFD_ASSERT (abfd != NULL && ptr != NULL);
-
-  /* Print normal ELF private data.  */
-  _bfd_elf_print_private_bfd_data (abfd, ptr);
-
-  /* xgettext:c-format */
-  fprintf (file, _ ("private flags = %lx:"), elf_elfheader (abfd)->e_flags);
-
-  if ((elf_elfheader (abfd)->e_flags & EF_MIPS_ABI) == E_MIPS_ABI_O32)
-    fprintf (file, _ (" [abi=O32]"));
-  else if ((elf_elfheader (abfd)->e_flags & EF_MIPS_ABI) == E_MIPS_ABI_O64)
-    fprintf (file, _ (" [abi=O64]"));
-  else if ((elf_elfheader (abfd)->e_flags & EF_MIPS_ABI) == E_MIPS_ABI_EABI32)
-    fprintf (file, _ (" [abi=EABI32]"));
-  else if ((elf_elfheader (abfd)->e_flags & EF_MIPS_ABI) == E_MIPS_ABI_EABI64)
-    fprintf (file, _ (" [abi=EABI64]"));
-  else if ((elf_elfheader (abfd)->e_flags & EF_MIPS_ABI))
-    fprintf (file, _ (" [abi unknown]"));
-  else
-    fprintf (file, _ (" [no abi set]"));
-
-  if ((elf_elfheader (abfd)->e_flags & EF_MIPS_ARCH) == E_MIPS_ARCH_1)
-    fprintf (file, _ (" [mips1]"));
-  else if ((elf_elfheader (abfd)->e_flags & EF_MIPS_ARCH) == E_MIPS_ARCH_2)
-    fprintf (file, _ (" [mips2]"));
-  else if ((elf_elfheader (abfd)->e_flags & EF_MIPS_ARCH) == E_MIPS_ARCH_3)
-    fprintf (file, _ (" [mips3]"));
-  else if ((elf_elfheader (abfd)->e_flags & EF_MIPS_ARCH) == E_MIPS_ARCH_4)
-    fprintf (file, _ (" [mips4]"));
-  else
-    fprintf (file, _ (" [unknown ISA]"));
-
-  if (elf_elfheader (abfd)->e_flags & EF_MIPS_32BITMODE)
-    fprintf (file, _ (" [32bitmode]"));
-  else
-    fprintf (file, _ (" [not 32bitmode]"));
-
-  fputc ('\n', file);
 
   return true;
 }
@@ -2290,8 +2092,6 @@ _bfd_mips_elf_section_from_shdr (abfd, hdr, name)
      Elf_Internal_Shdr *hdr;
      const char *name;
 {
-  flagword flags = 0;
-
   /* There ought to be a place to keep ELF backend specific flags, but
      at the moment there isn't one.  We just keep track of the
      sections by their name, instead.  Fortunately, the ABI gives
@@ -2322,13 +2122,11 @@ _bfd_mips_elf_section_from_shdr (abfd, hdr, name)
     case SHT_MIPS_DEBUG:
       if (strcmp (name, ".mdebug") != 0)
 	return false;
-      flags = SEC_DEBUGGING;
       break;
     case SHT_MIPS_REGINFO:
       if (strcmp (name, ".reginfo") != 0
 	  || hdr->sh_size != sizeof (Elf32_External_RegInfo))
 	return false;
-      flags = (SEC_LINK_ONCE | SEC_LINK_DUPLICATES_SAME_SIZE);
       break;
     case SHT_MIPS_IFACE:
       if (strcmp (name, ".MIPS.interfaces") != 0)
@@ -2364,12 +2162,12 @@ _bfd_mips_elf_section_from_shdr (abfd, hdr, name)
   if (! _bfd_elf_make_section_from_shdr (abfd, hdr, name))
     return false;
 
-  if (flags)
+  if (hdr->sh_type == SHT_MIPS_DEBUG)
     {
       if (! bfd_set_section_flags (abfd, hdr->bfd_section,
 				   (bfd_get_section_flags (abfd,
 							   hdr->bfd_section)
-				    | flags)))
+				    | SEC_DEBUGGING)))
 	return false;
     }
 
@@ -2504,6 +2302,11 @@ _bfd_mips_elf_fake_sections (abfd, hdr, sec)
 	hdr->sh_entsize = sizeof (Elf32_External_RegInfo);
       else
 	hdr->sh_entsize = 1;
+
+      /* Force the section size to the correct value, even if the
+	 linker thinks it is larger.  The link routine below will only
+	 write out this much data for .reginfo.  */
+      hdr->sh_size = sec->_raw_size = sizeof (Elf32_External_RegInfo);
     }
   else if (SGI_COMPAT (abfd)
 	   && (strcmp (name, ".hash") == 0
@@ -2511,10 +2314,7 @@ _bfd_mips_elf_fake_sections (abfd, hdr, sec)
 	       || strcmp (name, ".dynstr") == 0))
     {
       hdr->sh_entsize = 0;
-#if 0
-      /* This isn't how the Irix 6 linker behaves.  */
       hdr->sh_info = SIZEOF_MIPS_DYNSYM_SECNAMES;
-#endif
     }
   else if (strcmp (name, ".got") == 0
 	   || strcmp (name, ".sdata") == 0
@@ -3103,7 +2903,6 @@ _bfd_mips_elf_read_ecoff_info (abfd, section, debug)
   char *ext_hdr = NULL;
 
   swap = get_elf_backend_data (abfd)->elf_backend_ecoff_debug_swap;
-  memset (debug, 0, sizeof(*debug));
 
   ext_hdr = (char *) bfd_malloc ((size_t) swap->external_hdr_size);
   if (ext_hdr == NULL && swap->external_hdr_size != 0)
@@ -3218,13 +3017,8 @@ _bfd_mips_elf_find_nearest_line (abfd, section, symbols, offset, filename_ptr,
 {
   asection *msec;
 
-  if (_bfd_dwarf1_find_nearest_line (abfd, section, symbols, offset,
-				     filename_ptr, functionname_ptr,
-				     line_ptr))
-    return true;
-
   if (_bfd_dwarf2_find_nearest_line (abfd, section, symbols, offset,
-				     filename_ptr, functionname_ptr,
+				     filename_ptr, functionname_ptr, 
 				     line_ptr))
     return true;
 
@@ -3384,11 +3178,8 @@ struct mips_elf_link_hash_entry
 struct mips_elf_link_hash_table
 {
   struct elf_link_hash_table root;
-#if 0
-  /* We no longer use this.  */
   /* String section indices for the dynamic section symbols.  */
   bfd_size_type dynsym_sec_strindex[SIZEOF_MIPS_DYNSYM_SECNAMES];
-#endif
   /* The number of .rtproc entries.  */
   bfd_size_type procedure_count;
   /* The size of the .compact_rel section (if SGI_COMPAT).  */
@@ -3473,6 +3264,7 @@ mips_elf_link_hash_table_create (abfd)
      bfd *abfd;
 {
   struct mips_elf_link_hash_table *ret;
+  unsigned int i;
 
   ret = ((struct mips_elf_link_hash_table *)
 	 bfd_alloc (abfd, sizeof (struct mips_elf_link_hash_table)));
@@ -3486,11 +3278,8 @@ mips_elf_link_hash_table_create (abfd)
       return NULL;
     }
 
-#if 0
-  /* We no longer use this.  */
   for (i = 0; i < SIZEOF_MIPS_DYNSYM_SECNAMES; i++)
     ret->dynsym_sec_strindex[i] = (bfd_size_type) -1;
-#endif
   ret->procedure_count = 0;
   ret->compact_rel_size = 0;
   ret->use_rld_obj_head = false;
@@ -3791,7 +3580,7 @@ mips_elf_output_extsym (h, data)
 	{
 	  output_section = sec->output_section;
 	  if (output_section != NULL)
-	    h->esym.asym.value = (h->root.plt.offset
+	    h->esym.asym.value = (h->root.plt_offset
 				  + sec->output_offset
 				  + output_section->vma);
 	  else
@@ -3837,7 +3626,7 @@ mips_elf_create_procedure_table (handle, abfd, info, s, debug)
   unsigned long i;
   PDR pdr;
   SYMR sym;
-  const char *no_name_func = _("static procedure (no name)");
+  const char *no_name_func = "static procedure (no name)";
 
   epdr = NULL;
   rpdr = NULL;
@@ -4112,8 +3901,8 @@ mips_elf_final_link (abfd, info)
 	      input_section->flags &=~ SEC_HAS_CONTENTS;
 	    }
 
-	  /* Size has been set in mips_elf_always_size_sections  */
-	  BFD_ASSERT(o->_raw_size == sizeof (Elf32_External_RegInfo));
+	  /* Force the section size to the value we want.  */
+	  o->_raw_size = sizeof (Elf32_External_RegInfo);
 
 	  /* Skip this section later on (I don't think this currently
 	     matters, but someday it might).  */
@@ -4410,7 +4199,7 @@ mips_elf_final_link (abfd, info)
 	  else
 	    {
 	      (*_bfd_error_handler)
-		(_("%s: illegal section name `%s'"),
+		("%s: illegal section name `%s'",
 		 bfd_get_filename (abfd), o->name);
 	      bfd_set_error (bfd_error_nonrepresentable_section);
 	      return false;
@@ -4717,7 +4506,7 @@ mips_elf_relocate_got_local (output_bfd, input_bfd, sgot, relhi, rello,
       if (assigned_gotno >= g->local_gotno)
 	{
 	  (*_bfd_error_handler)
-	    (_("more got entries are needed for hipage relocations"));
+	    ("more got entries are needed for hipage relocations");
 	  bfd_set_error (bfd_error_bad_value);
 	  return false;
 	}
@@ -4814,9 +4603,6 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
       bfd_reloc_status_type r;
 
       r_type = ELF32_R_TYPE (rel->r_info);
-      if (r_type == R_MIPS_GNU_VTINHERIT
-	  || r_type == R_MIPS_GNU_VTENTRY)
-	continue;
       if ((r_type < 0 || r_type >= (int) R_MIPS_max)
 	  && r_type != R_MIPS16_26
 	  && r_type != R_MIPS16_GPREL)
@@ -4864,7 +4650,7 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 	    {
 	      if (! ((*info->callbacks->reloc_dangerous)
 		     (info,
-		      _("GP relative relocation when GP not defined"),
+		      "GP relative relocation when GP not defined",
 		      input_bfd, input_section,
 		      rel->r_offset)))
 		return false;
@@ -4980,10 +4766,8 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 	{
 	  bfd_vma relocation;
 	  boolean local;
-	  boolean undefined_error;
 
 	  /* This is a final link.  */
-	  undefined_error = false;
 	  sym = NULL;
 	  if (r_symndx < extsymoff
 	      || (elf_bad_symtab (input_bfd)
@@ -5021,7 +4805,7 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 		    {
 		      if (! ((*info->callbacks->reloc_dangerous)
 			     (info,
-			      _("_gp_disp used when GP not defined"),
+			      "_gp_disp used when GP not defined",
 			      input_bfd, input_section,
 			      rel->r_offset)))
 			return false;
@@ -5057,7 +4841,7 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 		}
 	      else if (h->root.type == bfd_link_hash_undefweak)
 		relocation = 0;
-	      else if (info->shared && !info->symbolic && !info->no_undefined)
+	      else if (info->shared && ! info->symbolic)
 		relocation = 0;
 	      else if (strcmp (h->root.root.string, "_DYNAMIC_LINK") == 0)
 		{
@@ -5078,7 +4862,6 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 			 (info, h->root.root.string, input_bfd,
 			  input_section, rel->r_offset)))
 		    return false;
-		  undefined_error = true;
 		  relocation = 0;
 		}
 	    }
@@ -5231,7 +5014,7 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 
 	      /* This symbol must be registered as a global symbol
 		 having the corresponding got entry.  */
-	      BFD_ASSERT (h->got.offset != (bfd_vma) -1);
+	      BFD_ASSERT (h->got_offset != (bfd_vma) -1);
 
 	      offset = (h->dynindx - g->global_gotsym + g->local_gotno) * 4;
 	      BFD_ASSERT (g->local_gotno <= offset
@@ -5251,7 +5034,7 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 
 	      /* This must be a global symbol with a got entry.  The
                  next reloc must be the corresponding LO16 reloc.  */
-	      BFD_ASSERT (h != NULL && h->got.offset != (bfd_vma) -1);
+	      BFD_ASSERT (h != NULL && h->got_offset != (bfd_vma) -1);
 	      BFD_ASSERT ((rel + 1) < relend);
 	      BFD_ASSERT ((int) ELF32_R_TYPE ((rel + 1)->r_info)
 			  == (r_type == R_MIPS_CALL_HI16
@@ -5438,7 +5221,7 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 		  && ((insn >> 26) & 0x3f) != 0x1d)
 		{
 		  (*_bfd_error_handler)
-		    (_("%s: %s+0x%lx: jump to mips16 routine which is not jal"),
+		    ("%s: %s+0x%lx: jump to mips16 routine which is not jal",
 		     bfd_get_filename (input_bfd),
 		     input_section->name,
 		     (unsigned long) rel->r_offset);
@@ -5542,41 +5325,19 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 	      && (r_type == R_MIPS16_26 || r_type == R_MIPS_26))
 	    {
 	      bfd_vma addr;
-              bfd_vma pc;
-              bfd_vma target;
 
-              pc = ((input_section->output_section->vma
-                     + input_section->output_offset
-                     + rel->r_offset)
-                    & 0xf0000000);
-              target = bfd_get_32 (input_bfd, contents + rel->r_offset)
-			& (howto->dst_mask);
-              addr = (target << 2) + pc;
+	      addr = relocation;
 	      if (other == STO_MIPS16)
 		addr &= ~ (bfd_vma) 1;
+	      addr += addend;
 	      if ((addr & 3) != 0
 		  || ((addr & 0xf0000000)
-                      != pc))
+		      != ((input_section->output_section->vma
+			   + input_section->output_offset
+			   + rel->r_offset)
+			  & 0xf0000000)))
 		r = bfd_reloc_overflow;
 	    }
-
-	  /* Don't bother to report a relocation overflow for a call
-             to a weak undefined symbol with a value of zero.  This
-             permits us to use
-	         if (!f) f();
-	     even if we aren't in range to call address zero.  */
-	  if (r == bfd_reloc_overflow
-	      && (r_type == R_MIPS16_26 || r_type == R_MIPS_26)
-	      && relocation + addend == 0
-	      && h != NULL
-	      && h->root.type == bfd_link_hash_undefweak)
-	    r = bfd_reloc_ok;
-
-	  /* If we've already issued an error for an undefined symbol,
-             don't issue another useless error.  */
-	  if (undefined_error
-	      && (r == bfd_reloc_undefined || r == bfd_reloc_overflow))
-	    r = bfd_reloc_ok;
 
 	  if (SGI_COMPAT (abfd)
 	      && scpt != NULL
@@ -6193,7 +5954,7 @@ mips_elf_check_relocs (abfd, info, sec, relocs)
 	  if (h == NULL)
 	    {
 	      (*_bfd_error_handler)
-		(_("%s: CALL16 reloc at 0x%lx not against global symbol"),
+		("%s: CALL16 reloc at 0x%lx not against global symbol",
 		 bfd_get_filename (abfd), (unsigned long) rel->r_offset);
 	      bfd_set_error (bfd_error_bad_value);
 	      return false;
@@ -6206,7 +5967,7 @@ mips_elf_check_relocs (abfd, info, sec, relocs)
 		return false;
 	    }
 
-	  if (h->got.offset != (bfd_vma) -1)
+	  if (h->got_offset != (bfd_vma) -1)
 	    {
 	      /* We have already allocated space in the .got.  */
 	      break;
@@ -6218,7 +5979,7 @@ mips_elf_check_relocs (abfd, info, sec, relocs)
 	    g->global_gotsym = h->dynindx;
 
 	  /* Make this symbol to have the corresponding got entry.  */
-	  h->got.offset = 0;
+	  h->got_offset = 0;
 
 	  /* We need a stub, not a plt entry for the undefined
 	     function.  But we record it as if it needs plt.  See
@@ -6242,7 +6003,7 @@ mips_elf_check_relocs (abfd, info, sec, relocs)
 		    return false;
 		}
 
-	      if (h->got.offset != (bfd_vma) -1)
+	      if (h->got_offset != (bfd_vma) -1)
 		{
 		  /* We have already allocated space in the .got.  */
 		  break;
@@ -6254,7 +6015,7 @@ mips_elf_check_relocs (abfd, info, sec, relocs)
 		g->global_gotsym = h->dynindx;
 
 	      /* Make this symbol to be the global got symbol.  */
-	      h->got.offset = 0;
+	      h->got_offset = 0;
 	    }
 
 	  break;
@@ -6325,20 +6086,6 @@ mips_elf_check_relocs (abfd, info, sec, relocs)
 	      sizeof (Elf32_External_crinfo);
 	  break;
 
-	  /* This relocation describes the C++ object vtable hierarchy.
-	     Reconstruct it for later use during GC.  */
-	case R_MIPS_GNU_VTINHERIT:
-	  if (!_bfd_elf32_gc_record_vtinherit (abfd, sec, h, rel->r_offset))
-	    return false;
-	  break;
-
-	  /* This relocation describes which C++ vtable entries are actually
-	     used.  Record for later use during GC.  */
-	case R_MIPS_GNU_VTENTRY:
-	  if (!_bfd_elf32_gc_record_vtentry (abfd, sec, h, rel->r_offset))
-	    return false;
-	  break;
-
 	default:
 	  break;
 	}
@@ -6364,101 +6111,6 @@ mips_elf_check_relocs (abfd, info, sec, relocs)
 
   return true;
 }
-
-/* Return the section that should be marked against GC for a given
-   relocation.  */
-
-static asection *
-mips_elf_gc_mark_hook (abfd, info, rel, h, sym)
-     bfd *abfd;
-     struct bfd_link_info *info;
-     Elf_Internal_Rela *rel;
-     struct elf_link_hash_entry *h;
-     Elf_Internal_Sym *sym;
-{
-  /* ??? Do mips16 stub sections need to be handled special?  */
-
-  if (h != NULL)
-    {
-      switch (ELF32_R_TYPE (rel->r_info))
-	{
-	case R_MIPS_GNU_VTINHERIT:
-	case R_MIPS_GNU_VTENTRY:
-	  break;
-
-	default:
-	  switch (h->root.type)
-	    {
-	    case bfd_link_hash_defined:
-	    case bfd_link_hash_defweak:
-	      return h->root.u.def.section;
-
-	    case bfd_link_hash_common:
-	      return h->root.u.c.p->section;
-
-	    default:
-	      break;
-	    }
-	}
-    }
-  else
-    {
-      if (!(elf_bad_symtab (abfd)
-	    && ELF_ST_BIND (sym->st_info) != STB_LOCAL)
-	  && ! ((sym->st_shndx <= 0 || sym->st_shndx >= SHN_LORESERVE)
-		&& sym->st_shndx != SHN_COMMON))
-	{
-	  return bfd_section_from_elf_index (abfd, sym->st_shndx);
-	}
-    }
-
-  return NULL;
-}
-
-/* Update the got entry reference counts for the section being removed.  */
-
-static boolean
-mips_elf_gc_sweep_hook (abfd, info, sec, relocs)
-     bfd *abfd;
-     struct bfd_link_info *info;
-     asection *sec;
-     const Elf_Internal_Rela *relocs;
-{
-#if 0
-  Elf_Internal_Shdr *symtab_hdr;
-  struct elf_link_hash_entry **sym_hashes;
-  bfd_signed_vma *local_got_refcounts;
-  const Elf_Internal_Rela *rel, *relend;
-  unsigned long r_symndx;
-  struct elf_link_hash_entry *h;
-
-  symtab_hdr = &elf_tdata (abfd)->symtab_hdr;
-  sym_hashes = elf_sym_hashes (abfd);
-  local_got_refcounts = elf_local_got_refcounts (abfd);
-
-  relend = relocs + sec->reloc_count;
-  for (rel = relocs; rel < relend; rel++)
-    switch (ELF32_R_TYPE (rel->r_info))
-      {
-      case R_MIPS_GOT16:
-      case R_MIPS_CALL16:
-      case R_MIPS_CALL_HI16:
-      case R_MIPS_CALL_LO16:
-      case R_MIPS_GOT_HI16:
-      case R_MIPS_GOT_LO16:
-	/* ??? It would seem that the existing MIPS code does no sort
-	   of reference counting or whatnot on its GOT and PLT entries,
-	   so it is not possible to garbage collect them at this time.  */
-        break;
-
-      default:
-	break;
-      }
-#endif
-
-  return true;
-}
-
 
 /* Adjust a symbol defined by a dynamic object and referenced by a
    regular object.  The current definition is in some section of the
@@ -6529,7 +6181,7 @@ mips_elf_adjust_dynamic_symbol (info, h)
 	  h->root.u.def.value = s->_raw_size;
 
 	  /* XXX Write this stub address somewhere.  */
-	  h->plt.offset = s->_raw_size;
+	  h->plt_offset = s->_raw_size;
 
 	  /* Make room for this stub code.  */
 	  s->_raw_size += MIPS_FUNCTION_STUB_SIZE;
@@ -6570,13 +6222,6 @@ mips_elf_always_size_sections (output_bfd, info)
      bfd *output_bfd;
      struct bfd_link_info *info;
 {
-  asection *ri;
-
-  /* The .reginfo section has a fixed size.  */
-  ri = bfd_get_section_by_name (output_bfd, ".reginfo");
-  if (ri != NULL)
-    bfd_set_section_size (output_bfd, ri, sizeof (Elf32_External_RegInfo));
-
   if (info->relocateable
       || ! mips_elf_hash_table (info)->mips16_stubs_seen)
     return true;
@@ -6720,18 +6365,7 @@ mips_elf_size_dynamic_sections (output_bfd, info)
       if (strncmp (name, ".rel", 4) == 0)
 	{
 	  if (s->_raw_size == 0)
-	    {
-	      /* We only strip the section if the output section name
-                 has the same name.  Otherwise, there might be several
-                 input sections for this output section.  FIXME: This
-                 code is probably not needed these days anyhow, since
-                 the linker now does not create empty output sections.  */
-	      if (s->output_section != NULL
-		  && strcmp (name,
-			     bfd_get_section_name (s->output_section->owner,
-						   s->output_section)) == 0)
-		strip = true;
-	    }
+	    strip = true;
 	  else
 	    {
 	      const char *outname;
@@ -6797,7 +6431,15 @@ mips_elf_size_dynamic_sections (output_bfd, info)
 
       if (strip)
 	{
-	  _bfd_strip_section_from_output (s);
+	  asection **spp;
+
+	  for (spp = &s->output_section->owner->sections;
+	       *spp != s->output_section;
+	       spp = &(*spp)->next)
+	    ;
+	  *spp = s->output_section->next;
+	  --s->output_section->owner->section_count;
+
 	  continue;
 	}
 
@@ -6928,20 +6570,15 @@ mips_elf_size_dynamic_sections (output_bfd, info)
      That means we must increment the dynamic symbol index of every
      other dynamic symbol.  */
   {
+    const char * const *namep;
     unsigned int c, i;
+    bfd_size_type strindex;
+    struct bfd_strtab_hash *dynstr;
     struct mips_got_info *g;
 
     c = 0;
     if (elf_hash_table (info)->dynamic_sections_created)
       {
-#if 0
-	/* We no longer try to restrict the set of sections which get
-           dynamic symbol table entries, since it fails if we have
-           other random sections which need dynamic relocations.  */
-	const char * const *namep;
-	bfd_size_type strindex;
-	struct bfd_strtab_hash *dynstr;
-
 	if (SGI_COMPAT (output_bfd))
 	  {
 	    c = SIZEOF_MIPS_DYNSYM_SECNAMES - 1;
@@ -6969,7 +6606,6 @@ mips_elf_size_dynamic_sections (output_bfd, info)
 	      }
 	  }
 	else
-#endif /* 0 */
 	  {
 	    c = bfd_count_sections (output_bfd);
 	    elf_link_hash_traverse (elf_hash_table (info),
@@ -7038,7 +6674,7 @@ mips_elf_finish_dynamic_symbol (output_bfd, info, h, sym)
   dynobj = elf_hash_table (info)->dynobj;
   gval = sym->st_value;
 
-  if (h->plt.offset != (bfd_vma) -1)
+  if (h->plt_offset != (bfd_vma) -1)
     {
       asection *s;
       bfd_byte *p;
@@ -7066,17 +6702,17 @@ mips_elf_finish_dynamic_symbol (output_bfd, info, h, sym)
       p += 4;
       bfd_put_32 (output_bfd, STUB_LI16 + h->dynindx, p);
 
-      BFD_ASSERT (h->plt.offset <= s->_raw_size);
-      memcpy (s->contents + h->plt.offset, stub, MIPS_FUNCTION_STUB_SIZE);
+      BFD_ASSERT (h->plt_offset <= s->_raw_size);
+      memcpy (s->contents + h->plt_offset, stub, MIPS_FUNCTION_STUB_SIZE);
 
-      /* Mark the symbol as undefined.  plt.offset != -1 occurs
+      /* Mark the symbol as undefined.  plt_offset != -1 occurs
 	 only for the referenced symbol.  */
       sym->st_shndx = SHN_UNDEF;
 
       /* The run-time linker uses the st_value field of the symbol
 	 to reset the global offset table entry for this external
 	 to its stub address when unlinking a shared object.  */
-      gval = s->output_section->vma + s->output_offset + h->plt.offset;
+      gval = s->output_section->vma + s->output_offset + h->plt_offset;
       sym->st_value = gval;
     }
 
@@ -7094,7 +6730,7 @@ mips_elf_finish_dynamic_symbol (output_bfd, info, h, sym)
 
       /* This symbol has an entry in the global offset table.  Set its
 	 value to the corresponding got entry, if needed.  */
-      if (h->got.offset == (bfd_vma) -1)
+      if (h->got_offset == (bfd_vma) -1)
 	{
 	  offset = (h->dynindx - g->global_gotsym + g->local_gotno) * 4;
 	  BFD_ASSERT (g->local_gotno * 4 <= offset
@@ -7326,11 +6962,8 @@ mips_elf_finish_dynamic_sections (output_bfd, info)
 	      break;
 
 	    case DT_MIPS_UNREFEXTNO:
-#if 0
+	      /* XXX FIXME: */
 	      dyn.d_un.d_val = SIZEOF_MIPS_DYNSYM_SECNAMES;
-#else
-	      dyn.d_un.d_val = bfd_count_sections (output_bfd);
-#endif
 	      bfd_elf32_swap_dyn_out (output_bfd, &dyn, dyncon);
 	      break;
 
@@ -7368,7 +7001,12 @@ mips_elf_finish_dynamic_sections (output_bfd, info)
   {
     asection *sdynsym;
     asection *s;
+    unsigned int i;
+    bfd_vma last;
     Elf_Internal_Sym sym;
+    long dindx;
+    const char *name;
+    const char * const * namep = mips_elf_dynsym_sec_names;
     Elf32_compact_rel cpt;
 
     /* Set up the section symbols for the output sections. SGI sets
@@ -7377,16 +7015,6 @@ mips_elf_finish_dynamic_sections (output_bfd, info)
     sdynsym = bfd_get_section_by_name (dynobj, ".dynsym");
     if (sdynsym != NULL)
       {
-#if 0
-	const char *name;
-	const char * const * namep = mips_elf_dynsym_sec_names;
-	unsigned int i;
-	bfd_vma last;
-	long dindx;
-
-	/* We no longer try to restrict the set of sections which get
-           dynamic symbol table entries, since it fails if we have
-           other random sections which need dynamic relocations.  */
 	if (SGI_COMPAT (output_bfd))
 	  {
 	    sym.st_size = 0;
@@ -7431,7 +7059,6 @@ mips_elf_finish_dynamic_sections (output_bfd, info)
 	      SIZEOF_MIPS_DYNSYM_SECNAMES;
 	  }
 	else
-#endif /* 0 */
 	  {
 	    sym.st_size = 0;
 	    sym.st_name = 0;
@@ -7742,7 +7369,6 @@ static const struct ecoff_debug_swap mips_elf32_ecoff_debug_swap =
 
 #define elf_backend_collect		true
 #define elf_backend_type_change_ok	true
-#define elf_backend_can_gc_sections	true
 #define elf_info_to_howto		0
 #define elf_info_to_howto_rel		mips_info_to_howto_rel
 #define elf_backend_sym_is_global	mips_elf_sym_is_global
@@ -7772,8 +7398,6 @@ static const struct ecoff_debug_swap mips_elf32_ecoff_debug_swap =
 #define bfd_elf32_bfd_merge_private_bfd_data \
 					_bfd_mips_elf_merge_private_bfd_data
 #define bfd_elf32_bfd_set_private_flags	_bfd_mips_elf_set_private_flags
-#define bfd_elf32_bfd_print_private_bfd_data \
-					_bfd_mips_elf_print_private_bfd_data
 #define elf_backend_add_symbol_hook	mips_elf_add_symbol_hook
 #define elf_backend_create_dynamic_sections \
 					mips_elf_create_dynamic_sections
@@ -7791,10 +7415,5 @@ static const struct ecoff_debug_swap mips_elf32_ecoff_debug_swap =
 					mips_elf_finish_dynamic_symbol
 #define elf_backend_finish_dynamic_sections \
 					mips_elf_finish_dynamic_sections
-#define elf_backend_gc_mark_hook	mips_elf_gc_mark_hook
-#define elf_backend_gc_sweep_hook	mips_elf_gc_sweep_hook
-
-#define elf_backend_got_header_size	(4*MIPS_RESERVED_GOTNO)
-#define elf_backend_plt_header_size	0
 
 #include "elf32-target.h"

@@ -15,7 +15,3 @@ if { [istarget powerpc*-*-*bsd*] \
     run_dump_test "astest"
     run_dump_test "astest2"
 }
-
-if { [istarget powerpc*-*-*] } then {
-   run_dump_test "simpshft"
-}

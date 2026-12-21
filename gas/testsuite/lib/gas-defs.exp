@@ -176,71 +176,14 @@ proc gas_init { args } {
 
     set target_family "$target_cpu_family-$target_vendor-$target_os"
     set stdoptlist "-a>"
-
-    if ![istarget "*-*-*"] {
-	perror "Target name [istarget] is not a triple."
-    }
     # Need to return an empty string.
     return
 }
 
-
-# run_dump_test FILE 
-#
-# Assemble a .s file, then run some utility on it and check the output.
-# 
-# There should be an assembly language file named FILE.s in the test
-# suite directory, and a pattern file called FILE.d.  `run_dump_test'
-# will assemble FILE.s, run some tool like `objdump', `objcopy', or
-# `nm' on the .o file to produce textual output, and then analyze that
-# with regexps.  The FILE.d file specifies what program to run, and
-# what to expect in its output.
-#
-# The FILE.d file begins with zero or more option lines, which specify
-# flags to pass to the assembler, the program to run to dump the
-# assembler's output, and the options it wants.  The option lines have
-# the syntax:
-# 
-#         # OPTION: VALUE
-# 
-# OPTION is the name of some option, like "name" or "objdump", and
-# VALUE is OPTION's value.  The valid options are described below.
-# Whitespace is ignored everywhere, except within VALUE.  The option
-# list ends with the first line that doesn't match the above syntax
-# (hmm, not great for error detection).
-#
-# The interesting options are:
-# 
-#   name: TEST-NAME
-#	The name of this test, passed to DejaGNU's `pass' and `fail'
-#       commands.  If omitted, this defaults to FILE, the root of the
-#       .s and .d files' names.
-# 
-#   as: FLAGS
-#	When assembling FILE.s, pass FLAGS to the assembler.
-# 
-#   PROG: PROGRAM-NAME
-#       The name of the program to run to analyze the .o file produced
-#       by the assembler.  This can be omitted; run_dump_test will guess
-#       which program to run by seeing which of the flags options below
-#	is present.
-# 
-#   objdump: FLAGS
-#   nm: FLAGS
-#   objcopy: FLAGS
-#	Use the specified program to analyze the .o file, and pass it
-#	FLAGS, in addition to the .o file name.
-#
-#   source: SOURCE
-#	Assemble the file SOURCE.s.  If omitted, this defaults to FILE.s.
-#       This is useful if several .d files want to share a .s file.
-#
-# Each option may occur at most once.
-#
-# After the option lines come regexp lines.  `run_dump_test' calls
-# `regexp_diff' to compare the output of the dumping tool against the
-# regexps in FILE.d.  `regexp_diff' is defined later in this file; see
-# further comments there.
+# This proc requires two input files -- the .s file containing the
+# assembly source, and a .d file containing the expected output from
+# objdump or nm or whatever, and leading comments indicating any options
+# to be passed to the assembler or dump program.
 
 proc run_dump_test { name } {
     global subdir srcdir
@@ -296,27 +239,17 @@ proc run_dump_test { name } {
 		  unresolved $subdir/$name
 		  return }
 	}
+    } elseif {$opts(objdump) == "" && $opts(nm) != ""} {
+	set program nm
+    } elseif {$opts(objdump) != "" && $opts(nm) == ""} {
+	set program objdump
+    } elseif {$opts(objcopy) != ""} {
+	set program objcopy
     } else {
-	# Guess which program to run, by seeing which option was specified.
-	set program ""
-	foreach p {objdump objcopy nm} {
-	    if {$opts($p) != ""} {
-		if {$program != ""} {
-		    perror "ambiguous dump program in $file.d"
-		    unresolved $subdir/$name
-		    return
-		} else {
-		    set program $p
-		}
-	    }
-	}
-	if {$program == ""} {
-	    perror "dump program unspecified in $file.d"
-	    unresolved $subdir/$name
-	    return
-	}
+	perror "dump program unspecified in $file.d"
+	unresolved $subdir/$name
+	return
     }
-
     set progopts1 $opts($program)
     eval set progopts \$[string toupper $program]FLAGS
     eval set binary \$[string toupper $program]
@@ -350,9 +283,6 @@ proc run_dump_test { name } {
 
     if { $progopts1 == "" } { set $progopts1 "-r" }
     verbose "running $binary $progopts $progopts1" 3
-
-    # Objcopy, unlike the other two, won't send its output to stdout,
-    # so we have to run it specially.
     if { $program == "objcopy" } {
 	send_log "$binary $progopts $progopts1 dump.o dump.out\n"
 	catch "exec $binary $progopts $progopts1 dump.o dump.out" comp_output

@@ -30,8 +30,6 @@
    gprof config.h file.  */
 #undef PACKAGE
 #undef VERSION
-/* Also undefine BFD's `_' macro; we have our own definition.  */
-#undef _
 
 #include "gconfig.h"
 
@@ -52,30 +50,6 @@
 #define	A_OUTNAME	"a.out"	/* default core filename */
 #define	GMONNAME	"gmon.out"	/* default profile filename */
 #define	GMONSUM		"gmon.sum"	/* profile summary filename */
-
-#ifdef HAVE_LOCALE_H
-# include <locale.h>
-#endif
-
-#ifdef ENABLE_NLS
-# include <libintl.h>
-# define _(String) gettext (String)
-# ifdef gettext_noop
-#  define N_(String) gettext_noop (String)
-# else
-#  define N_(String) (String)
-# endif
-#else
-/* Stubs that do something close enough.  */
-# define textdomain(String) (String)
-# define gettext(String) (String)
-# define dgettext(Domain,Message) (Message)
-# define dcgettext(Domain,Message,Type) (Message)
-# define bindtextdomain(Domain,Directory) (Domain)
-# define _(String) (String)
-# define N_(String) (String)
-#endif
-
 
 /*
  * These may already be defined on some systems.  We could probably
@@ -119,7 +93,7 @@
 
 typedef enum
   {
-    FF_AUTO = 0, FF_MAGIC, FF_BSD, FF_BSD44, FF_PROF
+    FF_AUTO = 0, FF_MAGIC, FF_BSD, FF_PROF
   }
 File_Format;
 

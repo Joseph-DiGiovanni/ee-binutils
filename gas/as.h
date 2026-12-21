@@ -167,9 +167,6 @@ extern void free ();
 #ifdef NEED_DECLARATION_ERRNO
 extern int errno;
 #endif
-#ifdef NEED_DECLARATION_ENVIRON
-extern char **environ;
-#endif
 
 /* This is needed for VMS.  */
 #if ! defined (HAVE_UNLINK) && defined (HAVE_REMOVE)
@@ -215,11 +212,9 @@ extern char **environ;
 
 #define xfree free
 
-#include "asintl.h"
-
 #define BAD_CASE(val) \
 { \
-      as_fatal(_("Case value %ld unexpected at line %d of file \"%s\"\n"), \
+      as_fatal("Case value %ld unexpected at line %d of file \"%s\"\n", \
 	       (long) val, __LINE__, __FILE__); \
 	   }
 
@@ -459,15 +454,7 @@ extern int listing;
 /* Type of debugging information we should generate.  We currently
    only support stabs and ECOFF.  */
 
-enum debug_info_type
-  {
-    DEBUG_UNSPECIFIED,
-    DEBUG_NONE,
-    DEBUG_STABS,
-    DEBUG_ECOFF,
-    DEBUG_DWARF,
-    DEBUG_DWARF2
-  };
+enum debug_info_type { DEBUG_NONE, DEBUG_STABS, DEBUG_ECOFF };
 
 extern enum debug_info_type debug_type;
 

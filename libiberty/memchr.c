@@ -44,11 +44,11 @@ QUICKREF
 
 PTR
 memchr (src_void, c, length)
-     register const PTR src_void;
+     register CONST PTR src_void;
      int c;
      size_t length;
 {
-  const unsigned char *src = (const unsigned char *)src_void;
+  CONST unsigned char *src = (CONST unsigned char *)src_void;
   
   while (--length >= 0)
   {

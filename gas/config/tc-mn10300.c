@@ -1,6 +1,6 @@
 /* tc-mn10300.c -- Assembler code for the Matsushita 10300
 
-   Copyright (C) 1996, 1997, 1998 Free Software Foundation.
+   Copyright (C) 1996, 1997 Free Software Foundation.
 
    This file is part of GAS, the GNU Assembler.
 
@@ -91,9 +91,7 @@ static int reg_name_search PARAMS ((const struct reg_name *, int, const char *))
 static boolean data_register_name PARAMS ((expressionS *expressionP));
 static boolean address_register_name PARAMS ((expressionS *expressionP));
 static boolean other_register_name PARAMS ((expressionS *expressionP));
-static void set_arch_mach PARAMS ((int));
 
-static int current_machine;
 
 /* fixups */
 #define MAX_INSN_FIXUPS (5)
@@ -105,10 +103,6 @@ struct mn10300_fixup
 };
 struct mn10300_fixup fixups[MAX_INSN_FIXUPS];
 static int fc;
-
-/* We must store the value of each register operand so that we can
-   verify that certain registers do not match.  */
-int mn10300_reg_operands[MN10300_MAX_OPERANDS];
 
 const char *md_shortopts = "";
 struct option md_longopts[] = {
@@ -119,9 +113,7 @@ size_t md_longopts_size = sizeof(md_longopts);
 /* The target specific pseudo-ops which we support.  */
 const pseudo_typeS md_pseudo_table[] =
 {
-  { "am30",	set_arch_mach,		300 },
-  { "mn10300",	set_arch_mach,		300 },
-  {NULL, 0, 0}
+  { NULL,       NULL,           0 }
 };
 
 /* Opcode hash table.  */
@@ -145,7 +137,6 @@ static const struct reg_name address_registers[] =
   { "a3", 3 },
 };
 #define ADDRESS_REG_NAME_CNT	(sizeof(address_registers) / sizeof(struct reg_name))
-
 
 static const struct reg_name other_registers[] =
 {
@@ -185,7 +176,6 @@ reg_name_search (regs, regcount, name)
   while (low <= high);
   return -1;
 }
-
 
 
 /* Summary of register_name().
@@ -330,8 +320,8 @@ void
 md_show_usage (stream)
   FILE *stream;
 {
-  fprintf(stream, _("MN10300 options:\n\
-none yet\n"));
+  fprintf(stream, "MN10300 options:\n\
+none yet\n");
 } 
 
 int
@@ -713,14 +703,8 @@ md_begin ()
 
   /* This is both a simplification (we don't have to write md_apply_fix)
      and support for future optimizations (branch shortening and similar
-     stuff in the linker).  */
+     stuff in the linker.  */
   linkrelax = 1;
-
-  /* Set the default machine type.  */
-  if (!bfd_set_arch_mach (stdoutput, bfd_arch_mn10300, 300))
-    as_warn (_("could not set architecture and machine"));
-
-  current_machine = 300;
 }
 
 void
@@ -747,7 +731,7 @@ md_assemble (str)
   opcode = (struct mn10300_opcode *)hash_find (mn10300_hash, str);
   if (opcode == NULL)
     {
-      as_bad (_("Unrecognized opcode: `%s'"), str);
+      as_bad ("Unrecognized opcode: `%s'", str);
       return;
     }
 
@@ -759,16 +743,10 @@ md_assemble (str)
 
   for(;;)
     {
-      const char *errmsg;
+      const char *errmsg = NULL;
       int op_idx;
       char *hold;
       int extra_shift = 0;
-
-
-      errmsg = _("Invalid opcode/operands");
-
-      /* Reset the array of register operands.  */
-      memset (mn10300_reg_operands, -1, sizeof (mn10300_reg_operands));
 
       relaxable = 0;
       fc = 0;
@@ -776,13 +754,6 @@ md_assemble (str)
       next_opindex = 0;
       insn = opcode->opcode;
       extension = 0;
-
-      /* If the instruction is not available on the current machine
-	 then it can not possibly match.  */
-      if (opcode->machine
-	  && (opcode->machine != current_machine))
-	goto error;
-
       for (op_idx = 1, opindex_ptr = opcode->operands;
 	   *opindex_ptr != 0;
 	   opindex_ptr++, op_idx++)
@@ -799,6 +770,8 @@ md_assemble (str)
 	      operand = &mn10300_operands[next_opindex];
 	      next_opindex = 0;
 	    }
+
+	  errmsg = NULL;
 
 	  while (*str == ' ' || *str == ',')
 	    ++str;
@@ -986,44 +959,34 @@ md_assemble (str)
 	  switch (ex.X_op) 
 	    {
 	    case O_illegal:
-	      errmsg = _("illegal operand");
+	      errmsg = "illegal operand";
 	      goto error;
 	    case O_absent:
-	      errmsg = _("missing operand");
+	      errmsg = "missing operand";
 	      goto error;
 	    case O_register:
-	      {
-		int mask;
-
-		mask = MN10300_OPERAND_DREG | MN10300_OPERAND_AREG;
-		if ((operand->flags & mask) == 0)
-		  {
-		    input_line_pointer = hold;
-		    str = hold;
-		    goto error;
-		  }
+	      if ((operand->flags
+                   & (MN10300_OPERAND_DREG | MN10300_OPERAND_AREG)) == 0)
+		{
+		  input_line_pointer = hold;
+		  str = hold;
+		  goto error;
+		}
 		
-		if (opcode->format == FMT_D1 || opcode->format == FMT_S1)
-		  extra_shift = 8;
-		else if (opcode->format == FMT_D2
-			 || opcode->format == FMT_D4
-			 || opcode->format == FMT_S2
-			 || opcode->format == FMT_S4
-			 || opcode->format == FMT_S6
-			 || opcode->format == FMT_D5)
-		  extra_shift = 16;
-		else
-		  extra_shift = 0;
+	      if (opcode->format == FMT_D1 || opcode->format == FMT_S1)
+		extra_shift = 8;
+	      else if (opcode->format == FMT_D2 || opcode->format == FMT_D4
+		       || opcode->format == FMT_S2 || opcode->format == FMT_S4
+		       || opcode->format == FMT_S6 || opcode->format == FMT_D5)
+		extra_shift = 16;
+	      else
+		extra_shift = 0;
 	      
-		mn10300_insert_operand (&insn, &extension, operand,
-					ex.X_add_number, (char *) NULL,
-					0, extra_shift);
+	      mn10300_insert_operand (&insn, &extension, operand,
+				      ex.X_add_number, (char *) NULL,
+				      0, extra_shift);
 
-
-		/* And note the register number in the register array.  */
-		mn10300_reg_operands[op_idx - 1] = ex.X_add_number;
-		break;
-	      }
+	      break;
 
 	    case O_constant:
 	      /* If this operand can be promoted, and it doesn't
@@ -1055,7 +1018,7 @@ md_assemble (str)
 
 	      /* We need to generate a fixup for this expression.  */
 	      if (fc >= MAX_INSN_FIXUPS)
-		as_fatal (_("too many fixups"));
+		as_fatal ("too many fixups");
 	      fixups[fc].exp = ex;
 	      fixups[fc].opindex = *opindex_ptr;
 	      fixups[fc].reloc = BFD_RELOC_UNUSED;
@@ -1075,35 +1038,6 @@ keep_going:
       /* Make sure we used all the operands!  */
       if (*str != ',')
 	match = 1;
-
-      /* If this instruction has registers that must not match, verify
-	 that they do indeed not match.  */
-      if (opcode->no_match_operands)
-	{
-	  int i;
-
-	  /* Look at each operand to see if it's marked.  */
-	  for (i = 0; i < MN10300_MAX_OPERANDS; i++)
-	    {
-	      if ((1 << i) & opcode->no_match_operands)
-		{
-		  int j;
-
-		  /* operand I is marked.  Check that it does not match any
-		     operands > I which are marked.  */
-		  for (j = i + 1; j < MN10300_MAX_OPERANDS; j++)
-		    {
-		      if (((1 << j) & opcode->no_match_operands)
-			  && mn10300_reg_operands[i] == mn10300_reg_operands[j])
-			{
-			  errmsg = _("Invalid register specification.");
-			  match = 0;
-			  goto error;
-			}
-		    }
-		}
-	    }
-	}
 
     error:
       if (match == 0)
@@ -1125,7 +1059,7 @@ keep_going:
     ++str;
 
   if (*str != '\0')
-    as_bad (_("junk at end of line: `%s'"), str);
+    as_bad ("junk at end of line: `%s'", str);
 
   input_line_pointer = str;
 
@@ -1138,7 +1072,6 @@ keep_going:
 
   if (opcode->format == FMT_S2 || opcode->format == FMT_D1)
     size = 3;
-
 
   if (opcode->format == FMT_S4)
     size = 5;
@@ -1158,19 +1091,7 @@ keep_going:
 
       /* bCC */
       if (size == 2)
-	{
-	  /* Handle bra specially.  Basically treat it like jmp so
-	     that we automatically handle 8, 16 and 32 bit offsets
-	     correctly as well as jumps to an undefined address.
-
-	     It is also important to not treat it like other bCC
-	     instructions since the long forms of bra is different
-	     from other bCC instructions.  */
-	  if (opcode->opcode == 0xca00)
-	    type = 10;
-	  else
-	    type = 0;
-	}
+	type = 0;
       /* call */
       else if (size == 5)
         type = 6;
@@ -1422,7 +1343,7 @@ tc_gen_reloc (seg, fixp)
   if (reloc->howto == (reloc_howto_type *) NULL)
     {
       as_bad_where (fixp->fx_file, fixp->fx_line,
-                    _("reloc %d not supported by object file format"),
+                    "reloc %d not supported by object file format",
 		    (int)fixp->fx_r_type);
       return NULL;
     }
@@ -1430,15 +1351,6 @@ tc_gen_reloc (seg, fixp)
 
   if (fixp->fx_addsy && fixp->fx_subsy)
     {
-    
-      if ((S_GET_SEGMENT (fixp->fx_addsy) != S_GET_SEGMENT (fixp->fx_subsy))
-	  || S_GET_SEGMENT (fixp->fx_addsy) == undefined_section)
-	{
-	  as_bad_where (fixp->fx_file, fixp->fx_line,
-			"Difference of symbols in different sections is not supported");
-	  return NULL;
-	}
-
       reloc->sym_ptr_ptr = &bfd_abs_symbol;
       reloc->addend = (S_GET_VALUE (fixp->fx_addsy)
 		       - S_GET_VALUE (fixp->fx_subsy) + fixp->fx_offset);
@@ -1541,18 +1453,15 @@ mn10300_insert_operand (insnp, extensionp, operand, val, file, line, shift)
     {
       long min, max;
       offsetT test;
-      int bits;
-
-      bits = operand->bits;
 
       if ((operand->flags & MN10300_OPERAND_SIGNED) != 0)
 	{
-	  max = (1 << (bits - 1)) - 1;
-	  min = - (1 << (bits - 1));
+	  max = (1 << (operand->bits - 1)) - 1;
+	  min = - (1 << (operand->bits - 1));
 	}
       else
         {
-          max = (1 << bits) - 1;
+          max = (1 << operand->bits) - 1;
           min = 0;
         }
 
@@ -1562,7 +1471,7 @@ mn10300_insert_operand (insnp, extensionp, operand, val, file, line, shift)
       if (test < (offsetT) min || test > (offsetT) max)
         {
           const char *err =
-            _("operand out of range (%s not between %ld and %ld)");
+            "operand out of range (%s not between %ld and %ld)";
           char buf[100];
 
           sprint_value (buf, test);
@@ -1586,7 +1495,7 @@ mn10300_insert_operand (insnp, extensionp, operand, val, file, line, shift)
 
       if ((operand->flags & MN10300_OPERAND_REPEATED) != 0)
 	*insnp |= (((long) val & ((1 << operand->bits) - 1))
-		   << (operand->shift + shift + operand->bits));
+		   << (operand->shift + shift + 2));
     }
   else
     {
@@ -1595,7 +1504,7 @@ mn10300_insert_operand (insnp, extensionp, operand, val, file, line, shift)
 
       if ((operand->flags & MN10300_OPERAND_REPEATED) != 0)
 	*extensionp |= (((long) val & ((1 << operand->bits) - 1))
-			<< (operand->shift + shift + operand->bits));
+			<< (operand->shift + shift + 2));
     }
 }
 
@@ -1612,18 +1521,15 @@ check_operand (insn, operand, val)
     {
       long min, max;
       offsetT test;
-      int bits;
-
-      bits = operand->bits;
 
       if ((operand->flags & MN10300_OPERAND_SIGNED) != 0)
 	{
-	  max = (1 << (bits - 1)) - 1;
-	  min = - (1 << (bits - 1));
+	  max = (1 << (operand->bits - 1)) - 1;
+	  min = - (1 << (operand->bits - 1));
 	}
       else
         {
-          max = (1 << bits) - 1;
+          max = (1 << operand->bits) - 1;
           min = 0;
         }
 
@@ -1636,14 +1542,4 @@ check_operand (insn, operand, val)
 	return 1;
     }
   return 1;
-}
-
-static void
-set_arch_mach (mach)
-     int mach;
-{
-  if (!bfd_set_arch_mach (stdoutput, bfd_arch_mn10300, mach))
-    as_warn (_("could not set architecture and machine"));
-
-  current_machine = mach;
 }

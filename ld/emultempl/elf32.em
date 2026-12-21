@@ -73,7 +73,6 @@ gld${EMULATION_NAME}_before_parse()
 {
   ldfile_output_architecture = bfd_arch_`echo ${ARCH} | sed -e 's/:.*//'`;
   config.dynamic_link = ${DYNAMIC_LINK-true};
-  config.has_shared = `if test -n "$GENERATE_SHLIB_SCRIPT" ; then echo true ; else echo false ; fi`;
 }
 
 /* Try to open a dynamic archive.  This is where we know that ELF
@@ -762,6 +761,37 @@ gld${EMULATION_NAME}_before_allocation ()
 	s->_raw_size = 0;
       }
   }
+
+#if defined (TARGET_IS_elf32bmip) || defined (TARGET_IS_elf32lmip)
+  /* For MIPS ELF the .reginfo section requires special handling.
+     Each input section is 24 bytes, and the final output section must
+     also be 24 bytes.  We handle this by clobbering all but the first
+     input section size to 0.  The .reginfo section is handled
+     specially by the backend code anyhow.  */
+  {
+    boolean found = false;
+    LANG_FOR_EACH_INPUT_STATEMENT (is)
+      {
+	asection *s;
+
+	if (is->just_syms_flag)
+	  continue;
+
+	s = bfd_get_section_by_name (is->the_bfd, ".reginfo");
+	if (s == NULL)
+	  continue;
+
+	if (! found)
+	  {
+	    found = true;
+	    continue;
+	  }
+
+	s->_raw_size = 0;
+	s->_cooked_size = 0;
+      }
+  }
+#endif
 }
 
 /* This is called by the before_allocation routine via
@@ -895,9 +925,7 @@ gld${EMULATION_NAME}_place_orphan (file, s)
      stored right after the program headers where the OS can read it
      in the first page.  */
   place = NULL;
-  if (s->flags & SEC_EXCLUDE)
-    return false;
-  else if ((s->flags & SEC_LOAD) != 0
+  if ((s->flags & SEC_LOAD) != 0
       && strncmp (secname, ".note", 4) == 0
       && hold_interp != NULL)
     place = hold_interp;
@@ -1080,16 +1108,8 @@ cat >>e${EMULATION_NAME}.c <<EOF
     return `sed "$sc" ldscripts/${EMULATION_NAME}.xbn`;
   else if (!config.magic_demand_paged)
     return `sed "$sc" ldscripts/${EMULATION_NAME}.xn`;
-EOF
-
-if test -n "$GENERATE_SHLIB_SCRIPT" ; then
-cat >>e${EMULATION_NAME}.c <<EOF
   else if (link_info.shared)
     return `sed "$sc" ldscripts/${EMULATION_NAME}.xs`;
-EOF
-fi
-
-cat >>e${EMULATION_NAME}.c <<EOF
   else
     return `sed "$sc" ldscripts/${EMULATION_NAME}.x`;
 }

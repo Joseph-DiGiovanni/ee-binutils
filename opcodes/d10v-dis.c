@@ -117,7 +117,7 @@ print_operand (oper, insn, op, memaddr, info)
       num += (oper->flags
 	      & (OPERAND_GPR|OPERAND_FFLAG|OPERAND_CFLAG|OPERAND_CONTROL));
       if (oper->flags & (OPERAND_ACC0|OPERAND_ACC1))
-	num += num ? OPERAND_ACC1 : OPERAND_ACC0;
+	num += num ? OPERAND_ACC0 : OPERAND_ACC1;
       for (i = 0; i < d10v_reg_name_cnt(); i++)
 	{
 	  if (num == d10v_predefined_registers[i].value)
@@ -191,7 +191,6 @@ dis_long (insn, memaddr, info)
      struct disassemble_info *info;
 {
   int i;
-  char buf[32];
   struct d10v_opcode *op = (struct d10v_opcode *)d10v_opcodes;
   struct d10v_operand *oper;
   int need_paren = 0;
@@ -199,7 +198,8 @@ dis_long (insn, memaddr, info)
 
   while (op->name)
     {
-      if ((op->format & LONG_OPCODE) && ((op->mask & insn) == op->opcode))
+      if ((op->format & LONG_OPCODE)
+	  && ((op->mask & insn) == (unsigned long) op->opcode))
 	{
 	  match = 1;
 	  (*info->fprintf_func) (info->stream, "%s\t", op->name);   
@@ -234,10 +234,8 @@ dis_2_short (insn, memaddr, info, order)
      int order;
 {
   int i,j;
-  char astr[2][32];
   unsigned int ins[2];
   struct d10v_opcode *op;
-  char buf[32];
   int match, num_match=0;
   struct d10v_operand *oper;
   int need_paren = 0;
@@ -251,7 +249,8 @@ dis_2_short (insn, memaddr, info, order)
       match=0;
       while (op->name)
 	{
-	  if ((op->format & SHORT_OPCODE) && ((op->mask & ins[j]) == op->opcode))
+	  if ((op->format & SHORT_OPCODE)
+	      && ((op->mask & ins[j]) == (unsigned long) op->opcode))
 	    {
 	      (*info->fprintf_func) (info->stream, "%s\t",op->name);   
 	      for (i=0; op->operands[i]; i++)

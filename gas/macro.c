@@ -65,8 +65,6 @@ extern void *alloca ();
 #include "hash.h"
 #include "macro.h"
 
-#include "asintl.h"
-
 /* The routines in this file handle macro definition and expansion.
    They are called by both gasp and gas.  */
 
@@ -175,15 +173,6 @@ macro_init (alternate, mri, strip_at, expr)
   macro_mri = mri;
   macro_strip_at = strip_at;
   macro_expr = expr;
-}
-
-/* Switch in and out of MRI mode on the fly.  */
-
-void
-macro_mri_mode (mri)
-     int mri;
-{
-  macro_mri = mri;
 }
 
 /* Read input lines till we get to a TO string.
@@ -397,7 +386,7 @@ get_any_string (idx, in, out, expand, pretend_quoted)
 	  int val;
 	  char buf[20];
 	  /* Turns the next expression into a string */
-	  idx = (*macro_expr) (_("% operator needs absolute expression"),
+	  idx = (*macro_expr) ("% operator needs absolute expression",
 			       idx + 1,
 			       in,
 			       &val);
@@ -560,7 +549,7 @@ define_macro (idx, in, label, get_line, namep)
 
   idx = sb_skip_white (idx, in);
   if (! buffer_and_nest ("MACRO", "ENDM", &macro->sub, get_line))
-    return _("unexpected end of file in macro definition");
+    return "unexpected end of file in macro definition";
   if (label != NULL && label->len != 0)
     {
       sb_add_sb (&name, label);
@@ -569,7 +558,7 @@ define_macro (idx, in, label, get_line, namep)
 	  /* It's the label: MACRO (formals,...)  sort */
 	  idx = do_formals (macro, idx + 1, in);
 	  if (in->ptr[idx] != ')')
-	    return _("missing ) after formals");
+	    return "missing ) after formals";
 	}
       else
 	{
@@ -726,7 +715,7 @@ macro_expand_body (in, out, formals, formal_hash, comment_char, locals)
 	      if (in->ptr[src] == ')')
 		src++;
 	      else
-		return _("missplaced )");
+		return "missplaced )";
 	    }
 	  else if (in->ptr[src] == '@')
 	    {
@@ -986,12 +975,12 @@ macro_expand (idx, in, m, out, comment_char)
 	  sb_reset (&t);
 	  idx = get_token (idx, in, &t);
 	  if (in->ptr[idx] != '=')
-	    return _("confusion in formal parameters");
+	    return "confusion in formal parameters";
 
 	  /* Lookup the formal in the macro's list */
 	  ptr = (formal_entry *) hash_find (m->formal_hash, sb_terminate (&t));
 	  if (!ptr)
-	    return _("macro formal argument does not exist");
+	    return "macro formal argument does not exist";
 	  else
 	    {
 	      /* Insert this value into the right place */
@@ -1006,7 +995,7 @@ macro_expand (idx, in, m, out, comment_char)
 	  /* This is a positional arg */
 	  is_positional = 1;
 	  if (is_keyword)
-	    return _("can't mix positional and keyword arguments");
+	    return "can't mix positional and keyword arguments";
 
 	  if (!f)
 	    {
@@ -1014,7 +1003,7 @@ macro_expand (idx, in, m, out, comment_char)
 	      int c;
 
 	      if (!macro_mri)
-		return _("too many positional arguments");
+		return "too many positional arguments";
 
 	      f = (formal_entry *) xmalloc (sizeof (formal_entry));
 	      sb_new (&f->name);
@@ -1189,7 +1178,7 @@ expand_irp (irpc, idx, in, out, get_line, comment_char)
 
   sb_new (&sub);
   if (! buffer_and_nest (mn, "ENDR", &sub, get_line))
-    return _("unexpected end of file in irp or irpc");
+    return "unexpected end of file in irp or irpc";
   
   sb_new (&f.name);
   sb_new (&f.def);
@@ -1197,7 +1186,7 @@ expand_irp (irpc, idx, in, out, get_line, comment_char)
 
   idx = get_token (idx, in, &f.name);
   if (f.name.len == 0)
-    return _("missing model parameter");
+    return "missing model parameter";
 
   h = hash_new ();
   err = hash_jam (h, sb_terminate (&f.name), &f);

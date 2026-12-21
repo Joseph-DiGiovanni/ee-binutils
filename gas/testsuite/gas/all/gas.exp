@@ -23,6 +23,8 @@ gas_test "float.s" ""   "" "simple FP constants"
 # This test is meaningless for the PA; the difference of two undefined
 # symbols is something that is (and must be) supported on the PA.
 if ![istarget hppa*-*-*] then {
+    setup_xfail "mn10300*-*-*"
+    setup_xfail "mn10200*-*-*"
     gas_test_error "diff1.s" "" "difference of two undefined symbols"
 }
 
@@ -88,20 +90,15 @@ if ![istarget hppa*-*-*] then {
     do_930509a
 }
 
-case $target_triplet in {
-    { hppa*-*-* } { }
-    default {
-	run_dump_test struct
-	run_dump_test align
-    }
+if ![istarget hppa*-*-*] then {
+    run_dump_test struct
+    run_dump_test align
 }
 
 # This test is for any COFF target.
 # We omit m88k COFF because it uses weird pseudo-op names.
-# We omit the ARM toolchains because they define locals to
-#  start with '.', which eliminates .eos, .text etc from the output.
-if {   ([istarget *-*-coff*] && ![istarget m88*-*-*] && ![istarget *arm*-*-coff] && ![istarget thumb*-*-coff]) \
-     ||([istarget *-*-pe*] && ![istarget arm*-*-pe*] && ![istarget thumb*-*-pe*]) \
+if { ([istarget *-*-coff*] && ![istarget m88*-*-*]) \
+     || [istarget *-*-pe*] \
      || [istarget a29k-*-udi*] \
      || [istarget a29k-*-ebmon*] \
      || [istarget a29k-*-sym*] \

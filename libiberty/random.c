@@ -37,14 +37,10 @@
 
 #ifdef __STDC__
 #  define PTR void *
-#  ifndef NULL
-#    define NULL (void *) 0
-#  endif
+#  define NULL (void *) 0
 #else
 #  define PTR char *
-#  ifndef NULL
-#    define NULL (void *) 0
-#  endif
+#  define NULL 0
 #endif
 
 #endif

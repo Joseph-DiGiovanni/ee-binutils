@@ -12,7 +12,6 @@ s!@SRCDIR@/../opcodes!$(srcdir)/../opcodes!g
 s!@SRCDIR@/!!g
 s! config.h!!g
 s! as.h!!g
-s! asintl.h!!g
 s! targ-env.h!!g
 s! obj-format.h!!g
 s! targ-cpu.h!!g

@@ -6,26 +6,21 @@ fi
 
 # We can't easily and portably get an unquoted $ in a shell
 # substitution, so we do this instead.
-# Sorting of the .foo$* sections is required by the definition of
-# grouped sections in PE.
-# Sorting of the file names in R_IDATA is required by the
-# current implementation of dlltool (this could probably be changed to
-# use grouped sections instead).
 if test "${RELOCATING}"; then
-  R_TEXT='*(SORT(.text$*))'
-  R_DATA='*(SORT(.data$*))'
-  R_RDATA='*(SORT(.rdata$*))'
+  R_TEXT='*(.text$*)'
+  R_DATA='*(.data$*)'
+  R_RDATA='*(.rdata$*)'
   R_IDATA='
-    SORT(*)(.idata$2)
-    SORT(*)(.idata$3)
+    *(.idata$2)
+    *(.idata$3)
     /* These zeroes mark the end of the import list.  */
     LONG (0); LONG (0); LONG (0); LONG (0); LONG (0);
-    SORT(*)(.idata$4)
-    SORT(*)(.idata$5)
-    SORT(*)(.idata$6)
-    SORT(*)(.idata$7)'
-  R_CRT='*(SORT(.CRT$*))'
-  R_RSRC='*(SORT(.rsrc$*))'
+    *(.idata$4)
+    *(.idata$5)
+    *(.idata$6)
+    *(.idata$7)'
+  R_CRT='*(.CRT$*)'
+  R_RSRC='*(.rsrc$*)'
 else
   R_TEXT=
   R_DATA=
@@ -122,7 +117,6 @@ SECTIONS
   {
     /* end is deprecated, don't use it */
     ${RELOCATING+ end = .;}
-    ${RELOCATING+ _end = .;}
     ${RELOCATING+ __end__ = .;}
   }
 

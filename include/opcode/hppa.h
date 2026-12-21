@@ -1,5 +1,5 @@
 /* Table of opcodes for the PA-RISC.
-   Copyright (C) 1990, 1991, 1993, 1995, 1999 Free Software Foundation, Inc.
+   Copyright (C) 1990, 1991, 1993, 1995 Free Software Foundation, Inc.
 
    Contributed by the Center for Software Science at the
    University of Utah (pa-gdb-bugs@cs.utah.edu).
@@ -45,7 +45,6 @@ struct pa_opcode
     enum pa_arch arch;
 };
 
-
 /*
    All hppa opcodes are 32 bits.
 
@@ -65,9 +64,9 @@ struct pa_opcode
 
    In the args field, the following characters are unused:
 
-	'  "#$%    *+- ./          :;    '
-	'                          [\]  '
-	'                          { } '
+	'  "#$%    *+- ./   3      :; =   '
+	' B         L              [\] _'
+	'    e gh   lm   qr        { } '
 
    Here are all the characters:
 
@@ -162,12 +161,6 @@ And these (PJH) for PA-89 F.P. registers and instructions:
         (very similar to 'F')
 */
 
-
-/* List of characters not to put a space after.  Note that
-   "," is included, as the "spopN" operations use literal
-   commas in their completer sections. */
-static const char *const completer_chars = ",CcY<>?!@+&U~FfGHINnOoZMadu|/=0123%e$m}";
-
 /* The order of the opcodes in this table is significant:
 
    * The assembler requires that all instances of the same mnemonic must be
@@ -177,7 +170,6 @@ static const char *const completer_chars = ",CcY<>?!@+&U~FfGHINnOoZMadu|/=0123%e
 
 static const struct pa_opcode pa_opcodes[] =
 {
-
 
 /* pseudo-instructions */
 
@@ -245,8 +237,8 @@ static const struct pa_opcode pa_opcodes[] =
 { "bl",		0xe8000000, 0xfc00e000, "nW,b", pa10},
 { "gate",	0xe8002000, 0xfc00e000, "nW,b", pa10},
 { "blr",	0xe8004000, 0xfc00e001, "nx,b", pa10},
-{ "bv",		0xe800c000, 0xfc00fffd, "nx(b)", pa10},
-{ "bv",		0xe800c000, 0xfc00fffd, "n(b)", pa10},
+{ "bv",		0xe800c000, 0xfc00e001, "nx(b)", pa10},
+{ "bv",		0xe800c000, 0xfc00e001, "n(b)", pa10},
 { "be",		0xe0000000, 0xfc000000, "nz(S,b)", pa10},
 { "ble",	0xe4000000, 0xfc000000, "nz(S,b)", pa10},
 { "movb",	0xc8000000, 0xfc000000, "|nx,b,w", pa10},
@@ -259,8 +251,8 @@ static const struct pa_opcode pa_opcodes[] =
 { "addbf",	0xa8000000, 0xfc000000, "!nx,b,w", pa10},
 { "addibt",	0xa4000000, 0xfc000000, "!n5,b,w", pa10},
 { "addibf",	0xac000000, 0xfc000000, "!n5,b,w", pa10},
-{ "bb",		0xc4004000, 0xfc004000, "~nx,Q,w", pa10}, 
-{ "bvb",	0xc0004000, 0xffe04000, "~nx,w", pa10},
+{ "bvb",	0xc0000000, 0xffe00000, "~nx,w", pa10},
+{ "bb",		0xc4000000, 0xfc000000, "~nx,Q,w", pa10}, 
 
 /* Computation Instructions */
 
@@ -433,19 +425,12 @@ static const struct pa_opcode pa_opcodes[] =
 { "fcnvfx",     0x38010200, 0xfc1f8720, "FGJ,v", pa10},
 { "fcnvfxt",    0x30018200, 0xfc1f87e0, "FGE,v", pa10},
 { "fcnvfxt",    0x38018200, 0xfc1f8720, "FGJ,v", pa10},
-{ "fmpyfadd",   0xb8000000, 0xfc000020, "FE,X,3,v", pa20},
-{ "fmpynfadd",  0xb8000020, 0xfc000020, "FE,X,3,v", pa20},
-{ "fneg",       0x3000c000, 0xfc1fe7e0, "FE,v", pa20},
-{ "fneg",       0x3800c000, 0xfc1fe720, "FJ,v", pa20},
-{ "fnegabs",    0x3000e000, 0xfc1fe7e0, "FE,v", pa20},
-{ "fnegabs",    0x3800e000, 0xfc1fe720, "FJ,v", pa20},
 { "fcmp",       0x30000400, 0xfc00e7e0, "FME,X", pa10},
 { "fcmp",       0x38000400, 0xfc00e720, "IMJ,K", pa10},
 { "xmpyu",	0x38004700, 0xfc00e720, "E,X,v", pa11},
 { "fmpyadd",	0x18000000, 0xfc000000, "H4,6,7,9,8", pa11},
 { "fmpysub",	0x98000000, 0xfc000000, "H4,6,7,9,8", pa11},
 { "ftest",      0x30002420, 0xffffffff, "", pa10},
-{ "fid",        0x30000000, 0xffffffff, "", pa11},
 
 
 /* Assist Instructions */

@@ -1,6 +1,5 @@
 /* ldmisc.c
-   Copyright (C) 1991, 92, 93, 94, 95, 96, 97, 98, 1999
-   Free Software Foundation, Inc.
+   Copyright (C) 1991, 92, 93, 94, 95, 96, 1997 Free Software Foundation, Inc.
    Written by Steve Chamberlain of Cygnus Support.
 
 This file is part of GLD, the Gnu Linker.
@@ -174,10 +173,8 @@ vfinfo (fp, fmt, arg)
 	      {
 		const char *name = va_arg (arg, const char *);
 
-		if (name == (const char *) NULL || *name == 0)
-		  fprintf (fp, _("no symbol"));
-		else if (! demangling)
-		  fprintf (fp, "%s", name);
+		if (name == (const char *) NULL)
+		  fprintf (fp, "no symbol");
 		else
 		  {
 		    char *demangled;
@@ -239,7 +236,7 @@ vfinfo (fp, fmt, arg)
 	      else if (ldfile_input_filename != NULL)
 		fprintf (fp, "%s:%u", ldfile_input_filename, lineno);
 	      else
-		fprintf (fp, _("built in linker script:%u"), lineno);
+		fprintf (fp, "built in linker script:%u", lineno);
 	      break;
 
 	    case 'R':
@@ -289,11 +286,11 @@ vfinfo (fp, fmt, arg)
 
 		    symsize = bfd_get_symtab_upper_bound (abfd);
 		    if (symsize < 0)
-		      einfo (_("%B%F: could not read symbols\n"), abfd);
+		      einfo ("%B%F: could not read symbols\n", abfd);
 		    asymbols = (asymbol **) xmalloc (symsize);
 		    symbol_count = bfd_canonicalize_symtab (abfd, asymbols);
 		    if (symbol_count < 0)
-		      einfo (_("%B%F: could not read symbols\n"), abfd);
+		      einfo ("%B%F: could not read symbols\n", abfd);
 		    if (entry != (lang_input_statement_type *) NULL)
 		      {
 			entry->asymbols = asymbols;
@@ -329,7 +326,7 @@ vfinfo (fp, fmt, arg)
 			    /* We use abfd->filename in this initial line,
 			       in case filename is a .h file or something
 			       similarly unhelpful.  */
-			    lfinfo (fp, _("%B: In function `%T':\n"),
+			    lfinfo (fp, "%B: In function `%T':\n",
 				    abfd, functionname);
 
 			    last_bfd = abfd;
@@ -461,7 +458,7 @@ info_assert (file, line)
      const char *file;
      unsigned int line;
 {
-  einfo (_("%F%P: internal error %s %d\n"), file, line);
+  einfo ("%F%P: internal error %s %d\n", file, line);
 }
 
 char *

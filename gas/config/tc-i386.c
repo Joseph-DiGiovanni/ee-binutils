@@ -1,5 +1,5 @@
 /* i386.c -- Assemble code for the Intel 80386
-   Copyright (C) 1989, 91, 92, 93, 94, 95, 96, 97, 98, 1999
+   Copyright (C) 1989, 91, 92, 93, 94, 95, 96, 97, 1998
    Free Software Foundation.
 
    This file is part of GAS, the GNU Assembler.
@@ -30,37 +30,21 @@
 
 #include "as.h"
 #include "subsegs.h"
+
+#include "obstack.h"
 #include "opcode/i386.h"
 
 #ifndef TC_RELOC
 #define TC_RELOC(X,Y) (Y)
 #endif
 
-#ifndef REGISTER_WARNINGS
-#define REGISTER_WARNINGS 1
-#endif
-
-#ifndef SCALE1_WHEN_NO_INDEX
-/* Specifying a scale factor besides 1 when there is no index is
-   futile.  eg. `mov (%ebx,2),%al' does exactly the same as
-   `mov (%ebx),%al'.  To slavishly follow what the programmer
-   specified, set SCALE1_WHEN_NO_INDEX to 0.  */
-#define SCALE1_WHEN_NO_INDEX 1
-#endif
-
-#define true 1
-#define false 0
-
-static unsigned int mode_from_disp_size PARAMS ((unsigned int));
+static unsigned long mode_from_disp_size PARAMS ((unsigned long));
 static int fits_in_signed_byte PARAMS ((long));
 static int fits_in_unsigned_byte PARAMS ((long));
 static int fits_in_unsigned_word PARAMS ((long));
 static int fits_in_signed_word PARAMS ((long));
 static int smallest_imm_type PARAMS ((long));
-static int add_prefix PARAMS ((unsigned int));
 static void set_16bit_code_flag PARAMS ((int));
-static void set_intel_syntax PARAMS ((int));
-
 #ifdef BFD_ASSEMBLER
 static bfd_reloc_code_real_type reloc
   PARAMS ((int, int, bfd_reloc_code_real_type));
@@ -73,11 +57,8 @@ struct _i386_insn
   {
     /* TM holds the template for the insn were currently assembling. */
     template tm;
-
-    /* SUFFIX holds the instruction mnemonic suffix if given.
-       (e.g. 'l' for 'movl')  */
+    /* SUFFIX holds the opcode suffix (e.g. 'l' for 'movl') if given. */
     char suffix;
-
     /* Operands are coded with OPERANDS, TYPES, DISPS, IMMS, and REGS. */
 
     /* OPERANDS gives the number of given operands. */
@@ -107,50 +88,39 @@ struct _i386_insn
     expressionS *imms[MAX_OPERANDS];
 
     /* Register operands (if given) for each operand. */
-    const reg_entry *regs[MAX_OPERANDS];
+    reg_entry *regs[MAX_OPERANDS];
 
     /* BASE_REG, INDEX_REG, and LOG2_SCALE_FACTOR are used to encode
        the base index byte below.  */
-    const reg_entry *base_reg;
-    const reg_entry *index_reg;
+    reg_entry *base_reg;
+    reg_entry *index_reg;
     unsigned int log2_scale_factor;
 
-    /* SEG gives the seg_entries of this insn.  They are zero unless
-       explicit segment overrides are given. */
-    const seg_entry *seg[2];	/* segments for memory operands (if given) */
+    /* SEG gives the seg_entry of this insn.  It is equal to zero unless
+       an explicit segment override is given. */
+    const seg_entry *seg;	/* segment for memory operands (if given) */
 
     /* PREFIX holds all the given prefix opcodes (usually null).
-       PREFIXES is the number of prefix opcodes.  */
-    unsigned int prefixes;
+       PREFIXES is the size of PREFIX. */
+    /* richfix: really unsigned? */
     unsigned char prefix[MAX_PREFIXES];
+    unsigned int prefixes;
 
-    /* RM and SIB are the modrm byte and the sib byte where the
-       addressing modes of this insn are encoded.  */
+    /* RM and BI are the modrm byte and the base index byte where the
+       addressing modes of this insn are encoded. */
 
     modrm_byte rm;
-    sib_byte sib;
+    base_index_byte bi;
   };
 
 typedef struct _i386_insn i386_insn;
 
-/* List of chars besides those in app.c:symbol_chars that can start an
-   operand.  Used to prevent the scrubber eating vital white-space.  */
-#ifdef LEX_AT
-const char extra_symbol_chars[] = "*%-(@";
-#else
-const char extra_symbol_chars[] = "*%-(";
-#endif
-
 /* This array holds the chars that always start a comment.  If the
    pre-processor is disabled, these aren't very useful */
-#if defined (TE_I386AIX) || ((defined (OBJ_ELF) || defined (OBJ_MAYBE_ELF)) && ! defined (TE_LINUX))
-/* Putting '/' here makes it impossible to use the divide operator.
-   However, we need it for compatibility with SVR4 systems.  */
+#if defined (TE_I386AIX) || defined (OBJ_ELF) || defined (OBJ_MAYBE_ELF)
 const char comment_chars[] = "#/";
-#define PREFIX_SEPARATOR '\\'
 #else
 const char comment_chars[] = "#";
-#define PREFIX_SEPARATOR '/'
 #endif
 
 /* This array holds the chars that only start a comment at the beginning of
@@ -161,12 +131,11 @@ const char comment_chars[] = "#";
    #NO_APP at the beginning of its output. */
 /* Also note that comments started like this one will always work if
    '/' isn't otherwise defined.  */
-#if defined (TE_I386AIX) || ((defined (OBJ_ELF) || defined (OBJ_MAYBE_ELF)) && ! defined (TE_LINUX))
+#if defined (TE_I386AIX) || defined (OBJ_ELF) || defined (OBJ_MAYBE_ELF)
 const char line_comment_chars[] = "";
 #else
 const char line_comment_chars[] = "/";
 #endif
-
 const char line_separator_chars[] = "";
 
 /* Chars that can be used to separate mant from exp in floating point nums */
@@ -178,22 +147,25 @@ const char EXP_CHARS[] = "eE";
 const char FLT_CHARS[] = "fFdDxX";
 
 /* tables for lexical analysis */
-static char mnemonic_chars[256];
+static char opcode_chars[256];
 static char register_chars[256];
 static char operand_chars[256];
+static char space_chars[256];
 static char identifier_chars[256];
 static char digit_chars[256];
 
 /* lexical macros */
-#define is_mnemonic_char(x) (mnemonic_chars[(unsigned char) x])
+#define is_opcode_char(x) (opcode_chars[(unsigned char) x])
 #define is_operand_char(x) (operand_chars[(unsigned char) x])
 #define is_register_char(x) (register_chars[(unsigned char) x])
-#define is_space_char(x) ((x) == ' ')
+#define is_space_char(x) (space_chars[(unsigned char) x])
 #define is_identifier_char(x) (identifier_chars[(unsigned char) x])
 #define is_digit_char(x) (digit_chars[(unsigned char) x])
 
 /* put here all non-digit non-letter charcters that may occur in an operand */
 static char operand_special_chars[] = "%$-+(,)*._~/<>|&^!:[@]";
+
+static char *ordinal_names[] = {"first", "second", "third"}; /* for printfs */
 
 /* md_assemble() always leaves the strings it's passed unaltered.  To
    effect this we maintain a stack of saved characters that we've smashed
@@ -201,29 +173,23 @@ static char operand_special_chars[] = "%$-+(,)*._~/<>|&^!:[@]";
    assembler instruction). */
 static char save_stack[32];
 static char *save_stack_p;	/* stack pointer */
-#define END_STRING_AND_SAVE(s) \
-	do { *save_stack_p++ = *(s); *(s) = '\0'; } while (0)
-#define RESTORE_END_STRING(s) \
-	do { *(s) = *--save_stack_p; } while (0)
+#define END_STRING_AND_SAVE(s)      *save_stack_p++ = *s; *s = '\0'
+#define RESTORE_END_STRING(s)       *s = *--save_stack_p
 
 /* The instruction we're assembling. */
 static i386_insn i;
 
-/* Possible templates for current insn.  */
-static const templates *current_templates;
-
 /* Per instruction expressionS buffers: 2 displacements & 2 immediate max. */
 static expressionS disp_expressions[2], im_expressions[2];
+
+/* pointers to ebp & esp entries in reg_hash hash table */
+static reg_entry *ebp, *esp;
 
 static int this_operand;	/* current operand we are working on */
 
 static int flag_do_long_jump;	/* FIXME what does this do? */
 
 static int flag_16bit_code;	/* 1 if we're writing 16-bit code, 0 if 32-bit */
-
-static int intel_syntax = 0;	/* 1 for intel syntax, 0 if att syntax */
-
-static int allow_naked_reg = 0;  /* 1 if register prefix % not required */
 
 /* Interface to relax_segment.
    There are 2 relax states for 386 jump insns: one for conditional &
@@ -235,11 +201,10 @@ static int allow_naked_reg = 0;  /* 1 if register prefix % not required */
 #define COND_JUMP 1		/* conditional jump */
 #define UNCOND_JUMP 2		/* unconditional jump */
 /* sizes */
-#define CODE16	1
-#define SMALL	0
-#define SMALL16 (SMALL|CODE16)
-#define BIG	2
-#define BIG16	(BIG|CODE16)
+#define BYTE 0
+#define WORD 1
+#define DWORD 2
+#define UNKNOWN_SIZE 3
 
 #ifndef INLINE
 #ifdef __GNUC__
@@ -252,15 +217,7 @@ static int allow_naked_reg = 0;  /* 1 if register prefix % not required */
 #define ENCODE_RELAX_STATE(type,size) \
   ((relax_substateT)((type<<2) | (size)))
 #define SIZE_FROM_RELAX_STATE(s) \
-    ( (((s) & 0x3) == BIG ? 4 : (((s) & 0x3) == BIG16 ? 2 : 1)) )
-
-/* This table is used by relax_frag to promote short jumps to long
-   ones where necessary.  SMALL (short) jumps may be promoted to BIG
-   (32 bit long) ones, and SMALL16 jumps to BIG16 (16 bit long).  We
-   don't allow a short jump in a 32 bit code segment to be promoted to
-   a 16 bit offset jump because it's slower (requires data size
-   prefix), and doesn't work, unless the destination is in the bottom
-   64k of the code segment (The top 16 bits of eip are zeroed).  */
+    ( (((s) & 0x3) == BYTE ? 1 : (((s) & 0x3) == WORD ? 2 : 4)) )
 
 const relax_typeS md_relax_table[] =
 {
@@ -275,23 +232,25 @@ const relax_typeS md_relax_table[] =
   {1, 1, 0, 0},
   {1, 1, 0, 0},
 
-  {127 + 1, -128 + 1, 0, ENCODE_RELAX_STATE (COND_JUMP, BIG)},
-  {127 + 1, -128 + 1, 0, ENCODE_RELAX_STATE (COND_JUMP, BIG16)},
+  /* For now we don't use word displacement jumps; they may be
+     untrustworthy. */
+  {127 + 1, -128 + 1, 0, ENCODE_RELAX_STATE (COND_JUMP, DWORD)},
+  /* word conditionals add 3 bytes to frag:
+     2 opcode prefix; 1 displacement bytes */
+  {32767 + 2, -32768 + 2, 3, ENCODE_RELAX_STATE (COND_JUMP, DWORD)},
   /* dword conditionals adds 4 bytes to frag:
-     1 extra opcode byte, 3 extra displacement bytes.  */
+     1 opcode prefix; 3 displacement bytes */
   {0, 0, 4, 0},
-  /* word conditionals add 2 bytes to frag:
-     1 extra opcode byte, 1 extra displacement byte.  */
-  {0, 0, 2, 0},
+  {1, 1, 0, 0},
 
-  {127 + 1, -128 + 1, 0, ENCODE_RELAX_STATE (UNCOND_JUMP, BIG)},
-  {127 + 1, -128 + 1, 0, ENCODE_RELAX_STATE (UNCOND_JUMP, BIG16)},
+  {127 + 1, -128 + 1, 0, ENCODE_RELAX_STATE (UNCOND_JUMP, DWORD)},
+  /* word jmp adds 2 bytes to frag:
+     1 opcode prefix; 1 displacement bytes */
+  {32767 + 2, -32768 + 2, 2, ENCODE_RELAX_STATE (UNCOND_JUMP, DWORD)},
   /* dword jmp adds 3 bytes to frag:
-     0 extra opcode bytes, 3 extra displacement bytes.  */
+     0 opcode prefix; 3 displacement bytes */
   {0, 0, 3, 0},
-  /* word jmp adds 1 byte to frag:
-     0 extra opcode bytes, 1 extra displacement byte.  */
-  {0, 0, 1, 0}
+  {1, 1, 0, 0},
 
 };
 
@@ -384,22 +343,33 @@ i386_align_code (fragP, count)
 
 static char *output_invalid PARAMS ((int c));
 static int i386_operand PARAMS ((char *operand_string));
-static int i386_intel_operand PARAMS ((char *operand_string, int got_a_float));
-static const reg_entry *parse_register PARAMS ((char *reg_string,
-						char **end_op));
-
+static reg_entry *parse_register PARAMS ((char *reg_string));
 #ifndef I386COFF
 static void s_bss PARAMS ((int));
 #endif
 
-symbolS *GOT_symbol;		/* Pre-defined "_GLOBAL_OFFSET_TABLE_" */
+symbolS *GOT_symbol;		/* Pre-defined "__GLOBAL_OFFSET_TABLE" */
 
-static INLINE unsigned int
+static INLINE unsigned long
 mode_from_disp_size (t)
-     unsigned int t;
+     unsigned long t;
 {
-  return (t & Disp8) ? 1 : (t & (Disp16|Disp32)) ? 2 : 0;
+  return (t & Disp8) ? 1 : (t & Disp32) ? 2 : 0;
 }
+
+#if 0
+/* Not used.  */
+/* convert opcode suffix ('b' 'w' 'l' typically) into type specifier */
+
+static INLINE unsigned long
+opcode_suffix_to_type (s)
+     unsigned long s;
+{
+  return (s == BYTE_OPCODE_SUFFIX
+	  ? Byte : (s == WORD_OPCODE_SUFFIX
+		    ? Word : DWord));
+}				/* opcode_suffix_to_type() */
+#endif
 
 static INLINE int
 fits_in_signed_byte (num)
@@ -452,105 +422,11 @@ smallest_imm_type (num)
 	  : (Imm32));
 }				/* smallest_imm_type() */
 
-/* Returns 0 if attempting to add a prefix where one from the same
-   class already exists, 1 if non rep/repne added, 2 if rep/repne
-   added.  */
-static int
-add_prefix (prefix)
-     unsigned int prefix;
-{
-  int ret = 1;
-  int q;
-
-  switch (prefix)
-    {
-    default:
-      abort ();
-
-    case CS_PREFIX_OPCODE:
-    case DS_PREFIX_OPCODE:
-    case ES_PREFIX_OPCODE:
-    case FS_PREFIX_OPCODE:
-    case GS_PREFIX_OPCODE:
-    case SS_PREFIX_OPCODE:
-      q = SEG_PREFIX;
-      break;
-
-    case REPNE_PREFIX_OPCODE:
-    case REPE_PREFIX_OPCODE:
-      ret = 2;
-      /* fall thru */
-    case LOCK_PREFIX_OPCODE:
-      q = LOCKREP_PREFIX;
-      break;
-
-    case FWAIT_OPCODE:
-      q = WAIT_PREFIX;
-      break;
-
-    case ADDR_PREFIX_OPCODE:
-      q = ADDR_PREFIX;
-      break;
-
-    case DATA_PREFIX_OPCODE:
-      q = DATA_PREFIX;
-      break;
-    }
-
-  if (i.prefix[q])
-    {
-      as_bad (_("same type of prefix used twice"));
-      return 0;
-    }
-
-  i.prefixes += 1;
-  i.prefix[q] = prefix;
-  return ret;
-}
-
 static void
 set_16bit_code_flag (new_16bit_code_flag)
 	int new_16bit_code_flag;
 {
   flag_16bit_code = new_16bit_code_flag;
-}
-
-static void
-set_intel_syntax (syntax_flag)
-	int syntax_flag;
-{
-  /* Find out if register prefixing is specified.  */
-  int ask_naked_reg = 0;
-
-  SKIP_WHITESPACE ();
-  if (! is_end_of_line[(unsigned char) *input_line_pointer])
-    {
-      char *string = input_line_pointer;
-      int e = get_symbol_end ();
-
-      if (strcmp(string, "prefix") == 0)
-	ask_naked_reg = 1;
-      else if (strcmp(string, "noprefix") == 0)
-	ask_naked_reg = -1;
-      else
-	as_bad (_("Bad argument to syntax directive."));
-      *input_line_pointer = e;
-    }
-  demand_empty_rest_of_line ();
-  
-  intel_syntax = syntax_flag;
-
-  if (ask_naked_reg == 0)
-    {
-#ifdef BFD_ASSEMBLER
-      allow_naked_reg = (intel_syntax
-                         && (bfd_get_symbol_leading_char (stdoutput) != '\0')); 
-#else
-      allow_naked_reg = 0; /* conservative default */
-#endif
-    }
-  else
-    allow_naked_reg = (ask_naked_reg < 0);
 }
 
 const pseudo_typeS md_pseudo_table[] =
@@ -571,18 +447,21 @@ const pseudo_typeS md_pseudo_table[] =
   {"optim", s_ignore, 0},
   {"code16", set_16bit_code_flag, 1},
   {"code32", set_16bit_code_flag, 0},
-  {"intel_syntax", set_intel_syntax, 1},
-  {"att_syntax", set_intel_syntax, 0},
   {0, 0, 0}
 };
 
 /* for interface with expression () */
 extern char *input_line_pointer;
 
-/* hash table for instruction mnemonic lookup */
+/* obstack for constructing various things in md_begin */
+struct obstack o;
+
+/* hash table for opcode lookup */
 static struct hash_control *op_hash;
 /* hash table for register lookup */
 static struct hash_control *reg_hash;
+/* hash table for prefix lookup */
+static struct hash_control *prefix_hash;
 
 
 void
@@ -590,40 +469,46 @@ md_begin ()
 {
   const char *hash_err;
 
+  obstack_begin (&o, 4096);
+
   /* initialize op_hash hash table */
   op_hash = hash_new ();
 
   {
     register const template *optab;
     register templates *core_optab;
+    char *prev_name;
 
     optab = i386_optab;		/* setup for loop */
+    prev_name = optab->name;
+    obstack_grow (&o, optab, sizeof (template));
     core_optab = (templates *) xmalloc (sizeof (templates));
-    core_optab->start = optab;
 
-    while (1)
+    for (optab++; optab < i386_optab_end; optab++)
       {
-	++optab;
-	if (optab->name == NULL
-	    || strcmp (optab->name, (optab - 1)->name) != 0)
+	if (!strcmp (optab->name, prev_name))
+	  {
+	    /* same name as before --> append to current template list */
+	    obstack_grow (&o, optab, sizeof (template));
+	  }
+	else
 	  {
 	    /* different name --> ship out current template list;
 	       add to hash table; & begin anew */
-	    core_optab->end = optab;
-	    hash_err = hash_insert (op_hash,
-				    (optab - 1)->name,
-				    (PTR) core_optab);
+	    /* Note: end must be set before start! since obstack_next_free
+	       changes upon opstack_finish */
+	    core_optab->end = (template *) obstack_next_free (&o);
+	    core_optab->start = (template *) obstack_finish (&o);
+	    hash_err = hash_insert (op_hash, prev_name, (char *) core_optab);
 	    if (hash_err)
 	      {
 	      hash_error:
-		as_fatal (_("Internal Error:  Can't hash %s: %s"),
-			  (optab - 1)->name,
+		as_fatal ("Internal Error:  Can't hash %s: %s", prev_name,
 			  hash_err);
 	      }
-	    if (optab->name == NULL)
-	      break;
+	    prev_name = optab->name;
 	    core_optab = (templates *) xmalloc (sizeof (templates));
-	    core_optab->start = optab;
+	    obstack_grow (&o, optab, sizeof (template));
 	  }
       }
   }
@@ -633,9 +518,7 @@ md_begin ()
   {
     register const reg_entry *regtab;
 
-    for (regtab = i386_regtab;
-	 regtab < i386_regtab + sizeof (i386_regtab) / sizeof (i386_regtab[0]);
-	 regtab++)
+    for (regtab = i386_regtab; regtab < i386_regtab_end; regtab++)
       {
 	hash_err = hash_insert (reg_hash, regtab->reg_name, (PTR) regtab);
 	if (hash_err)
@@ -643,50 +526,66 @@ md_begin ()
       }
   }
 
-  /* fill in lexical tables:  mnemonic_chars, operand_chars.  */
+  esp = (reg_entry *) hash_find (reg_hash, "esp");
+  ebp = (reg_entry *) hash_find (reg_hash, "ebp");
+
+  /* initialize reg_hash hash table */
+  prefix_hash = hash_new ();
+  {
+    register const prefix_entry *prefixtab;
+
+    for (prefixtab = i386_prefixtab;
+	 prefixtab < i386_prefixtab_end; prefixtab++)
+      {
+	hash_err = hash_insert (prefix_hash, prefixtab->prefix_name,
+				(PTR) prefixtab);
+	if (hash_err)
+	  goto hash_error;
+      }
+  }
+
+  /* fill in lexical tables:  opcode_chars, operand_chars, space_chars */
   {
     register int c;
     register char *p;
 
     for (c = 0; c < 256; c++)
       {
-	if (isdigit (c))
+	if (islower (c) || isdigit (c))
 	  {
-	    digit_chars[c] = c;
-	    mnemonic_chars[c] = c;
+	    opcode_chars[c] = c;
 	    register_chars[c] = c;
-	    operand_chars[c] = c;
-	  }
-	else if (islower (c))
-	  {
-	    mnemonic_chars[c] = c;
-	    register_chars[c] = c;
-	    operand_chars[c] = c;
 	  }
 	else if (isupper (c))
 	  {
-	    mnemonic_chars[c] = tolower (c);
-	    register_chars[c] = mnemonic_chars[c];
-	    operand_chars[c] = c;
+	    opcode_chars[c] = tolower (c);
+	    register_chars[c] = opcode_chars[c];
+	  }
+	else if (c == PREFIX_SEPERATOR)
+	  {
+	    opcode_chars[c] = c;
+	  }
+	else if (c == ')' || c == '(')
+	  {
+	    register_chars[c] = c;
 	  }
 
-	if (isalpha (c) || isdigit (c))
+	if (isupper (c) || islower (c) || isdigit (c))
+	  operand_chars[c] = c;
+
+	if (isdigit (c) || c == '-')
+	  digit_chars[c] = c;
+
+	if (isalpha (c) || c == '_' || c == '.' || isdigit (c))
 	  identifier_chars[c] = c;
-	else if (c >= 128)
-	  {
-	    identifier_chars[c] = c;
-	    operand_chars[c] = c;
-	  }
-      }
 
 #ifdef LEX_AT
-    identifier_chars['@'] = '@';
+	identifier_chars['@'] = '@';
 #endif
-    register_chars[')'] = ')';
-    register_chars['('] = '(';
-    digit_chars['-'] = '-';
-    identifier_chars['_'] = '_';
-    identifier_chars['.'] = '.';
+
+	if (c == ' ' || c == '\t')
+	  space_chars[c] = c;
+      }
 
     for (p = operand_special_chars; *p != '\0'; p++)
       operand_chars[(unsigned char) *p] = *p;
@@ -708,6 +607,7 @@ i386_print_statistics (file)
 {
   hash_print_statistics (file, "i386 opcode", op_hash);
   hash_print_statistics (file, "i386 register", reg_hash);
+  hash_print_statistics (file, "i386 prefix", prefix_hash);
 }
 
 
@@ -744,7 +644,7 @@ pi (line, x)
 	fprintf (stdout, "%s\n", x->regs[i]->reg_name);
       if (x->types[i] & Imm)
 	pe (x->imms[i]);
-      if (x->types[i] & Disp)
+      if (x->types[i] & (Disp | Abs))
 	pe (x->disps[i]);
     }
 }
@@ -818,24 +718,28 @@ type_names[] =
   { Imm8S, "i8s" },
   { Imm16, "i16" },
   { Imm32, "i32" },
-  { Imm1, "i1" },
+  { Mem8, "Mem8" },
+  { Mem16, "Mem16" },
+  { Mem32, "Mem32" },
   { BaseIndex, "BaseIndex" },
+  { Abs8, "Abs8" },
+  { Abs16, "Abs16" },
+  { Abs32, "Abs32" },
   { Disp8, "d8" },
   { Disp16, "d16" },
   { Disp32, "d32" },
-  { InOutPortReg, "InOutPortReg" },
-  { ShiftCount, "ShiftCount" },
-  { Control, "control reg" },
-  { Test, "test reg" },
-  { Debug, "debug reg" },
-  { FloatReg, "FReg" },
-  { FloatAcc, "FAcc" },
   { SReg2, "SReg2" },
   { SReg3, "SReg3" },
   { Acc, "Acc" },
+  { InOutPortReg, "InOutPortReg" },
+  { ShiftCount, "ShiftCount" },
+  { Imm1, "i1" },
+  { Control, "control reg" },
+  { Test, "test reg" },
+  { FloatReg, "FReg" },
+  { FloatAcc, "FAcc" },
   { JumpAbsolute, "Jump Absolute" },
   { RegMMX, "rMMX" },
-  { EsSeg, "es" },
   { 0, "" }
 };
 
@@ -847,7 +751,7 @@ pt (t)
 
   if (t == Unknown)
     {
-      fprintf (stdout, _("Unknown"));
+      fprintf (stdout, "Unknown");
     }
   else
     {
@@ -860,25 +764,7 @@ pt (t)
 
 #endif /* DEBUG386 */
 
-int
-tc_i386_force_relocation (fixp)
-     struct fix *fixp;
-{
 #ifdef BFD_ASSEMBLER
-  if (fixp->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-      || fixp->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
-    return 1;
-  return 0;
-#else
-  /* For COFF */
-  return fixp->fx_r_type==7;
-#endif
-}
-
-#ifdef BFD_ASSEMBLER
-static bfd_reloc_code_real_type reloc
-  PARAMS ((int, int, bfd_reloc_code_real_type));
-
 static bfd_reloc_code_real_type
 reloc (size, pcrel, other)
      int size;
@@ -888,26 +774,22 @@ reloc (size, pcrel, other)
   if (other != NO_RELOC) return other;
 
   if (pcrel)
-    {
-      switch (size)
-	{
-	case 1: return BFD_RELOC_8_PCREL;
-	case 2: return BFD_RELOC_16_PCREL;
-	case 4: return BFD_RELOC_32_PCREL;
-	}
-      as_bad (_("Can not do %d byte pc-relative relocation"), size);
-    }
+    switch (size)
+      {
+      case 1: return BFD_RELOC_8_PCREL;
+      case 2: return BFD_RELOC_16_PCREL;
+      case 4: return BFD_RELOC_32_PCREL;
+      }
   else
-    {
-      switch (size)
-	{
-	case 1: return BFD_RELOC_8;
-	case 2: return BFD_RELOC_16;
-	case 4: return BFD_RELOC_32;
-	}
-      as_bad (_("Can not do %d byte relocation"), size);
-    }
+    switch (size)
+      {
+      case 1: return BFD_RELOC_8;
+      case 2: return BFD_RELOC_16;
+      case 4: return BFD_RELOC_32;
+      }
 
+  as_bad ("Can not do %d byte %srelocation", size,
+	  pcrel ? "pc-relative " : "");
   return BFD_RELOC_NONE;
 }
 
@@ -927,39 +809,22 @@ tc_i386_fix_adjustable(fixP)
     return 0;
   if (S_IS_WEAK (fixP->fx_addsy))
     return 0;
-#endif
+#endif /* ! defined (OBJ_AOUT) */
   /* adjust_reloc_syms doesn't know about the GOT */
   if (fixP->fx_r_type == BFD_RELOC_386_GOTOFF
       || fixP->fx_r_type == BFD_RELOC_386_PLT32
-      || fixP->fx_r_type == BFD_RELOC_386_GOT32
-      || fixP->fx_r_type == BFD_RELOC_VTABLE_INHERIT
-      || fixP->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
+      || fixP->fx_r_type == BFD_RELOC_386_GOT32)
     return 0;
   return 1;
 }
 #else
 #define reloc(SIZE,PCREL,OTHER)	0
-#define BFD_RELOC_16		0
 #define BFD_RELOC_32		0
-#define BFD_RELOC_16_PCREL	0
 #define BFD_RELOC_32_PCREL	0
 #define BFD_RELOC_386_PLT32	0
 #define BFD_RELOC_386_GOT32	0
 #define BFD_RELOC_386_GOTOFF	0
 #endif
-
-int
-intel_float_operand (mnemonic)
-     char *mnemonic;
-{
-  if (mnemonic[0] == 'f' && mnemonic[1] =='i')
-    return 0;
-
-  if (mnemonic[0] == 'f')
-    return 1;
-
-  return 0;
-}
 
 /* This is the guts of the machine-dependent assembler.  LINE points to a
    machine dependent instruction.  This function is supposed to emit
@@ -975,9 +840,15 @@ md_assemble (line)
   /* Count the size of the instruction generated.  */
   int insn_size = 0;
 
+  /* Possible templates for current insn */
+  templates *current_templates = (templates *) 0;
+
   int j;
 
-  char mnemonic[MAX_MNEM_SIZE];
+  /* Wait prefix needs to come before any other prefixes, so handle it
+     specially.  wait_prefix will hold the opcode modifier flag FWait
+     if a wait prefix is given.  */
+  int wait_prefix = 0;
 
   /* Initialize globals. */
   memset (&i, '\0', sizeof (i));
@@ -987,147 +858,147 @@ md_assemble (line)
   memset (im_expressions, '\0', sizeof (im_expressions));
   save_stack_p = save_stack;	/* reset stack pointer */
 
-  /* First parse an instruction mnemonic & call i386_operand for the operands.
+  /* First parse an opcode & call i386_operand for the operands.
      We assume that the scrubber has arranged it so that line[0] is the valid
-     start of a (possibly prefixed) mnemonic. */
+     start of a (possibly prefixed) opcode. */
   {
     char *l = line;
+
+    /* 1 if operand is pending after ','. */
+    unsigned int expecting_operand = 0;
+    /* 1 if we found a prefix only acceptable with string insns. */
+    unsigned int expecting_string_instruction = 0;
+    /* Non-zero if operand parens not balanced. */
+    unsigned int paren_not_balanced;
     char *token_start = l;
-    char *mnem_p;
 
-    /* Non-zero if we found a prefix only acceptable with string insns. */
-    const char *expecting_string_instruction = NULL;
-
-    while (1)
+    while (!is_space_char (*l) && *l != END_OF_INSN)
       {
-	mnem_p = mnemonic;
-	while ((*mnem_p = mnemonic_chars[(unsigned char) *l]) != 0)
+	if (!is_opcode_char (*l))
 	  {
-	    mnem_p++;
-	    if (mnem_p >= mnemonic + sizeof (mnemonic))
-	      {
-		as_bad (_("no such 386 instruction: `%s'"), token_start);
-		return;
-	      }
+	    as_bad ("invalid character %s in opcode", output_invalid (*l));
+	    return;
+	  }
+	else if (*l != PREFIX_SEPERATOR)
+	  {
+	    *l = opcode_chars[(unsigned char) *l];	/* fold case of opcodes */
 	    l++;
 	  }
-	if (!is_space_char (*l)
-	    && *l != END_OF_INSN
-	    && *l != PREFIX_SEPARATOR)
+	else
 	  {
-	    as_bad (_("invalid character %s in mnemonic"),
-		    output_invalid (*l));
-	    return;
-	  }
-	if (token_start == l)
-	  {
-	    if (*l == PREFIX_SEPARATOR)
-	      as_bad (_("expecting prefix; got nothing"));
+	    /* This opcode's got a prefix.  */
+	    unsigned int q;
+	    prefix_entry *prefix;
+
+	    if (l == token_start)
+	      {
+		as_bad ("expecting prefix; got nothing");
+		return;
+	      }
+	    END_STRING_AND_SAVE (l);
+	    prefix = (prefix_entry *) hash_find (prefix_hash, token_start);
+	    if (!prefix)
+	      {
+		as_bad ("no such opcode prefix ('%s')", token_start);
+		return;
+	      }
+	    RESTORE_END_STRING (l);
+	    /* check for repeated prefix */
+	    for (q = 0; q < i.prefixes; q++)
+	      if (i.prefix[q] == prefix->prefix_code)
+		{
+		  as_bad ("same prefix used twice; you don't really want this!");
+		  return;
+		}
+	    if (prefix->prefix_code == FWAIT_OPCODE)
+	      {
+		if (wait_prefix != 0)
+		  {
+		    as_bad ("same prefix used twice; you don't really want this!");
+		    return;
+		  }
+		wait_prefix = FWait;
+	      }
 	    else
-	      as_bad (_("expecting mnemonic; got nothing"));
-	    return;
-	  }
-
-	/* Look up instruction (or prefix) via hash table.  */
-	current_templates = hash_find (op_hash, mnemonic);
-
-	if (*l != END_OF_INSN
-	    && (! is_space_char (*l) || l[1] != END_OF_INSN)
-	    && current_templates
-	    && (current_templates->start->opcode_modifier & IsPrefix))
-	  {
-	    /* If we are in 16-bit mode, do not allow addr16 or data16.
-	       Similarly, in 32-bit mode, do not allow addr32 or data32.  */
-	    if ((current_templates->start->opcode_modifier & (Size16 | Size32))
-		&& (((current_templates->start->opcode_modifier & Size32) != 0)
-		    ^ flag_16bit_code))
 	      {
-		as_bad (_("redundant %s prefix"),
-			current_templates->start->name);
-		return;
+		if (i.prefixes == MAX_PREFIXES)
+		  {
+		    as_bad ("too many opcode prefixes");
+		    return;
+		  }
+		i.prefix[i.prefixes++] = prefix->prefix_code;
+		if (prefix->prefix_code == REPE
+		    || prefix->prefix_code == REPNE)
+		  expecting_string_instruction = 1;
 	      }
-	    /* Add prefix, checking for repeated prefixes.  */
-	    switch (add_prefix (current_templates->start->base_opcode))
-	      {
-	      case 0:
-		return;
-	      case 2:
-		expecting_string_instruction =
-		  current_templates->start->name;
-		break;
-	      }
-	    /* Skip past PREFIX_SEPARATOR and reset token_start.  */
+	    /* skip past PREFIX_SEPERATOR and reset token_start */
 	    token_start = ++l;
 	  }
-	else
-	  break;
+      }
+    END_STRING_AND_SAVE (l);
+    if (token_start == l)
+      {
+	as_bad ("expecting opcode; got nothing");
+	return;
       }
 
+    /* Lookup insn in hash; try intel & att naming conventions if appropriate;
+       that is:  we only use the opcode suffix 'b' 'w' or 'l' if we need to. */
+    current_templates = (templates *) hash_find (op_hash, token_start);
     if (!current_templates)
       {
-	/* See if we can get a match by trimming off a suffix.	*/
-	switch (mnem_p[-1])
+	int last_index = strlen (token_start) - 1;
+	char last_char = token_start[last_index];
+	switch (last_char)
 	  {
-	  case DWORD_MNEM_SUFFIX:
-	  case WORD_MNEM_SUFFIX:
-	  case BYTE_MNEM_SUFFIX:
-	  case SHORT_MNEM_SUFFIX:
-#if LONG_MNEM_SUFFIX != DWORD_MNEM_SUFFIX
-	  case LONG_MNEM_SUFFIX:
-#endif
-	    i.suffix = mnem_p[-1];
-	    mnem_p[-1] = '\0';
-	    current_templates = hash_find (op_hash, mnemonic);
-            break;
-
-          /* Intel Syntax */
-          case INTEL_DWORD_MNEM_SUFFIX:
-            if (intel_syntax)
-              {
-                i.suffix = mnem_p[-1];
-                mnem_p[-1] = '\0';
-                current_templates = hash_find (op_hash, mnemonic);
-                break;
-              }
+	  case DWORD_OPCODE_SUFFIX:
+	  case WORD_OPCODE_SUFFIX:
+	  case BYTE_OPCODE_SUFFIX:
+	    token_start[last_index] = '\0';
+	    current_templates = (templates *) hash_find (op_hash, token_start);
+	    token_start[last_index] = last_char;
+	    i.suffix = last_char;
 	  }
 	if (!current_templates)
 	  {
-	    as_bad (_("no such 386 instruction: `%s'"), token_start);
+	    as_bad ("no such 386 instruction: `%s'", token_start);
 	    return;
 	  }
       }
+    RESTORE_END_STRING (l);
 
     /* check for rep/repne without a string instruction */
-    if (expecting_string_instruction
-	&& !(current_templates->start->opcode_modifier & IsString))
+    if (expecting_string_instruction &&
+	!IS_STRING_INSTRUCTION (current_templates->
+				start->base_opcode))
       {
-	as_bad (_("expecting string instruction after `%s'"),
-		expecting_string_instruction);
+	as_bad ("expecting string instruction after rep/repne");
 	return;
       }
 
     /* There may be operands to parse. */
-    if (*l != END_OF_INSN)
+    if (*l != END_OF_INSN &&
+	/* For string instructions, we ignore any operands if given.  This
+	   kludges, for example, 'rep/movsb %ds:(%esi), %es:(%edi)' where
+	   the operands are always going to be the same, and are not really
+	   encoded in machine code. */
+	!IS_STRING_INSTRUCTION (current_templates->
+				start->base_opcode))
       {
 	/* parse operands */
-
-	/* 1 if operand is pending after ','. */
-	unsigned int expecting_operand = 0;
-
-	/* Non-zero if operand parens not balanced. */
-	unsigned int paren_not_balanced;
-
 	do
 	  {
 	    /* skip optional white space before operand */
-	    if (is_space_char (*l))
-	      ++l;
-	    if (!is_operand_char (*l) && *l != END_OF_INSN)
+	    while (!is_operand_char (*l) && *l != END_OF_INSN)
 	      {
-		as_bad (_("invalid character %s before operand %d"),
-			output_invalid (*l),
-			i.operands + 1);
-		return;
+		if (!is_space_char (*l))
+		  {
+		    as_bad ("invalid character %s before %s operand",
+			    output_invalid (*l),
+			    ordinal_names[i.operands]);
+		    return;
+		  }
+		l++;
 	      }
 	    token_start = l;	/* after white space */
 	    paren_not_balanced = 0;
@@ -1137,12 +1008,8 @@ md_assemble (line)
 		  {
 		    if (paren_not_balanced)
 		      {
-                        if (!intel_syntax)
-			  as_bad (_("unbalanced parenthesis in operand %d."),
-				  i.operands + 1);
-                        else
-			  as_bad (_("unbalanced brackets in operand %d."),
-				  i.operands + 1);
+			as_bad ("unbalanced parenthesis in %s operand.",
+				ordinal_names[i.operands]);
 			return;
 		      }
 		    else
@@ -1150,25 +1017,15 @@ md_assemble (line)
 		  }
 		else if (!is_operand_char (*l) && !is_space_char (*l))
 		  {
-		    as_bad (_("invalid character %s in operand %d"),
+		    as_bad ("invalid character %s in %s operand",
 			    output_invalid (*l),
-			    i.operands + 1);
+			    ordinal_names[i.operands]);
 		    return;
 		  }
-                if (!intel_syntax)
-                  {
-		    if (*l == '(')
-		      ++paren_not_balanced;
-		    if (*l == ')')
-		      --paren_not_balanced;
-                  }
-                else
-                  {
-		    if (*l == '[')
-		      ++paren_not_balanced;
-		    if (*l == ']')
-		      --paren_not_balanced;
-                  }
+		if (*l == '(')
+		  ++paren_not_balanced;
+		if (*l == ')')
+		  --paren_not_balanced;
 		l++;
 	      }
 	    if (l != token_start)
@@ -1177,18 +1034,13 @@ md_assemble (line)
 		this_operand = i.operands++;
 		if (i.operands > MAX_OPERANDS)
 		  {
-		    as_bad (_("spurious operands; (%d operands/instruction max)"),
+		    as_bad ("spurious operands; (%d operands/instruction max)",
 			    MAX_OPERANDS);
 		    return;
 		  }
 		/* now parse operand adding info to 'i' as we go along */
 		END_STRING_AND_SAVE (l);
-
-                if (intel_syntax)
-                  operand_ok = i386_intel_operand (token_start, intel_float_operand (mnemonic));
-                else
-                  operand_ok = i386_operand (token_start);
-
+		operand_ok = i386_operand (token_start);
 		RESTORE_END_STRING (l);	/* restore old contents */
 		if (!operand_ok)
 		  return;
@@ -1198,12 +1050,12 @@ md_assemble (line)
 		if (expecting_operand)
 		  {
 		  expecting_operand_after_comma:
-		    as_bad (_("expecting operand after ','; got nothing"));
+		    as_bad ("expecting operand after ','; got nothing");
 		    return;
 		  }
 		if (*l == ',')
 		  {
-		    as_bad (_("expecting operand before ','; got nothing"));
+		    as_bad ("expecting operand before ','; got nothing");
 		    return;
 		  }
 	      }
@@ -1222,148 +1074,52 @@ md_assemble (line)
       }
   }
 
-  /* Now we've parsed the mnemonic into a set of templates, and have the
+  /* Now we've parsed the opcode into a set of templates, and have the
      operands at hand.
 
      Next, we find a template that matches the given insn,
      making sure the overlap of the given operands types is consistent
      with the template operand types. */
 
-#define MATCH(overlap, given, template) \
-  ((overlap) \
-   && ((given) & BaseIndex) == ((overlap) & BaseIndex) \
-   && ((given) & JumpAbsolute) == ((template) & JumpAbsolute))
+#define MATCH(overlap,given_type) \
+	(overlap && \
+	 (((overlap & (JumpAbsolute|BaseIndex|Mem8)) \
+	   == (given_type & (JumpAbsolute|BaseIndex|Mem8))) \
+	  || (overlap == InOutPortReg)))
 
-  /* If given types r0 and r1 are registers they must be of the same type
-     unless the expected operand type register overlap is null.
-     Note that Acc in a template matches every size of reg.  */
-#define CONSISTENT_REGISTER_MATCH(m0, g0, t0, m1, g1, t1) \
-  ( ((g0) & Reg) == 0 || ((g1) & Reg) == 0 || \
-    ((g0) & Reg) == ((g1) & Reg) || \
-    ((((m0) & Acc) ? Reg : (t0)) & (((m1) & Acc) ? Reg : (t1)) & Reg) == 0 )
 
+  /* If m0 and m1 are register matches they must be consistent
+     with the expected operand types t0 and t1.
+     That is, if both m0 & m1 are register matches
+     i.e. ( ((m0 & (Reg)) && (m1 & (Reg)) ) ?
+     then, either 1. or 2. must be true:
+     1. the expected operand type register overlap is null:
+     (t0 & t1 & Reg) == 0
+     AND
+     the given register overlap is null:
+     (m0 & m1 & Reg) == 0
+     2. the expected operand type register overlap == the given
+     operand type overlap:  (t0 & t1 & m0 & m1 & Reg).
+     */
+#define CONSISTENT_REGISTER_MATCH(m0, m1, t0, t1) \
+	    ( ((m0 & (Reg)) && (m1 & (Reg))) ? \
+	     ( ((t0 & t1 & (Reg)) == 0 && (m0 & m1 & (Reg)) == 0) || \
+	      ((t0 & t1) & (m0 & m1) & (Reg)) \
+	      ) : 1)
   {
     register unsigned int overlap0, overlap1;
     expressionS *exp;
     unsigned int overlap2;
     unsigned int found_reverse_match;
-    int suffix_check;
 
-    /* All intel opcodes have reversed operands except for BOUND and ENTER */
-    if (intel_syntax
-        && (strcmp (mnemonic, "enter") != 0)
-        && (strcmp (mnemonic, "bound") != 0)
-        && (strncmp (mnemonic, "fsub", 4) !=0)
-        && (strncmp (mnemonic, "fdiv", 4) !=0))
-      {
-        const reg_entry *temp_reg;
-        expressionS *temp_disp;
-        expressionS *temp_imm;
-        unsigned int temp_type;
-        int xchg1, xchg2;
-
-        if (i.operands == 2)
-          {
-            xchg1 = 0;
-            xchg2 = 1;
-          }
-        else if (i.operands == 3)
-          {
-            xchg1 = 0;
-            xchg2 = 2;
-          }
-
-        if (i.operands > 1)
-          {
-            temp_type = i.types[xchg2];
-            if (temp_type & (Reg | FloatReg))
-              temp_reg = i.regs[xchg2];
-            else if (temp_type & Imm)
-              temp_imm = i.imms[xchg2];
-            else if (temp_type & Disp)
-              temp_disp = i.disps[xchg2];
-           
-            i.types[xchg2] = i.types[xchg1];
-
-            if (i.types[xchg1] & (Reg | FloatReg))
-              {
-                i.regs[xchg2] = i.regs[xchg1];
-                i.regs[xchg1] = NULL;
-              }
-            else if (i.types[xchg2] & Imm)
-              {
-                i.imms[xchg2] = i.imms[xchg1];
-                i.imms[xchg1] = NULL;
-              }
-            else if (i.types[xchg2] & Disp)
-              {
-                i.disps[xchg2] = i.disps[xchg1];
-                i.disps[xchg1] = NULL;
-              }
-
-            if (temp_type & (Reg | FloatReg))
-              {
-                i.regs[xchg1] = temp_reg;
-                if (! (i.types[xchg1] & (Reg | FloatReg)))
-                  i.regs[xchg2] = NULL;
-              }
-            else if (temp_type & Imm)
-              {
-                i.imms[xchg1] = temp_imm;
-                if (! (i.types[xchg1] & Imm))
-                  i.imms[xchg2] = NULL;
-              }
-            else if (temp_type & Disp)
-              {
-                i.disps[xchg1] = temp_disp;
-                if (! (i.types[xchg1] & Disp))
-                  i.disps[xchg2] = NULL;
-              }
-
-           i.types[xchg1] = temp_type;
-           }
-       if (!strcmp(mnemonic,"jmp")
-           || !strcmp (mnemonic, "call"))
-         if ((i.types[0] & Reg) || i.types[0] & BaseIndex)
-           i.types[0] |= JumpAbsolute;
-         
-       }
-    overlap0 = 0;
-    overlap1 = 0;
-    overlap2 = 0;
-    found_reverse_match = 0;
-    suffix_check = (i.suffix == BYTE_MNEM_SUFFIX
-		    ? No_bSuf
-		    : (i.suffix == WORD_MNEM_SUFFIX
-		       ? No_wSuf
-		       : (i.suffix == SHORT_MNEM_SUFFIX
-			  ? No_sSuf
-			  : (i.suffix == LONG_MNEM_SUFFIX
-                             ? No_lSuf 
-                             : (i.suffix == INTEL_DWORD_MNEM_SUFFIX 
-                                ? No_dSuf 
-                                : (i.suffix == LONG_DOUBLE_MNEM_SUFFIX ? No_xSuf : 0))))));
-
+    overlap0 = overlap1 = overlap2 = found_reverse_match = 0;
     for (t = current_templates->start;
 	 t < current_templates->end;
 	 t++)
       {
-	/* Must have right number of operands. */
+	/* must have right number of operands */
 	if (i.operands != t->operands)
 	  continue;
-
-        /* For some opcodes, don't check the suffix */
-        if (intel_syntax)
-          {
-            if (strcmp (t->name, "fnstcw")
-                && strcmp (t->name, "fldcw")
-                && (t->opcode_modifier & suffix_check))
-              continue;
-          }
-        /* Must not have disallowed suffix. */ 
-        else if ((t->opcode_modifier & suffix_check))
-            continue;
-
 	else if (!t->operands)
 	  break;		/* 0 operands always matches */
 
@@ -1371,57 +1127,51 @@ md_assemble (line)
 	switch (t->operands)
 	  {
 	  case 1:
-	    if (!MATCH (overlap0, i.types[0], t->operand_types[0]))
+	    if (!MATCH (overlap0, i.types[0]))
 	      continue;
 	    break;
 	  case 2:
 	  case 3:
 	    overlap1 = i.types[1] & t->operand_types[1];
-	    if (!MATCH (overlap0, i.types[0], t->operand_types[0])
-		|| !MATCH (overlap1, i.types[1], t->operand_types[1])
-		|| !CONSISTENT_REGISTER_MATCH (overlap0, i.types[0],
-					       t->operand_types[0],
-					       overlap1, i.types[1],
-					       t->operand_types[1]))
+	    if (!MATCH (overlap0, i.types[0]) ||
+		!MATCH (overlap1, i.types[1]) ||
+		!CONSISTENT_REGISTER_MATCH (overlap0, overlap1,
+					    t->operand_types[0],
+					    t->operand_types[1]))
 	      {
 
 		/* check if other direction is valid ... */
-		if ((t->opcode_modifier & (D|FloatD)) == 0)
+		if (!(t->opcode_modifier & COMES_IN_BOTH_DIRECTIONS))
 		  continue;
 
 		/* try reversing direction of operands */
 		overlap0 = i.types[0] & t->operand_types[1];
 		overlap1 = i.types[1] & t->operand_types[0];
-		if (!MATCH (overlap0, i.types[0], t->operand_types[1])
-		    || !MATCH (overlap1, i.types[1], t->operand_types[0])
-		    || !CONSISTENT_REGISTER_MATCH (overlap0, i.types[0],
-						   t->operand_types[1],
-						   overlap1, i.types[1],
-						   t->operand_types[0]))
+		if (!MATCH (overlap0, i.types[0]) ||
+		    !MATCH (overlap1, i.types[1]) ||
+		    !CONSISTENT_REGISTER_MATCH (overlap0, overlap1,
+						t->operand_types[1],
+						t->operand_types[0]))
 		  {
 		    /* does not match either direction */
 		    continue;
 		  }
-		/* found_reverse_match holds which of D or FloatDR
-		   we've found.  */
-		found_reverse_match = t->opcode_modifier & (D|FloatDR);
-		break;
-	      }
-	    /* found a forward 2 operand match here */
+		/* found a reverse match here -- slip through */
+		/* found_reverse_match holds which of D or FloatD we've found */
+		found_reverse_match = t->opcode_modifier & COMES_IN_BOTH_DIRECTIONS;
+	      }			/* endif: not forward match */
+	    /* found either forward/reverse 2 operand match here */
 	    if (t->operands == 3)
 	      {
-		/* Here we make use of the fact that there are no
-		   reverse match 3 operand instructions, and all 3
-		   operand instructions only need to be checked for
-		   register consistency between operands 2 and 3.  */
 		overlap2 = i.types[2] & t->operand_types[2];
-		if (!MATCH (overlap2, i.types[2], t->operand_types[2])
-		    || !CONSISTENT_REGISTER_MATCH (overlap1, i.types[1],
-						   t->operand_types[1],
-						   overlap2, i.types[2],
-	                                           t->operand_types[2]))
-
-                  continue;
+		if (!MATCH (overlap2, i.types[2]) ||
+		    !CONSISTENT_REGISTER_MATCH (overlap0, overlap2,
+						t->operand_types[0],
+						t->operand_types[2]) ||
+		    !CONSISTENT_REGISTER_MATCH (overlap1, overlap2,
+						t->operand_types[1],
+						t->operand_types[2]))
+		  continue;
 	      }
 	    /* found either forward/reverse 2 or 3 operand match here:
 	       slip through to break */
@@ -1430,333 +1180,153 @@ md_assemble (line)
       }				/* for (t = ... */
     if (t == current_templates->end)
       {				/* we found no match */
-	as_bad (_("suffix or operands invalid for `%s'"),
-		current_templates->start->name);
+	as_bad ("operands given don't match any known 386 instruction");
 	return;
-      }
-
-    if ((t->opcode_modifier & (IsPrefix|IgnoreSize)) == (IsPrefix|IgnoreSize))
-      {
-	/* Warn them that a data or address size prefix doesn't affect
-	   assembly of the next line of code.  */
-	as_warn (_("stand-alone `%s' prefix"), t->name);
       }
 
     /* Copy the template we found.  */
     i.tm = *t;
+    i.tm.opcode_modifier |= wait_prefix;
+
     if (found_reverse_match)
       {
 	i.tm.operand_types[0] = t->operand_types[1];
 	i.tm.operand_types[1] = t->operand_types[0];
       }
 
-
-    if (i.tm.opcode_modifier & FWait)
-      if (! add_prefix (FWAIT_OPCODE))
-	return;
-
-    /* Check string instruction segment overrides */
-    if ((i.tm.opcode_modifier & IsString) != 0 && i.mem_operands != 0)
+    /* If the matched instruction specifies an explicit opcode suffix,
+       use it - and make sure none has already been specified.  */
+    if (i.tm.opcode_modifier & (Data16|Data32))
       {
-	int mem_op = (i.types[0] & AnyMem) ? 0 : 1;
-	if ((i.tm.operand_types[mem_op] & EsSeg) != 0)
+	if (i.suffix)
 	  {
-	    if (i.seg[0] != NULL && i.seg[0] != &es)
-	      {
-		as_bad (_("`%s' operand %d must use `%%es' segment"),
-			i.tm.name,
-			mem_op + 1);
-		return;
-	      }
-	    /* There's only ever one segment override allowed per instruction.
-	       This instruction possibly has a legal segment override on the
-	       second operand, so copy the segment to where non-string
-	       instructions store it, allowing common code.  */
-	    i.seg[0] = i.seg[1];
+	    as_bad ("extraneous opcode suffix given");
+	    return;
 	  }
-	else if ((i.tm.operand_types[mem_op + 1] & EsSeg) != 0)
-	  {
-	    if (i.seg[1] != NULL && i.seg[1] != &es)
-	      {
-		as_bad (_("`%s' operand %d must use `%%es' segment"),
-			i.tm.name,
-			mem_op + 2);
-		return;
-	      }
-	  }
+	if (i.tm.opcode_modifier & Data16)
+	  i.suffix = WORD_OPCODE_SUFFIX;
+	else
+	  i.suffix = DWORD_OPCODE_SUFFIX;
       }
 
-    /* If matched instruction specifies an explicit instruction mnemonic
-       suffix, use it.  */
-    if (i.tm.opcode_modifier & (Size16 | Size32))
+    /* If there's no opcode suffix we try to invent one based on register
+       operands. */
+    if (!i.suffix && i.reg_operands)
       {
-	if (i.tm.opcode_modifier & Size16)
-	  i.suffix = WORD_MNEM_SUFFIX;
-	else
-	  i.suffix = DWORD_MNEM_SUFFIX;
+	/* We take i.suffix from the LAST register operand specified.  This
+	   assumes that the last register operands is the destination register
+	   operand. */
+	int op;
+	for (op = 0; op < MAX_OPERANDS; op++)
+	  if (i.types[op] & Reg)
+	    {
+	      i.suffix = ((i.types[op] & Reg8) ? BYTE_OPCODE_SUFFIX :
+			  (i.types[op] & Reg16) ? WORD_OPCODE_SUFFIX :
+			  DWORD_OPCODE_SUFFIX);
+	    }
       }
-    else if (i.reg_operands)
+    else if (i.suffix != 0
+	     && i.reg_operands != 0
+	     && (i.types[i.operands - 1] & Reg) != 0)
       {
-	/* If there's no instruction mnemonic suffix we try to invent one
-	   based on register operands. */
-	if (!i.suffix)
-	  {
-	    /* We take i.suffix from the last register operand specified,
-	       Destination register type is more significant than source
-	       register type.  */
-	    int op;
-	    for (op = i.operands; --op >= 0; )
-	      if (i.types[op] & Reg)
-		{
-		  i.suffix = ((i.types[op] & Reg8) ? BYTE_MNEM_SUFFIX :
-			      (i.types[op] & Reg16) ? WORD_MNEM_SUFFIX :
-			      DWORD_MNEM_SUFFIX);
-		  break;
-		}
-	  }
-	else if (i.suffix == BYTE_MNEM_SUFFIX)
-	  {
-	    int op;
-	    for (op = i.operands; --op >= 0; )
-	      {
-		/* If this is an eight bit register, it's OK.  If it's
-		   the 16 or 32 bit version of an eight bit register,
-		   we will just use the low portion, and that's OK too. */
-		if (i.types[op] & Reg8)
-		  continue;
+	int bad;
 
-                /* movzx and movsx should not generate this warning. */
-                if (intel_syntax
-                    && (i.tm.base_opcode == 0xfb7
-                        || i.tm.base_opcode == 0xfb6
-                        || i.tm.base_opcode == 0xfbe
-                        || i.tm.base_opcode == 0xfbf))
-                  continue;
+	/* If the last operand is a register, make sure it is
+           compatible with the suffix.  */
 
-		if ((i.types[op] & WordReg) && i.regs[op]->reg_num < 4
-#if 0
-		    /* Check that the template allows eight bit regs
-		       This kills insns such as `orb $1,%edx', which
-		       maybe should be allowed.  */
-		    && (i.tm.operand_types[op] & (Reg8|InOutPortReg))
-#endif
-		    )
-		  {
-#if REGISTER_WARNINGS
-		    if ((i.tm.operand_types[op] & InOutPortReg) == 0)
-		      as_warn (_("using `%%%s' instead of `%%%s' due to `%c' suffix"),
-			       (i.regs[op] - (i.types[op] & Reg16 ? 8 : 16))->reg_name,
-			       i.regs[op]->reg_name,
-			       i.suffix);
-#endif
-		    continue;
-		  }
-		/* Any other register is bad */
-		if (i.types[op] & (Reg | RegMMX | Control | Debug | Test
-				   | FloatReg | FloatAcc | SReg2 | SReg3))
-		  {
-		    as_bad (_("`%%%s' not allowed with `%s%c'"),
-			    i.regs[op]->reg_name,
-			    i.tm.name,
-			    i.suffix);
-		    return;
-		  }
-	      }
-	  }
-	else if (i.suffix == DWORD_MNEM_SUFFIX)
+	bad = 0;
+	switch (i.suffix)
 	  {
-	    int op;
-	    for (op = i.operands; --op >= 0; )
-	      /* Reject eight bit registers, except where the template
-		 requires them. (eg. movzb)  */
-	      if ((i.types[op] & Reg8) != 0
-		  && (i.tm.operand_types[op] & (Reg16|Reg32|Acc)) != 0)
-		{
-		  as_bad (_("`%%%s' not allowed with `%s%c'"),
-			  i.regs[op]->reg_name,
-			  i.tm.name,
-			  i.suffix);
-		  return;
-		}
-#if REGISTER_WARNINGS
-	      /* Warn if the e prefix on a general reg is missing.  */
-	      else if ((i.types[op] & Reg16) != 0
-		       && (i.tm.operand_types[op] & (Reg32|Acc)) != 0)
-		{
-		  as_warn (_("using `%%%s' instead of `%%%s' due to `%c' suffix"),
-			   (i.regs[op] + 8)->reg_name,
-			   i.regs[op]->reg_name,
-			   i.suffix);
-		}
-#endif
+	  default:
+	    abort ();
+	  case BYTE_OPCODE_SUFFIX:
+	    /* If this is an eight bit register, it's OK.  If it's the
+               16 or 32 bit version of an eight bit register, we will
+               just use the low portion, and that's OK too.  */
+	    if ((i.types[i.operands - 1] & Reg8) == 0
+		&& i.regs[i.operands - 1]->reg_num >= 4)
+	      bad = 1;
+	    break;
+	  case WORD_OPCODE_SUFFIX:
+	  case DWORD_OPCODE_SUFFIX:
+	    /* We don't insist on the presence or absence of the e
+               prefix on the register, but we reject eight bit
+               registers.  */
+	    if ((i.types[i.operands - 1] & Reg8) != 0)
+	      bad = 1;
 	  }
-	else if (i.suffix == WORD_MNEM_SUFFIX)
-	  {
-	    int op;
-	    for (op = i.operands; --op >= 0; )
-	      /* Reject eight bit registers, except where the template
-		 requires them. (eg. movzb)  */
-	      if ((i.types[op] & Reg8) != 0
-		  && (i.tm.operand_types[op] & (Reg16|Reg32|Acc)) != 0)
-		{
-		  as_bad (_("`%%%s' not allowed with `%s%c'"),
-			  i.regs[op]->reg_name,
-			  i.tm.name,
-			  i.suffix);
-		  return;
-		}
-#if REGISTER_WARNINGS
-	      /* Warn if the e prefix on a general reg is present.  */
-	      else if ((i.types[op] & Reg32) != 0
-		       && (i.tm.operand_types[op] & (Reg16|Acc)) != 0)
-		{
-		  as_warn (_("using `%%%s' instead of `%%%s' due to `%c' suffix"),
-			   (i.regs[op] - 8)->reg_name,
-			   i.regs[op]->reg_name,
-			   i.suffix);
-		}
-#endif
-	  }
-	else
-	  abort();
+	if (bad)
+	  as_bad ("register does not match opcode suffix");
       }
 
     /* Make still unresolved immediate matches conform to size of immediate
-       given in i.suffix.  Note: overlap2 cannot be an immediate!  */
+       given in i.suffix. Note:  overlap2 cannot be an immediate!
+       We assume this. */
     if ((overlap0 & (Imm8 | Imm8S | Imm16 | Imm32))
 	&& overlap0 != Imm8 && overlap0 != Imm8S
 	&& overlap0 != Imm16 && overlap0 != Imm32)
       {
-	if (i.suffix)
+	if (!i.suffix)
 	  {
-	   overlap0 &= (i.suffix == BYTE_MNEM_SUFFIX ? (Imm8 | Imm8S) :
-			(i.suffix == WORD_MNEM_SUFFIX ? Imm16 : Imm32));
-	  }
-	else if (overlap0 == (Imm16 | Imm32))
-	  {
-	   overlap0 =
-	      (flag_16bit_code ^ (i.prefix[DATA_PREFIX] != 0)) ? Imm16 : Imm32;
-	  }
-	else
-	  {
-	    as_bad (_("no instruction mnemonic suffix given; can't determine immediate size"));
+	    as_bad ("no opcode suffix given; can't determine immediate size");
 	    return;
 	  }
+	overlap0 &= (i.suffix == BYTE_OPCODE_SUFFIX ? (Imm8 | Imm8S) :
+		     (i.suffix == WORD_OPCODE_SUFFIX ? Imm16 : Imm32));
       }
     if ((overlap1 & (Imm8 | Imm8S | Imm16 | Imm32))
 	&& overlap1 != Imm8 && overlap1 != Imm8S
 	&& overlap1 != Imm16 && overlap1 != Imm32)
       {
-	if (i.suffix)
+	if (!i.suffix)
 	  {
-	   overlap1 &= (i.suffix == BYTE_MNEM_SUFFIX ? (Imm8 | Imm8S) :
-			(i.suffix == WORD_MNEM_SUFFIX ? Imm16 : Imm32));
-	  }
-	else if (overlap1 == (Imm16 | Imm32))
-	  {
-	   overlap1 =
-	      (flag_16bit_code ^ (i.prefix[DATA_PREFIX] != 0)) ? Imm16 : Imm32;
-	  }
-	else
-	  {
-	    as_bad (_("no instruction mnemonic suffix given; can't determine immediate size"));
+	    as_bad ("no opcode suffix given; can't determine immediate size");
 	    return;
 	  }
+	overlap1 &= (i.suffix == BYTE_OPCODE_SUFFIX ? (Imm8 | Imm8S) :
+		     (i.suffix == WORD_OPCODE_SUFFIX ? Imm16 : Imm32));
       }
-    assert ((overlap2 & Imm) == 0);
 
     i.types[0] = overlap0;
+    i.types[1] = overlap1;
+    i.types[2] = overlap2;
+
     if (overlap0 & ImplicitRegister)
+      i.reg_operands--;
+    if (overlap1 & ImplicitRegister)
+      i.reg_operands--;
+    if (overlap2 & ImplicitRegister)
       i.reg_operands--;
     if (overlap0 & Imm1)
       i.imm_operands = 0;	/* kludge for shift insns */
 
-    i.types[1] = overlap1;
-    if (overlap1 & ImplicitRegister)
-      i.reg_operands--;
-
-    i.types[2] = overlap2;
-    if (overlap2 & ImplicitRegister)
-      i.reg_operands--;
-
     /* Finalize opcode.  First, we change the opcode based on the operand
-       size given by i.suffix:  We need not change things for byte insns.  */
+       size given by i.suffix: we never have to change things for byte insns,
+       or when no opcode suffix is need to size the operands. */
 
     if (!i.suffix && (i.tm.opcode_modifier & W))
       {
-	as_bad (_("no instruction mnemonic suffix given and no register operands; can't size instruction"));
+	as_bad ("no opcode suffix given and no register operands; can't size instruction");
 	return;
       }
 
-    /* For movzx and movsx, need to check the register type */
-    if (intel_syntax
-        && (i.tm.base_opcode == 0xfb6 || i.tm.base_opcode == 0xfbe))
-      if (i.suffix && i.suffix == BYTE_MNEM_SUFFIX)
-        {
-          unsigned int prefix = DATA_PREFIX_OPCODE;
-
-          if ((i.regs[1]->reg_type & Reg16) != 0)
-            if (!add_prefix (prefix))
-              return;
-        }
-
-    if (i.suffix && i.suffix != BYTE_MNEM_SUFFIX)
+    if (i.suffix && i.suffix != BYTE_OPCODE_SUFFIX)
       {
-	/* It's not a byte, select word/dword operation.  */
+	/* Select between byte and word/dword operations. */
 	if (i.tm.opcode_modifier & W)
+	  i.tm.base_opcode |= W;
+	/* Now select between word & dword operations via the
+				   operand size prefix. */
+	if ((i.suffix == WORD_OPCODE_SUFFIX) ^ flag_16bit_code)
 	  {
-	    if (i.tm.opcode_modifier & ShortForm)
-	      i.tm.base_opcode |= 8;
-	    else
-	      i.tm.base_opcode |= 1;
+	    if (i.prefixes == MAX_PREFIXES)
+	      {
+		as_bad ("%d prefixes given and data size prefix gives too many prefixes",
+			MAX_PREFIXES);
+		return;
+	      }
+	    i.prefix[i.prefixes++] = WORD_PREFIX_OPCODE;
 	  }
-	/* Now select between word & dword operations via the operand
-	   size prefix, except for instructions that will ignore this
-	   prefix anyway.  */
-	if (((intel_syntax && (i.suffix == INTEL_DWORD_MNEM_SUFFIX))
-             || i.suffix == DWORD_MNEM_SUFFIX
-	     || i.suffix == LONG_MNEM_SUFFIX) == flag_16bit_code
-	    && !(i.tm.opcode_modifier & IgnoreSize))
-	  {
-	    unsigned int prefix = DATA_PREFIX_OPCODE;
-	    if (i.tm.opcode_modifier & JumpByte) /* jcxz, loop */
-	      prefix = ADDR_PREFIX_OPCODE;
-
-	    if (! add_prefix (prefix))
-	      return;
-	  }
-	/* Size floating point instruction.  */
-	if (i.suffix == LONG_MNEM_SUFFIX
-            || (intel_syntax && i.suffix == INTEL_DWORD_MNEM_SUFFIX))
-	  {
-	    if (i.tm.opcode_modifier & FloatMF)
-	      i.tm.base_opcode ^= 4;
-	  }
-
-        if (intel_syntax && i.suffix == LONG_DOUBLE_MNEM_SUFFIX)
-          {
-            if (i.tm.opcode_modifier & FloatMF)
-              i.tm.base_opcode ^= 2;
-          }
-      }
-
-    if (i.tm.base_opcode == AMD_3DNOW_OPCODE)
-      {
-	/* These AMD specific instructions have an opcode suffix which
-	   is coded in the same place as an 8-bit immediate field
-	   would be.  Here we fake an 8-bit immediate operand from the
-	   opcode suffix stored in tm.extension_opcode.  */
-
-	expressionS *exp;
-
-	assert(i.imm_operands == 0 && i.operands <= 2);
-
-	exp = &im_expressions[i.imm_operands++];
-	i.imms[i.operands] = exp;
-	i.types[i.operands++] = Imm8;
-	exp->X_op = O_constant;
-	exp->X_add_number = i.tm.extension_opcode;
-	i.tm.extension_opcode = None;
       }
 
     /* For insns with operands there are more diddles to do to the opcode. */
@@ -1767,21 +1337,48 @@ md_assemble (line)
 	   This is only for optimizing out unnecessary segment overrides.  */
 	const seg_entry *default_seg = 0;
 
-	/* If we found a reverse match we must alter the opcode
-	   direction bit.  found_reverse_match holds bits to change
-	   (different for int & float insns).  */
+	/* True if this instruction uses a memory addressing mode,
+	   and therefore may need an address-size prefix.  */
+	int uses_mem_addrmode = 0;
 
-	i.tm.base_opcode ^= found_reverse_match;
+
+	/* If we found a reverse match we must alter the opcode direction bit
+	   found_reverse_match holds bit to set (different for int &
+	   float insns). */
+
+	if (found_reverse_match)
+	  {
+	    i.tm.base_opcode |= found_reverse_match;
+	  }
 
 	/* The imul $imm, %reg instruction is converted into
-	   imul $imm, %reg, %reg, and the clr %reg instruction
-	   is converted into xor %reg, %reg.  */
-	if (i.tm.opcode_modifier & regKludge)
+	   imul $imm, %reg, %reg. */
+	if (i.tm.opcode_modifier & imulKludge)
 	  {
-	    unsigned int first_reg_op = (i.types[0] & Reg) ? 0 : 1;
-	    /* Pretend we saw the extra register operand. */
-	    i.regs[first_reg_op+1] = i.regs[first_reg_op];
+	    /* Pretend we saw the 3 operand case. */
+	    i.regs[2] = i.regs[1];
 	    i.reg_operands = 2;
+	  }
+
+	/* The clr %reg instruction is converted into xor %reg, %reg.  */
+	if (i.tm.opcode_modifier & iclrKludge)
+	  {
+	    i.regs[1] = i.regs[0];
+	    i.reg_operands = 2;
+	  }
+
+	/* Certain instructions expect the destination to be in the i.rm.reg
+	   field.  This is by far the exceptional case.  For these
+	   instructions, if the source operand is a register, we must reverse
+	   the i.rm.reg and i.rm.regmem fields.  We accomplish this by faking
+	   that the two register operands were given in the reverse order. */
+	if ((i.tm.opcode_modifier & ReverseRegRegmem) && i.reg_operands == 2)
+	  {
+	    unsigned int first_reg_operand = (i.types[0] & Reg) ? 0 : 1;
+	    unsigned int second_reg_operand = first_reg_operand + 1;
+	    reg_entry *tmp = i.regs[first_reg_operand];
+	    i.regs[first_reg_operand] = i.regs[second_reg_operand];
+	    i.regs[second_reg_operand] = tmp;
 	  }
 
 	if (i.tm.opcode_modifier & ShortForm)
@@ -1790,24 +1387,40 @@ md_assemble (line)
 	    unsigned int op = (i.types[0] & (Reg | FloatReg)) ? 0 : 1;
 	    /* Register goes in low 3 bits of opcode. */
 	    i.tm.base_opcode |= i.regs[op]->reg_num;
-	    if ((i.tm.opcode_modifier & Ugh) != 0)
+	  }
+	else if (i.tm.opcode_modifier & ShortFormW)
+	  {
+	    /* Short form with 0x8 width bit.  Register is always dest. operand */
+	    i.tm.base_opcode |= i.regs[1]->reg_num;
+	    if (i.suffix == WORD_OPCODE_SUFFIX ||
+		i.suffix == DWORD_OPCODE_SUFFIX)
+	      i.tm.base_opcode |= 0x8;
+	  }
+	else if (i.tm.opcode_modifier & Seg2ShortForm)
+	  {
+	    if (i.tm.base_opcode == POP_SEG_SHORT && i.regs[0]->reg_num == 1)
 	      {
-		/* Warn about some common errors, but press on regardless.
-		   The first case can be generated by gcc (<= 2.8.1).  */
-		if (i.operands == 2)
-		  {
-		    /* reversed arguments on faddp, fsubp, etc. */
-		    as_warn (_("translating to `%s %%%s,%%%s'"), i.tm.name,
-			     i.regs[1]->reg_name,
-			     i.regs[0]->reg_name);
-		  }
-		else
-		  {
-		    /* extraneous `l' suffix on fp insn */
-		    as_warn (_("translating to `%s %%%s'"), i.tm.name,
-			     i.regs[0]->reg_name);
-		  }
+		as_bad ("you can't 'pop cs' on the 386.");
+		return;
 	      }
+	    i.tm.base_opcode |= (i.regs[0]->reg_num << 3);
+	  }
+	else if (i.tm.opcode_modifier & Seg3ShortForm)
+	  {
+	    /* 'push %fs' is 0x0fa0; 'pop %fs' is 0x0fa1.
+	       'push %gs' is 0x0fa8; 'pop %fs' is 0x0fa9.
+	       So, only if i.regs[0]->reg_num == 5 (%gs) do we need
+	       to change the opcode. */
+	    if (i.regs[0]->reg_num == 5)
+	      i.tm.base_opcode |= 0x08;
+	  }
+	else if ((i.tm.base_opcode & ~DW) == MOV_AX_DISP32)
+	  {
+	    /* This is a special non-modrm instruction
+	       that addresses memory with a 32-bit displacement mode anyway,
+	       and thus requires an address-size prefix if in 16-bit mode.  */
+	    uses_mem_addrmode = 1;
+	    default_seg = &ds;
 	  }
 	else if (i.tm.opcode_modifier & Modrm)
 	  {
@@ -1831,25 +1444,10 @@ md_assemble (line)
 			      | RegMMX))
 			  ? 0 : 1);
 		dest = source + 1;
-
-		/* Certain instructions expect the destination to be
-		   in the i.rm.reg field.  This is by far the
-		   exceptional case.  For these instructions, if the
-		   source operand is a register, we must reverse the
-		   i.rm.reg and i.rm.regmem fields.  We accomplish
-		   this by pretending that the two register operands
-		   were given in the reverse order.  */
-		if (i.tm.opcode_modifier & ReverseRegRegmem)
-		  {
-		    const reg_entry *tmp = i.regs[source];
-		    i.regs[source] = i.regs[dest];
-		    i.regs[dest] = tmp;
-		  }
-
 		i.rm.mode = 3;
 		/* We must be careful to make sure that all
 		   segment/control/test/debug/MMX registers go into
-		   the i.rm.reg field (despite whether they are
+		   the i.rm.reg field (despite the whether they are
 		   source or destination operands). */
 		if (i.regs[dest]->reg_type
 		    & (SReg2 | SReg3 | Control | Debug | Test | RegMMX))
@@ -1868,115 +1466,87 @@ md_assemble (line)
 		if (i.mem_operands)
 		  {
 		    unsigned int fake_zero_displacement = 0;
-		    unsigned int op = ((i.types[0] & AnyMem)
-				       ? 0
-				       : (i.types[1] & AnyMem) ? 1 : 2);
+		    unsigned int op = (i.types[0] & Mem) ? 0 : ((i.types[1] & Mem) ? 1 : 2);
 
-		    default_seg = &ds;
+		    /* Encode memory operand into modrm byte and base index
+		       byte. */
 
-		    if (! i.base_reg)
+		    if (i.base_reg == esp && !i.index_reg)
 		      {
-			i.rm.mode = 0;
-			if (! i.disp_operands)
-			  fake_zero_displacement = 1;
-			if (! i.index_reg)
-			  {
-			    /* Operand is just <disp> */
-			    if (flag_16bit_code ^ (i.prefix[ADDR_PREFIX] != 0))
-			      {
-				i.rm.regmem = NO_BASE_REGISTER_16;
-				i.types[op] &= ~Disp;
-				i.types[op] |= Disp16;
-			      }
-			    else
-			      {
-				i.rm.regmem = NO_BASE_REGISTER;
-				i.types[op] &= ~Disp;
-				i.types[op] |= Disp32;
-			      }
-			  }
-			else /* ! i.base_reg && i.index_reg */
-			  {
-			    i.sib.index = i.index_reg->reg_num;
-			    i.sib.base = NO_BASE_REGISTER;
-			    i.sib.scale = i.log2_scale_factor;
-			    i.rm.regmem = ESCAPE_TO_TWO_BYTE_ADDRESSING;
-			    i.types[op] &= ~Disp;
-			    i.types[op] |= Disp32;	/* Must be 32 bit */
-			  }
+			/* <disp>(%esp) becomes two byte modrm with no index
+			   register. */
+			i.rm.regmem = ESCAPE_TO_TWO_BYTE_ADDRESSING;
+			i.rm.mode = mode_from_disp_size (i.types[op]);
+			i.bi.base = ESP_REG_NUM;
+			i.bi.index = NO_INDEX_REGISTER;
+			i.bi.scale = 0;	/* Must be zero! */
 		      }
-		    else if (i.base_reg->reg_type & Reg16)
+		    else if (i.base_reg == ebp && !i.index_reg)
 		      {
-			switch (i.base_reg->reg_num)
+			if (!(i.types[op] & Disp))
 			  {
-			  case 3: /* (%bx) */
-			    if (! i.index_reg)
-			      i.rm.regmem = 7;
-			    else /* (%bx,%si) -> 0, or (%bx,%di) -> 1 */
-			      i.rm.regmem = i.index_reg->reg_num - 6;
-			    break;
-			  case 5: /* (%bp) */
-			    default_seg = &ss;
-			    if (! i.index_reg)
-			      {
-				i.rm.regmem = 6;
-				if ((i.types[op] & Disp) == 0)
-				  {
-				    /* fake (%bp) into 0(%bp) */
-				    i.types[op] |= Disp8;
-				    fake_zero_displacement = 1;
-				  }
-			      }
-			    else /* (%bp,%si) -> 2, or (%bp,%di) -> 3 */
-			      i.rm.regmem = i.index_reg->reg_num - 6 + 2;
-			    break;
-			  default: /* (%si) -> 4 or (%di) -> 5 */
-			    i.rm.regmem = i.base_reg->reg_num - 6 + 4;
+			    /* Must fake a zero byte displacement.  There is
+			       no direct way to code '(%ebp)' directly. */
+			    fake_zero_displacement = 1;
+			    /* fake_zero_displacement code does not set this. */
+			    i.types[op] |= Disp8;
 			  }
 			i.rm.mode = mode_from_disp_size (i.types[op]);
+			i.rm.regmem = EBP_REG_NUM;
 		      }
-		    else /* i.base_reg and 32 bit mode */
+		    else if (!i.base_reg && (i.types[op] & BaseIndex))
 		      {
-			i.rm.regmem = i.base_reg->reg_num;
-			i.sib.base = i.base_reg->reg_num;
-			if (i.base_reg->reg_num == EBP_REG_NUM)
-			  {
-			    default_seg = &ss;
+			/* There are three cases here.
+			   Case 1:  '<32bit disp>(,1)' -- indirect absolute.
+			   (Same as cases 2 & 3 with NO index register)
+			   Case 2:  <32bit disp> (,<index>) -- no base register with disp
+			   Case 3:  (, <index>)       --- no base register;
+			   no disp (must add 32bit 0 disp). */
+			i.rm.regmem = ESCAPE_TO_TWO_BYTE_ADDRESSING;
+			i.rm.mode = 0;	/* 32bit mode */
+			i.bi.base = NO_BASE_REGISTER;
+			i.types[op] &= ~Disp;
+			i.types[op] |= Disp32;	/* Must be 32bit! */
+			if (i.index_reg)
+			  {	/* case 2 or case 3 */
+			    i.bi.index = i.index_reg->reg_num;
+			    i.bi.scale = i.log2_scale_factor;
 			    if (i.disp_operands == 0)
-			      {
-				fake_zero_displacement = 1;
-				i.types[op] |= Disp8;
-			      }
-			  }
-			else if (i.base_reg->reg_num == ESP_REG_NUM)
-			  {
-			    default_seg = &ss;
-			  }
-			i.sib.scale = i.log2_scale_factor;
-			if (! i.index_reg)
-			  {
-			    /* <disp>(%esp) becomes two byte modrm
-			       with no index register.  We've already
-			       stored the code for esp in i.rm.regmem
-			       ie. ESCAPE_TO_TWO_BYTE_ADDRESSING.  Any
-			       base register besides %esp will not use
-			       the extra modrm byte.  */
-			    i.sib.index = NO_INDEX_REGISTER;
-#if ! SCALE1_WHEN_NO_INDEX
-			    /* Another case where we force the second
-			       modrm byte.  */
-			    if (i.log2_scale_factor)
-			      i.rm.regmem = ESCAPE_TO_TWO_BYTE_ADDRESSING;
-#endif
+			      fake_zero_displacement = 1;	/* case 3 */
 			  }
 			else
 			  {
-			    i.sib.index = i.index_reg->reg_num;
-			    i.rm.regmem = ESCAPE_TO_TWO_BYTE_ADDRESSING;
+			    i.bi.index = NO_INDEX_REGISTER;
+			    i.bi.scale = 0;
 			  }
-			i.rm.mode = mode_from_disp_size (i.types[op]);
 		      }
-
+		    else if (i.disp_operands && !i.base_reg && !i.index_reg)
+		      {
+			/* Operand is just <32bit disp> */
+			i.rm.regmem = EBP_REG_NUM;
+			i.rm.mode = 0;
+			i.types[op] &= ~Disp;
+			i.types[op] |= Disp32;
+		      }
+		    else
+		      {
+			/* It's not a special case; rev'em up. */
+			i.rm.regmem = i.base_reg->reg_num;
+			i.rm.mode = mode_from_disp_size (i.types[op]);
+			if (i.index_reg)
+			  {
+			    i.rm.regmem = ESCAPE_TO_TWO_BYTE_ADDRESSING;
+			    i.bi.base = i.base_reg->reg_num;
+			    i.bi.index = i.index_reg->reg_num;
+			    i.bi.scale = i.log2_scale_factor;
+			    if (i.base_reg == ebp && i.disp_operands == 0)
+			      {	/* pace */
+				fake_zero_displacement = 1;
+				i.types[op] |= Disp8;
+				i.rm.mode = mode_from_disp_size (i.types[op]);
+			      }
+			  }
+		      }
 		    if (fake_zero_displacement)
 		      {
 			/* Fakes a zero displacement assuming that i.types[op]
@@ -1987,6 +1557,24 @@ md_assemble (line)
 			exp->X_add_number = 0;
 			exp->X_add_symbol = (symbolS *) 0;
 			exp->X_op_symbol = (symbolS *) 0;
+		      }
+
+		    /* Find the default segment for the memory operand.
+		       Used to optimize out explicit segment specifications.  */
+		    if (i.seg)
+		      {
+			unsigned int seg_index;
+
+			if (i.rm.regmem == ESCAPE_TO_TWO_BYTE_ADDRESSING)
+			  {
+			    seg_index = (i.rm.mode << 3) | i.bi.base;
+			    default_seg = two_byte_segment_defaults[seg_index];
+			  }
+			else
+			  {
+			    seg_index = (i.rm.mode << 3) | i.rm.regmem;
+			    default_seg = one_byte_segment_defaults[seg_index];
+			  }
 		      }
 		  }
 
@@ -2016,7 +1604,7 @@ md_assemble (line)
 
 		    /* Now, if no memory operand has set i.rm.mode = 0, 1, 2
 		       we must set it to 3 to indicate this is a register
-		       operand in the regmem field.  */
+		       operand int the regmem field */
 		    if (!i.mem_operands)
 		      i.rm.mode = 3;
 		  }
@@ -2025,25 +1613,23 @@ md_assemble (line)
 		if (i.tm.extension_opcode != None)
 		  i.rm.reg = i.tm.extension_opcode;
 	      }
+
+	    if (i.rm.mode != 3)
+	      uses_mem_addrmode = 1;
 	  }
-	else if (i.tm.opcode_modifier & (Seg2ShortForm | Seg3ShortForm))
+
+	/* GAS currently doesn't support 16-bit memory addressing modes at all,
+	   so if we're writing 16-bit code and using a memory addressing mode,
+	   always spew out an address size prefix.  */
+	if (uses_mem_addrmode && flag_16bit_code)
 	  {
-	    if (i.tm.base_opcode == POP_SEG_SHORT && i.regs[0]->reg_num == 1)
+	    if (i.prefixes == MAX_PREFIXES)
 	      {
-		as_bad (_("you can't `pop %%cs'"));
-		return;
+	        as_bad ("%d prefixes given and address size override gives too many prefixes",
+	        	MAX_PREFIXES);
+	        return;
 	      }
-	    i.tm.base_opcode |= (i.regs[0]->reg_num << 3);
-	  }
-	else if ((i.tm.base_opcode & ~(D|W)) == MOV_AX_DISP32)
-	  {
-	    default_seg = &ds;
-	  }
-	else if ((i.tm.opcode_modifier & IsString) != 0)
-	  {
-	    /* For the string instructions that allow a segment override
-	       on one of their operands, the default segment is ds.  */
-	    default_seg = &ds;
+	    i.prefix[i.prefixes++] = ADDR_PREFIX_OPCODE;
 	  }
 
 	/* If a segment was explicitly specified,
@@ -2052,16 +1638,16 @@ md_assemble (line)
 	   If we never figured out what the default segment is,
 	   then default_seg will be zero at this point,
 	   and the specified segment prefix will always be used.  */
-	if ((i.seg[0]) && (i.seg[0] != default_seg))
+	if ((i.seg) && (i.seg != default_seg))
 	  {
-	    if (! add_prefix (i.seg[0]->seg_prefix))
-	      return;
+	    if (i.prefixes == MAX_PREFIXES)
+	      {
+	        as_bad ("%d prefixes given and %s segment override gives too many prefixes",
+	    	    MAX_PREFIXES, i.seg->seg_name);
+	        return;
+	      }
+	    i.prefix[i.prefixes++] = i.seg->seg_prefix;
 	  }
-      }
-    else if ((i.tm.opcode_modifier & Ugh) != 0)
-      {
-       /* UnixWare fsub no args is alias for fsubp, fadd -> faddp, etc */
-       as_warn (_("translating to `%sp'"), i.tm.name);
       }
   }
 
@@ -2079,85 +1665,71 @@ md_assemble (line)
     /* Output jumps. */
     if (i.tm.opcode_modifier & Jump)
       {
-	long n = (long) i.disps[0]->X_add_number;
-	int prefix = (i.prefix[DATA_PREFIX] != 0);
-	int code16 = 0;
-
-	if (prefix)
-	  {
-	    i.prefixes -= 1;
-	    code16 = CODE16;
-	  }
-	if (flag_16bit_code)
-	  code16 ^= CODE16;
-
-	if (!intel_syntax && (i.prefixes != 0))
-	  as_warn (_("skipping prefixes on this instruction"));
+	unsigned long n = i.disps[0]->X_add_number;
 
 	if (i.disps[0]->X_op == O_constant)
 	  {
 	    if (fits_in_signed_byte (n))
 	      {
-		insn_size += 2;
 		p = frag_more (2);
+		insn_size += 2;
 		p[0] = i.tm.base_opcode;
 		p[1] = n;
 	      }
 	    else
-	      {
-	        /* Use 16-bit jumps only for 16-bit code,
+	      {	/* It's an absolute word/dword displacement. */
+
+	        /* Use only 16-bit jumps for 16-bit code,
 		   because text segments are limited to 64K anyway;
-	           Use 32-bit jumps for 32-bit code, because they're faster,
-		   and a 16-bit jump will clear the top 16 bits of %eip.  */
-		int jmp_size = code16 ? 2 : 4;
-	      	if (code16 && !fits_in_signed_word (n))
+	           use only 32-bit jumps for 32-bit code,
+		   because they're faster.  */
+		int jmp_size = flag_16bit_code ? 2 : 4;
+	      	if (flag_16bit_code && !fits_in_signed_word (n))
 		  {
-		    as_bad (_("16-bit jump out of range"));
+		    as_bad ("16-bit jump out of range");
 		    return;
 		  }
 
 		if (i.tm.base_opcode == JUMP_PC_RELATIVE)
 		  {		/* pace */
 		    /* unconditional jump */
-		    insn_size += prefix + 1 + jmp_size;
-		    p = frag_more (prefix + 1 + jmp_size);
-		    if (prefix)
-		      *p++ = DATA_PREFIX_OPCODE;
-		    *p++ = (char) 0xe9;
-		    md_number_to_chars (p, (valueT) n, jmp_size);
+		    p = frag_more (1 + jmp_size);
+		    insn_size += 1 + jmp_size;
+		    p[0] = (char) 0xe9;
+		    md_number_to_chars (&p[1], (valueT) n, jmp_size);
 		  }
 		else
 		  {
 		    /* conditional jump */
-		    insn_size += prefix + 2 + jmp_size;
-		    p = frag_more (prefix + 2 + jmp_size);
-		    if (prefix)
-		      *p++ = DATA_PREFIX_OPCODE;
-		    *p++ = TWO_BYTE_OPCODE_ESCAPE;
-		    *p++ = i.tm.base_opcode + 0x10;
-		    md_number_to_chars (p, (valueT) n, jmp_size);
+		    p = frag_more (2 + jmp_size);
+		    insn_size += 2 + jmp_size;
+		    p[0] = TWO_BYTE_OPCODE_ESCAPE;
+		    p[1] = i.tm.base_opcode + 0x10;
+		    md_number_to_chars (&p[2], (valueT) n, jmp_size);
 		  }
 	      }
 	  }
 	else
 	  {
-	    int size = code16 ? 2 : 4;
+	    if (flag_16bit_code)
+	      {
+	        FRAG_APPEND_1_CHAR (WORD_PREFIX_OPCODE);
+		insn_size += 1;
+	      }
 
 	    /* It's a symbol; end frag & setup for relax.
 	       Make sure there are more than 6 chars left in the current frag;
 	       if not we'll have to start a new one. */
-	    frag_grow (prefix + 1 + 2 + size);
-	    insn_size += 1 + prefix;
-	    p = frag_more (1 + prefix);
-	    if (prefix)
-	      *p++ = DATA_PREFIX_OPCODE;
-	    *p = i.tm.base_opcode;
+	    frag_grow (7);
+	    p = frag_more (1);
+	    insn_size += 1;
+	    p[0] = i.tm.base_opcode;
 	    frag_var (rs_machine_dependent,
-		      prefix + 2 + size, /* 2 opcode/prefix + displacement */
+		      6,	/* 2 opcode/prefix + 4 displacement */
 		      1,
 		      ((unsigned char) *p == JUMP_PC_RELATIVE
-		       ? ENCODE_RELAX_STATE (UNCOND_JUMP, SMALL) | code16
-		       : ENCODE_RELAX_STATE (COND_JUMP, SMALL) | code16),
+		       ? ENCODE_RELAX_STATE (UNCOND_JUMP, BYTE)
+		       : ENCODE_RELAX_STATE (COND_JUMP, BYTE)),
 		      i.disps[0]->X_add_symbol,
 		      (offsetT) n, p);
 	  }
@@ -2165,64 +1737,72 @@ md_assemble (line)
     else if (i.tm.opcode_modifier & (JumpByte | JumpDword))
       {
 	int size = (i.tm.opcode_modifier & JumpByte) ? 1 : 4;
-	long n = (long) i.disps[0]->X_add_number;
+	unsigned long n = i.disps[0]->X_add_number;
+	unsigned char *q;
 
-	if (size == 1) /* then this is a loop or jecxz type instruction */
+	/* The jcx/jecx instruction might need a data size prefix.  */
+	for (q = i.prefix; q < i.prefix + i.prefixes; q++)
 	  {
-	    if (i.prefix[ADDR_PREFIX])
+	    if (*q == WORD_PREFIX_OPCODE)
 	      {
-		insn_size += 1;
-		FRAG_APPEND_1_CHAR (ADDR_PREFIX_OPCODE);
-		i.prefixes -= 1;
+		/* The jcxz/jecxz instructions are marked with Data16
+		   and Data32, which means that they may get
+		   WORD_PREFIX_OPCODE added to the list of prefixes.
+		   However, the are correctly distinguished using
+		   ADDR_PREFIX_OPCODE.  Here we look for
+		   WORD_PREFIX_OPCODE, and actually emit
+		   ADDR_PREFIX_OPCODE.  This is a hack, but, then, so
+		   is the instruction itself.
+
+		   If an explicit suffix is used for the loop
+		   instruction, that actually controls whether we use
+		   cx vs. ecx.  This is also controlled by
+		   ADDR_PREFIX_OPCODE.
+
+		   I don't know if there is any valid case in which we
+		   want to emit WORD_PREFIX_OPCODE, but I am keeping
+		   the old behaviour for safety.  */
+
+		if (IS_JUMP_ON_CX_ZERO (i.tm.base_opcode)
+		    || IS_LOOP_ECX_TIMES (i.tm.base_opcode))
+		  FRAG_APPEND_1_CHAR (ADDR_PREFIX_OPCODE);
+		else
+		  FRAG_APPEND_1_CHAR (WORD_PREFIX_OPCODE);
+	        insn_size += 1;
+		break;
 	      }
 	  }
-	else
+
+	if ((size == 4) && (flag_16bit_code))
 	  {
-	    int code16 = 0;
-
-	    if (i.prefix[DATA_PREFIX])
-	      {
-		insn_size += 1;
-		FRAG_APPEND_1_CHAR (DATA_PREFIX_OPCODE);
-		i.prefixes -= 1;
-		code16 = CODE16;
-	      }
-	    if (flag_16bit_code)
-	      code16 ^= CODE16;
-
-	    if (code16)
-	      size = 2;
+	    FRAG_APPEND_1_CHAR (WORD_PREFIX_OPCODE);
+	    insn_size += 1;
 	  }
-
-	if (!intel_syntax && (i.prefixes != 0))
-	  as_warn (_("skipping prefixes on this instruction"));
 
 	if (fits_in_unsigned_byte (i.tm.base_opcode))
 	  {
-	    insn_size += 1 + size;
-	    p = frag_more (1 + size);
+	    FRAG_APPEND_1_CHAR (i.tm.base_opcode);
+	    insn_size += 1;
 	  }
 	else
 	  {
-	    insn_size += 2 + size;	/* opcode can be at most two bytes */
-	    p = frag_more (2 + size);
+	    p = frag_more (2);	/* opcode can be at most two bytes */
+	    insn_size += 2;
+	    /* put out high byte first: can't use md_number_to_chars! */
 	    *p++ = (i.tm.base_opcode >> 8) & 0xff;
+	    *p = i.tm.base_opcode & 0xff;
 	  }
-	*p++ = i.tm.base_opcode & 0xff;
 
+	p = frag_more (size);
+	insn_size += size;
 	if (i.disps[0]->X_op == O_constant)
 	  {
+	    md_number_to_chars (p, (valueT) n, size);
 	    if (size == 1 && !fits_in_signed_byte (n))
 	      {
-		as_bad (_("`%s' only takes byte displacement; %ld shortened to %d"),
-			i.tm.name, n, *p);
+		as_bad ("loop/jecx only takes byte displacement; %lu shortened to %d",
+			n, *p);
 	      }
-	    else if (size == 2 && !fits_in_signed_word (n))
-	      {
-		as_bad (_("16-bit jump out of range"));
-		return;
-	      }
-	    md_number_to_chars (p, (valueT) n, size);
 	  }
 	else
 	  {
@@ -2233,82 +1813,56 @@ md_assemble (line)
       }
     else if (i.tm.opcode_modifier & JumpInterSegment)
       {
-	int size;
-	int reloc_type;
-	int prefix = i.prefix[DATA_PREFIX] != 0;
-	int code16 = 0;
-
-	if (prefix)
-	  {
-	    code16 = CODE16;
-	    i.prefixes -= 1;
-	  }
 	if (flag_16bit_code)
-	  code16 ^= CODE16;
-
-	size = 4;
-	reloc_type = BFD_RELOC_32;
-	if (code16)
 	  {
-	    size = 2;
-	    reloc_type = BFD_RELOC_16;
+	    FRAG_APPEND_1_CHAR (WORD_PREFIX_OPCODE);
+	    insn_size += 1;
 	  }
 
-	if (!intel_syntax && (i.prefixes != 0))
-	  as_warn (_("skipping prefixes on this instruction"));
-
-	insn_size += prefix + 1 + 2 + size;  /* 1 opcode; 2 segment; offset */
-	p = frag_more (prefix + 1 + 2 + size);
-	if (prefix)
-	  *p++ = DATA_PREFIX_OPCODE;
-	*p++ = i.tm.base_opcode;
+	p = frag_more (1 + 2 + 4);	/* 1 opcode; 2 segment; 4 offset */
+	insn_size += 1 + 2 + 4;
+	p[0] = i.tm.base_opcode;
 	if (i.imms[1]->X_op == O_constant)
-	  {
-	    long n = (long) i.imms[1]->X_add_number;
-
-	    if (size == 2 && !fits_in_unsigned_word (n))
-	      {
-		as_bad (_("16-bit jump out of range"));
-		return;
-	      }
-	    md_number_to_chars (p, (valueT) n, size);
-	  }
+	  md_number_to_chars (p + 1, (valueT) i.imms[1]->X_add_number, 4);
 	else
-	  fix_new_exp (frag_now, p - frag_now->fr_literal, size,
-		       i.imms[1], 0, reloc_type);
+	  fix_new_exp (frag_now, p + 1 - frag_now->fr_literal, 4,
+		       i.imms[1], 0, BFD_RELOC_32);
 	if (i.imms[0]->X_op != O_constant)
-	  as_bad (_("can't handle non absolute segment in `%s'"),
-		  i.tm.name);
-	md_number_to_chars (p + size, (valueT) i.imms[0]->X_add_number, 2);
+	  as_bad ("can't handle non absolute segment in long call/jmp");
+	md_number_to_chars (p + 5, (valueT) i.imms[0]->X_add_number, 2);
       }
     else
       {
 	/* Output normal instructions here. */
 	unsigned char *q;
 
-	/* The prefix bytes. */
-	for (q = i.prefix;
-	     q < i.prefix + sizeof (i.prefix) / sizeof (i.prefix[0]);
-	     q++)
+	/* Hack for fwait.  It must come before any prefixes, as it
+	   really is an instruction rather than a prefix. */
+	if ((i.tm.opcode_modifier & FWait) != 0)
 	  {
-	    if (*q)
-	      {
-		insn_size += 1;
-		p = frag_more (1);
-		md_number_to_chars (p, (valueT) *q, 1);
-	      }
+	    p = frag_more (1);
+	    insn_size += 1;
+	    md_number_to_chars (p, (valueT) FWAIT_OPCODE, 1);
+	  }
+
+	/* The prefix bytes. */
+	for (q = i.prefix; q < i.prefix + i.prefixes; q++)
+	  {
+	    p = frag_more (1);
+	    insn_size += 1;
+	    md_number_to_chars (p, (valueT) *q, 1);
 	  }
 
 	/* Now the opcode; be careful about word order here! */
 	if (fits_in_unsigned_byte (i.tm.base_opcode))
 	  {
-	    insn_size += 1;
 	    FRAG_APPEND_1_CHAR (i.tm.base_opcode);
+	    insn_size += 1;
 	  }
 	else if (fits_in_unsigned_word (i.tm.base_opcode))
 	  {
-	    insn_size += 2;
 	    p = frag_more (2);
+	    insn_size += 2;
 	    /* put out high byte first: can't use md_number_to_chars! */
 	    *p++ = (i.tm.base_opcode >> 8) & 0xff;
 	    *p = i.tm.base_opcode & 0xff;
@@ -2317,44 +1871,41 @@ md_assemble (line)
 	  {			/* opcode is either 3 or 4 bytes */
 	    if (i.tm.base_opcode & 0xff000000)
 	      {
-		insn_size += 4;
 		p = frag_more (4);
+		insn_size += 4;
 		*p++ = (i.tm.base_opcode >> 24) & 0xff;
 	      }
 	    else
 	      {
-		insn_size += 3;
 		p = frag_more (3);
+		insn_size += 3;
 	      }
 	    *p++ = (i.tm.base_opcode >> 16) & 0xff;
 	    *p++ = (i.tm.base_opcode >> 8) & 0xff;
 	    *p = (i.tm.base_opcode) & 0xff;
 	  }
 
-	/* Now the modrm byte and sib byte (if present).  */
+	/* Now the modrm byte and base index byte (if present). */
 	if (i.tm.opcode_modifier & Modrm)
 	  {
-	    insn_size += 1;
 	    p = frag_more (1);
+	    insn_size += 1;
+	    /* md_number_to_chars (p, i.rm, 1); */
 	    md_number_to_chars (p,
 				(valueT) (i.rm.regmem << 0
 					  | i.rm.reg << 3
 					  | i.rm.mode << 6),
 				1);
-	    /* If i.rm.regmem == ESP (4)
-	       && i.rm.mode != (Register mode)
-	       && not 16 bit
-	       ==> need second modrm byte.  */
-	    if (i.rm.regmem == ESCAPE_TO_TWO_BYTE_ADDRESSING
-		&& i.rm.mode != 3
-		&& !(i.base_reg && (i.base_reg->reg_type & Reg16) != 0))
+	    /* If i.rm.regmem == ESP (4) && i.rm.mode != Mode 3 (Register mode)
+				   ==> need second modrm byte. */
+	    if (i.rm.regmem == ESCAPE_TO_TWO_BYTE_ADDRESSING && i.rm.mode != 3)
 	      {
-		insn_size += 1;
 		p = frag_more (1);
-		md_number_to_chars (p,
-				    (valueT) (i.sib.base << 0
-					      | i.sib.index << 3
-					      | i.sib.scale << 6),
+		insn_size += 1;
+		/* md_number_to_chars (p, i.bi, 1); */
+		md_number_to_chars (p, (valueT) (i.bi.base << 0
+						 | i.bi.index << 3
+						 | i.bi.scale << 6),
 				    1);
 	      }
 	  }
@@ -2369,46 +1920,39 @@ md_assemble (line)
 		  {
 		    if (i.disps[n]->X_op == O_constant)
 		      {
-			if (i.types[n] & Disp8)
+			if (i.types[n] & (Disp8 | Abs8))
 			  {
-			    insn_size += 1;
 			    p = frag_more (1);
+			    insn_size += 1;
 			    md_number_to_chars (p,
 						(valueT) i.disps[n]->X_add_number,
 						1);
 			  }
-			else if (i.types[n] & Disp16)
+			else if (i.types[n] & (Disp16 | Abs16))
 			  {
-			    insn_size += 2;
 			    p = frag_more (2);
+			    insn_size += 2;
 			    md_number_to_chars (p,
 						(valueT) i.disps[n]->X_add_number,
 						2);
 			  }
 			else
-			  {	/* Disp32 */
-			    insn_size += 4;
+			  {	/* Disp32|Abs32 */
 			    p = frag_more (4);
+			    insn_size += 4;
 			    md_number_to_chars (p,
 						(valueT) i.disps[n]->X_add_number,
 						4);
 			  }
 		      }
-		    else if (i.types[n] & Disp32)
-		      {
-			insn_size += 4;
-			p = frag_more (4);
-			fix_new_exp (frag_now, p - frag_now->fr_literal, 4,
-				     i.disps[n], 0,
-				     TC_RELOC (i.disp_reloc[n], BFD_RELOC_32));
-		      }
 		    else
-		      { /* must be Disp16 */
-			insn_size += 2;
-			p = frag_more (2);
-			fix_new_exp (frag_now, p - frag_now->fr_literal, 2,
-				     i.disps[n], 0,
-				     TC_RELOC (i.disp_reloc[n], BFD_RELOC_16));
+		      {		/* not absolute_section */
+			/* need a 32-bit fixup (don't support 8bit non-absolute disps) */
+			p = frag_more (4);
+			insn_size += 4;
+			fix_new_exp (frag_now, p - frag_now->fr_literal, 4,
+					    i.disps[n], 0, 
+					    TC_RELOC(i.disp_reloc[n], BFD_RELOC_32));
 		      }
 		  }
 	      }
@@ -2427,24 +1971,24 @@ md_assemble (line)
 		      {
 			if (i.types[n] & (Imm8 | Imm8S))
 			  {
-			    insn_size += 1;
 			    p = frag_more (1);
+			    insn_size += 1;
 			    md_number_to_chars (p,
 						(valueT) i.imms[n]->X_add_number,
 						1);
 			  }
 			else if (i.types[n] & Imm16)
 			  {
-			    insn_size += 2;
 			    p = frag_more (2);
+			    insn_size += 2;
 			    md_number_to_chars (p,
 						(valueT) i.imms[n]->X_add_number,
 						2);
 			  }
 			else
 			  {
-			    insn_size += 4;
 			    p = frag_more (4);
+			    insn_size += 4;
 			    md_number_to_chars (p,
 						(valueT) i.imms[n]->X_add_number,
 						4);
@@ -2465,9 +2009,9 @@ md_assemble (line)
 			  size = 2;
 			else
 			  size = 4;
-			insn_size += size;
-			p = frag_more (size);
 			r_type = reloc (size, 0, i.disp_reloc[0]);
+			p = frag_more (size);
+			insn_size += size;
 #ifdef BFD_ASSEMBLER
 			if (r_type == BFD_RELOC_32
 			    && GOT_symbol
@@ -2498,1004 +2042,201 @@ md_assemble (line)
   }
 }
 
-static int i386_is_reg PARAMS ((char *));
-
-static int
-i386_is_reg (reg_string)
-     char *reg_string;
-{
-  register char *s = reg_string;
-  register char *p;
-  char reg_name_given[MAX_REG_NAME_SIZE + 1];
-
-  if (is_space_char (*s))
-    ++s;
-
-  p = reg_name_given;
-  while ((*p++ = register_chars[(unsigned char) *s++]) != '\0')
-    if (p >= reg_name_given + MAX_REG_NAME_SIZE)
-      return 0;
-
-  if (!hash_find (reg_hash, reg_name_given))
-    return 0;
-  else
-    return 1;
-}
- 
-static int i386_immediate PARAMS ((char *));
-
-static int
-i386_immediate (imm_start)
-     char *imm_start;
-{
-  char *save_input_line_pointer;
-  segT exp_seg = 0;
-  expressionS * exp;
-
-  if (i.imm_operands == MAX_IMMEDIATE_OPERANDS)
-    {
-      as_bad (_("Only 1 or 2 immediate operands are allowed"));
-      return 0;
-    }
-
-  exp = &im_expressions[i.imm_operands++];
-  i.imms[this_operand] = exp;
-
-  if (is_space_char (*imm_start))
-    ++imm_start;
-
-  save_input_line_pointer = input_line_pointer;
-  input_line_pointer = imm_start;
-
-#ifndef LEX_AT
-    {
-      /*
-       * We can have operands of the form
-       *   <symbol>@GOTOFF+<nnn>
-       * Take the easy way out here and copy everything
-       * into a temporary buffer...
-       */
-      register char *cp;
-
-      cp = strchr (input_line_pointer, '@');
-      if (cp != NULL)
-        {
-	  char *tmpbuf;
-	  int len, first;
-
-	  /* GOT relocations are not supported in 16 bit mode */
-	  if (flag_16bit_code)
-	    as_bad (_("GOT relocations not supported in 16 bit mode"));
-
-	  if (GOT_symbol == NULL)
-	    GOT_symbol = symbol_find_or_make (GLOBAL_OFFSET_TABLE_NAME);
-
-	  if (strncmp (cp + 1, "PLT", 3) == 0)
-	    {
-	      i.disp_reloc[this_operand] = BFD_RELOC_386_PLT32;
-	      len = 3;
-	    }
-	  else if (strncmp (cp + 1, "GOTOFF", 6) == 0)
-	    {
-	      i.disp_reloc[this_operand] = BFD_RELOC_386_GOTOFF;
-	      len = 6;
-	    }
-	  else if (strncmp (cp + 1, "GOT", 3) == 0)
-	    {
-	      i.disp_reloc[this_operand] = BFD_RELOC_386_GOT32;
-	      len = 3;
-	    }
-	  else
-	    as_bad (_("Bad reloc specifier in expression"));
-
-	  /* Replace the relocation token with ' ', so that errors like
-	     foo@GOTOFF1 will be detected.  */
-	  first = cp - input_line_pointer;
-	  tmpbuf = (char *) alloca (strlen(input_line_pointer));
-	  memcpy (tmpbuf, input_line_pointer, first);
-	  tmpbuf[first] = ' ';
-	  strcpy (tmpbuf + first + 1, cp + 1 + len);
-	  input_line_pointer = tmpbuf;
-	}
-    }
-#endif
-
-  exp_seg = expression (exp);
-
-  if (*input_line_pointer)
-    as_bad (_("Ignoring junk `%s' after expression"), input_line_pointer);
-
-  input_line_pointer = save_input_line_pointer;
-
-  if (exp->X_op == O_absent)
-    {
-      /* missing or bad expr becomes absolute 0 */
-      as_bad (_("Missing or invalid immediate expression `%s' taken as 0"),
-              imm_start);
-      exp->X_op = O_constant;
-      exp->X_add_number = 0;
-      exp->X_add_symbol = (symbolS *) 0;
-      exp->X_op_symbol = (symbolS *) 0;
-      i.types[this_operand] |= Imm;
-    }
-  else if (exp->X_op == O_constant)
-    {
-      i.types[this_operand] |=
-	smallest_imm_type ((long) exp->X_add_number);
-  
-      /* If a suffix is given, this operand may be shortended. */
-      switch (i.suffix)
-        {
-        case WORD_MNEM_SUFFIX:
-          i.types[this_operand] |= Imm16;
-          break;
-        case BYTE_MNEM_SUFFIX:
-          i.types[this_operand] |= Imm16 | Imm8 | Imm8S;
-          break;
-        }
-    }
-#ifdef OBJ_AOUT
-  else if (exp_seg != text_section
-           && exp_seg != data_section
-           && exp_seg != bss_section
-           && exp_seg != undefined_section
-#ifdef BFD_ASSEMBLER
-           && !bfd_is_com_section (exp_seg)
-#endif
-          )
-    {
-    seg_unimplemented:
-      as_bad (_("Unimplemented segment type %d in operand"), exp_seg);
-      return 0;
-    }
-#endif
-  else
-    {
-      /* This is an address.  The size of the address will be
-         determined later, depending on destination register,
-         suffix, or the default for the section.  We exclude
-         Imm8S here so that `push $foo' and other instructions
-         with an Imm8S form will use Imm16 or Imm32.  */
-      i.types[this_operand] |= (Imm8 | Imm16 | Imm32);
-    }
-
-  return 1;
-}
-
-static int i386_scale PARAMS ((char *));
-
-static int
-i386_scale (scale)
-     char *scale;
-{
-  if (!isdigit (*scale))
-    goto bad_scale;
-
-  switch (*scale)
-    {
-    case '0':
-    case '1':
-      i.log2_scale_factor = 0;
-      break;
-    case '2':
-      i.log2_scale_factor = 1;
-      break;
-    case '4':
-      i.log2_scale_factor = 2;
-      break;
-    case '8':
-      i.log2_scale_factor = 3;
-      break;
-    default:
-    bad_scale:
-      as_bad (_("expecting scale factor of 1, 2, 4, or 8: got `%s'"),
-              scale);
-      return 0;
-    }
-  if (i.log2_scale_factor != 0 && ! i.index_reg)
-    {
-      as_warn (_("scale factor of %d without an index register"),
-               1 << i.log2_scale_factor);
-#if SCALE1_WHEN_NO_INDEX
-      i.log2_scale_factor = 0;
-#endif
-    }
-  return 1;
-}
-
-static int i386_displacement PARAMS ((char *, char *));
-
-static int
-i386_displacement (disp_start, disp_end)
-     char *disp_start;
-     char *disp_end;
-{
-  register expressionS *exp;
-  segT exp_seg = 0;
-  char *save_input_line_pointer;
-  int bigdisp = Disp32;
-
-  /*  All of the pieces of the displacement expression are handled together. */
-  if (intel_syntax && i.disp_operands != 0)
-    return 1;
-
-  if (flag_16bit_code ^ (i.prefix[ADDR_PREFIX] != 0))
-    bigdisp = Disp16;
-  i.types[this_operand] |= bigdisp;
-
-  exp = &disp_expressions[i.disp_operands];
-  i.disps[this_operand] = exp;
-  i.disp_reloc[this_operand] = NO_RELOC;
-  i.disp_operands++;
-  save_input_line_pointer = input_line_pointer;
-  input_line_pointer = disp_start;
-  END_STRING_AND_SAVE (disp_end);
-
-#ifndef GCC_ASM_O_HACK
-#define GCC_ASM_O_HACK 0
-#endif
-#if GCC_ASM_O_HACK
-  END_STRING_AND_SAVE (disp_end + 1);
-  if ((i.types[this_operand] & BaseIndex) != 0
-       && displacement_string_end[-1] == '+')
-    {
-      /* This hack is to avoid a warning when using the "o"
-         constraint within gcc asm statements.
-         For instance:
-
-        #define _set_tssldt_desc(n,addr,limit,type) \
-        __asm__ __volatile__ ( \
-        "movw %w2,%0\n\t" \
-        "movw %w1,2+%0\n\t" \
-        "rorl $16,%1\n\t" \
-        "movb %b1,4+%0\n\t" \
-        "movb %4,5+%0\n\t" \
-        "movb $0,6+%0\n\t" \
-        "movb %h1,7+%0\n\t" \
-        "rorl $16,%1" \
-        : "=o"(*(n)) : "q" (addr), "ri"(limit), "i"(type))
-
-        This works great except that the output assembler ends
-        up looking a bit weird if it turns out that there is
-        no offset.  You end up producing code that looks like:
-
-        #APP
-               movw $235,(%eax)
-               movw %dx,2+(%eax)
-               rorl $16,%edx
-               movb %dl,4+(%eax)
-               movb $137,5+(%eax)
-               movb $0,6+(%eax)
-               movb %dh,7+(%eax)
-               rorl $16,%edx
-        #NO_APP
-
-        So here we provide the missing zero.
-    */
-
-    *displacement_string_end = '0';
-    }
-#endif
-#ifndef LEX_AT
-    {
-      /*
-       * We can have operands of the form
-       *   <symbol>@GOTOFF+<nnn>
-       * Take the easy way out here and copy everything
-       * into a temporary buffer...
-       */
-      register char *cp;
-
-      cp = strchr (input_line_pointer, '@');
-      if (cp != NULL)
-        {
-	  char *tmpbuf;
-	  int len, first;
-
-	 /* GOT relocations are not supported in 16 bit mode */
-	 if (flag_16bit_code)
-	   as_bad (_("GOT relocations not supported in 16 bit mode"));
-
-	  if (GOT_symbol == NULL)
-	    GOT_symbol = symbol_find_or_make (GLOBAL_OFFSET_TABLE_NAME);
-
-	  if (strncmp (cp + 1, "PLT", 3) == 0)
-	    {
-	      i.disp_reloc[this_operand] = BFD_RELOC_386_PLT32;
-	      len = 3;
-	    }
-	  else if (strncmp (cp + 1, "GOTOFF", 6) == 0)
-	    {
-	      i.disp_reloc[this_operand] = BFD_RELOC_386_GOTOFF;
-	      len = 6;
-	    }
-	  else if (strncmp (cp + 1, "GOT", 3) == 0)
-	    {
-	      i.disp_reloc[this_operand] = BFD_RELOC_386_GOT32;
-	      len = 3;
-	    }
-	  else
-	    as_bad (_("Bad reloc specifier in expression"));
-
-	  /* Replace the relocation token with ' ', so that errors like
-	     foo@GOTOFF1 will be detected.  */
-	  first = cp - input_line_pointer;
-	  tmpbuf = (char *) alloca (strlen(input_line_pointer));
-	  memcpy (tmpbuf, input_line_pointer, first);
-	  tmpbuf[first] = ' ';
-	  strcpy (tmpbuf + first + 1, cp + 1 + len);
-	  input_line_pointer = tmpbuf;
-	}
-    }
-#endif
-
-    exp_seg = expression (exp);
-
-#ifdef BFD_ASSEMBLER
-    /* We do this to make sure that the section symbol is in
-       the symbol table.  We will ultimately change the relocation
-       to be relative to the beginning of the section */
-    if (i.disp_reloc[this_operand] == BFD_RELOC_386_GOTOFF)
-      {
-        if (S_IS_LOCAL(exp->X_add_symbol)
-            && S_GET_SEGMENT (exp->X_add_symbol) != undefined_section)
-          section_symbol(exp->X_add_symbol->bsym->section);
-        assert (exp->X_op == O_symbol);
-        exp->X_op = O_subtract;
-        exp->X_op_symbol = GOT_symbol;
-        i.disp_reloc[this_operand] = BFD_RELOC_32;
-      }
-#endif
-
-     if (*input_line_pointer)
-       as_bad (_("Ignoring junk `%s' after expression"),
-               input_line_pointer);
-#if GCC_ASM_O_HACK
-     RESTORE_END_STRING (disp_end + 1);
-#endif
-     RESTORE_END_STRING (disp_end);
-     input_line_pointer = save_input_line_pointer;
-
-     if (exp->X_op == O_constant)
-       {
-         if (fits_in_signed_byte (exp->X_add_number))
-           i.types[this_operand] |= Disp8;
-       }
-#ifdef OBJ_AOUT
-     else if (exp_seg != text_section
-              && exp_seg != data_section
-              && exp_seg != bss_section
-              && exp_seg != undefined_section)
-            {
-              as_bad (_ ("Unimplemented segment type %d in operand"), exp_seg);
-              return 0;
-            }
-#endif
-  return 1;
-}
-
-static int i386_operand_modifier PARAMS ((char **, int));
-
-static int
-i386_operand_modifier (op_string, got_a_float)
-     char **op_string;
-     int got_a_float;
-{
-    if (!strncasecmp (*op_string, "BYTE PTR", 8))
-      {
-        i.suffix = BYTE_MNEM_SUFFIX;
-        *op_string += 8;
-        return BYTE_PTR;
-
-      }
-    else if (!strncasecmp (*op_string, "WORD PTR", 8))
-      {
-        i.suffix = WORD_MNEM_SUFFIX;
-        *op_string += 8;
-        return WORD_PTR;
-      }
-
-    else if (!strncasecmp (*op_string, "DWORD PTR", 9))
-      {
-        if (got_a_float)
-          i.suffix = SHORT_MNEM_SUFFIX;
-        else
-          i.suffix = DWORD_MNEM_SUFFIX;
-        *op_string += 9;
-        return DWORD_PTR;
-      }
-
-    else if (!strncasecmp (*op_string, "QWORD PTR", 9))
-      {
-        i.suffix = INTEL_DWORD_MNEM_SUFFIX;
-        *op_string += 9;
-        return QWORD_PTR;
-      }
-
-    else if (!strncasecmp (*op_string, "XWORD PTR", 9))
-      {
-        i.suffix = LONG_DOUBLE_MNEM_SUFFIX;
-        *op_string += 9;
-        return XWORD_PTR;
-      }
-
-    else if (!strncasecmp (*op_string, "SHORT", 5))
-      {
-        *op_string += 5;
-        return SHORT;
-      }
-
-    else if (!strncasecmp (*op_string, "OFFSET FLAT:", 12))
-      {
-        *op_string += 12;
-        return OFFSET_FLAT;
-      }
-
-    else if (!strncasecmp (*op_string, "FLAT", 4))
-      {
-        *op_string += 4;
-        return FLAT;
-      }
-
-    else return NONE_FOUND;
-} 
-
-static char * build_displacement_string PARAMS ((int, char *));
-
-static char *
-build_displacement_string (initial_disp, op_string)
-     int initial_disp;
-     char *op_string;
-{
-  char *temp_string = (char *) malloc (strlen (op_string) + 1);
-  char *end_of_operand_string;
-  char *tc;
-  char *temp_disp;
-
-  temp_string[0] = '\0';
-  tc = end_of_operand_string = strchr (op_string, '[');
-  if ( initial_disp && !end_of_operand_string)
-    {
-      strcpy (temp_string, op_string);
-      return (temp_string);
-    }
-
-  /* Build the whole displacement string */
-  if (initial_disp)
-    {
-      strncpy (temp_string, op_string, end_of_operand_string - op_string);
-      temp_string[end_of_operand_string - op_string] = '\0';
-      temp_disp = tc;
-    }
-  else 
-    temp_disp = op_string;
-
-  while (*temp_disp != '\0')
-    {
-      int add_minus = (*temp_disp == '-');
-
-      if (*temp_disp == '+' || *temp_disp == '-' || *temp_disp == '[')
-        temp_disp++;
-
-      if (is_space_char (*temp_disp))
-        temp_disp++;
-
-      /* Don't consider registers */
-      if (*temp_disp != REGISTER_PREFIX
-          && !(allow_naked_reg && i386_is_reg (temp_disp)))
-        {
-          char *string_start = temp_disp;
-
-          while (*temp_disp != ']'
-                 && *temp_disp != '+'
-                 && *temp_disp != '-'
-                 && *temp_disp != '*')
-            ++temp_disp;
-
-          if (add_minus)
-            strcat (temp_string, "-");
-          else
-            strcat (temp_string, "+");
-
-          strncat (temp_string, string_start, temp_disp - string_start);
-          if (*temp_disp == '+' || *temp_disp == '-')
-            --temp_disp;
-        }
-
-      while (*temp_disp != '\0'
-             && *temp_disp != '+'
-             && *temp_disp != '-')
-        ++temp_disp;
-    }
-
-  return temp_string;
-}
-
-static int i386_parse_seg PARAMS ((char *));
-
-static int
-i386_parse_seg (op_string)
-     char *op_string;
-{
-  if (is_space_char (*op_string))
-    ++op_string;
-
-  /* Should be one of es, cs, ss, ds fs or gs */
-  switch (*op_string++)
-    {
-    case 'e':
-      i.seg[i.mem_operands] = &es;
-      break;
-    case 'c':
-      i.seg[i.mem_operands] = &cs;
-      break;
-    case 's':
-      i.seg[i.mem_operands] = &ss;
-      break;
-    case 'd':
-      i.seg[i.mem_operands] = &ds;
-      break;
-    case 'f':
-      i.seg[i.mem_operands] = &fs;
-      break;
-    case 'g':
-      i.seg[i.mem_operands] = &gs;
-      break;
-    default:
-      as_bad (_("bad segment name `%s'"), op_string);
-      return 0;
-    }
-
-  if (*op_string++ != 's')
-    {
-       as_bad (_("bad segment name `%s'"), op_string);
-       return 0;
-    }
-
-  if (is_space_char (*op_string))
-    ++op_string;
-
-  if (*op_string != ':')
-    {
-       as_bad (_("bad segment name `%s'"), op_string);
-       return 0;
-    }
-
-  return 1; 
-  
-}
-
-static int i386_intel_memory_operand PARAMS ((char *));
-
-static int
-i386_intel_memory_operand (op_string)
-     char *op_string;
-{
-
-  char *end_of_operand_string;
-
-  if (is_digit_char (*op_string)
-      && strchr (op_string, '[') == 0)
-    {
-      if (!i386_immediate (op_string))
-        return 0;
-      else
-        return 1;
-    }
-
-  /* Look for displacement preceding open bracket */
-  if (*op_string != '[')
-    {
-      char *end_seg;
-      char *temp_string;
-
-      end_seg = strchr (op_string, ':');
-      if (end_seg)
-        {
-           if (!i386_parse_seg (op_string))
-             return 0;
-           op_string = end_seg + 1;
-        }
-
-      temp_string = build_displacement_string (true, op_string);
-      if (!i386_displacement (temp_string, temp_string + strlen (temp_string)))
-        return 0;
-
-      end_of_operand_string = strchr (op_string, '[');
-      if (!end_of_operand_string)
-        end_of_operand_string = op_string + strlen (op_string);
-
-      if (is_space_char (*end_of_operand_string))
-        --end_of_operand_string;
-
-      op_string = end_of_operand_string;
-     }
-
-  if (*op_string == '[')
-    {
-      ++op_string;
-
-      /* Pick off each component and figure out where it belongs */
-
-      end_of_operand_string = op_string;
-
-      while (*op_string != ']')
-        {
-
-          while (*end_of_operand_string != '+'
-                 && *end_of_operand_string != '-'
-                 && *end_of_operand_string != '*'
-                 && *end_of_operand_string != ']')
-            end_of_operand_string++;
-
-          if (*op_string == '+')
-            {
-              char *temp_string = op_string + 1;
-              if (is_space_char (*temp_string))
-                ++temp_string;
-              if (*temp_string == REGISTER_PREFIX
-                  || (allow_naked_reg && i386_is_reg (temp_string)))
-                ++op_string;
-            }
-
-          if (*op_string == REGISTER_PREFIX
-              || (allow_naked_reg && i386_is_reg (op_string)))
-            {
-              const reg_entry *temp_reg;
-              char *end_op;
-
-              END_STRING_AND_SAVE (end_of_operand_string);
-              temp_reg = parse_register (op_string, &end_op);
-              RESTORE_END_STRING (end_of_operand_string);
-
-              if (temp_reg == NULL)
-                return 0;
-
-              if (i.base_reg == NULL)
-                i.base_reg = temp_reg;
-              else
-                i.index_reg = temp_reg;
-
-              i.types[this_operand] |= BaseIndex;
-
-            }
-          else if (is_digit_char (*op_string) || *op_string == '+' || *op_string == '-')
-            {
-
-              char *temp_string = build_displacement_string (false, op_string);
-
-              if (*temp_string == '+')
-                ++temp_string;
-
-              if (!i386_displacement (temp_string, temp_string + strlen (temp_string)))
-                return 0;
-             
-              ++op_string;
-              end_of_operand_string = op_string;
-              while (*end_of_operand_string != ']'
-                     && *end_of_operand_string != '+'
-                     && *end_of_operand_string != '-'
-                     && *end_of_operand_string != '*')
-               ++end_of_operand_string;
-            }
-          else if (*op_string == '*')
-            {
-              ++op_string;
-
-              if (i.base_reg && !i.index_reg)
-                {
-                  i.index_reg = i.base_reg;
-                  i.base_reg = 0;
-                }
-
-              if (!i386_scale (op_string))
-                return 0;
-            }
-          op_string = end_of_operand_string;
-          ++end_of_operand_string;
-        }
-    }
-
-  return 1;
-}
-
-static int i386_intel_operand PARAMS ((char *, int));
-
-static int
-i386_intel_operand (operand_string, got_a_float)
-     char *operand_string;
-     int got_a_float;
-{
-  char *op_string = operand_string;
-
-  int operand_modifier = i386_operand_modifier (&op_string, got_a_float);
-  if (is_space_char (*op_string))
-    ++op_string;
-
-  switch (operand_modifier)
-    {
-    case BYTE_PTR:
-    case WORD_PTR:
-    case DWORD_PTR:
-    case QWORD_PTR:
-    case XWORD_PTR:
-      if ((i.mem_operands == 1
-           && (current_templates->start->opcode_modifier & IsString) == 0)
-          || i.mem_operands == 2)
-        {
-          as_bad (_("too many memory references for `%s'"),
-                  current_templates->start->name);
-          return 0;
-        }
-
-      if (!i386_intel_memory_operand (op_string))
-        return 0;
-
-      i.mem_operands++;
-      break;
-
-    case FLAT:
-
-    case OFFSET_FLAT:
-      if (!i386_immediate (op_string))
-        return 0;
-      break;
-
-    case SHORT:
-
-    case NONE_FOUND:
-    /* Should be register or immediate */
-    if (is_digit_char (*op_string)
-        && strchr (op_string, '[') == 0)
-      {
-      if (!i386_immediate (op_string))
-        return 0;
-      }
-    else if (*op_string == REGISTER_PREFIX
-             || (allow_naked_reg
-	         && i386_is_reg (op_string)))
-      {
-
-        register const reg_entry * r;
-        char *end_op;
-
-        r = parse_register (op_string, &end_op);
-        if (r == NULL)
-          return 0;
-
-        /* Check for a segment override by searching for ':' after a
-           segment register.  */
-        op_string = end_op;
-        if (is_space_char (*op_string))
-          ++op_string;
-        if (*op_string == ':' && (r->reg_type & (SReg2 | SReg3)))
-          {
-            switch (r->reg_num)
-              {
-              case 0:
-                i.seg[i.mem_operands] = &es;
-                break;
-              case 1:
-                i.seg[i.mem_operands] = &cs;
-                break;
-              case 2:
-                i.seg[i.mem_operands] = &ss;
-                break;
-              case 3:
-                i.seg[i.mem_operands] = &ds;
-                break;
-              case 4:
-                i.seg[i.mem_operands] = &fs;
-                break;
-              case 5:
-                i.seg[i.mem_operands] = &gs;
-                break;
-              }
-
-          }
-        i.types[this_operand] |= r->reg_type & ~BaseIndex;
-        i.regs[this_operand] = r;
-        i.reg_operands++;
-      }
-
-    else 
-      {
-
-        if (!i386_intel_memory_operand (op_string))
-          return 0;
-
-        i.mem_operands++;
-      }
-    break;
-
-  }  /* end switch */
-  /* Special case for (%dx) while doing input/output op.  */
-  if (i.base_reg
-      && i.base_reg->reg_type == (Reg16 | InOutPortReg)
-      && i.index_reg == 0
-      && i.log2_scale_factor == 0
-      && i.seg[i.mem_operands] == 0
-      && (i.types[this_operand] & Disp) == 0)
-     {
-       i.types[this_operand] = InOutPortReg;
-       return 1;
-     }
-  /* Make sure the memory operand we've been dealt is valid.  */
-  if (flag_16bit_code ^ (i.prefix[ADDR_PREFIX] != 0))
-    {
-      if ((i.base_reg
-	   && ((i.base_reg->reg_type & (Reg16|BaseIndex))
-		!= (Reg16|BaseIndex)))
-	      || (i.index_reg
-		  && (((i.index_reg->reg_type & (Reg16|BaseIndex))
-		       != (Reg16|BaseIndex))
-		      || ! (i.base_reg
-			    && i.base_reg->reg_num < 6
-			    && i.index_reg->reg_num >= 6
-			    && i.log2_scale_factor == 0))))
-	 {
-	   as_bad (_("`%s' is not a valid %s bit base/index expression"),
-                   operand_string, "16");
-           return 0;
-	 }
-    }
-      else
-	{
-	  if ((i.base_reg
-	       && (i.base_reg->reg_type & Reg32) == 0)
-	      || (i.index_reg
-		  && ((i.index_reg->reg_type & (Reg32|BaseIndex))
-		      != (Reg32|BaseIndex))))
-	    {
-	      as_bad (_("`%s' is not a valid %s bit base/index expression"),
-		      operand_string, "32");
-	      return 0;
-	    }
-	}
-  return 1;
-}
-
 /* Parse OPERAND_STRING into the i386_insn structure I.  Returns non-zero
    on error. */
-
-static int i386_operand PARAMS ((char *));
 
 static int
 i386_operand (operand_string)
      char *operand_string;
 {
-  char *op_string = operand_string;
+  register char *op_string = operand_string;
 
-  if (is_space_char (*op_string))
-    ++op_string;
+  /* Address of '\0' at end of operand_string. */
+  char *end_of_operand_string = operand_string + strlen (operand_string);
+
+  /* Start and end of displacement string expression (if found). */
+  char *displacement_string_start = NULL;
+  char *displacement_string_end = NULL;
 
   /* We check for an absolute prefix (differentiating,
      for example, 'jmp pc_relative_label' from 'jmp *absolute_label'. */
   if (*op_string == ABSOLUTE_PREFIX)
     {
-      ++op_string;
-      if (is_space_char (*op_string))
-        ++op_string;
+      op_string++;
       i.types[this_operand] |= JumpAbsolute;
     }
 
   /* Check if operand is a register. */
-  if (*op_string == REGISTER_PREFIX
-      || (allow_naked_reg && i386_is_reg (op_string)))
+  if (*op_string == REGISTER_PREFIX)
     {
-      register const reg_entry *r;
-      char *end_op;
-
-      r = parse_register (op_string, &end_op);
-      if (r == NULL)
-        return 0;
-
-      /* Check for a segment override by searching for ':' after a
-	 segment register.  */
-      op_string = end_op;
-      if (is_space_char (*op_string))
-        ++op_string;
-      if (*op_string == ':' && (r->reg_type & (SReg2 | SReg3)))
-        {
-          switch (r->reg_num)
-            {
-            case 0:
-	      i.seg[i.mem_operands] = &es;
+      register reg_entry *r;
+      if (!(r = parse_register (op_string)))
+	{
+	  as_bad ("bad register name ('%s')", op_string);
+	  return 0;
+	}
+      /* Check for segment override, rather than segment register by
+	 searching for ':' after %<x>s where <x> = s, c, d, e, f, g. */
+      if ((r->reg_type & (SReg2 | SReg3)) && op_string[3] == ':')
+	{
+	  switch (r->reg_num)
+	    {
+	    case 0:
+	      i.seg = (seg_entry *) & es;
 	      break;
 	    case 1:
-	      i.seg[i.mem_operands] = &cs;
+	      i.seg = (seg_entry *) & cs;
 	      break;
 	    case 2:
-	      i.seg[i.mem_operands] = &ss;
+	      i.seg = (seg_entry *) & ss;
 	      break;
 	    case 3:
-	      i.seg[i.mem_operands] = &ds;
+	      i.seg = (seg_entry *) & ds;
 	      break;
 	    case 4:
-	      i.seg[i.mem_operands] = &fs;
+	      i.seg = (seg_entry *) & fs;
 	      break;
 	    case 5:
-	      i.seg[i.mem_operands] = &gs;
+	      i.seg = (seg_entry *) & gs;
 	      break;
 	    }
-
-	  /* Skip the ':' and whitespace.  */
-	  ++op_string;
-	  if (is_space_char (*op_string))
-	    ++op_string;
-
-	  /* Pretend given string starts here. */
-	  operand_string = op_string;
-	  if (!is_digit_char (*op_string)
-	      && !is_identifier_char (*op_string)
-	      && *op_string != '('
-	      && *op_string != ABSOLUTE_PREFIX)
+	  op_string += 4;	/* skip % <x> s : */
+	  operand_string = op_string;	/* Pretend given string starts here. */
+	  if (!is_digit_char (*op_string) && !is_identifier_char (*op_string)
+	      && *op_string != '(' && *op_string != ABSOLUTE_PREFIX)
 	    {
-	      as_bad (_("bad memory operand `%s'"), op_string);
+	      as_bad ("bad memory operand after segment override");
 	      return 0;
 	    }
 	  /* Handle case of %es:*foo. */
 	  if (*op_string == ABSOLUTE_PREFIX)
 	    {
-	      ++op_string;
-	      if (is_space_char (*op_string))
-		++op_string;
+	      op_string++;
 	      i.types[this_operand] |= JumpAbsolute;
 	    }
 	  goto do_memory_reference;
 	}
-      if (*op_string)
-	{
-	  as_bad (_("Junk `%s' after register"), op_string);
-	  return 0;
-	}
-      i.types[this_operand] |= r->reg_type & ~BaseIndex;
+      i.types[this_operand] |= r->reg_type;
       i.regs[this_operand] = r;
       i.reg_operands++;
     }
   else if (*op_string == IMMEDIATE_PREFIX)
     {				/* ... or an immediate */
-      ++op_string;
-      if (!i386_immediate (op_string))
-        return 0;
+      char *save_input_line_pointer;
+      segT exp_seg = 0;
+      expressionS *exp;
+
+      if (i.imm_operands == MAX_IMMEDIATE_OPERANDS)
+	{
+	  as_bad ("only 1 or 2 immediate operands are allowed");
+	  return 0;
+	}
+
+      exp = &im_expressions[i.imm_operands++];
+      i.imms[this_operand] = exp;
+      save_input_line_pointer = input_line_pointer;
+      input_line_pointer = ++op_string;	/* must advance op_string! */
+      SKIP_WHITESPACE ();
+      exp_seg = expression (exp);
+      if (*input_line_pointer != '\0')
+	{
+	  /* This should be as_bad, but some versions of gcc, up to
+             about 2.8 and egcs 1.01, generate a bogus @GOTOFF(%ebx)
+             in certain cases.  Oddly, the code in question turns out
+             to work correctly anyhow, so we make this just a warning
+             until those versions of gcc are obsolete.  */
+	  as_warn ("warning: unrecognized characters `%s' in expression",
+		   input_line_pointer);
+	}
+      input_line_pointer = save_input_line_pointer;
+
+      if (exp->X_op == O_absent)
+	{
+	  /* missing or bad expr becomes absolute 0 */
+	  as_bad ("missing or invalid immediate expression '%s' taken as 0",
+		  operand_string);
+	  exp->X_op = O_constant;
+	  exp->X_add_number = 0;
+	  exp->X_add_symbol = (symbolS *) 0;
+	  exp->X_op_symbol = (symbolS *) 0;
+	  i.types[this_operand] |= Imm;
+	}
+      else if (exp->X_op == O_constant)
+	{
+	  i.types[this_operand] |=
+	    smallest_imm_type ((unsigned long) exp->X_add_number);
+	}
+#ifdef OBJ_AOUT
+      else if (exp_seg != text_section
+	       && exp_seg != data_section
+	       && exp_seg != bss_section
+	       && exp_seg != undefined_section
+#ifdef BFD_ASSEMBLER
+	       && ! bfd_is_com_section (exp_seg)
+#endif
+	       )
+	{
+	seg_unimplemented:
+	  as_bad ("Unimplemented segment type %d in parse_operand", exp_seg);
+	  return 0;
+	}
+#endif
+      else
+	{
+	  /* this is an address ==> 32bit */
+	  i.types[this_operand] |= Imm32;
+	}
+      /* shorten this type of this operand if the instruction wants
+       * fewer bits than are present in the immediate.  The bit field
+       * code can put out 'andb $0xffffff, %al', for example.   pace
+       * also 'movw $foo,(%eax)'
+       */
+      switch (i.suffix)
+	{
+	case WORD_OPCODE_SUFFIX:
+	  i.types[this_operand] |= Imm16;
+	  break;
+	case BYTE_OPCODE_SUFFIX:
+	  i.types[this_operand] |= Imm16 | Imm8 | Imm8S;
+	  break;
+	}
     }
-  else if (is_digit_char (*op_string) 
-           || is_identifier_char (*op_string)
-	   || *op_string == '(' )
+  else if (is_digit_char (*op_string) || is_identifier_char (*op_string)
+	   || *op_string == '(')
     {
       /* This is a memory reference of some sort. */
-      char *end_of_operand_string;
       register char *base_string;
-      int found_base_index_form;
-
-      /* Start and end of displacement string expression (if found). */
-      char *displacement_string_start;
-      char *displacement_string_end;
+      unsigned int found_base_index_form;
 
     do_memory_reference:
-
-      if ((i.mem_operands == 1
-	   && (current_templates->start->opcode_modifier & IsString) == 0)
-	  || i.mem_operands == 2)
+      if (i.mem_operands == MAX_MEMORY_OPERANDS)
 	{
-	  as_bad (_("too many memory references for `%s'"),
-		  current_templates->start->name);
+	  as_bad ("more than 1 memory reference in instruction");
 	  return 0;
+	}
+      i.mem_operands++;
+
+      /* Determine type of memory operand from opcode_suffix;
+	 no opcode suffix implies general memory references. */
+      switch (i.suffix)
+	{
+	case BYTE_OPCODE_SUFFIX:
+	  i.types[this_operand] |= Mem8;
+	  break;
+	case WORD_OPCODE_SUFFIX:
+	  i.types[this_operand] |= Mem16;
+	  break;
+	case DWORD_OPCODE_SUFFIX:
+	default:
+	  i.types[this_operand] |= Mem32;
 	}
 
       /* Check for base index form.  We detect the base index form by
 	 looking for an ')' at the end of the operand, searching
 	 for the '(' matching it, and finding a REGISTER_PREFIX or ','
-	 after the '('.  */
+	 after it. */
+      base_string = end_of_operand_string - 1;
       found_base_index_form = 0;
-      end_of_operand_string = op_string + strlen (op_string);
-
-      --end_of_operand_string;
-      if (is_space_char (*end_of_operand_string))
-	--end_of_operand_string;
-
-      base_string = end_of_operand_string;
-
       if (*base_string == ')')
 	{
 	  unsigned int parens_balanced = 1;
@@ -3510,19 +2251,8 @@ i386_operand (operand_string)
 		parens_balanced--;
 	    }
 	  while (parens_balanced);
-
-	  /* If there is a displacement set-up for it to be parsed later. */
-	  displacement_string_start = op_string;
-	  displacement_string_end = base_string;
-
-	  /* Skip past '(' and whitespace.  */
-	  ++base_string;
-	  if (is_space_char (*base_string))
-	    ++base_string;
-
-	  if (*base_string == REGISTER_PREFIX
-	      || (allow_naked_reg && i386_is_reg (base_string))
-	      || *base_string == ',')
+	  base_string++;	/* Skip past '('. */
+	  if (*base_string == REGISTER_PREFIX || *base_string == ',')
 	    found_base_index_form = 1;
 	}
 
@@ -3532,158 +2262,272 @@ i386_operand (operand_string)
       if (!found_base_index_form)
 	{
 	  displacement_string_start = op_string;
-	  displacement_string_end = end_of_operand_string + 1;
+	  displacement_string_end = end_of_operand_string;
 	}
       else
 	{
+	  char *base_reg_name, *index_reg_name, *num_string;
+	  int num;
+
 	  i.types[this_operand] |= BaseIndex;
+
+	  /* If there is a displacement set-up for it to be parsed later. */
+	  if (base_string != op_string + 1)
+	    {
+	      displacement_string_start = op_string;
+	      displacement_string_end = base_string - 1;
+	    }
 
 	  /* Find base register (if any). */
 	  if (*base_string != ',')
 	    {
-	      char *end_op;
-
-	      /* Trim off the closing ')' so that parse_register won't
-		 see it.  */
-	      END_STRING_AND_SAVE (end_of_operand_string);
-	      i.base_reg = parse_register (base_string, &end_op);
-	      RESTORE_END_STRING (end_of_operand_string);
-
-	      if (i.base_reg == NULL)
-		return 0;
-
-	      base_string = end_op;
-	      if (is_space_char (*base_string))
-		++base_string;
-	    }
-
-	  /* There may be an index reg or scale factor here.  */
-	  if (*base_string == ',')
-	    {
-	      ++base_string;
-	      if (is_space_char (*base_string))
-		++base_string;
-
-	      if (*base_string == REGISTER_PREFIX
-		  || (allow_naked_reg && i386_is_reg (base_string)))
+	      base_reg_name = base_string++;
+	      /* skip past register name & parse it */
+	      while (isalpha (*base_string))
+		base_string++;
+	      if (base_string == base_reg_name + 1)
 		{
-		  char *end_op;
-
-		  END_STRING_AND_SAVE (end_of_operand_string);
-		  i.index_reg = parse_register (base_string, &end_op);
-		  RESTORE_END_STRING (end_of_operand_string);
-
-		  if (i.index_reg == NULL)
-		    return 0;
-
-		  base_string = end_op;
-		  if (is_space_char (*base_string))
-		    ++base_string;
-		  if (*base_string == ',')
-		    {
-		      ++base_string;
-		      if (is_space_char (*base_string))
-			++base_string;
-		    }
-		  else if (*base_string != ')' )
-		    {
-		      as_bad (_("expecting `,' or `)' after index register in `%s'"),
-			      operand_string);
-		      return 0;
-		    }
-		}
-
-	      /* Check for scale factor. */
-	      if (isdigit ((unsigned char) *base_string))
-		{
-                  if (!i386_scale (base_string))
-                    return 0;
-
-		  ++base_string;
-		  if (is_space_char (*base_string))
-		    ++base_string;
-		  if (*base_string != ')')
-		    {
-		      as_bad (_("expecting `)' after scale factor in `%s'"),
-			      operand_string);
-		      return 0;
-		    }
-		}
-	      else if (!i.index_reg)
-		{
-		  as_bad (_("expecting index register or scale factor after `,'; got '%c'"),
-			  *base_string);
+		  as_bad ("can't find base register name after '(%c'",
+			  REGISTER_PREFIX);
 		  return 0;
 		}
+	      END_STRING_AND_SAVE (base_string);
+	      if (!(i.base_reg = parse_register (base_reg_name)))
+		{
+		  as_bad ("bad base register name ('%s')", base_reg_name);
+		  return 0;
+		}
+	      RESTORE_END_STRING (base_string);
 	    }
-	  else if (*base_string != ')')
+
+	  /* Now check seperator; must be ',' ==> index reg
+			   OR num ==> no index reg. just scale factor
+			   OR ')' ==> end. (scale factor = 1) */
+	  if (*base_string != ',' && *base_string != ')')
 	    {
-	      as_bad (_("expecting `,' or `)' after base register in `%s'"),
+	      as_bad ("expecting ',' or ')' after base register in `%s'",
 		      operand_string);
 	      return 0;
 	    }
+
+	  /* There may index reg here; and there may be a scale factor. */
+	  if (*base_string == ',' && *(base_string + 1) == REGISTER_PREFIX)
+	    {
+	      index_reg_name = ++base_string;
+	      while (isalpha (*++base_string));
+	      END_STRING_AND_SAVE (base_string);
+	      if (!(i.index_reg = parse_register (index_reg_name)))
+		{
+		  as_bad ("bad index register name ('%s')", index_reg_name);
+		  return 0;
+		}
+	      RESTORE_END_STRING (base_string);
+	    }
+
+	  /* Check for scale factor. */
+	  if (*base_string == ',' && isdigit (*(base_string + 1)))
+	    {
+	      num_string = ++base_string;
+	      while (is_digit_char (*base_string))
+		base_string++;
+	      if (base_string == num_string)
+		{
+		  as_bad ("can't find a scale factor after ','");
+		  return 0;
+		}
+	      END_STRING_AND_SAVE (base_string);
+	      /* We've got a scale factor. */
+	      if (!sscanf (num_string, "%d", &num))
+		{
+		  as_bad ("can't parse scale factor from '%s'", num_string);
+		  return 0;
+		}
+	      RESTORE_END_STRING (base_string);
+	      switch (num)
+		{		/* must be 1 digit scale */
+		case 1:
+		  i.log2_scale_factor = 0;
+		  break;
+		case 2:
+		  i.log2_scale_factor = 1;
+		  break;
+		case 4:
+		  i.log2_scale_factor = 2;
+		  break;
+		case 8:
+		  i.log2_scale_factor = 3;
+		  break;
+		default:
+		  as_bad ("expecting scale factor of 1, 2, 4, 8; got %d", num);
+		  return 0;
+		}
+	    }
+	  else
+	    {
+	      if (!i.index_reg && *base_string == ',')
+		{
+		  as_bad ("expecting index register or scale factor after ','; got '%c'",
+			  *(base_string + 1));
+		  return 0;
+		}
+	    }
 	}
 
-      /* If there's an expression beginning the operand, parse it,
-	 assuming displacement_string_start and
-	 displacement_string_end are meaningful.  */
-      if (displacement_string_start != displacement_string_end)
+      /* If there's an expression begining the operand, parse it,
+	 assuming displacement_string_start and displacement_string_end
+	 are meaningful. */
+      if (displacement_string_start)
 	{
-          if (!i386_displacement (displacement_string_start, 
-                                  displacement_string_end))
-            return 0;
+	  register expressionS *exp;
+	  segT exp_seg = 0;
+	  char *save_input_line_pointer;
+	  exp = &disp_expressions[i.disp_operands];
+	  i.disps[this_operand] = exp;
+	  i.disp_reloc[this_operand] = NO_RELOC;
+	  i.disp_operands++;
+	  save_input_line_pointer = input_line_pointer;
+	  input_line_pointer = displacement_string_start;
+	  END_STRING_AND_SAVE (displacement_string_end);
+
+#ifndef LEX_AT
+	  {
+	    /*
+	     * We can have operands of the form
+	     *   <symbol>@GOTOFF+<nnn>
+	     * Take the easy way out here and copy everything
+	     * into a temporary buffer...
+	     */
+	    register char *cp;
+
+	    cp = strchr (input_line_pointer, '@');
+	    if (cp != NULL)
+	      {
+		char *tmpbuf;
+
+		if (GOT_symbol == NULL)
+		  GOT_symbol = symbol_find_or_make (GLOBAL_OFFSET_TABLE_NAME);
+
+		tmpbuf = (char *) alloca ((cp - input_line_pointer) + 20);
+
+		if (strncmp (cp + 1, "PLT", 3) == 0)
+		  {
+		    i.disp_reloc[this_operand] = BFD_RELOC_386_PLT32;
+		    *cp = '\0';
+		    strcpy (tmpbuf, input_line_pointer);
+		    strcat (tmpbuf, cp + 1 + 3);
+		    *cp = '@';
+		  }
+		else if (strncmp (cp + 1, "GOTOFF", 6) == 0)
+		  {
+		    i.disp_reloc[this_operand] = BFD_RELOC_386_GOTOFF;
+		    *cp = '\0';
+		    strcpy (tmpbuf, input_line_pointer);
+		    strcat (tmpbuf, cp + 1 + 6);
+		    *cp = '@';
+		  }
+		else if (strncmp (cp + 1, "GOT", 3) == 0)
+		  {
+		    i.disp_reloc[this_operand] = BFD_RELOC_386_GOT32;
+		    *cp = '\0';
+		    strcpy (tmpbuf, input_line_pointer);
+		    strcat (tmpbuf, cp + 1 + 3);
+		    *cp = '@';
+		  }
+		else
+		  as_bad ("Bad reloc specifier '%s' in expression", cp + 1);
+
+		input_line_pointer = tmpbuf;
+	      }
+	  }
+#endif
+
+	  exp_seg = expression (exp);
+
+#ifdef BFD_ASSEMBLER
+	  /* We do this to make sure that the section symbol is in
+	     the symbol table.  We will ultimately change the relocation
+	     to be relative to the beginning of the section */
+	  if (i.disp_reloc[this_operand] == BFD_RELOC_386_GOTOFF)
+	    {
+	      if (S_IS_LOCAL(exp->X_add_symbol)
+		  && S_GET_SEGMENT (exp->X_add_symbol) != undefined_section)
+		section_symbol(exp->X_add_symbol->bsym->section);
+	      assert (exp->X_op == O_symbol);
+	      exp->X_op = O_subtract;
+	      exp->X_op_symbol = GOT_symbol;
+	      i.disp_reloc[this_operand] = BFD_RELOC_32;
+	    }
+#endif
+
+	  if (*input_line_pointer)
+	    as_bad ("Ignoring junk '%s' after expression", input_line_pointer);
+	  RESTORE_END_STRING (displacement_string_end);
+	  input_line_pointer = save_input_line_pointer;
+	  if (exp->X_op == O_absent)
+	    {
+	      /* missing expr becomes absolute 0 */
+	      as_bad ("missing or invalid displacement '%s' taken as 0",
+		      operand_string);
+	      i.types[this_operand] |= (Disp | Abs);
+	      exp->X_op = O_constant;
+	      exp->X_add_number = 0;
+	      exp->X_add_symbol = (symbolS *) 0;
+	      exp->X_op_symbol = (symbolS *) 0;
+	    }
+	  else if (exp->X_op == O_constant)
+	    {
+	      i.types[this_operand] |= SMALLEST_DISP_TYPE (exp->X_add_number);
+	    }
+	  else if (exp_seg == text_section
+		   || exp_seg == data_section
+		   || exp_seg == bss_section
+		   || exp_seg == undefined_section)
+	    {
+	      i.types[this_operand] |= Disp32;
+	    }
+	  else
+	    {
+#ifndef OBJ_AOUT
+	      i.types[this_operand] |= Disp32;
+#else
+	      goto seg_unimplemented;
+#endif
+	    }
 	}
 
-      /* Special case for (%dx) while doing input/output op.  */
-      if (i.base_reg
-	  && i.base_reg->reg_type == (Reg16 | InOutPortReg)
-	  && i.index_reg == 0
-	  && i.log2_scale_factor == 0
-	  && i.seg[i.mem_operands] == 0
-	  && (i.types[this_operand] & Disp) == 0)
+      /* Make sure the memory operand we've been dealt is valid. */
+      if (i.base_reg && i.index_reg &&
+	  !(i.base_reg->reg_type & i.index_reg->reg_type & Reg))
 	{
-	  i.types[this_operand] = InOutPortReg;
+	  as_bad ("register size mismatch in (base,index,scale) expression");
+	  return 0;
+	}
+      /*
+       * special case for (%dx) while doing input/output op
+       */
+      if ((i.base_reg &&
+	   (i.base_reg->reg_type == (Reg16 | InOutPortReg)) &&
+	   (i.index_reg == 0)))
+	{
+	  i.types[this_operand] |= InOutPortReg;
 	  return 1;
 	}
-      /* Make sure the memory operand we've been dealt is valid.  */
-      if (flag_16bit_code ^ (i.prefix[ADDR_PREFIX] != 0))
+      if ((i.base_reg && (i.base_reg->reg_type & Reg32) == 0) ||
+	  (i.index_reg && (i.index_reg->reg_type & Reg32) == 0))
 	{
-	  if ((i.base_reg
-	       && ((i.base_reg->reg_type & (Reg16|BaseIndex))
-		   != (Reg16|BaseIndex)))
-	      || (i.index_reg
-		  && (((i.index_reg->reg_type & (Reg16|BaseIndex))
-		       != (Reg16|BaseIndex))
-		      || ! (i.base_reg
-			    && i.base_reg->reg_num < 6
-			    && i.index_reg->reg_num >= 6
-			    && i.log2_scale_factor == 0))))
-	    {
-	      as_bad (_("`%s' is not a valid %s bit base/index expression"),
-		      operand_string, "16");
-	      return 0;
-	    }
+	  as_bad ("base/index register must be 32 bit register");
+	  return 0;
 	}
-      else
+      if (i.index_reg && i.index_reg == esp)
 	{
-	  if ((i.base_reg
-	       && (i.base_reg->reg_type & Reg32) == 0)
-	      || (i.index_reg
-		  && ((i.index_reg->reg_type & (Reg32|BaseIndex))
-		      != (Reg32|BaseIndex))))
-	    {
-	      as_bad (_("`%s' is not a valid %s bit base/index expression"),
-		      operand_string, "32");
-	      return 0;
-	    }
+	  as_bad ("%s may not be used as an index register", esp->reg_name);
+	  return 0;
 	}
-      i.mem_operands++;
     }
   else
     {				/* it's not a memory operand; argh! */
-      as_bad (_("invalid char %s beginning operand %d `%s'"),
-	      output_invalid (*op_string),
-	      this_operand + 1,
+      as_bad ("invalid char %s begining %s operand '%s'",
+	      output_invalid (*op_string), ordinal_names[this_operand],
 	      op_string);
       return 0;
     }
@@ -3712,22 +2556,18 @@ md_estimate_size_before_relax (fragP, segment)
 
   old_fr_fix = fragP->fr_fix;
   opcode = (unsigned char *) fragP->fr_opcode;
-  /* We've already got fragP->fr_subtype right;  all we have to do is
-     check for un-relaxable symbols.  */
+  /* We've already got fragP->fr_subtype right;  all we have to do is check
+	   for un-relaxable symbols. */
   if (S_GET_SEGMENT (fragP->fr_symbol) != segment)
     {
       /* symbol is undefined in this segment */
-      int code16 = fragP->fr_subtype & CODE16;
-      int size = code16 ? 2 : 4;
-      int pcrel_reloc = code16 ? BFD_RELOC_16_PCREL : BFD_RELOC_32_PCREL;
-
       switch (opcode[0])
 	{
 	case JUMP_PC_RELATIVE:	/* make jmp (0xeb) a dword displacement jump */
 	  opcode[0] = 0xe9;	/* dword disp jmp */
-	  fragP->fr_fix += size;
-	  fix_new (fragP, old_fr_fix, size,
-		   fragP->fr_symbol,
+	  fragP->fr_fix += 4;
+	  fix_new (fragP, old_fr_fix, 4,
+				 fragP->fr_symbol,
 		   fragP->fr_offset, 1,
 		   (GOT_symbol && /* Not quite right - we should switch on
 				     presence of @PLT, but I cannot see how
@@ -3736,8 +2576,8 @@ md_estimate_size_before_relax (fragP, segment)
 				     get it right all of the time, but I
 				     think it does not matter that much, as
 				     this will be right most of the time. ERY*/
-		    S_GET_SEGMENT(fragP->fr_symbol) == undefined_section)
-		   ? BFD_RELOC_386_PLT32 : pcrel_reloc);
+		    S_GET_SEGMENT(fragP->fr_symbol) == undefined_section)?
+		   BFD_RELOC_386_PLT32 : BFD_RELOC_32_PCREL);
 	  break;
 
 	default:
@@ -3745,15 +2585,15 @@ md_estimate_size_before_relax (fragP, segment)
 			   the dword-displacement jump 0x0f8N */
 	  opcode[1] = opcode[0] + 0x10;
 	  opcode[0] = TWO_BYTE_OPCODE_ESCAPE;	/* two-byte escape */
-	  fragP->fr_fix += 1 + size;	/* we've added an opcode byte */
-	  fix_new (fragP, old_fr_fix + 1, size,
+	  fragP->fr_fix += 1 + 4;	/* we've added an opcode byte */
+	  fix_new (fragP, old_fr_fix + 1, 4,
 		   fragP->fr_symbol,
-		   fragP->fr_offset, 1,
+		   fragP->fr_offset, 1, 
 		   (GOT_symbol &&  /* Not quite right - we should switch on
 				     presence of @PLT, but I cannot see how
 				     to get to that from here.  ERY */
-		    S_GET_SEGMENT(fragP->fr_symbol) == undefined_section)
-		   ? BFD_RELOC_386_PLT32 : pcrel_reloc);
+		    S_GET_SEGMENT(fragP->fr_symbol) == undefined_section)?
+		   BFD_RELOC_386_PLT32 : BFD_RELOC_32_PCREL);
 	  break;
 	}
       frag_wane (fragP);
@@ -3809,38 +2649,38 @@ md_convert_frag (abfd, sec, fragP)
 
   switch (fragP->fr_subtype)
     {
-    case ENCODE_RELAX_STATE (COND_JUMP, SMALL):
-    case ENCODE_RELAX_STATE (COND_JUMP, SMALL16):
-    case ENCODE_RELAX_STATE (UNCOND_JUMP, SMALL):
-    case ENCODE_RELAX_STATE (UNCOND_JUMP, SMALL16):
+    case ENCODE_RELAX_STATE (COND_JUMP, BYTE):
+    case ENCODE_RELAX_STATE (UNCOND_JUMP, BYTE):
       /* don't have to change opcode */
       extension = 1;		/* 1 opcode + 1 displacement */
       where_to_put_displacement = &opcode[1];
       break;
 
-    case ENCODE_RELAX_STATE (COND_JUMP, BIG):
-      extension = 5;		/* 2 opcode + 4 displacement */
-      opcode[1] = opcode[0] + 0x10;
-      opcode[0] = TWO_BYTE_OPCODE_ESCAPE;
-      where_to_put_displacement = &opcode[2];
+    case ENCODE_RELAX_STATE (COND_JUMP, WORD):
+      opcode[1] = TWO_BYTE_OPCODE_ESCAPE;
+      opcode[2] = opcode[0] + 0x10;
+      opcode[0] = WORD_PREFIX_OPCODE;
+      extension = 4;		/* 3 opcode + 2 displacement */
+      where_to_put_displacement = &opcode[3];
       break;
 
-    case ENCODE_RELAX_STATE (UNCOND_JUMP, BIG):
-      extension = 4;		/* 1 opcode + 4 displacement */
-      opcode[0] = 0xe9;
-      where_to_put_displacement = &opcode[1];
-      break;
-
-    case ENCODE_RELAX_STATE (COND_JUMP, BIG16):
+    case ENCODE_RELAX_STATE (UNCOND_JUMP, WORD):
+      opcode[1] = 0xe9;
+      opcode[0] = WORD_PREFIX_OPCODE;
       extension = 3;		/* 2 opcode + 2 displacement */
-      opcode[1] = opcode[0] + 0x10;
-      opcode[0] = TWO_BYTE_OPCODE_ESCAPE;
       where_to_put_displacement = &opcode[2];
       break;
 
-    case ENCODE_RELAX_STATE (UNCOND_JUMP, BIG16):
-      extension = 2;		/* 1 opcode + 2 displacement */
+    case ENCODE_RELAX_STATE (COND_JUMP, DWORD):
+      opcode[1] = opcode[0] + 0x10;
+      opcode[0] = TWO_BYTE_OPCODE_ESCAPE;
+      extension = 5;		/* 2 opcode + 4 displacement */
+      where_to_put_displacement = &opcode[2];
+      break;
+
+    case ENCODE_RELAX_STATE (UNCOND_JUMP, DWORD):
       opcode[0] = 0xe9;
+      extension = 4;		/* 1 opcode + 4 displacement */
       where_to_put_displacement = &opcode[1];
       break;
 
@@ -3927,20 +2767,13 @@ md_apply_fix3 (fixP, valp, seg)
     {
 #ifndef OBJ_AOUT
       if (OUTPUT_FLAVOR == bfd_target_elf_flavour
-#ifdef TE_PE
-	  || OUTPUT_FLAVOR == bfd_target_coff_flavour
-#endif
-	  )
+	  || OUTPUT_FLAVOR == bfd_target_coff_flavour)
 	value += fixP->fx_where + fixP->fx_frag->fr_address;
 #endif
 #if defined (OBJ_ELF) || defined (OBJ_MAYBE_ELF)
       if (OUTPUT_FLAVOR == bfd_target_elf_flavour
 	  && (S_GET_SEGMENT (fixP->fx_addsy) == seg
-	      || (fixP->fx_addsy->bsym->flags & BSF_SECTION_SYM) != 0)
-	  && ! S_IS_EXTERNAL (fixP->fx_addsy)
-	  && ! S_IS_WEAK (fixP->fx_addsy)
-	  && S_IS_DEFINED (fixP->fx_addsy)
-	  && ! S_IS_COMMON (fixP->fx_addsy))
+	      || (fixP->fx_addsy->bsym->flags & BSF_SECTION_SYM) != 0))
 	{
 	  /* Yes, we add the values in twice.  This is because
 	     bfd_perform_relocation subtracts them out again.  I think
@@ -3962,7 +2795,7 @@ md_apply_fix3 (fixP, valp, seg)
 #if defined (OBJ_ELF) || defined (OBJ_MAYBE_ELF)
   if (OUTPUT_FLAVOR == bfd_target_elf_flavour
       && fixP->fx_addsy)
-    switch (fixP->fx_r_type) {
+    switch(fixP->fx_r_type) {
     case BFD_RELOC_386_PLT32:
       /* Make the jump instruction point to the address of the operand.  At
 	 runtime we merely add the offset to the actual PLT entry. */
@@ -4014,11 +2847,6 @@ md_apply_fix3 (fixP, valp, seg)
       break;
     case BFD_RELOC_386_GOTOFF:
       break;
-
-    case BFD_RELOC_VTABLE_INHERIT:
-    case BFD_RELOC_VTABLE_ENTRY:
-      fixP->fx_done = 0;
-      return 1;
 
     default:
       break;
@@ -4084,7 +2912,7 @@ md_atof (type, litP, sizeP)
 
     default:
       *sizeP = 0;
-      return _("Bad call to md_atof ()");
+      return "Bad call to md_atof ()";
     }
   t = atof_ieee (input_line_pointer, type, words);
   if (t)
@@ -4103,11 +2931,9 @@ md_atof (type, litP, sizeP)
 
 char output_invalid_buf[8];
 
-static char * output_invalid PARAMS ((int));
-
 static char *
 output_invalid (c)
-     int c;
+     char c;
 {
   if (isprint (c))
     sprintf (output_invalid_buf, "'%c'", c);
@@ -4116,53 +2942,24 @@ output_invalid (c)
   return output_invalid_buf;
 }
 
-/* REG_STRING starts *before* REGISTER_PREFIX.  */
-
-static const reg_entry * parse_register PARAMS ((char *, char **));
-
-static const reg_entry *
-parse_register (reg_string, end_op)
+/* reg_string starts *before* REGISTER_PREFIX */
+static reg_entry *
+parse_register (reg_string)
      char *reg_string;
-     char **end_op;
 {
   register char *s = reg_string;
   register char *p;
-  char reg_name_given[MAX_REG_NAME_SIZE + 1];
-  const reg_entry *r;
+  char reg_name_given[MAX_REG_NAME_SIZE];
 
-  /* Skip possible REGISTER_PREFIX and possible whitespace.  */
-  if (*s == REGISTER_PREFIX)
-    ++s;
-
-  if (is_space_char (*s))
-    ++s;
-
-  p = reg_name_given;
-  while ((*p++ = register_chars[(unsigned char) *s++]) != '\0')
+  s++;				/* skip REGISTER_PREFIX */
+  for (p = reg_name_given; is_register_char (*s); p++, s++)
     {
+      *p = register_chars[(unsigned char) *s];
       if (p >= reg_name_given + MAX_REG_NAME_SIZE)
-	{
-          if (!allow_naked_reg)
-            {
-	      *p = '\0';
-	      as_bad (_("bad register name `%s'"), reg_name_given);
-            }
-	  return (const reg_entry *) NULL;
-	}
+	return (reg_entry *) 0;
     }
-
-  *end_op = s - 1;
-
-  r = (const reg_entry *) hash_find (reg_hash, reg_name_given);
-
-  if (r == NULL)
-    {
-      if (!allow_naked_reg)
-        as_bad (_("bad register name `%s'"), reg_name_given);
-      return (const reg_entry *) NULL;
-    }
-
-  return r;
+  *p = '\0';
+  return (reg_entry *) hash_find (reg_hash, reg_name_given);
 }
 
 #ifdef OBJ_ELF
@@ -4173,7 +2970,7 @@ CONST char *md_shortopts = "m";
 struct option md_longopts[] = {
   {NULL, no_argument, NULL, 0}
 };
-size_t md_longopts_size = sizeof (md_longopts);
+size_t md_longopts_size = sizeof(md_longopts);
 
 int
 md_parse_option (c, arg)
@@ -4212,8 +3009,8 @@ void
 md_show_usage (stream)
      FILE *stream;
 {
-  fprintf (stream, _("\
--m			do long jump\n"));
+  fprintf (stream, "\
+-m			do long jump\n");
 }
 
 #ifdef BFD_ASSEMBLER
@@ -4249,11 +3046,11 @@ md_undefined_symbol (name)
 	if (*name == '_' && *(name+1) == 'G'
 	    && strcmp(name, GLOBAL_OFFSET_TABLE_NAME) == 0)
 	  {
-	    if (!GOT_symbol)
+	    if(!GOT_symbol)
 	      {
-		if (symbol_find (name))
-		  as_bad (_("GOT already in symbol table"));
-		GOT_symbol = symbol_new (name, undefined_section,
+		if(symbol_find(name)) 
+		  as_bad("GOT already in symbol table");
+		GOT_symbol = symbol_new (name, undefined_section, 
 					 (valueT) 0, &zero_address_frag);
 	      };
 	    return GOT_symbol;
@@ -4284,10 +3081,9 @@ md_section_align (segment, size)
   return size;
 }
 
-/* On the i386, PC-relative offsets are relative to the start of the
-   next instruction.  That is, the address of the offset, plus its
-   size, since the offset is always the last part of the insn.  */
-
+/* Exactly what point is a PC-relative offset relative TO?  On the
+   i386, they're relative to the address of the offset, plus its
+   size. (??? Is this right?  FIXME-SOON!) */
 long
 md_pcrel_from (fixP)
      fixS *fixP;
@@ -4335,15 +3131,13 @@ tc_gen_reloc (section, fixp)
   arelent *rel;
   bfd_reloc_code_real_type code;
 
-  switch (fixp->fx_r_type)
+  switch(fixp->fx_r_type)
     {
     case BFD_RELOC_386_PLT32:
     case BFD_RELOC_386_GOT32:
     case BFD_RELOC_386_GOTOFF:
     case BFD_RELOC_386_GOTPC:
     case BFD_RELOC_RVA:
-    case BFD_RELOC_VTABLE_ENTRY:
-    case BFD_RELOC_VTABLE_INHERIT:
       code = fixp->fx_r_type;
       break;
     default:
@@ -4356,15 +3150,9 @@ tc_gen_reloc (section, fixp)
 	  MAP (2, 1, BFD_RELOC_16_PCREL);
 	  MAP (4, 1, BFD_RELOC_32_PCREL);
 	default:
-	  if (fixp->fx_pcrel)
-	    as_bad (_("Can not do %d byte pc-relative relocation"),
-		    fixp->fx_size);
-	  else
-	    as_bad (_("Can not do %d byte relocation"), fixp->fx_size);
-	  code = BFD_RELOC_32;
-	  break;
+	  as_bad ("Can not do %d byte %srelocation", fixp->fx_size,
+		  fixp->fx_pcrel ? "pc-relative " : "");
 	}
-      break;
     }
 #undef MAP
 #undef F
@@ -4376,13 +3164,7 @@ tc_gen_reloc (section, fixp)
 
   rel = (arelent *) xmalloc (sizeof (arelent));
   rel->sym_ptr_ptr = &fixp->fx_addsy->bsym;
-
   rel->address = fixp->fx_frag->fr_address + fixp->fx_where;
-  /* HACK: Since i386 ELF uses Rel instead of Rela, encode the
-     vtable entry to be used in the relocation's section offset.  */
-  if (fixp->fx_r_type == BFD_RELOC_VTABLE_ENTRY)
-    rel->address = fixp->fx_offset;
-
   if (fixp->fx_pcrel)
     rel->addend = fixp->fx_addnumber;
   else
@@ -4392,7 +3174,7 @@ tc_gen_reloc (section, fixp)
   if (rel->howto == NULL)
     {
       as_bad_where (fixp->fx_file, fixp->fx_line,
-		    _("Cannot represent relocation type %s"),
+		    "Cannot represent relocation type %s",
 		    bfd_get_reloc_code_name (code));
       /* Set howto to a garbage value so that we can keep going.  */
       rel->howto = bfd_reloc_type_lookup (stdoutput, BFD_RELOC_32);

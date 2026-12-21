@@ -1,5 +1,5 @@
 /* rddbg.c -- Read debugging information into a generic form.
-   Copyright (C) 1995, 96, 1997, 1998 Free Software Foundation, Inc.
+   Copyright (C) 1995, 96, 1997 Free Software Foundation, Inc.
    Written by Ian Lance Taylor <ian@cygnus.com>.
 
    This file is part of GNU Binutils.
@@ -84,7 +84,7 @@ read_debugging_info (abfd, syms, symcount)
 
   if (! found)
     {
-      fprintf (stderr, _("%s: no recognized debugging information\n"),
+      fprintf (stderr, "%s: no recognized debugging information\n",
 	       bfd_get_filename (abfd));
       return NULL;
     }
@@ -397,7 +397,7 @@ stab_context ()
 {
   int i;
 
-  fprintf (stderr, _("Last stabs entries before error:\n"));
+  fprintf (stderr, "Last stabs entries before error:\n");
   fprintf (stderr, "n_type n_desc n_value  string\n");
 
   i = saved_stabs_index;

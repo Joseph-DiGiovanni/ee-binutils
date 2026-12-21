@@ -1,5 +1,5 @@
 /* objdump.c -- dump information about an object file.
-   Copyright 1990, 91, 92, 93, 94, 95, 96, 97, 98, 1999
+   Copyright 1990, 91, 92, 93, 94, 95, 96, 97, 1998
    Free Software Foundation, Inc.
 
 This file is part of GNU Binutils.
@@ -178,8 +178,8 @@ show_line PARAMS ((bfd *, asection *, bfd_vma));
 
 static void
 disassemble_bytes PARAMS ((struct disassemble_info *, disassembler_ftype,
-			   boolean, bfd_byte *, bfd_vma, bfd_vma,
-			   arelent ***, arelent **));
+			   boolean, bfd_byte *, long, long, arelent ***,
+			   arelent **));
 
 static void
 disassemble_data PARAMS ((bfd *));
@@ -216,24 +216,24 @@ usage (stream, status)
      FILE *stream;
      int status;
 {
-  fprintf (stream, _("\
+  fprintf (stream, "\
 Usage: %s [-ahifCdDprRtTxsSlw] [-b bfdname] [-m machine] [-j section-name]\n\
        [--archive-headers] [--target=bfdname] [--debugging] [--disassemble]\n\
        [--disassemble-all] [--disassemble-zeroes] [--file-headers]\n\
        [--section-headers] [--headers]\n\
-       [--info] [--section=section-name] [--line-numbers] [--source]\n"),
+       [--info] [--section=section-name] [--line-numbers] [--source]\n",
 	   program_name);
-  fprintf (stream, _("\
+  fprintf (stream, "\
        [--architecture=machine] [--reloc] [--full-contents] [--stabs]\n\
        [--syms] [--all-headers] [--dynamic-syms] [--dynamic-reloc]\n\
        [--wide] [--version] [--help] [--private-headers]\n\
        [--start-address=addr] [--stop-address=addr]\n\
        [--prefix-addresses] [--[no-]show-raw-insn] [--demangle]\n\
        [--adjust-vma=offset] [-EB|-EL] [--endian={big|little}] objfile...\n\
-at least one option besides -l (--line-numbers) must be given\n"));
+at least one option besides -l (--line-numbers) must be given\n");
   list_supported_targets (program_name, stream);
   if (status == 0)
-    fprintf (stream, _("Report bugs to bug-gnu-utils@gnu.org\n"));
+    fprintf (stream, "Report bugs to bug-gnu-utils@gnu.org\n");
   exit (status);
 }
 
@@ -358,11 +358,11 @@ static void
 dump_headers (abfd)
      bfd *abfd;
 {
-  printf (_("Sections:\n"));
+  printf ("Sections:\n");
 #ifndef BFD64
-  printf (_("Idx Name          Size      VMA       LMA       File off  Algn\n"));
+  printf ("Idx Name          Size      VMA       LMA       File off  Algn\n");
 #else
-  printf (_("Idx Name          Size      VMA               LMA               File off  Algn\n"));
+  printf ("Idx Name          Size      VMA               LMA               File off  Algn\n");
 #endif
   bfd_map_over_sections (abfd, dump_section_header, (PTR) NULL);
 }
@@ -376,7 +376,7 @@ slurp_symtab (abfd)
 
   if (!(bfd_get_file_flags (abfd) & HAS_SYMS))
     {
-      fprintf (stderr, _("%s: no symbols\n"), bfd_get_filename (abfd));
+      printf ("No symbols in \"%s\".\n", bfd_get_filename (abfd));
       symcount = 0;
       return NULL;
     }
@@ -393,7 +393,8 @@ slurp_symtab (abfd)
   if (symcount < 0)
     bfd_fatal (bfd_get_filename (abfd));
   if (symcount == 0)
-    fprintf (stderr, _("%s: no symbols\n"), bfd_get_filename (abfd));
+    fprintf (stderr, "%s: %s: No symbols\n",
+	     program_name, bfd_get_filename (abfd));
   return sy;
 }
 
@@ -411,7 +412,7 @@ slurp_dynamic_symtab (abfd)
     {
       if (!(bfd_get_file_flags (abfd) & DYNAMIC))
 	{
-	  fprintf (stderr, _("%s: %s: not a dynamic object\n"),
+	  fprintf (stderr, "%s: %s: not a dynamic object\n",
 		   program_name, bfd_get_filename (abfd));
 	  dynsymcount = 0;
 	  return NULL;
@@ -428,7 +429,7 @@ slurp_dynamic_symtab (abfd)
   if (dynsymcount < 0)
     bfd_fatal (bfd_get_filename (abfd));
   if (dynsymcount == 0)
-    fprintf (stderr, _("%s: %s: No dynamic symbols\n"),
+    fprintf (stderr, "%s: %s: No dynamic symbols\n",
 	     program_name, bfd_get_filename (abfd));
   return sy;
 }
@@ -1089,69 +1090,45 @@ show_line (abfd, section, off)
 }
 
 /* Pseudo FILE object for strings.  */
-typedef struct
-{
+typedef struct {
   char *buffer;
-  size_t size;
   char *current;
 } SFILE;
 
 /* sprintf to a "stream" */
 
-static int
 #ifdef ANSI_PROTOTYPES
+static int
 objdump_sprintf (SFILE *f, const char *format, ...)
+{
+  int n;
+  va_list args;
+
+  va_start (args, format);
+  vsprintf (f->current, format, args);
+  f->current += n = strlen (f->current);
+  va_end (args);
+  return n;
+}
 #else
+static int
 objdump_sprintf (va_alist)
      va_dcl
-#endif
 {
-#ifndef ANSI_PROTOTYPES
+  int n;
   SFILE *f;
   const char *format;
-#endif
-  char *buf;
   va_list args;
-  size_t n;
 
-#ifdef ANSI_PROTOTYPES
-  va_start (args, format);
-#else
   va_start (args);
   f = va_arg (args, SFILE *);
   format = va_arg (args, const char *);
-#endif
-
-  vasprintf (&buf, format, args);
-
+  vsprintf (f->current, format, args);
+  f->current += n = strlen (f->current);
   va_end (args);
-
-  if (buf == NULL)
-    {
-      fprintf (stderr, _("Out of virtual memory\n"));
-      exit (1);
-    }
-
-  n = strlen (buf);
-
-  while ((f->buffer + f->size) - f->current < n + 1)
-    {
-      size_t curroff;
-
-      curroff = f->current - f->buffer;
-      f->size *= 2;
-      f->buffer = xrealloc (f->buffer, f->size);
-      f->current = f->buffer + curroff;
-    }
-
-  memcpy (f->current, buf, n);
-  f->current += n;
-  f->current[0] = '\0';
-
-  free (buf);
-
   return n;
 }
+#endif
 
 /* The number of zeroes we want to see before we start skipping them.
    The number is arbitrarily chosen.  */
@@ -1176,8 +1153,8 @@ disassemble_bytes (info, disassemble_fn, insns, data, start, stop, relppp,
      disassembler_ftype disassemble_fn;
      boolean insns;
      bfd_byte *data;
-     bfd_vma start;
-     bfd_vma stop;
+     long start;
+     long stop;
      arelent ***relppp;
      arelent **relppend;
 {
@@ -1186,7 +1163,7 @@ disassemble_bytes (info, disassemble_fn, insns, data, start, stop, relppp,
   int bytes_per_line;
   boolean done_dot;
   int skip_addr_chars;
-  bfd_vma i;
+  long i;
 
   aux = (struct objdump_disasm_info *) info->application_data;
   section = aux->sec;
@@ -1223,8 +1200,8 @@ disassemble_bytes (info, disassemble_fn, insns, data, start, stop, relppp,
   i = start;
   while (i < stop)
     {
-      bfd_vma z;
-      int bytes = 0;
+      long z;
+      int bytes;
       boolean need_nl = false;
 
       /* If we see more than SKIP_ZEROES bytes of zeroes, we just
@@ -1251,7 +1228,7 @@ disassemble_bytes (info, disassemble_fn, insns, data, start, stop, relppp,
 	}
       else
 	{
-	  char buf[50];
+	  char buf[1000];
 	  SFILE sfile;
 	  int bpc = 0;
 	  int pb = 0;
@@ -1282,23 +1259,16 @@ disassemble_bytes (info, disassemble_fn, insns, data, start, stop, relppp,
 
 	  if (insns)
 	    {
-	      sfile.size = 120;
-	      sfile.buffer = xmalloc (sfile.size);
-	      sfile.current = sfile.buffer;
+	      sfile.buffer = sfile.current = buf;
 	      info->fprintf_func = (fprintf_ftype) objdump_sprintf;
 	      info->stream = (FILE *) &sfile;
 	      info->bytes_per_line = 0;
 	      info->bytes_per_chunk = 0;
-
-	      /* FIXME: This is wrong.  It tests the number of bytes
-                 in the last instruction, not the current one.  */
-	      if (*relppp < relppend
-		  && (**relppp)->address >= i
-		  && (**relppp)->address < i + bytes)
+	      if ((*relppp < relppend) && ((**relppp)->address >= (bfd_vma) i &&
+				       (**relppp)->address < (bfd_vma) i + bytes))
 		info->flags = INSN_HAS_RELOC;
 	      else
 		info->flags = 0;
-
 	      bytes = (*disassemble_fn) (section->vma + i, info);
 	      info->fprintf_func = (fprintf_ftype) fprintf;
 	      info->stream = stdout;
@@ -1375,13 +1345,7 @@ disassemble_bytes (info, disassemble_fn, insns, data, start, stop, relppp,
 		printf ("    ");
 	    }
 
-	  if (! insns)
-	    printf ("%s", buf);
-	  else
-	    {
-	      printf ("%s", sfile.buffer);
-	      free (sfile.buffer);
-	    }
+	  printf ("%s", buf);
 
 	  if (prefix_addresses
 	      ? show_raw_insn > 0
@@ -1529,7 +1493,7 @@ disassemble_data (abfd)
       const bfd_arch_info_type *info = bfd_scan_arch (machine);
       if (info == NULL)
 	{
-	  fprintf (stderr, _("%s: Can't use supplied machine %s\n"),
+	  fprintf (stderr, "%s: Can't use supplied machine %s\n",
 		   program_name,
 		   machine);
 	  exit (1);
@@ -1550,7 +1514,7 @@ disassemble_data (abfd)
   disassemble_fn = disassembler (abfd);
   if (!disassemble_fn)
     {
-      fprintf (stderr, _("%s: Can't disassemble for architecture %s\n"),
+      fprintf (stderr, "%s: Can't disassemble for architecture %s\n",
 	       program_name,
 	       bfd_printable_arch_mach (bfd_get_arch (abfd), 0));
       return;
@@ -1612,19 +1576,10 @@ disassemble_data (abfd)
 
 	      relpp = relbuf;
 	      relppend = relpp + relcount;
-
-	      /* Skip over the relocs belonging to addresses below the
-		 start address.  */
-	      if (start_address != (bfd_vma) -1)
-		{
-		  while (relpp < relppend
-			 && (*relpp)->address < start_address)
-		    ++relpp;
-		}
 	    }
 	}
 
-      printf (_("Disassembly of section %s:\n"), section->name);
+      printf ("Disassembly of section %s:\n", section->name);
 
       datasize = bfd_get_section_size_before_reloc (section);
       if (datasize == 0)
@@ -1795,14 +1750,14 @@ read_section_stabs (abfd, stabsect_name, strsect_name)
   stabsect = bfd_get_section_by_name (abfd, stabsect_name);
   if (0 == stabsect)
     {
-      printf (_("No %s section present\n\n"), stabsect_name);
+      printf ("No %s section present\n\n", stabsect_name);
       return false;
     }
 
   stabstrsect = bfd_get_section_by_name (abfd, strsect_name);
   if (0 == stabstrsect)
     {
-      fprintf (stderr, _("%s: %s has no %s section\n"), program_name,
+      fprintf (stderr, "%s: %s has no %s section\n", program_name,
 	       bfd_get_filename (abfd), strsect_name);
       return false;
     }
@@ -1815,7 +1770,7 @@ read_section_stabs (abfd, stabsect_name, strsect_name)
   
   if (! bfd_get_section_contents (abfd, stabsect, (PTR) stabs, 0, stab_size))
     {
-      fprintf (stderr, _("%s: Reading %s section of %s failed: %s\n"),
+      fprintf (stderr, "%s: Reading %s section of %s failed: %s\n",
 	       program_name, stabsect_name, bfd_get_filename (abfd),
 	       bfd_errmsg (bfd_get_error ()));
       free (stabs);
@@ -1826,7 +1781,7 @@ read_section_stabs (abfd, stabsect_name, strsect_name)
   if (! bfd_get_section_contents (abfd, stabstrsect, (PTR) strtab, 0,
 				  stabstr_size))
     {
-      fprintf (stderr, _("%s: Reading %s section of %s failed: %s\n"),
+      fprintf (stderr, "%s: Reading %s section of %s failed: %s\n",
 	       program_name, strsect_name, bfd_get_filename (abfd),
 	       bfd_errmsg (bfd_get_error ()));
       free (stabs);
@@ -1868,7 +1823,7 @@ print_section_stabs (abfd, stabsect_name, strsect_name)
   stabp = stabs;
   stabs_end = stabp + stab_size;
 
-  printf (_("Contents of %s section:\n\n"), stabsect_name);
+  printf ("Contents of %s section:\n\n", stabsect_name);
   printf ("Symnum n_type n_othr n_desc n_value  n_strx String\n");
 
   /* Loop through all symbols and print them.
@@ -1968,10 +1923,10 @@ dump_bfd_header (abfd)
 {
   char *comma = "";
 
-  printf (_("architecture: %s, "),
+  printf ("architecture: %s, ",
 	  bfd_printable_arch_mach (bfd_get_arch (abfd),
 				   bfd_get_mach (abfd)));
-  printf (_("flags 0x%08x:\n"), abfd->flags);
+  printf ("flags 0x%08x:\n", abfd->flags);
 
 #define PF(x, y)    if (abfd->flags & x) {printf("%s%s", comma, y); comma=", ";}
   PF (HAS_RELOC, "HAS_RELOC");
@@ -1984,7 +1939,7 @@ dump_bfd_header (abfd)
   PF (WP_TEXT, "WP_TEXT");
   PF (D_PAGED, "D_PAGED");
   PF (BFD_IS_RELAXABLE, "BFD_IS_RELAXABLE");
-  printf (_("\nstart address 0x"));
+  printf ("\nstart address 0x");
   printf_vma (abfd->start_address);
   printf ("\n");
 }
@@ -2027,7 +1982,7 @@ display_bfd (abfd)
 	}
     }
 
-  printf (_("\n%s:     file format %s\n"), bfd_get_filename (abfd),
+  printf ("\n%s:     file format %s\n", bfd_get_filename (abfd),
 	  abfd->xvec->name);
   if (dump_ar_hdrs)
     print_arelt_descr (stdout, abfd, true);
@@ -2068,7 +2023,7 @@ display_bfd (abfd)
       if (dhandle != NULL)
 	{
 	  if (! print_debugging_info (stdout, dhandle))
-	    fprintf (stderr, _("%s: printing debugging information failed\n"),
+	    fprintf (stderr, "%s: printing debugging information failed\n",
 		     bfd_get_filename (abfd));
 	}
     }
@@ -2102,7 +2057,7 @@ display_file (filename, target)
     {
       bfd *last_arfile = NULL;
 
-      printf (_("In archive %s:\n"), bfd_get_filename (file));
+      printf ("In archive %s:\n", bfd_get_filename (file));
       for (;;)
 	{
 	  bfd_set_error (bfd_error_no_error);
@@ -2155,7 +2110,7 @@ dump_data (abfd)
 	{
 	  if (section->flags & SEC_HAS_CONTENTS)
 	    {
-	      printf (_("Contents of section %s:\n"), section->name);
+	      printf ("Contents of section %s:\n", section->name);
 
 	      if (bfd_section_size (abfd, section) == 0)
 		continue;
@@ -2658,7 +2613,7 @@ display_target_tables ()
 static void
 display_info ()
 {
-  printf (_("BFD header file version %s\n"), BFD_VERSION);
+  printf ("BFD header file version %s\n", BFD_VERSION);
   display_target_list ();
   display_target_tables ();
 }
@@ -2671,12 +2626,6 @@ main (argc, argv)
   int c;
   char *target = default_target;
   boolean seenflag = false;
-
-#if defined (HAVE_SETLOCALE) && defined (HAVE_LC_MESSAGES)
-  setlocale (LC_MESSAGES, "");
-#endif
-  bindtextdomain (PACKAGE, LOCALEDIR);
-  textdomain (PACKAGE);
 
   program_name = *argv;
   xmalloc_set_program_name (program_name);
@@ -2783,7 +2732,7 @@ main (argc, argv)
 	    endian = BFD_ENDIAN_LITTLE;
 	  else
 	    {
-	      fprintf (stderr, _("%s: unrecognized -E option\n"), program_name);
+	      fprintf (stderr, "%s: unrecognized -E option\n", program_name);
 	      usage (stderr, 1);
 	    }
 	  break;
@@ -2794,7 +2743,7 @@ main (argc, argv)
 	    endian = BFD_ENDIAN_LITTLE;
 	  else
 	    {
-	      fprintf (stderr, _("%s: unrecognized --endian type `%s'\n"),
+	      fprintf (stderr, "%s: unrecognized --endian type `%s'\n",
 		      program_name, optarg);
 	      usage (stderr, 1);
 	    }

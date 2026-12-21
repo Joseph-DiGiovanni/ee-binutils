@@ -51,7 +51,8 @@ compatible (a,b)
 
 #define SH_NEXT &arch_info_struct[0]
 #define SH3_NEXT &arch_info_struct[1]
-#define SH3E_NEXT NULL
+#define SH3E_NEXT &arch_info_struct[2]
+#define SH4_NEXT NULL
 
 static const bfd_arch_info_type arch_info_struct[] = 
 {
@@ -82,6 +83,20 @@ static const bfd_arch_info_type arch_info_struct[] =
     bfd_default_compatible,
     scan_mach,
     SH3E_NEXT
+  },
+  {
+    32,				/* 32 bits in a word */
+    32,				/* 32 bits in an address */
+    8,				/* 8 bits in a byte */
+    bfd_arch_sh,
+    bfd_mach_sh4,
+    "sh",			/* arch_name  */
+    "sh4",			/* printable name */
+    1,
+    false,			/* not the default */
+    bfd_default_compatible,
+    scan_mach,
+    SH4_NEXT
   },
 };
 

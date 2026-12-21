@@ -1,127 +1,7 @@
-1999-04-26  Tom Tromey  <tromey@cygnus.com>
+Mon Apr 27 13:45:35 1998  Ian Lance Taylor  <ian@cygnus.com>
 
-	* aclocal.m4, configure: Updated for new version of libtool.
-
-1999-04-06  Ian Lance Taylor  <ian@zembu.com>
-
-	* gprof.h (LC_MESSAGES): Never define.
-	* gprof.c (main): Don't pass LC_MESSAGES to setlocale if the
-	system does not define it.
-
-1999-04-05  H.J. Lu  <hjl@gnu.org>
-
-	* corefile.c (core_create_line_syms): Don't use fixed size array
-	for prev_name and prev_filename.
-
-1999-04-04  Michael Hohmuth  <hohmuth@innocent.com>
-
-	* gprof.h (FF_BSD44): Define.
-	* gmon.h (struct raw_phdr): Add version, profrate, and spare
-	fields unconditionally.
-	(struct old_raw_phdr): New struct.
-	* gprof.c (main): Handle -O 4.4bsd.
-	* gmon_io.c (gmon_out_read): Handle BSD 4.4 format, either
-	automatically or by user specification.
-	(gmon_out_write): Handle BSD 4.4 format.
-	* configure.in: Don't set BSD44_FORMAT.
-	* gprof.texi (Miscellaneous Options): Document -O 4.4bsd.
-	* configure, gconfig.in: Rebuild.
-
-Tue Feb 16 17:01:33 1999  Ian Lance Taylor  <ian@cygnus.com>
-
-	* configure.in: Change AC_PREREQ to 2.13.  Change AM_PROG_INSTALL
-	to AC_PROG_INSTALL.  Remove AM_CYGWIN32.  Change AM_EXEEXT to
-	AC_EXEEXT.  Add comment to AC_DEFINE.
-	* acconfig.h: Remove.
-	* aclocal.m4: Rebuild.
+	* configure.in: Set version number to 2.9.1.
 	* configure: Rebuild.
-	* Makefile.in: Rebuild.
-	* gconfig.in: Rebuild.
-
-Sun Dec  6 21:57:50 1998  Ian Lance Taylor  <ian@cygnus.com>
-
-	* gprof.texi (Symspecs): Mention that you have to add any
-	underscore yourself when naming a symbol.
-
-Mon Nov  2 15:05:33 1998  Geoffrey Noer  <noer@cygnus.com>
-
-        * configure.in: detect cygwin* instead of cygwin32*
-        * configure: regenerate
-
-Wed Aug 12 14:59:06 1998  Ian Lance Taylor  <ian@cygnus.com>
-
-	Avoid some overflow cases:
-	* basic_blocks.h (bb_min_calls): Change to unsigned long.
-	* call_graph.h (cg_tally): Change count parameter to unsigned
-	long.
-	* cg_arcs.h (Arc): Change count field to unsigned long.
-	(arc_add): Change count parameter to unsigned long.
-	* source.h (Source_File): Change ncalls field to unsigned long.
-	* symtab.h (Sym): Change fields ncalls, bb_calls, and
-	cg.self_calls to unsigned long.
-	* Many files: Update accordingly.
-
-	* configure, Makefile.in, aclocal.m4: Rebuild with current tools.
-
-Fri Jul 10 17:29:49 1998  Stan Cox  <scox@equinox.cygnus.com>
-
-	* configure.in (BSD44_FORMAT): Define for cygwin32, win32, mingw32
-	* configure: Rebuild.
-
-Fri Jun 12 13:40:05 1998  Tom Tromey  <tromey@cygnus.com>
-
-	* po/Make-in (all-yes): If maintainer mode, depend on .pot file.
-	($(PACKAGE).pot): Unconditionally depend on POTFILES.
-
-Sun May 10 22:35:33 1998  Jeffrey A Law  (law@cygnus.com)
-
-	* po/Make-in (install-info): New target.
-
-Tue May  5 18:28:40 1998  Tom Tromey  <tromey@cygnus.com>
-
-	* gprof.h (_): Undefine BFD's version.
-
-Tue Apr 28 19:17:33 1998  Tom Tromey  <tromey@cygnus.com>
-
-	* gprof.c (main): Conditionally call setlocale.
-	* gprof.h: Include <locale.h> if HAVE_LOCALE_H.
-	(LC_MESSAGES): Now can be defined even when ENABLE_NLS.
-
-Tue Apr 28 19:50:09 1998  Ian Lance Taylor  <ian@cygnus.com>
-
-	* corefile.c: Rename from core.c.
-	* corefile.h: Rename from core.h.
-	* Many .c files: Include corefile.h rather than core.h.
-	* Makefile.am (sources): Change core.c to corefile.c.
-	(noinst_HEADERS): Change core.h to corefile.h.
-	($(OBJECTS)): Depend upon corefile.h rather than core.h.
-	(corefile.o): Rename target from core.o, depend upon corefile.c.
-	* Makefile.in, po/POTFILES.in: Rebuild.
-
-Mon Apr 27 16:50:40 1998  Ian Lance Taylor  <ian@cygnus.com>
-
-	* configure.in: Change version number to 2.9.4
-	* configure: Rebuild.
-
-Wed Apr 22 16:01:17 1998  Tom Tromey  <tromey@cygnus.com>
-
-	* po/Make-in (MKINSTALLDIRS): Don't look in $(top_srcdir).
-
-Wed Apr 22 00:00:22 1998  Tom Tromey  <tromey@scribbles.cygnus.com>
-
-	* gprof.h: Added includes and defines for gettext.
-	* configure.in (ALL_LINGUAS): New macro.
-	Call CY_GNU_GETTEXT.  Create po/Makefile.in and po/Makefile.
-	* acconfig.h (ENABLE_NLS, HAVE_CATGETS, HAVE_GETTEXT, HAVE_STPCPY,
-	HAVE_LC_MESSAGES): Define.
-	* gprof.c (main): Call setlocale, bindtextdomain, textdomain.
-	* Makefile.am (SUBDIRS): New macro.
-	(INCLUDES): Look in intl dirs for headers.  Define LOCALEDIR.
-	(gprof_DEPENDENCIES): Added INTLDEPS.
-	(gprof_LDADD): Added INTLLLIBS.
-	(POTFILES): New macro.
-	(po/POTFILES.in): New target.
-	* Many files: Wrap user-visible strings with gettext invocation.
 
 Tue Apr  7 12:43:37 1998  Ian Lance Taylor  <ian@cygnus.com>
 
@@ -129,12 +9,10 @@ Tue Apr  7 12:43:37 1998  Ian Lance Taylor  <ian@cygnus.com>
 	* Makefile.am (diststuff): New target.
 	* Makefile.in: Rebuild.
 
-Mon Mar 30 12:47:48 1998  Ian Lance Taylor  <ian@cygnus.com>
+Mon Mar 30 16:13:20 1998  Ian Lance Taylor  <ian@cygnus.com>
 
-	* configure.in: Set version to 2.9.1.
+	* configure.in: Set version number to 2.9.
 	* configure: Rebuild.
-
-	* Branched binutils 2.9.
 
 Sat Mar 28 23:09:08 1998  Ian Lance Taylor  <ian@cygnus.com>
 

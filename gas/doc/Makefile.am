@@ -33,17 +33,11 @@ CPU_DOCS = \
 	c-v850.texi \
 	c-z8k.texi
 
-gasver.texi: Makefile
-	rm -f $@
-	echo '@set VERSION $(VERSION)' > $@
-
-as.info: $(srcdir)/as.texinfo asconfig.texi gasver.texi $(CPU_DOCS)
-as.dvi: $(srcdir)/as.texinfo asconfig.texi gasver.texi $(CPU_DOCS)
+as.info: $(srcdir)/as.texinfo asconfig.texi $(CPU_DOCS)
+as.dvi: $(srcdir)/as.texinfo asconfig.texi $(CPU_DOCS)
 
 # This one isn't ready for prime time yet.  Not even a little bit.
 
 noinst_TEXINFOS = internals.texi
 
 DISTCLEANFILES = asconfig.texi
-
-MAINTAINERCLEANFILES = gasver.texi

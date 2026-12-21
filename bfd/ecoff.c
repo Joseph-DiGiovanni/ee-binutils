@@ -1305,7 +1305,7 @@ ecoff_type_to_string (abfd, fdr, indx)
       break;
 
     default:
-      sprintf (p1, _("Unknown basic type %d"), (int) basic_type);
+      sprintf (p1, "Unknown basic type %d", (int) basic_type);
       break;
     }
 
@@ -1577,17 +1577,17 @@ _bfd_ecoff_print_symbol (abfd, filep, symbol, how)
 
 	      case stFile:
 	      case stBlock:
-		fprintf (file, _("\n      End+1 symbol: %ld"),
+		fprintf (file, "\n      End+1 symbol: %ld",
 			 (long) (indx + sym_base));
 		break;
 
 	      case stEnd:
 		if (ecoff_ext.asym.sc == scText
 		    || ecoff_ext.asym.sc == scInfo)
-		  fprintf (file, _("\n      First symbol: %ld"),
+		  fprintf (file, "\n      First symbol: %ld",
 			   (long) (indx + sym_base));
 		else
-		  fprintf (file, _("\n      First symbol: %ld"), 
+		  fprintf (file, "\n      First symbol: %ld", 
 			   ((long)
 			    (AUX_GET_ISYM (bigendian,
 					   &aux_base[ecoff_ext.asym.index])
@@ -1599,14 +1599,14 @@ _bfd_ecoff_print_symbol (abfd, filep, symbol, how)
 		if (ECOFF_IS_STAB (&ecoff_ext.asym))
 		  ;
 		else if (ecoffsymbol (symbol)->local)
-		  fprintf (file, _("\n      End+1 symbol: %-7ld   Type:  %s"),
+		  fprintf (file, "\n      End+1 symbol: %-7ld   Type:  %s",
 			   ((long)
 			    (AUX_GET_ISYM (bigendian,
 					   &aux_base[ecoff_ext.asym.index])
 			     + sym_base)),
 			   ecoff_type_to_string (abfd, fdr, indx + 1));
 		else
-		  fprintf (file, _("\n      Local symbol: %ld"),
+		  fprintf (file, "\n      Local symbol: %ld",
 			   ((long) indx
 			    + (long) sym_base
 			    + (ecoff_data (abfd)
@@ -1614,23 +1614,23 @@ _bfd_ecoff_print_symbol (abfd, filep, symbol, how)
 		break;
 
 	      case stStruct:
-		fprintf (file, _("\n      struct; End+1 symbol: %ld"),
+		fprintf (file, "\n      struct; End+1 symbol: %ld",
 			 (long) (indx + sym_base));
 		break;
 
 	      case stUnion:
-		fprintf (file, _("\n      union; End+1 symbol: %ld"),
+		fprintf (file, "\n      union; End+1 symbol: %ld",
 			 (long) (indx + sym_base));
 		break;
 
 	      case stEnum:
-		fprintf (file, _("\n      enum; End+1 symbol: %ld"),
+		fprintf (file, "\n      enum; End+1 symbol: %ld",
 			 (long) (indx + sym_base));
 		break;
 
 	      default:
 		if (! ECOFF_IS_STAB (&ecoff_ext.asym))
-		  fprintf (file, _("\n      Type: %s"),
+		  fprintf (file, "\n      Type: %s",
 			   ecoff_type_to_string (abfd, fdr, indx));
 		break;
 	      }

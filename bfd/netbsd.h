@@ -1,5 +1,5 @@
 /* BFD back-end definitions used by all NetBSD targets.
-   Copyright (C) 1990, 91, 92, 94, 95, 96, 97, 1998
+   Copyright (C) 1990, 91, 92, 94, 95, 96, 97 1998
    Free Software Foundation, Inc.
 
 This file is part of BFD, the Binary File Descriptor library.

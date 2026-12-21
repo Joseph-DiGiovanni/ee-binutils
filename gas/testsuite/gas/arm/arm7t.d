@@ -4,7 +4,7 @@
 
 # Test the halfword and signextend memory transfers:
 
-.*: +file format .*arm.*
+.*: +file format .*arm.*little
 
 Disassembly of section .text:
 00000000 <[^>]*> e1d100b0 ?	ldrh	r0, \[r1\]
@@ -63,6 +63,6 @@ Disassembly of section .text:
 000000d4 <[^>]*> e1df00f4 ?	ldrsh	r0, 000000e0 <\$\$lit_1>
 000000d8 <[^>]*> e1df00f4 ?	ldrsh	r0, 000000e4 <\$\$lit_1\+0x4>
 000000dc <[^>]*> 00000000 ?	andeq	r0, r0, r0
-[		]*dc:.*.LC0
+[		]*dc: ARM_32	.LC0
 000000e0 <[^>]*> 0000c0de ?	.*
 000000e4 <[^>]*> 0000dead ?	.*

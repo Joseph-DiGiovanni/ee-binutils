@@ -51,11 +51,11 @@
  */
 unsigned long
 strtoul(nptr, endptr, base)
-	const char *nptr;
+	CONST char *nptr;
 	char **endptr;
 	register int base;
 {
-	register const char *s = nptr;
+	register CONST char *s = nptr;
 	register unsigned long acc;
 	register int c;
 	register unsigned long cutoff;

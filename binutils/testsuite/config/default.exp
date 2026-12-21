@@ -61,13 +61,6 @@ if ![info exists STRIPFLAGS] then {
     set STRIPFLAGS ""
 }
 
-if ![info exists READELF] then {
-    set READELF [findfile $base_dir/readelf]
-}
-if ![info exists READELFFLAGS] then {
-    set READELFFLAGS ""
-}
-
 if ![file isdirectory tmpdir] {catch "exec mkdir tmpdir" status}
 
 #

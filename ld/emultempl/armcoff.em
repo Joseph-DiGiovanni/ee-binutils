@@ -28,7 +28,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 #include "bfd.h"
 #include "sysdep.h"
 #include "bfdlink.h"
-#include "getopt.h"
 
 #include "ld.h"
 #include "ldmain.h"
@@ -42,68 +41,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 static void gld${EMULATION_NAME}_before_parse PARAMS ((void));
 static void gld${EMULATION_NAME}_before_allocation PARAMS ((void));
 static char *gld${EMULATION_NAME}_get_script PARAMS ((int *isfile));
-static int  gld${EMULATION_NAME}_parse_args PARAMS((int, char **));
-static void gld_${EMULATION_NAME}_list_options PARAMS ((FILE *));
-
-/* If true, then interworking stubs which support calls to old, non-interworking
-   aware ARM code should be generated.  */
-
-static int support_old_code = 0;
-
-#define OPTION_SUPPORT_OLD_CODE		300
-
-static struct option longopts[] =
-{
-  {"support-old-code", no_argument, NULL, OPTION_SUPPORT_OLD_CODE},
-  {NULL, no_argument, NULL, 0}
-};
 
 static void
-gld${EMULATION_NAME}_list_options (file)
-     FILE * file;
-{
-  fprintf (file, _("  --support-old-code   Support interworking with old code\n"));
-}
-
-static int
-gld${EMULATION_NAME}_parse_args (argc, argv)
-     int     argc;
-     char ** argv;
-{
-  int        longind;
-  int        optc;
-  int        prevoptind = optind;
-  int        prevopterr = opterr;
-  int        wanterror;
-  static int lastoptind = -1;
-
-  if (lastoptind != optind)
-    opterr = 0;
-  
-  wanterror  = opterr;
-  lastoptind = optind;
-
-  optc   = getopt_long_only (argc, argv, "-", longopts, & longind);
-  opterr = prevopterr;
-
-  switch (optc)
-    {
-    default:
-      if (wanterror)
-	xexit (1);
-      optind =  prevoptind;
-      return 0;
-
-    case OPTION_SUPPORT_OLD_CODE:
-      support_old_code = 1;
-      break;
-    }
-  
-  return 1;
-}
-
-static void
-gld${EMULATION_NAME}_before_parse ()
+gld${EMULATION_NAME}_before_parse()
 {
 #ifndef TARGET_			/* I.e., if not generic.  */
   ldfile_set_output_arch ("`echo ${ARCH}`");
@@ -123,31 +63,19 @@ gld${EMULATION_NAME}_before_allocation ()
   {
     LANG_FOR_EACH_INPUT_STATEMENT (is)
       {
-	if (! bfd_arm_process_before_allocation
-	    (is->the_bfd, & link_info, support_old_code))
+	if (!arm_process_before_allocation(is->the_bfd, &link_info))
 	  {
-	    /* xgettext:c-format */
-	    einfo (_("Errors encountered processing file %s"), is->filename);
+	    einfo("Errors encountered processing file %s", is->filename);
 	  }
       }
   }
 
   /* We have seen it all. Allocate it, and carry on */
-  bfd_arm_allocate_interworking_sections (& link_info);
-}
-
-static void
-gld${EMULATION_NAME}_after_open ()
-{
-  LANG_FOR_EACH_INPUT_STATEMENT (is)
-    {
-      if (bfd_arm_get_bfd_for_interworking (is->the_bfd, & link_info))
-	break;
-    }
+  arm_allocate_interworking_sections (&link_info);
 }
 
 static char *
-gld${EMULATION_NAME}_get_script (isfile)
+gld${EMULATION_NAME}_get_script(isfile)
      int *isfile;
 EOF
 
@@ -206,21 +134,13 @@ struct ld_emulation_xfer_struct ld_${EMULATION_NAME}_emulation =
   syslib_default,
   hll_default,
   after_parse_default,
-  gld${EMULATION_NAME}_after_open,
+  after_open_default,
   after_allocation_default,
   set_output_arch_default,
   ldemul_default_target,
   gld${EMULATION_NAME}_before_allocation,
   gld${EMULATION_NAME}_get_script,
   "${EMULATION_NAME}",
-  "${OUTPUT_FORMAT}",
-  NULL, /* finish */
-  NULL, /* create output section statements */
-  NULL, /* open dynamic archive */
-  NULL, /* place orphan */
-  NULL, /* set_symbols */
-  gld${EMULATION_NAME}_parse_args,
-  NULL, /* unrecognised file */
-  gld${EMULATION_NAME}_list_options
+  "${OUTPUT_FORMAT}"
 };
 EOF

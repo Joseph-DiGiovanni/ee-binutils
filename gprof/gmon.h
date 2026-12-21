@@ -48,26 +48,6 @@ struct raw_phdr
 #endif
     char ncnt[4];		/* size of sample buffer (plus this header) */
 
-    char version[4];		/* version number */
-    char profrate[4];		/* profiling clock rate */
-    char spare[3*4];		/* reserved */
-  };
-
-#define GMONVERSION     0x00051879
-
-struct old_raw_phdr
-  {
-    /* FIXME: Checking a host compiler define means that we can't use
-       a cross gprof to the alpha.  */
-#ifdef __alpha__
-    char low_pc[8];		/* base pc address of sample buffer */
-    char high_pc[8];		/* max pc address of sampled buffer */
-#else
-    char low_pc[4];		/* base pc address of sample buffer */
-    char high_pc[4];		/* max pc address of sampled buffer */
-#endif
-    char ncnt[4];		/* size of sample buffer (plus this header) */
-
     /* FIXME: Checking host compiler defines here means that we can't
        use a cross gprof alpha OSF.  */
 #if defined (__alpha__) && defined (__osf__)
@@ -76,6 +56,12 @@ struct old_raw_phdr
      * a size that is a multiple of 8.
      */
     char pad[4];
+#else
+#ifdef BSD44_FORMAT
+    char version[4];			/* version number */
+    char profrate[4];			/* profiling clock rate */
+    char spare[3*4];			/* reserved */
+#endif
 #endif
   };
 

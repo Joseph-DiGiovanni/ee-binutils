@@ -1,5 +1,5 @@
 /* This is the Assembler Pre-Processor
-   Copyright (C) 1987, 90, 91, 92, 93, 94, 95, 96, 97, 98, 1999
+   Copyright (C) 1987, 90, 91, 92, 93, 94, 95, 96, 1997
    Free Software Foundation, Inc.
 
    This file is part of GAS, the GNU Assembler.
@@ -43,13 +43,6 @@ static int scrub_m68k_mri;
    comment in do_scrub_chars.  */
 static const char mri_pseudo[] = ".mri 0";
 
-#if defined TC_ARM && defined OBJ_ELF
-/* The pseudo-op for which we need to special-case `@' characters. 
-   See the comment in do_scrub_chars.  */
-static const char   symver_pseudo[] = ".symver";
-static const char * symver_state;
-#endif
-
 static char lex[256];
 static const char symbol_chars[] =
 "$._ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -70,12 +63,14 @@ static const char symbol_chars[] =
 #ifdef TC_M32R
 #define LEX_IS_DOUBLEBAR_1ST		13
 #endif
-#define IS_SYMBOL_COMPONENT(c)		(lex[c] == LEX_IS_SYMBOL_COMPONENT)
-#define IS_WHITESPACE(c)		(lex[c] == LEX_IS_WHITESPACE)
-#define IS_LINE_SEPARATOR(c)		(lex[c] == LEX_IS_LINE_SEPARATOR)
-#define IS_COMMENT(c)			(lex[c] == LEX_IS_COMMENT_START)
-#define IS_LINE_COMMENT(c)		(lex[c] == LEX_IS_LINE_COMMENT_START)
-#define	IS_NEWLINE(c)			(lex[c] == LEX_IS_NEWLINE)
+/* C may be EOF, or negative for a character that is not ASCII.  */
+#define LEX(c)				(lex[(unsigned char) (c)])
+#define IS_SYMBOL_COMPONENT(c)		(LEX (c) == LEX_IS_SYMBOL_COMPONENT)
+#define IS_WHITESPACE(c)		(LEX (c) == LEX_IS_WHITESPACE)
+#define IS_LINE_SEPARATOR(c)		(LEX (c) == LEX_IS_LINE_SEPARATOR)
+#define IS_COMMENT(c)			(LEX (c) == LEX_IS_COMMENT_START)
+#define IS_LINE_COMMENT(c)		(LEX (c) == LEX_IS_LINE_COMMENT_START)
+#define	IS_NEWLINE(c)			(LEX (c) == LEX_IS_NEWLINE)
 
 static int process_escape PARAMS ((int));
 
@@ -88,7 +83,6 @@ do_scrub_begin (m68k_mri)
      int m68k_mri;
 {
   const char *p;
-  int c;
 
   scrub_m68k_mri = m68k_mri;
 
@@ -121,19 +115,6 @@ do_scrub_begin (m68k_mri)
     {
       lex[(unsigned char) *p] = LEX_IS_SYMBOL_COMPONENT;
     }				/* declare symbol characters */
-
-  for (c = 128; c < 256; ++c)
-    lex[c] = LEX_IS_SYMBOL_COMPONENT;
-
-#ifdef tc_symbol_chars
-  /* This macro permits the processor to specify all characters which
-     may appears in an operand.  This will prevent the scrubber from
-     discarding meaningful whitespace in certain cases.  The i386
-     backend uses this to support prefixes, which can confuse the
-     scrubber as to whether it is parsing operands or opcodes.  */
-  for (p = tc_symbol_chars; *p; ++p)
-    lex[(unsigned char) *p] = LEX_IS_SYMBOL_COMPONENT;
-#endif
 
   /* The m68k backend wants to be able to change comment_chars.  */
 #ifndef tc_comment_chars
@@ -177,10 +158,6 @@ do_scrub_begin (m68k_mri)
 #ifdef TC_M32R
   lex['|'] = LEX_IS_DOUBLEBAR_1ST;
 #endif
-#ifdef TC_D30V
-  /* must do this is we want VLIW instruction with "->" or "<-" */
-  lex['-'] = LEX_IS_SYMBOL_COMPONENT;
-#endif
 }				/* do_scrub_begin() */
 
 /* Saved state of the scrubber */
@@ -201,19 +178,16 @@ static char mri_last_ch;
 
 struct app_save
   {
-    int          state;
-    int          old_state;
-    char *       out_string;
-    char         out_buf[sizeof (out_buf)];
-    int          add_newlines;
-    char *       saved_input;
-    int          saved_input_len;
-    int          scrub_m68k_mri;
-    const char * mri_state;
-    char         mri_last_ch;
-#if defined TC_ARM && defined OBJ_ELF
-    const char * symver_state;
-#endif
+    int state;
+    int old_state;
+    char *out_string;
+    char out_buf[sizeof (out_buf)];
+    int add_newlines;
+    char *saved_input;
+    int saved_input_len;
+    int scrub_m68k_mri;
+    const char *mri_state;
+    char mri_last_ch;
   };
 
 char *
@@ -232,9 +206,6 @@ app_push ()
   saved->scrub_m68k_mri = scrub_m68k_mri;
   saved->mri_state = mri_state;
   saved->mri_last_ch = mri_last_ch;
-#if defined TC_ARM && defined OBJ_ELF
-  saved->symver_state = symver_state;
-#endif
 
   /* do_scrub_begin() is not useful, just wastes time. */
 
@@ -261,9 +232,6 @@ app_pop (arg)
   scrub_m68k_mri = saved->scrub_m68k_mri;
   mri_state = saved->mri_state;
   mri_last_ch = saved->mri_last_ch;
-#if defined TC_ARM && defined OBJ_ELF
-  symver_state = saved->symver_state;
-#endif
 
   free (arg);
 }				/* app_pop() */
@@ -359,7 +327,7 @@ do_scrub_chars (get, tostart, tolen)
 
 #define GET()				\
   (from < fromend			\
-   ? * (unsigned char *) (from++)	\
+   ? *from++				\
    : ((saved_input != NULL		\
        ? (free (saved_input),		\
 	  saved_input = NULL,		\
@@ -369,7 +337,7 @@ do_scrub_chars (get, tostart, tolen)
       fromend = from + fromlen,		\
       (fromlen == 0			\
        ? EOF				\
-       : * (unsigned char *) (from++))))
+       : *from++)))
 
   /* This macro pushes a character back on the input stream.  */
 
@@ -432,7 +400,7 @@ do_scrub_chars (get, tostart, tolen)
 
 		  if (ch == EOF)
 		    {
-		      as_warn (_("end of file in comment"));
+		      as_warn ("end of file in comment");
 		      goto fromeof;
 		    }
 
@@ -446,7 +414,7 @@ do_scrub_chars (get, tostart, tolen)
 
 	      if (ch == EOF)
 		{
-		  as_warn (_("end of file in comment"));
+		  as_warn ("end of file in comment");
 		  goto fromeof;
 		}
 
@@ -525,12 +493,12 @@ do_scrub_chars (get, tostart, tolen)
 	  ch = GET ();
 	  if (ch == EOF)
 	    {
-	      as_warn (_("end of file in string: inserted '\"'"));
+	      as_warn ("end of file in string: inserted '\"'");
 	      state = old_state;
 	      UNGET ('\n');
 	      PUT ('"');
 	    }
-	  else if (lex[ch] == LEX_IS_STRINGQUOTE)
+	  else if (LEX (ch) == LEX_IS_STRINGQUOTE)
 	    {
 	      state = old_state;
 	      PUT (ch);
@@ -591,7 +559,7 @@ do_scrub_chars (get, tostart, tolen)
 	      break;
 #if defined(IGNORE_NONSTANDARD_ESCAPES) | defined(ONLY_STANDARD_ESCAPES)
 	    default:
-	      as_warn (_("Unknown escape '\\%c' in string: Ignored"), ch);
+	      as_warn ("Unknown escape '\\%c' in string: Ignored", ch);
 	      break;
 #else  /* ONLY_STANDARD_ESCAPES */
 	    default:
@@ -600,7 +568,7 @@ do_scrub_chars (get, tostart, tolen)
 #endif /* ONLY_STANDARD_ESCAPES */
 
 	    case EOF:
-	      as_warn (_("End of file in string: '\"' inserted"));
+	      as_warn ("End of file in string: '\"' inserted");
 	      PUT ('"');
 	      continue;
 	    }
@@ -634,35 +602,6 @@ do_scrub_chars (get, tostart, tolen)
 
     recycle:
 
-#if defined TC_ARM && defined OBJ_ELF
-      /* We need to watch out for .symver directives.  See the comment later
-	 in this function.  */
-      if (symver_state == NULL)
-	{
-	  if ((state == 0 || state == 1) && ch == symver_pseudo[0])
-	    symver_state = symver_pseudo + 1;
-	}
-      else
-	{
-	  /* We advance to the next state if we find the right
-	     character.  */
-	  if (ch != '\0' && (*symver_state == ch))
-	    ++symver_state;
-	  else if (*symver_state != '\0')
-	    /* We did not get the expected character, or we didn't
-	       get a valid terminating character after seeing the
-	       entire pseudo-op, so we must go back to the beginning.  */
-	    symver_state = NULL;
-	  else
-	    {
-	      /* We've read the entire pseudo-op.  If this is the end
-		 of the line, go back to the beginning.  */
-	      if (IS_NEWLINE (ch))
-		symver_state = NULL;
-	    }
-	}
-#endif /* TC_ARM && OBJ_ELF */
-
 #ifdef TC_M68K
       /* We want to have pseudo-ops which control whether we are in
          MRI mode or not.  Unfortunately, since m68k MRI mode affects
@@ -684,7 +623,7 @@ do_scrub_chars (get, tostart, tolen)
 	  if (ch != '\0'
 	      && (*mri_state == ch
 		  || (*mri_state == ' '
-		      && lex[ch] == LEX_IS_WHITESPACE)
+		      && LEX (ch) == LEX_IS_WHITESPACE)
 		  || (*mri_state == '0'
 		      && ch == '1')))
 	    {
@@ -692,8 +631,8 @@ do_scrub_chars (get, tostart, tolen)
 	      ++mri_state;
 	    }
 	  else if (*mri_state != '\0'
-		   || (lex[ch] != LEX_IS_WHITESPACE
-		       && lex[ch] != LEX_IS_NEWLINE))
+		   || (LEX (ch) != LEX_IS_WHITESPACE
+		       && LEX (ch) != LEX_IS_NEWLINE))
 	    {
 	      /* We did not get the expected character, or we didn't
 		 get a valid terminating character after seeing the
@@ -720,14 +659,14 @@ do_scrub_chars (get, tostart, tolen)
 	{
 	  if (state != 0)
 	    {
-	      as_warn (_("end of file not at end of a line; newline inserted"));
+	      as_warn ("end of file not at end of a line; newline inserted");
 	      state = 0;
 	      PUT ('\n');
 	    }
 	  goto fromeof;
 	}
 
-      switch (lex[ch])
+      switch (LEX (ch))
 	{
 	case LEX_IS_WHITESPACE:
 	  do
@@ -768,7 +707,7 @@ do_scrub_chars (get, tostart, tolen)
 	     normally must ignore.  In MRI mode, though, spaces are
 	     not permitted between the label and the colon.  */
 	  if ((state == 2 || state == 11)
-	      && lex[ch] == LEX_IS_COLON
+	      && LEX (ch) == LEX_IS_COLON
 	      && ! scrub_m68k_mri)
 	    {
 	      state = 1;
@@ -866,7 +805,7 @@ do_scrub_chars (get, tostart, tolen)
 		}
 
 	      if (ch2 == EOF)
-		as_warn (_("end of file in multiline comment"));
+		as_warn ("end of file in multiline comment");
 
 	      ch = ' ';
 	      goto recycle;
@@ -915,7 +854,7 @@ do_scrub_chars (get, tostart, tolen)
 	  ch = GET ();
 	  if (ch == EOF)
 	    {
-	      as_warn (_("end of file after a one-character quote; \\0 inserted"));
+	      as_warn ("end of file after a one-character quote; \\0 inserted");
 	      ch = 0;
 	    }
 	  if (ch == '\\')
@@ -923,7 +862,7 @@ do_scrub_chars (get, tostart, tolen)
 	      ch = GET ();
 	      if (ch == EOF)
 		{
-		  as_warn (_("end of file in escape character"));
+		  as_warn ("end of file in escape character");
 		  ch = '\\';
 		}
 	      else
@@ -935,7 +874,7 @@ do_scrub_chars (get, tostart, tolen)
 	  if ((ch = GET ()) != '\'')
 	    {
 #ifdef REQUIRE_CHAR_CLOSE_QUOTE
-	      as_warn (_("Missing close quote: (assumed)"));
+	      as_warn ("Missing close quote: (assumed)");
 #else
 	      if (ch != EOF)
 		UNGET (ch);
@@ -994,7 +933,7 @@ do_scrub_chars (get, tostart, tolen)
 	  while (ch != EOF && ch != '\n');
 	  if (ch == EOF)
 	    {
-	      as_warn (_("end of file in comment; newline inserted"));
+	      as_warn ("end of file in comment; newline inserted");
 	    }
 	  state = 0;
 	  PUT ('\n');
@@ -1048,7 +987,7 @@ do_scrub_chars (get, tostart, tolen)
 	      while (ch != EOF && IS_WHITESPACE (ch));
 	      if (ch == EOF)
 		{
-		  as_warn (_("end of file in comment; newline inserted"));
+		  as_warn ("end of file in comment; newline inserted");
 		  PUT ('\n');
 		  break;
 		}
@@ -1058,7 +997,7 @@ do_scrub_chars (get, tostart, tolen)
 		  while (ch != EOF && !IS_NEWLINE (ch))
 		    ch = GET ();
 		  if (ch == EOF)
-		    as_warn (_("EOF in Comment: Newline inserted"));
+		    as_warn ("EOF in Comment: Newline inserted");
 		  state = 0;
 		  PUT ('\n');
 		  break;
@@ -1102,22 +1041,13 @@ do_scrub_chars (get, tostart, tolen)
 	    goto de_fault;
 	  /* Fall through.  */
 	case LEX_IS_COMMENT_START:
-#if defined TC_ARM && defined OBJ_ELF
-	  /* On the ARM, `@' is the comment character.
-	     Unfortunately this is also a special character in ELF .symver
-	     directives (and .type, though we deal with those another way).  So
-	     we check if this line is such a directive, and treat the character
-	     as default if so.  This is a hack.  */
-	  if ((symver_state != NULL) && (*symver_state == 0))
-	    goto de_fault;
-#endif
 	  do
 	    {
 	      ch = GET ();
 	    }
 	  while (ch != EOF && !IS_NEWLINE (ch));
 	  if (ch == EOF)
-	    as_warn (_("end of file in comment; newline inserted"));
+	    as_warn ("end of file in comment; newline inserted");
 	  state = 0;
 	  PUT ('\n');
 	  break;
@@ -1139,12 +1069,7 @@ do_scrub_chars (get, tostart, tolen)
 
 	  /* This is a common case.  Quickly copy CH and all the
              following symbol component or normal characters.  */
-	  if (to + 1 < toend
-	      && mri_state == NULL
-#if defined TC_ARM && defined OBJ_ELF
-	      && symver_state == NULL
-#endif
-	      )
+	  if (to + 1 < toend && mri_state == NULL)
 	    {
 	      char *s;
 	      int len;
@@ -1153,8 +1078,8 @@ do_scrub_chars (get, tostart, tolen)
 		{
 		  int type;
 
-		  ch2 = * (unsigned char *) s;
-		  type = lex[ch2];
+		  ch2 = *s;
+		  type = LEX (ch2);
 		  if (type != 0
 		      && type != LEX_IS_SYMBOL_COMPONENT)
 		    break;
@@ -1209,7 +1134,7 @@ do_scrub_chars (get, tostart, tolen)
 	    }
 	  else if (state == 9)
 	    {
-	      if (lex[ch] != LEX_IS_SYMBOL_COMPONENT)
+	      if (LEX (ch) != LEX_IS_SYMBOL_COMPONENT)
 		state = 3;
 	    }
 	  else if (state == 10)

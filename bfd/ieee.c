@@ -32,8 +32,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 #include "ieee.h"
 #include "libieee.h"
 
-#include <ctype.h>
-
 static boolean ieee_write_byte PARAMS ((bfd *, int));
 static boolean ieee_write_2bytes PARAMS ((bfd *, int));
 static boolean ieee_write_int PARAMS ((bfd *, bfd_vma));
@@ -164,7 +162,7 @@ ieee_write_id (abfd, id)
   else
     {
       (*_bfd_error_handler)
-	(_("%s: string too long (%d chars, max 65535)"),
+	("%s: string too long (%d chars, max 65535)",
 	 bfd_get_filename (abfd), length);
       bfd_set_error (bfd_error_invalid_operation);
       return false;
@@ -294,7 +292,7 @@ ieee_write_expression (abfd, value, symbol, pcrel, index)
       else
 	{
 	  (*_bfd_error_handler)
-	    (_("%s: unrecognized symbol `%s' flags 0x%x"),
+	    ("%s: unrecognized symbol `%s' flags 0x%x",
 	     bfd_get_filename (abfd), bfd_asymbol_name (symbol),
 	     symbol->flags);
 	  bfd_set_error (bfd_error_invalid_operation);
@@ -790,7 +788,7 @@ ieee_slurp_external_symbols (abfd)
 		    break;
 		  default:
 		    (*_bfd_error_handler)
-		      (_("%s: unimplemented ATI record  %u for symbol %u"),
+		      ("%s: unimplemented ATI record  %u for symbol %u",
 		       bfd_get_filename (abfd), symbol_attribute_def,
 		       symbol_name_index);
 		    bfd_set_error (bfd_error_bad_value);
@@ -805,44 +803,6 @@ ieee_slurp_external_symbols (abfd)
 		parse_int (&(ieee->h), &value);
 		parse_int (&(ieee->h), &value);
 		break;
-	      case ieee_atn_record_enum:
-		/* We may get call optimization information here,
-		   which we just ignore.  The format is
-		   {$F1}${CE}{index}{$00}{$3F}{$3F}{#_of_ASNs} */
-		parse_int (&ieee->h, &value);
-		parse_int (&ieee->h, &value);
-		parse_int (&ieee->h, &value);
-		if (value != 0x3f)
-		  {
-		    (*_bfd_error_handler)
-		      (_("%s: unexpected ATN type %d in external part"),
-			 bfd_get_filename (abfd), (int) value);
-		    bfd_set_error (bfd_error_bad_value);
-		    return false;
-		  }
-		parse_int (&ieee->h, &value);
-		parse_int (&ieee->h, &value);
-		while (value > 0)
-		  {
-		    bfd_vma val1;
-
-		    --value;
-
-		    switch (read_2bytes (ieee))
-		      {
-		      case ieee_asn_record_enum:
-			parse_int (&ieee->h, &val1);
-			parse_int (&ieee->h, &val1);
-			break;
-
-		      default:
-			(*_bfd_error_handler)
-			  (_("%s: unexpected type after ATN"),
-			     bfd_get_filename (abfd));
-			bfd_set_error (bfd_error_bad_value);
-			return false;
-		      }
-		  }
 	      }
 	  }
 	  break;
@@ -862,28 +822,6 @@ ieee_slurp_external_symbols (abfd)
 			      &pcrel_ignore,
 			      &extra,
 			      &symbol->symbol.section);
-
-	    /* Fully linked IEEE-695 files tend to give every symbol
-               an absolute value.  Try to convert that back into a
-               section relative value.  FIXME: This won't always to
-               the right thing.  */
-	    if (bfd_is_abs_section (symbol->symbol.section)
-		&& (abfd->flags & HAS_RELOC) == 0)
-	      {
-		bfd_vma val;
-		asection *s;
-
-		val = symbol->symbol.value;
-		for (s = abfd->sections; s != NULL; s = s->next)
-		  {
-		    if (val >= s->vma && val < s->vma + s->_raw_size)
-		      {
-			symbol->symbol.section = s;
-			symbol->symbol.value -= s->vma;
-			break;
-		      }
-		  }
-	      }
 
 	    symbol->symbol.flags = BSF_GLOBAL | BSF_EXPORT;
 
@@ -1502,70 +1440,7 @@ ieee_object_p (abfd)
   /* Determine the architecture and machine type of the object file.
      */
   {
-    const bfd_arch_info_type *arch;
-    char family[10];
-
-    /* IEEE does not specify the format of the processor identificaton
-       string, so the compiler is free to put in it whatever it wants.
-       We try here to recognize different processors belonging to the
-       m68k family.  Code for other processors can be added here.  */
-    if ((processor[0] == '6') && (processor[1] == '8'))
-      {
-	if (processor[2] == '3')	    /* 683xx integrated processors */
-	  {
-	    switch (processor[3])
-	      {
-	      case '0':			    /* 68302, 68306, 68307 */
-	      case '2':			    /* 68322, 68328 */
-	      case '5':			    /* 68356 */
-		strcpy (family, "68000");   /* MC68000-based controllers */
-		break;
-
-	      case '3':			    /* 68330, 68331, 68332, 68333,
-					       68334, 68335, 68336, 68338 */
-	      case '6':			    /* 68360 */
-	      case '7':			    /* 68376 */
-		strcpy (family, "68332");   /* CPU32 and CPU32+ */
-		break;
-
-	      case '4':
-		if (processor[4] == '9')    /* 68349 */
-		  strcpy (family, "68030"); /* CPU030 */
-		else		            /* 68340, 68341 */
-		  strcpy (family, "68332"); /* CPU32 and CPU32+ */
-		break;
-
-	      default:			    /* Does not exist yet */
-		strcpy (family, "68332");   /* Guess it will be CPU32 */
-	      }
-	  }
-	else if (toupper (processor[3]) == 'F')   /* 68F333 */
-	  strcpy (family, "68332");	          /* CPU32 */
-	else if ((toupper (processor[3]) == 'C')  /* Embedded controllers */
-		 && ((toupper (processor[2]) == 'E')
-		     || (toupper (processor[2]) == 'H')
-		     || (toupper (processor[2]) == 'L')))
-	  {
-	    strcpy (family, "68");
-	    strncat (family, processor + 4, 7);
-	    family[9] = '\0';
-	  }
-	else				 /* "Regular" processors */
-	  {
-	    strncpy (family, processor, 9);
-	    family[9] = '\0';
-	  }
-      }
-    else if ((strncmp (processor, "cpu32", 5) == 0) /* CPU32 and CPU32+ */
-	     || (strncmp (processor, "CPU32", 5) == 0))
-      strcpy (family, "68332");
-    else
-      {
-	strncpy (family, processor, 9);
-	family[9] = '\0';
-      }
-
-    arch = bfd_scan_arch (family);
+    const bfd_arch_info_type *arch = bfd_scan_arch (processor);
     if (arch == 0)
       goto got_wrong_format;
     abfd->arch_info = arch;
@@ -3558,22 +3433,10 @@ ieee_write_processor (abfd)
 
     case bfd_arch_m68k:
       {
-	const char *id;
+	char ab[20];
 
-	switch (arch->mach)
-	  {
-	  default:		id = "68020"; break;
-	  case bfd_mach_m68000: id = "68000"; break;
-	  case bfd_mach_m68008: id = "68008"; break;
-	  case bfd_mach_m68010: id = "68010"; break;
-	  case bfd_mach_m68020: id = "68020"; break;
-	  case bfd_mach_m68030: id = "68030"; break;
-	  case bfd_mach_m68040: id = "68040"; break;
-	  case bfd_mach_m68060: id = "68060"; break;
-	  case bfd_mach_cpu32:  id = "cpu32"; break;
-	  }
-
-	if (! ieee_write_id (abfd, id))
+	sprintf (ab, "%lu", arch->mach);
+	if (! ieee_write_id (abfd, ab))
 	  return false;
       }
       break;
@@ -3766,9 +3629,9 @@ ieee_find_nearest_line (abfd,
      asection *section;
      asymbol **symbols;
      bfd_vma offset;
-     const char **filename_ptr;
-     const char **functionname_ptr;
-     unsigned int *line_ptr;
+     char **filename_ptr;
+     char **functionname_ptr;
+     int *line_ptr;
 {
   return false;
 }
@@ -3910,7 +3773,6 @@ ieee_bfd_debug_info_accumulate (abfd, section)
 #define ieee_bfd_get_relocated_section_contents \
   bfd_generic_get_relocated_section_contents
 #define ieee_bfd_relax_section bfd_generic_relax_section
-#define ieee_bfd_gc_sections bfd_generic_gc_sections
 #define ieee_bfd_link_hash_table_create _bfd_generic_link_hash_table_create
 #define ieee_bfd_link_add_symbols _bfd_generic_link_add_symbols
 #define ieee_bfd_final_link _bfd_generic_final_link

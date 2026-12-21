@@ -1,5 +1,5 @@
 /* BFD back-end for s-record objects.
-   Copyright 1990, 91, 92, 93, 94, 95, 96, 97, 98, 1999
+   Copyright 1990, 91, 92, 93, 94, 95, 96, 97, 1998
    Free Software Foundation, Inc.
    Written by Steve Chamberlain of Cygnus Support <sac@cygnus.com>.
 
@@ -287,7 +287,7 @@ srec_bad_byte (abfd, lineno, c, error)
 	  buf[1] = '\0';
 	}
       (*_bfd_error_handler)
-	(_("%s:%d: Unexpected character `%s' in S-record file\n"),
+	("%s:%d: Unexpected character `%s' in S-record file\n",
 	 bfd_get_filename (abfd), lineno, buf);
       bfd_set_error (bfd_error_bad_value);
     }
@@ -387,7 +387,7 @@ srec_scan (abfd)
 		     && (c == ' ' || c == '\t'))
 		;
 
-	      if (c == '\n' || c == '\r')
+	      if (c == '\n')
 		break;
 
 	      if (c == EOF)
@@ -469,13 +469,13 @@ srec_scan (abfd)
 	    }
 	  while (c == ' ' || c == '\t');
 
-	  if (c == '\n')
-	    ++lineno;
-	  else if (c != '\r')
+	  if (c != '\n')
 	    {
 	      srec_bad_byte (abfd, lineno, c, error);
 	      goto error_return;
 	    }
+
+	  ++lineno;
 
 	  break;
     
@@ -643,9 +643,6 @@ srec_object_p (abfd)
       || ! srec_scan (abfd))
     return NULL;
 
-  if (abfd->symcount > 0)
-    abfd->flags |= HAS_SYMS;
-
   return abfd->xvec;
 }
 
@@ -672,9 +669,6 @@ symbolsrec_object_p (abfd)
   if (! srec_mkobject (abfd)
       || ! srec_scan (abfd))
     return NULL;
-
-  if (abfd->symcount > 0)
-    abfd->flags |= HAS_SYMS;
 
   return abfd->xvec;
 }
@@ -871,7 +865,7 @@ srec_set_section_contents (abfd, section, location, offset, bytes_to_do)
 
 	}
       else if ((section->lma + offset + bytes_to_do - 1) <= 0xffffff
-	       && tdata->type <= 2)
+	       && tdata->type < 2)
 	{
 	  tdata->type = 2;
 	}
@@ -1065,8 +1059,26 @@ srec_write_symbols (abfd)
       for (i = 0; i < count; i++)
 	{
 	  asymbol *s = table[i];
-	  if (! bfd_is_local_label (abfd, s)
-	      && (s->flags & BSF_DEBUGGING) == 0)
+#if 0
+	  int len = strlen (s->name);
+
+	  /* If this symbol has a .[ocs] in it, it's probably a file name
+	 and we'll output that as the module name */
+
+	  if (len > 3 && s->name[len - 2] == '.')
+	    {
+	      int l;
+	      sprintf (buffer, "$$ %s\r\n", s->name);
+	      l = strlen (buffer);
+	      if (bfd_write (buffer, l, 1, abfd) != l)
+		return false;
+	    }
+	  else
+#endif
+	    if (s->flags & (BSF_GLOBAL | BSF_LOCAL)
+		&& (s->flags & BSF_DEBUGGING) == 0
+		&& s->name[0] != '.'
+		&& s->name[0] != 't')
 	    {
 	      /* Just dump out non debug symbols */
 	      bfd_size_type l;
@@ -1262,7 +1274,6 @@ srec_print_symbol (ignore_abfd, afile, symbol, how)
 #define srec_bfd_get_relocated_section_contents \
   bfd_generic_get_relocated_section_contents
 #define srec_bfd_relax_section bfd_generic_relax_section
-#define srec_bfd_gc_sections bfd_generic_gc_sections
 #define srec_bfd_link_hash_table_create _bfd_generic_link_hash_table_create
 #define srec_bfd_link_add_symbols _bfd_generic_link_add_symbols
 #define srec_bfd_final_link _bfd_generic_final_link

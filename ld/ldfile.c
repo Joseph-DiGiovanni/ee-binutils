@@ -1,10 +1,10 @@
-/* Copyright (C) 1991, 92, 93, 94, 95, 98, 1999 Free Software Foundation, Inc.
+/* Copyright (C) 1991, 92, 93, 94, 95, 1998 Free Software Foundation, Inc.
 
 This file is part of GLD, the Gnu Linker.
 
 GLD is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
-the Free Software Foundation; either version 2, or (at your option)
+the Free Software Foundation; either version 1, or (at your option)
 any later version.
 
 GLD is distributed in the hope that it will be useful,
@@ -104,19 +104,15 @@ ldfile_try_open_bfd (attempt, entry)
   entry->the_bfd = bfd_openr (attempt, entry->target);
 
   if (trace_file_tries)
-    {
-      if (entry->the_bfd == NULL)
-	info_msg (_("attempt to open %s failed\n"), attempt);
-      else
-	info_msg (_("attempt to open %s succeeded\n"), attempt);
-    }
+    info_msg ("attempt to open %s %s\n", attempt,
+	      entry->the_bfd == NULL ? "failed" : "succeeded");
 
   if (entry->the_bfd != NULL)
     return true;
   else
     {
       if (bfd_get_error () == bfd_error_invalid_target)
-	einfo (_("%F%P: invalid BFD target `%s'\n"), entry->target);
+	einfo ("%F%P: invalid BFD target `%s'\n", entry->target);
       return false;
     }
 }
@@ -200,11 +196,6 @@ ldfile_open_file (entry)
     {
       if (ldfile_try_open_bfd (entry->filename, entry))
 	return;
-      if (strcmp (entry->filename, entry->local_sym_name) != 0)
-	einfo (_("%F%P: cannot open %s for %s: %E\n"),
-	       entry->filename, entry->local_sym_name);
-      else
-	einfo(_("%F%P: cannot open %s: %E\n"), entry->local_sym_name);
     }
   else
     {
@@ -222,8 +213,9 @@ ldfile_open_file (entry)
 	    return;
 #endif
 	}
-      einfo (_("%F%P: cannot find %s\n"), entry->local_sym_name);
     }
+
+  einfo("%F%P: cannot open %s: %E\n", entry->local_sym_name);
 }
 
 /* Try to open NAME; if that fails, try NAME with EXTEN appended to it.  */
@@ -240,9 +232,10 @@ try_open (name, exten)
   if (trace_file_tries)
     {
       if (result == NULL)
-	info_msg (_("cannot find script file %s\n"), name);
+	info_msg ("cannot find script file ");
       else
-	info_msg (_("opened script file %s\n"), name);
+	info_msg ("opened script file ");
+      info_msg ("%s\n",name);
     }
 
   if (result != NULL)
@@ -255,9 +248,10 @@ try_open (name, exten)
       if (trace_file_tries)
 	{
 	  if (result == NULL)
-	    info_msg (_("cannot find script file %s\n"), buff);
+	    info_msg ("cannot find script file ");
 	  else
-	    info_msg (_("opened script file %s\n"), buff);
+	    info_msg ("opened script file ");
+	  info_msg ("%s\n", buff);
 	}
     }
 
@@ -300,7 +294,7 @@ ldfile_open_command_file (name)
 
   if (ldlex_input_stack == (FILE *)NULL) {
     bfd_set_error (bfd_error_system_call);
-    einfo(_("%P%F: cannot open linker script file %s: %E\n"),name);
+    einfo("%P%F: cannot open linker script file %s: %E\n",name);
   }
   lex_push_file(ldlex_input_stack, name);
   
@@ -341,7 +335,7 @@ char *name;
   }
 
   if ( tp->cmd_switch == NULL ){
-    einfo(_("%P%F: unknown architecture: %s\n"),name);
+    einfo("%P%F: unknown architecture: %s\n",name);
   }
   return tp->arch;
 }
@@ -358,7 +352,7 @@ char *name;
 
   if (*name != '\0') {
     if (ldfile_output_machine_name[0] != '\0') {
-      einfo(_("%P%F: target architecture respecified\n"));
+      einfo("%P%F: target architecture respecified\n");
       return;
     }
     ldfile_output_machine_name = name;
@@ -411,6 +405,6 @@ ldfile_set_output_arch (string)
     ldfile_output_machine_name = arch->printable_name;
   }
   else {
-    einfo(_("%P%F: cannot represent machine `%s'\n"), string);
+    einfo("%P%F: cannot represent machine `%s'\n", string);
   }
 }

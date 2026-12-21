@@ -1,5 +1,5 @@
 /* windres.h -- header file for windres program.
-   Copyright 1997, 1998 Free Software Foundation, Inc.
+   Copyright 1997 Free Software Foundation, Inc.
    Written by Ian Lance Taylor, Cygnus Support.
 
    This file is part of GNU Binutils.
@@ -24,7 +24,9 @@
 /* This is the header file for the windres program.  It defines
    structures and declares functions used within the program.  */
 
-#include "winduni.h"
+/* We use this type to hold a unicode character.  */
+
+typedef unsigned short unichar;
 
 /* We represent resources internally as a tree, similar to the tree
    used in the .rsrc section of a COFF file.  The root is a
@@ -202,15 +204,15 @@ struct res_resource
 #define RT_STRING		 6
 #define RT_FONTDIR		 7
 #define RT_FONT			 8
-#define RT_ACCELERATOR		 9
+#define RT_ACCELERATORS		 9
 #define RT_RCDATA		10
 #define RT_MESSAGETABLE		11
 #define RT_GROUP_CURSOR		12
 #define RT_GROUP_ICON		14
 #define RT_VERSION		16
 #define RT_DLGINCLUDE		17
-#define RT_PLUGPLAY		19
-#define RT_VXD			20
+#define RT_PLUGPLAY		18
+#define RT_VXD			19
 #define RT_ANICURSOR		21
 #define RT_ANIICON		22
 
@@ -742,6 +744,16 @@ struct bindata
   unsigned char *data;
 };
 
+/* Escape character translations.  */
+
+#define ESCAPE_A (007)
+#define ESCAPE_B (010)
+#define ESCAPE_F (014)
+#define ESCAPE_N (012)
+#define ESCAPE_R (015)
+#define ESCAPE_T (011)
+#define ESCAPE_V (013)
+
 /* Function declarations.  */
 
 extern struct res_directory *read_rc_file
@@ -772,6 +784,12 @@ extern int res_id_cmp PARAMS ((struct res_id, struct res_id));
 extern void res_id_print PARAMS ((FILE *, struct res_id, int));
 extern void res_ids_print PARAMS ((FILE *, int, const struct res_id *));
 extern void res_string_to_id PARAMS ((struct res_id *, const char *));
+
+/* Unicode support.  */
+
+extern void unicode_from_ascii
+  PARAMS ((int *, unichar **, const char *));
+extern void unicode_print PARAMS ((FILE *, const unichar *, int));
 
 /* Manipulation of the resource tree.  */
 

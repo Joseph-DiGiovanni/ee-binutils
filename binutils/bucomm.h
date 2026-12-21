@@ -1,6 +1,5 @@
 /* bucomm.h -- binutils common include file.
-   Copyright (C) 1992, 93, 94, 95, 96, 97, 98, 1999
-   Free Software Foundation, Inc.
+   Copyright (C) 1992, 93, 94, 95, 96, 1997 Free Software Foundation, Inc.
 
 This file is part of GNU Binutils.
 
@@ -79,10 +78,6 @@ extern char *sbrk ();
 extern char *getenv ();
 #endif
 
-#ifdef NEED_DECLARATION_ENVIRON
-extern char **environ;
-#endif
-
 #ifndef O_RDONLY
 #define O_RDONLY 0
 #endif
@@ -101,11 +96,11 @@ extern char **environ;
 #define SEEK_END 2
 #endif
 
-#if defined(__GNUC__) && !defined(C_ALLOCA)
+#ifdef __GNUC__
 # undef alloca
 # define alloca __builtin_alloca
 #else
-# if defined(HAVE_ALLOCA_H) && !defined(C_ALLOCA)
+# if HAVE_ALLOCA_H
 #  include <alloca.h>
 # else
 #  ifndef alloca /* predefined by HP cc +Olibcalls */
@@ -118,37 +113,12 @@ void *alloca ();
 # endif /* HAVE_ALLOCA_H */
 #endif
 
-#ifdef HAVE_LOCALE_H
-# include <locale.h>
-#endif
-
-#ifdef ENABLE_NLS
-# include <libintl.h>
-# define _(String) gettext (String)
-# ifdef gettext_noop
-#  define N_(String) gettext_noop (String)
-# else
-#  define N_(String) (String)
-# endif
-#else
-/* Stubs that do something close enough.  */
-# define textdomain(String) (String)
-# define gettext(String) (String)
-# define dgettext(Domain,Message) (Message)
-# define dcgettext(Domain,Message,Type) (Message)
-# define bindtextdomain(Domain,Directory) (Domain)
-# define _(String) (String)
-# define N_(String) (String)
-#endif
-
 /* bucomm.c */
 void bfd_nonfatal PARAMS ((CONST char *));
 
 void bfd_fatal PARAMS ((CONST char *));
 
 void fatal PARAMS ((CONST char *, ...));
-
-void non_fatal PARAMS ((CONST char *, ...));
 
 void set_default_bfd_target PARAMS ((void));
 
@@ -169,11 +139,6 @@ void mode_string PARAMS ((unsigned long mode, char *buf));
 
 /* version.c */
 extern void print_version PARAMS ((const char *));
-
-/* rename.c */
-extern void set_times PARAMS ((const char *, const struct stat *));
-
-extern int smart_rename PARAMS ((const char *, const char *, int));
 
 /* libiberty */
 PTR xmalloc PARAMS ((size_t));

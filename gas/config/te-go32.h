@@ -2,8 +2,6 @@
  * This file is te-go32.h
  */
 
-#define TE_GO32
-
 #define LOCAL_LABELS_DOLLAR 1
 #define LOCAL_LABELS_FB 1
 
