@@ -140,7 +140,6 @@ static int error_index;
 %token <name> VERS_TAG VERS_IDENTIFIER
 %token GLOBAL LOCAL VERSIONK INPUT_VERSION_SCRIPT
 %token KEEP
-%token EXCLUDE_FILE
 %type <versyms> vers_defns
 %type <versnode> vers_tag
 %type <deflist> verdep
@@ -392,25 +391,11 @@ wildcard_spec:
 			{
 			  $$.name = $1;
 			  $$.sorted = false;
-			  $$.exclude_name = NULL;
-			}
-	| 	EXCLUDE_FILE '(' wildcard_name ')' wildcard_name
-			{
-			  $$.name = $5;
-			  $$.sorted = false;
-			  $$.exclude_name = $3;
 			}
 	|	SORT '(' wildcard_name ')'
 			{
 			  $$.name = $3;
 			  $$.sorted = true;
-			  $$.exclude_name = NULL;
-			}
-	|	SORT '(' EXCLUDE_FILE '(' wildcard_name ')' wildcard_name ')'
-			{
-			  $$.name = $7;
-			  $$.sorted = true;
-			  $$.exclude_name = $5;
 			}
 	;
 
@@ -421,14 +406,14 @@ file_NAME_list:
 			  lang_add_wild ($1.name, $1.sorted,
 					 current_file.name,
 					 current_file.sorted,
-					 ldgram_had_keep, $1.exclude_name);
+					 ldgram_had_keep);
 			}
 	|	file_NAME_list opt_comma wildcard_spec
 			{
 			  lang_add_wild ($3.name, $3.sorted,
 					 current_file.name,
 					 current_file.sorted,
-					 ldgram_had_keep, $3.exclude_name);
+					 ldgram_had_keep);
 			}
 	;
 
@@ -436,7 +421,7 @@ input_section_spec_no_keep:
 		NAME
 			{
 			  lang_add_wild (NULL, false, $1, false,
-					 ldgram_had_keep, NULL);
+					 ldgram_had_keep);
 			}
         |	'['
 			{

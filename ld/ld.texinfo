@@ -2216,13 +2216,7 @@ include all input @samp{.text} sections, you would write:
 *(.text)
 @end smallexample
 @noindent
-Here the @samp{*} is a wildcard which matches any file name.  To exclude a file
-from matching the file name wildcard, EXCLUDE_FILE may be used to match all files
-except the one specified by EXCLUDE_FILE.  For example:
-@smallexample
-(*(EXCLUDE_FILE (*crtend.o) .ctors))
-@end smallexample
-will cause all .ctors sections from all files except crtend.o to be included.
+Here the @samp{*} is a wildcard which matches any file name.
 
 There are two ways to include more than one section:
 @smallexample

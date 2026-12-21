@@ -62,7 +62,6 @@
 struct wildcard_spec
 {
   const char *name;
-  const char *exclude_name;
   boolean sorted;
 };
 

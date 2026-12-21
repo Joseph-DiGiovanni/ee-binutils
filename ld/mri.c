@@ -256,12 +256,12 @@ mri_draw_tree ()
 					   1, align, subalign,
 					   (etree_type *) NULL);
       base = 0;
-      lang_add_wild (p->name, false, (char *)NULL, false, false, NULL);
+      lang_add_wild (p->name, false, (char *)NULL, false, false);
       /* If there is an alias for this section, add it too */
       for (aptr = alias; aptr; aptr = aptr->next) {
 
 	if (strcmp(aptr->alias, p->name)== 0) {
-	  lang_add_wild (aptr->name, false, (char *)NULL, false, false, NULL);
+	  lang_add_wild (aptr->name, false, (char *)NULL, false, false);
 	}
       }
 
