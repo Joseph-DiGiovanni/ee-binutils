@@ -1,3 +1,13 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* config/tc-dvp.c, config/tc-dvp.h: New files.
+	* configure.in (dvp-*-*): New target.
+	* configure: Regenerate.
+	* Makefile.am (CPU_TYPES): Add dvp.
+	(TARGET_CPU_CFILES, TARGET_CPU_HFILES): Add tc-dvp.c and tc-dvp.h.
+	(TCDEP_dvp_elf, OBJDEP_dvp_elf, DEP_dvp_elf): New.
+	* Makefile.in: Regenerate.
+
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* config/tc-mips.c (append_insn): Test prev_pinfo & INSN_SYNC, not

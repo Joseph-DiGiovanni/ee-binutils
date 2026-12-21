@@ -654,6 +654,10 @@ case "${target}" in
   d30v-*-*)
     ;;
 # END CYGNUS LOCAL
+  dvp-*-*)
+    # The vector units of the EE have an assembler only.
+    noconfigdirs="$noconfigdirs ld binutils gprof"
+    ;;
 # CYGNUS LOCAL fr30
   fr30-*-elf*)
     if [ x${is_cross_compiler} != xno ] ; then

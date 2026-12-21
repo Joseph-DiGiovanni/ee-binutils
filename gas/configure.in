@@ -148,6 +148,7 @@ changequote([,])dnl
       d10v-*-*)		    fmt=elf bfd_gas=yes ;;
       d30v-*-*)		    fmt=elf bfd_gas=yes ;;
 
+      dvp-*-*)		    fmt=elf bfd_gas=yes install_tooldir= ;;
 
       fr30-*-*)		    fmt=elf bfd_gas=yes ;;
 

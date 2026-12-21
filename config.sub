@@ -71,6 +71,9 @@ case $1 in
 	mips-tx39-elf)
 		set mipstx39-unknown-elf
                 ;;
+	ee-dvp)
+		set dvp-scei-elf
+		;;
 	*)
 		;;
 esac
@@ -189,7 +192,7 @@ case $basic_machine in
 		basic_machine=$basic_machine-unknown
 		;;
 	m88110 | m680[012346]0 | m683?2 | m68360 | m5200 | z8k | v70 \
-		| h8500 | w65 | fr30 | mcore) # CYGNUS / EGCS LOCAL
+		| h8500 | w65 | fr30 | mcore | dvp) # CYGNUS / EGCS LOCAL
 		basic_machine=$basic_machine-unknown
 		;;
 	strongarm) # CYGNUS LOCAL nickc/strongarm
@@ -265,7 +268,7 @@ case $basic_machine in
 	      | mipstx39-* | mipstx39el-* \
 	      | mips64r5900-* | mips64r5900el-* \
 	      | f301-* | arm*-* \
-	      | fr30-* | mcore-*) # CYGNUS LOCAL
+	      | fr30-* | mcore-* | dvp-*) # CYGNUS LOCAL
 		;;
 	m88110-* | m680[01234]0-* | m683?2-* | m68360-* | z8k-* | h8500-* | d10v-*) # EGCS LOCAL
 		;;
