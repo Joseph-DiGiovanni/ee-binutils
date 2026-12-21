@@ -1,5 +1,10 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* elf32-mips.c (_bfd_mips_elf_print_private_bfd_data): Remove.
+	(bfd_elf32_bfd_print_private_bfd_data): Do not define.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* section.c (_bfd_strip_section_from_output): Remove the output
 	section if it has no link orders, whether or not the section was in
 	one.
