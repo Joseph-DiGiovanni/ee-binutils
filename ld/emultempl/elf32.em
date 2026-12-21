@@ -861,6 +861,21 @@ gld${EMULATION_NAME}_place_orphan (file, s)
   const char *outsecname;
   lang_output_section_statement_type *os;
 
+#ifdef TARGET_IS_elf32l5900
+  /* The addresses of a DVP overlay section are those of the VU memory
+     its microprogram is loaded into, so it is linked at 0.  */
+  if (strncmp (bfd_get_section_name (s->owner, s), ".DVP.overlay.",
+	       sizeof ".DVP.overlay." - 1) == 0)
+    {
+      os = (lang_output_section_statement_lookup
+	    (bfd_get_section_name (s->owner, s)));
+      if (os->addr_tree == NULL)
+	os->addr_tree = exp_intop ((bfd_vma) 0);
+      wild_doit (&os->children, s, os, file);
+      return true;
+    }
+#endif
+
   if ((s->flags & SEC_ALLOC) == 0)
     return false;
 

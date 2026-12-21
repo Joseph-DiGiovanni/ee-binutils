@@ -1,3 +1,13 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* emulparams/elf32l5900.sh: New file.
+	* configure.tgt (mips64r5900*-*-elf*): Use it.
+	* Makefile.am (ALL_EMULATIONS): Add eelf32l5900.o.
+	(eelf32l5900.c): New rule.
+	* Makefile.in: Regenerate.
+	* emultempl/elf32.em (gld${EMULATION_NAME}_place_orphan): Place
+	.DVP.overlay.* sections at 0 for elf32l5900.
+
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* ldlex.l (comment): End a comment where input returns 0, too.
