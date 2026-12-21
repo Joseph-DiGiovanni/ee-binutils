@@ -1,5 +1,19 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* mips-dis.c (print_vu0_arg): New function.
+	(print_insn_arg): Handle "[", "]", "e" and "%".
+	(set_mips_isa_type): Handle bfd_mach_mips5400 and
+	bfd_mach_mips5900.
+	(_print_insn_mips): Print INSN_5400 and INSN_5900 instructions on
+	these.  Handle the "+" operands.
+	* mips-opc.c (mips_builtin_opcodes): Move c.le.s, c.lt.s, cfc2.ni,
+	ctc2.ni, dror32, lqc2, mtbpc, mtps, pref, qmfc2, qmtc2 and sqc2 in
+	front of the instructions they overlap, and the VR5400 vector
+	instructions behind them.  Match vopmula and vopmsub with the mask
+	xyz only, and vcallmsr with vi27 only.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* dvp-opc.c, dvp-dis.c: New files.
 	* configure.in (bfd_dvp_arch): New case.
 	* configure: Regenerate.

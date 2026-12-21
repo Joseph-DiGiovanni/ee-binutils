@@ -45,6 +45,8 @@ static void print_mips16_insn_arg
 
 static void print_insn_arg PARAMS ((const char *, unsigned long, bfd_vma,
 				    struct disassemble_info *));
+static void print_vu0_arg PARAMS ((const char *, unsigned long,
+				   struct disassemble_info *));
 static int _print_insn_mips PARAMS ((bfd_vma, unsigned long int,
 				     struct disassemble_info *));
 
@@ -72,6 +74,122 @@ static const char * const mips16_reg_names[] =
   "s0", "s1", "v0", "v1", "a0", "a1", "a2", "a3"
 };
 
+/* Print the "+" operand whose letter D points at, one of the operands of
+   the R5900 VU0 macro instructions.  See include/opcode/mips.h.  */
+
+static void
+print_vu0_arg (d, l, info)
+     const char *d;
+     register unsigned long int l;
+     struct disassemble_info *info;
+{
+  static const char fields[] = "xyzw";
+  unsigned int ft = (l >> OP_SH_FT) & OP_MASK_FT;
+  unsigned int fs = (l >> OP_SH_FS) & OP_MASK_FS;
+  unsigned int fd = (l >> OP_SH_FD) & OP_MASK_FD;
+  int delta;
+
+  switch (*d)
+    {
+    case 'D':
+    case 'X':
+      /* The destination mask, w first, ends the mnemonic.  */
+      (*info->fprintf_func) (info->stream, ".%s%s%s%s\t",
+			     l & (1 << OP_SH_DEST) ? "w" : "",
+			     l & (8 << OP_SH_DEST) ? "x" : "",
+			     l & (4 << OP_SH_DEST) ? "y" : "",
+			     l & (2 << OP_SH_DEST) ? "z" : "");
+      break;
+
+    case '5':
+      (*info->fprintf_func) (info->stream, "vf%d", fd);
+      break;
+
+    case '6':
+    case 'W':
+      (*info->fprintf_func) (info->stream, "vf%d", fs);
+      break;
+
+    case '7':
+    case 'V':
+      (*info->fprintf_func) (info->stream, "vf%d", ft);
+      break;
+
+    case 'N':
+      (*info->fprintf_func) (info->stream, "vf%d%c", ft,
+			     fields[(l >> OP_SH_BC) & OP_MASK_BC]);
+      break;
+
+    case 'L':
+      (*info->fprintf_func) (info->stream, "vf%d%c", fs,
+			     fields[(l >> OP_SH_FSF) & OP_MASK_FSF]);
+      break;
+
+    case 'M':
+      (*info->fprintf_func) (info->stream, "vf%d%c", ft,
+			     fields[(l >> OP_SH_FTF) & OP_MASK_FTF]);
+      break;
+
+    case 'A':
+      (*info->fprintf_func) (info->stream, "ACC");
+      break;
+
+    case 'Q':
+    case 'I':
+    case 'R':
+      (*info->fprintf_func) (info->stream, "%c", *d);
+      break;
+
+    case 'd':
+      (*info->fprintf_func) (info->stream, "vi%d", fd);
+      break;
+
+    case 's':
+    case 'r':
+      (*info->fprintf_func) (info->stream, "vi%d", fs);
+      break;
+
+    case 't':
+      (*info->fprintf_func) (info->stream, "vi%d", ft);
+      break;
+
+    case 'p':
+      (*info->fprintf_func) (info->stream, "(vi%d++)", fs);
+      break;
+
+    case 'q':
+      (*info->fprintf_func) (info->stream, "(vi%d++)", ft);
+      break;
+
+    case 'm':
+      (*info->fprintf_func) (info->stream, "(--vi%d)", fs);
+      break;
+
+    case 'n':
+      (*info->fprintf_func) (info->stream, "(--vi%d)", ft);
+      break;
+
+    case 'c':
+      (*info->print_address_func)
+	(((l >> OP_SH_VCALLMS) & OP_MASK_VCALLMS) << 3, info);
+      break;
+
+    case 'i':
+      delta = fd;
+      if (delta & 0x10)
+	delta |= ~0x1f;
+      (*info->fprintf_func) (info->stream, "%d", delta);
+      break;
+
+    default:
+      /* xgettext:c-format */
+      (*info->fprintf_func) (info->stream,
+			     _("# internal error, undefined modifier(+%c)"),
+			     *d);
+      break;
+    }
+}
+
 /* subroutine */
 static void
 print_insn_arg (d, l, pc, info)
@@ -87,6 +205,8 @@ print_insn_arg (d, l, pc, info)
     case ',':
     case '(':
     case ')':
+    case '[':
+    case ']':
       (*info->fprintf_func) (info->stream, "%c", *d);
       break;
 
@@ -230,6 +350,15 @@ print_insn_arg (d, l, pc, info)
 			     (l >> OP_SH_PERFREG) & OP_MASK_PERFREG);
       break;
 
+    case 'e':
+      (*info->fprintf_func) (info->stream, "%d",
+			     (l >> OP_SH_VECBYTE) & OP_MASK_VECBYTE);
+      break;
+
+    case '%':
+      (*info->fprintf_func) (info->stream, "%d",
+			     (l >> OP_SH_VECALIGN) & OP_MASK_VECALIGN);
+      break;
 
     default:
       /* xgettext:c-format */
@@ -299,6 +428,14 @@ set_mips_isa_type (mach, isa, cputype)
       case bfd_mach_mips5000:
 	target_processor = 5000;
 	mips_isa = 4;
+	break;
+      case bfd_mach_mips5400:
+	target_processor = 5400;
+	mips_isa = 3;
+	break;
+      case bfd_mach_mips5900:
+	target_processor = 5900;
+	mips_isa = 3;
 	break;
       case bfd_mach_mips6000:
 	target_processor = 6000;
@@ -408,7 +545,11 @@ _print_insn_mips (memaddr, word, info)
 		  && (target_processor == 4100
 		      && op->membership & INSN_4100) == 0
 		  && (target_processor == 3900
-		      && op->membership & INSN_3900) == 0)
+		      && op->membership & INSN_3900) == 0
+		  && (target_processor == 5400
+		      && op->membership & INSN_5400) == 0
+		  && (target_processor == 5900
+		      && op->membership & INSN_5900) == 0)
 		continue;
 
 	      (*info->fprintf_func) (info->stream, "%s", op->name);
@@ -416,8 +557,13 @@ _print_insn_mips (memaddr, word, info)
 	      d = op->args;
 	      if (d != NULL && *d != '\0')
 		{
+		  /* A VU0 destination mask goes in front of the tab.  */
+		  if (d[0] != '+' || (d[1] != 'D' && d[1] != 'X'))
 		    (*info->fprintf_func) (info->stream, "\t");
 		  for (; *d != '\0'; d++)
+		    if (*d == '+')
+		      print_vu0_arg (++d, word, info);
+		    else
 		      print_insn_arg (d, word, memaddr, info);
 		}
 
