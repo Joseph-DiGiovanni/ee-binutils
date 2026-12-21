@@ -533,10 +533,7 @@ filter_symbols (abfd, obfd, osyms, isyms, symcount)
 
       if (strip_symbols == STRIP_ALL)
 	keep = 0;
-      else if ((flags & BSF_KEEP) != 0		/* Used in relocation.  */
-	       || ((flags & BSF_SECTION_SYM) != 0
-		   && ((*bfd_get_section (sym)->symbol_ptr_ptr)->flags
-		       & BSF_KEEP) != 0))
+      else if ((flags & BSF_KEEP) != 0)		/* Used in relocation.  */
 	keep = 1;
       else if ((flags & BSF_GLOBAL) != 0	/* Global symbol.  */
 	       || (flags & BSF_WEAK) != 0

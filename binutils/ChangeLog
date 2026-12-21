@@ -1,5 +1,10 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* objcopy.c (filter_symbols): Revert the change of 1999-03-23: do not
+	check the symbol of the section of a BSF_SECTION_SYM symbol.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* configure.in: Set the version to 2.9-ee-991111.
 	* configure: Regenerate.
 
