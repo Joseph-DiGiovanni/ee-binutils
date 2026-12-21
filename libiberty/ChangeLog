@@ -1,3 +1,11 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* cplus-dem.c: Restore the version of 1999-03-16.
+	(consume_count): Do not detect overflows.  Return 0 without a count.
+	(demangle_template_value_parm, demangle_template)
+	(demangle_class_name, demangle_fund_type, mop_up): Undo the changes
+	that came with it.
+
 1999-04-20  Jim Blandy  <jimb@zwingli.cygnus.com>
 
 	Fix from Dale Hawkins:

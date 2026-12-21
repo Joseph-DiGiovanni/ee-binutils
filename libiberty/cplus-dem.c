@@ -420,13 +420,10 @@ qualifier_string PARAMS ((int));
 static const char*
 demangle_qualifier PARAMS ((int));
 
-/* Translate count to integer, consuming tokens in the process.
-   Conversion terminates on the first non-digit character.
-
-   Trying to consume something that isn't a count results in no
-   consumption of input and a return of -1.
-
-   Overflow consumes the rest of the digits, and returns -1.  */
+/*  Translate count to integer, consuming tokens in the process.
+    Conversion terminates on the first non-digit character.
+    Trying to consume something that isn't a count results in
+    no consumption of input and a return of 0.  */
 
 static int
 consume_count (type)
@@ -434,29 +431,12 @@ consume_count (type)
 {
   int count = 0;
 
-  if (! isdigit ((unsigned char)**type))
-    return -1;
-
   while (isdigit ((unsigned char)**type))
     {
       count *= 10;
-
-      /* Check for overflow.
-	 We assume that count is represented using two's-complement;
-	 no power of two is divisible by ten, so if an overflow occurs
-	 when multiplying by ten, the result will not be a multiple of
-	 ten.  */
-      if ((count % 10) != 0)
-	{
-	  while (isdigit ((unsigned char) **type))
-	    (*type)++;
-	  return -1;
-	}
-
       count += **type - '0';
       (*type)++;
     }
-
   return (count);
 }
 
@@ -880,7 +860,6 @@ mop_up (work, declp, success)
     {
       free ((char *) work -> typevec);
       work -> typevec = NULL;
-      work -> typevec_size = 0;
     }
   if (work->tmpl_argvec)
     {
@@ -1451,15 +1430,12 @@ demangle_template_value_parm (work, mangled, s, tk)
 	}
       string_appendn (s, "'", 1);
       val = consume_count(mangled);
-      if (val <= 0)
-	success = 0;
-      else
-	{
-	  tmp[0] = (char)val;
-	  tmp[1] = '\0';
-	  string_appendn (s, &tmp[0], 1);
-	  string_appendn (s, "'", 1);
-	}
+      if (val == 0)
+	return -1;
+      tmp[0] = (char)val;
+      tmp[1] = '\0';
+      string_appendn (s, &tmp[0], 1);
+      string_appendn (s, "'", 1);
     }
   else if (tk == tk_bool)
     {
@@ -1507,7 +1483,7 @@ demangle_template_value_parm (work, mangled, s, tk)
   else if (tk == tk_pointer || tk == tk_reference)
     {
       int symbol_len = consume_count (mangled);
-      if (symbol_len == -1)
+      if (symbol_len == 0)
 	return -1;
       if (symbol_len == 0)
 	string_appendn (s, "0", 1);
@@ -1603,7 +1579,7 @@ demangle_template (work, mangled, tname, trawname, is_type, remember)
 	}
       else
 	{
-	  if ((r = consume_count (mangled)) <= 0
+	  if ((r = consume_count (mangled)) == 0
 	      || (int) strlen (*mangled) < r)
 	    {
 	      return (0);
@@ -1782,8 +1758,6 @@ arm_pt (work, mangled, n, anchor, args)
       int len;
       *args = *anchor + 6;
       len = consume_count (args);
-      if (len == -1)
-	return 0;
       if (*args + len == mangled + n && **args == '_')
 	{
 	  ++*args;
@@ -1799,8 +1773,6 @@ arm_pt (work, mangled, n, anchor, args)
           int len;
           *args = *anchor + 6;
           len = consume_count (args);
-	  if (len == -1)
-	    return 0;
           if (*args + len == mangled + n && **args == '_')
             {
               ++*args;
@@ -1812,8 +1784,6 @@ arm_pt (work, mangled, n, anchor, args)
  	  int len;
  	  *args = *anchor + 3;
  	  len = consume_count (args);
-	  if (len == -1)
-	    return 0;
  	  if (*args + len == mangled + n && **args == '_')
             {
               ++*args;
@@ -1989,8 +1959,6 @@ demangle_class_name (work, mangled, declp)
   int success = 0;
 
   n = consume_count (mangled);
-  if (n == -1)
-    return 0;
   if ((int) strlen (*mangled) >= n)
     {
       demangle_arm_hp_template (work, mangled, n, declp);
@@ -2439,11 +2407,6 @@ gnu_special (work, mangled, declp)
 	  break;
 	default:
 	  n = consume_count (mangled);
-	  if (n < 0 || n > strlen (*mangled))
-	    {
-	      success = 0;
-	      break;
-	    }
 	  string_appendn (declp, *mangled, n);
 	  (*mangled) += n;
 	}
@@ -2464,30 +2427,21 @@ gnu_special (work, mangled, declp)
     }
   else if (strncmp (*mangled, "__thunk_", 8) == 0)
     {
-      int delta;
-
-      (*mangled) += 8;
-      delta = consume_count (mangled);
-      if (delta == -1)
-	success = 0;
+      int delta = ((*mangled) += 8, consume_count (mangled));
+      char *method = internal_cplus_demangle (work, ++*mangled);
+      if (method)
+	{
+	  char buf[50];
+	  sprintf (buf, "virtual function thunk (delta:%d) for ", -delta);
+	  string_append (declp, buf);
+	  string_append (declp, method);
+	  free (method);
+	  n = strlen (*mangled);
+	  (*mangled) += n;
+	}
       else
 	{
-	  char *method = internal_cplus_demangle (work, ++*mangled);
-
-	  if (method)
-	    {
-	      char buf[50];
-	      sprintf (buf, "virtual function thunk (delta:%d) for ", -delta);
-	      string_append (declp, buf);
-	      string_append (declp, method);
-	      free (method);
-	      n = strlen (*mangled);
-	      (*mangled) += n;
-	    }
-	  else
-	    {
-	      success = 0;
-	    }
+	  success = 0;
 	}
     }
   else if (strncmp (*mangled, "__t", 3) == 0
@@ -2591,7 +2545,7 @@ arm_special (mangled, declp)
       while (*scan != '\0')        /* first check it can be demangled */
         {
           n = consume_count (&scan);
-          if (n == -1)
+          if (n==0)
 	    {
 	      return (0);           /* no good */
 	    }
@@ -2605,9 +2559,6 @@ arm_special (mangled, declp)
       while (**mangled != '\0')
 	{
 	  n = consume_count (mangled);
-          if (n == -1
-	      || n > strlen (*mangled))
-	    return 0;
 	  string_prependn (declp, *mangled, n);
 	  (*mangled) += n;
 	  if ((*mangled)[0] == '_' && (*mangled)[1] == '_')
@@ -2792,11 +2743,6 @@ demangle_qualified (work, mangled, result, isfuncname, append)
  	       * This is necessary to deal with templates in
  	       * mangling styles like EDG */
 	      namelength = consume_count (mangled);
-	      if (namelength == -1)
-		{
-		  success = 0;
-		  break;
-		}
  	      recursively_demangle(work, mangled, &temp, namelength);
             }
           else
@@ -2860,37 +2806,7 @@ SYNOPSIS
 
 DESCRIPTION
 
-	Assume that *type points at a count in a mangled name; set
-	*count to its value, and set *type to the next character after
-	the count.  There are some weird rules in effect here.
-
-	If *type does not point at a string of digits, return zero.
-
-	If *type points at a string of digits followed by an
-	underscore, set *count to their value as an integer, advance
-	*type to point *after the underscore, and return 1.
-
-	If *type points at a string of digits not followed by an
-	underscore, consume only the first digit.  Set *count to its
-	value as an integer, leave *type pointing after that digit,
-	and return 1.
-
-        The excuse for this odd behavior: in the ARM and HP demangling
-        styles, a type can be followed by a repeat count of the form
-        `Nxy', where:
-
-        `x' is a single digit specifying how many additional copies
-            of the type to append to the argument list, and
-
-        `y' is one or more digits, specifying the zero-based index of
-            the first repeated argument in the list.  Yes, as you're
-            unmangling the name you can figure this out yourself, but
-            it's there anyway.
-
-        So, for example, in `bar__3fooFPiN51', the first argument is a
-        pointer to an integer (`Pi'), and then the next five arguments
-        are the same (`N5'), and the first repeat is the function's
-        second argument (`1').
+	Return 0 if no conversion is performed, 1 if a string is converted.
 */
 
 static int
@@ -3052,8 +2968,7 @@ do_type (work, mangled, result)
 	    if (isdigit ((unsigned char)**mangled))
 	      {
 		n = consume_count (mangled);
-		if (n == -1
-		    || (int) strlen (*mangled) < n)
+		if ((int) strlen (*mangled) < n)
 		  {
 		    success = 0;
 		    break;
@@ -3364,22 +3279,14 @@ demangle_fund_type (work, mangled, result)
 	{
 	  int i;
 	  ++(*mangled);
-	  for (i = 0;
-	       (i < sizeof (buf) - 1 && **mangled && **mangled != '_');
-	       ++(*mangled), ++i)
+	  for (i = 0; **mangled != '_'; ++(*mangled), ++i)
 	    buf[i] = **mangled;
-	  if (**mangled != '_')
-	    {
-	      success = 0;
-	      break;
-	    }
 	  buf[i] = '\0';
 	  ++(*mangled);
 	}
       else
 	{
 	  strncpy (buf, *mangled, 2);
-	  buf[2] = '\0';
 	  *mangled += 2;
 	}
       sscanf (buf, "%x", &dec);
@@ -3506,7 +3413,7 @@ do_hpacc_template_literal (work, mangled, result)
 
   literal_len = consume_count (mangled);
 
-  if (literal_len <= 0)
+  if (!literal_len)
     return 0;
 
   /* Literal parameters are names of arrays, functions, etc.  and the
@@ -3596,7 +3503,7 @@ do_arg (work, mangled, result)
       (*mangled)++;
       work->nrepeats = consume_count(mangled);
 
-      if (work->nrepeats <= 0)
+      if (work->nrepeats == 0)
 	/* This was not a repeat count after all.  */
 	return 0;
 
@@ -3883,7 +3790,7 @@ demangle_args (work, mangled, declp)
                  count but it's impossible to demangle that case properly
                  anyway. Eg if we already have 12 types is T12Pc "(..., type1,
                  Pc, ...)"  or "(..., type12, char *, ...)" */
-              if ((t = consume_count(mangled)) <= 0)
+              if ((t = consume_count(mangled)) == 0)
                 {
                   return (0);
                 }
