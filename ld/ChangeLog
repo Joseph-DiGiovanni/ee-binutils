@@ -1,5 +1,19 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	Revert the version script changes of 1999-04-06 and 1999-04-11:
+	* ldgram.y (ldgram_vers_current_lang): Remove.
+	(vers_defns): Do not accept `extern "lang" { }'.
+	* ldlex.l (vers_node_nesting): Remove.
+	(V_IDENTIFIER): Accept '.' and '$' at the start only.
+	(VERS_NODE): Do not recognize strings, `extern' and '{'.
+	* ldlang.c (lang_vers_match): Rename from lang_vers_match_lang_c.
+	(lang_vers_match_lang_cplusplus, lang_vers_match_lang_java): Remove.
+	(lang_new_vers_regex): Remove the argument lang.
+	(lang_do_version_exports_section): Update.
+	* ldlang.h (lang_new_vers_regex): Update declaration.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	Revert the changes of 1999-03-26:
 	* scripttempl/elf.sc: Put .eh_frame and .gcc_except_table back after
 	.rodata1.

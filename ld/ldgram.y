@@ -57,7 +57,6 @@ boolean force_make_executable = false;
 boolean ldgram_in_script = false;
 boolean ldgram_had_equals = false;
 boolean ldgram_had_keep = false;
-char *ldgram_vers_current_lang = NULL;
 
 #define ERROR_NAME_MAX 20
 static char *error_names[ERROR_NAME_MAX];
@@ -1047,21 +1046,12 @@ vers_tag:
 vers_defns:
 		VERS_IDENTIFIER
 		{
-		  $$ = lang_new_vers_regex (NULL, $1, ldgram_vers_current_lang);
+		  $$ = lang_new_vers_regex (NULL, $1);
 		}
 	|	vers_defns ';' VERS_IDENTIFIER
 		{
-		  $$ = lang_new_vers_regex ($1, $3, ldgram_vers_current_lang);
+		  $$ = lang_new_vers_regex ($1, $3);
 		}
-	|	EXTERN NAME '{'
-			{
-			  $<name>$ = ldgram_vers_current_lang;
-			  ldgram_vers_current_lang = $2;
-			}
-		vers_defns '}'
-			{
-			  ldgram_vers_current_lang = $<name>4;
-			}
 	;
 
 %%

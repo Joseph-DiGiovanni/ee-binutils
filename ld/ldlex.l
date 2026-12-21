@@ -74,7 +74,6 @@ static YY_BUFFER_STATE include_stack[MAX_INCLUDE_DEPTH];
 static const char *file_name_stack[MAX_INCLUDE_DEPTH];
 static unsigned int lineno_stack[MAX_INCLUDE_DEPTH];
 static unsigned int include_stack_ptr = 0;
-static int vers_node_nesting = 0;
 
 static YY_BUFFER_STATE yy_create_string_buffer PARAMS ((const char *string,
 							size_t size));
@@ -115,7 +114,7 @@ WHITE		[ \t\n\r]+
 NOCFILENAMECHAR	[_a-zA-Z0-9\/\.\-\_\+\$\:\[\]\\\~]
 
 V_TAG [.$_a-zA-Z][._a-zA-Z0-9]*
-V_IDENTIFIER [*?.$_a-zA-Z][*?.$_a-zA-Z0-9]*
+V_IDENTIFIER [*?.$_a-zA-Z][*?_a-zA-Z0-9]*
 
 %s SCRIPT
 %s EXPRESSION
@@ -362,7 +361,7 @@ V_IDENTIFIER [*?.$_a-zA-Z][*?.$_a-zA-Z0-9]*
 		  }
 	}
 
-<EXPRESSION,BOTH,SCRIPT,VERS_NODE>"\""[^\"]*"\"" {
+<EXPRESSION,BOTH,SCRIPT>"\""[^\"]*"\"" {
 					/* No matter the state, quotes
 					   give what's inside */
 					yylval.name = buystring(yytext+1);
@@ -378,8 +377,6 @@ V_IDENTIFIER [*?.$_a-zA-Z][*?.$_a-zA-Z0-9]*
 
 <VERS_NODE>local		{ RTOKEN(LOCAL); }
 
-<VERS_NODE>extern		{ RTOKEN(EXTERN); }
-
 <VERS_NODE>{V_IDENTIFIER}	{ yylval.name = buystring (yytext);
 				  return VERS_IDENTIFIER; }
 
@@ -388,16 +385,9 @@ V_IDENTIFIER [*?.$_a-zA-Z][*?.$_a-zA-Z0-9]*
 
 <VERS_START>"{"			{ BEGIN(VERS_SCRIPT); return *yytext; }
 
-<VERS_SCRIPT>"{"		{ BEGIN(VERS_NODE); 
-				  vers_node_nesting = 0;
-				  return *yytext;
-				}
+<VERS_SCRIPT>"{"		{ BEGIN(VERS_NODE); return *yytext; }
 <VERS_SCRIPT>"}"		{ return *yytext; }
-<VERS_NODE>"{"			{ vers_node_nesting++; return *yytext; }
-<VERS_NODE>"}"			{ if (--vers_node_nesting < 0)
-				    BEGIN(VERS_SCRIPT);
-				  return *yytext;
-				}
+<VERS_NODE>"}"			{ BEGIN(VERS_SCRIPT); return *yytext; }
 
 <VERS_START,VERS_NODE,VERS_SCRIPT>[\n]		{ lineno++; }
 
