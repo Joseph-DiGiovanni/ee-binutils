@@ -742,7 +742,12 @@ if [ "${host_alias}" != "${target_alias}" ] ; then
     if [ "${program_prefixoption}" = "" ] ; then
         if [ "${program_suffixoption}" = "" ] ; then 
             if [ "${program_transform_nameoption}" = "" ] ; then
-                program_prefix=${target_alias}- ;
+                case "${target}" in
+                    # The tools of the I/O processor.
+                    mipsel-scei-elfl*) program_prefix=iop-elf- ;
+                        program_prefixoption="--program-prefix=iop-elf-" ;;
+                    *) program_prefix=${target_alias}- ;;
+                esac
             fi
         fi
     fi
