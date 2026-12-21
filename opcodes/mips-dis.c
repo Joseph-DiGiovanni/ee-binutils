@@ -481,6 +481,18 @@ print_insn_little_mips (memaddr, info)
   bfd_byte buffer[4];
   int status;
 
+#ifdef ARCH_dvp
+  {
+    /* bfd_mach_dvp_p is a macro which may evaluate its arguments more than
+       once.  Since dvp_mach_type is a function, ensure it's only called
+       once.  */
+    int mach = dvp_info_mach_type (info);
+
+    if (bfd_mach_dvp_p (info->mach)
+	|| bfd_mach_dvp_p (mach))
+      return print_insn_dvp (memaddr, info);
+  }
+#endif
 
 #if 1
   if (memaddr & 0x01)

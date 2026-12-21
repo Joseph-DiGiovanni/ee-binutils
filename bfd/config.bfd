@@ -46,6 +46,10 @@ z8k*)	targ_archs=bfd_z8k_arch ;;
 *)	targ_archs=bfd_${targ_cpu}_arch ;;
 esac
 
+# The R5900 of the EE comes with the DVP.
+case "${targ}" in
+  mips64r5900*-*-*) targ_archs="${targ_archs} bfd_dvp_arch" ;;
+esac
 
 # WHEN ADDING ENTRIES TO THIS MATRIX:
 #  Make sure that the left side always has two dashes.  Otherwise you
@@ -178,10 +182,14 @@ case "${targ}" in
     targ_defvec=bfd_elf32_d30v_vec
     ;;
 
+  dvp-*-*)
+    targ_defvec=bfd_elf32_littlemips_vec
+    targ_selvecs=bfd_elf64_littlemips_vec
+    ;;
+
   fr30-*-elf)
     targ_defvec=bfd_elf32_fr30_vec
     ;;
-
 
   h8300*-*-*)
     targ_defvec=h8300coff_vec

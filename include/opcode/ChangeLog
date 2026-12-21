@@ -1,3 +1,7 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* dvp.h: New file.
+
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* mips.h (OP_MASK_VECBYTE, OP_SH_VECBYTE, OP_MASK_VECALIGN)

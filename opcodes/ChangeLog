@@ -1,3 +1,16 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* dvp-opc.c, dvp-dis.c: New files.
+	* configure.in (bfd_dvp_arch): New case.
+	* configure: Regenerate.
+	* Makefile.am (CFILES, ALL_MACHINES): Add them.
+	(mips-dis.lo): Compile with @archdefs@.
+	(dvp-dis.lo, dvp-opc.lo): New dependencies.
+	* Makefile.in: Regenerate.
+	* disassemble.c (ARCH_mips): Define with ARCH_dvp.
+	* mips-dis.c (print_insn_little_mips): Call print_insn_dvp for DVP
+	code.
+
 2026-12-14  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* mips-opc.c (mips_builtin_opcodes): Add an R5900 macro for

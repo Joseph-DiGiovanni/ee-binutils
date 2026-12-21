@@ -1,5 +1,12 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config.bfd (mips64r5900*-*-*): Add bfd_dvp_arch.
+	(dvp-*-*): New target.
+	* configure.in (selarchs): Turn dvp into mips.
+	* configure: Regenerate.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* archures.c (bfd_mach_dvp_dma, bfd_mach_dvp_vif, bfd_mach_dvp_vu)
 	(bfd_mach_dvp_gif, bfd_mach_dvp_p): Define.
 	* cpu-mips.c (I_dvp_dma, I_dvp_vif, I_dvp_vu, I_dvp_gif): New.

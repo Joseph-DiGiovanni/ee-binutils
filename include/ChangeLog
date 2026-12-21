@@ -1,3 +1,7 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* dis-asm.h (print_insn_dvp, dvp_info_mach_type): Declare.
+
 1999-04-11  Richard Henderson  <rth@cygnus.com>
 
 	* bfdlink.h (bfd_elf_version_expr): Rename `match' to `pattern'.
