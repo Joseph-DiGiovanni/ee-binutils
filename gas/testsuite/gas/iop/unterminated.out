@@ -1,0 +1,11 @@
+GAS LISTING unterminated.s 			page 1
+
+
+   1              		.text
+   2 ???? 00000000 		nop
+   3              		.if	1
+   4              		.macro	m
+unterminated.s: Assembler messages:
+unterminated.s:4: Error: unexpected end of file in macro definition
+unterminated.s:6: Error: end of file inside conditional
+unterminated.s:3: Error: here is the start of the unterminated conditional

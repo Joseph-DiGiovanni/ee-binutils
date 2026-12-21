@@ -1,0 +1,91 @@
+#
+# Tests of the linker for the I/O processor
+# (mipsel-scei-elfl).
+#
+# main.s and data.s are assembled and linked once for each line of
+# ld_iop_tests: a name, the options, and the files to link.  The output
+# must be identical to the file NAME.x.
+#
+# The linker must reject comment.t, whose last comment does not end.
+#
+
+if ![istarget mipsel-scei-elfl*] then {
+    return
+}
+
+set ld_iop_tests {
+    {"default" "--defsym und=0x12345678" "main.o data.o"}
+    {"strip" "-s --defsym und=1" "main.o data.o"}
+    {"discard" "-S -x --defsym und=1 -e __start" "main.o data.o"}
+    {"ttext" "-Ttext 0x10000 -Tdata 0x20000 -Tbss 0x40000 --defsym und=1" "main.o data.o"}
+    {"omagic" "-N -Ttext 0x100 --defsym und=1" "main.o data.o"}
+    {"gp" "--defsym und=0x8000 --defsym _gp=0x440000 --noinhibit-exec" "main.o data.o"}
+    {"undefined" "--noinhibit-exec" "main.o data.o"}
+    {"overflow" "-Ttext 0x0ffffff0 --defsym und=1 --noinhibit-exec" "main.o data.o"}
+    {"relocatable" "-r" "main.o data.o"}
+    {"rcommon" "-r -d" "main.o data.o"}
+    {"constructors" "-Ur" "main.o data.o"}
+    {"srec" "--oformat srec --defsym foo=0x400000 --defsym und=1" "main.o data.o"}
+    {"binary" "--oformat binary --defsym foo=0x400000 --defsym und=1" "main.o data.o"}
+    {"sections" "-T sections.t --defsym und=1" "main.o data.o"}
+    {"overlay" "-T overlay.t" "main.o data.o"}
+}
+
+# Read FILE whole, as bytes.
+
+proc ld_iop_read { file } {
+    set f [open $file r]
+    fconfigure $f -translation binary
+    set data [read $f]
+    close $f
+    return $data
+}
+
+foreach f {main.s data.s sections.t overlay.t comment.t} {
+    file copy -force $srcdir/$subdir/$f $f
+}
+
+foreach f {main data} {
+    if [catch "exec $as $f.s -o $f.o" msg] then {
+	perror "$f.s: $msg"
+	return
+    }
+}
+
+foreach test $ld_iop_tests {
+    set name [lindex $test 0]
+    set testname "iop: $name ([lindex $test 1])"
+    file delete -force iop.x
+    # Undefined symbols and overflows are reported with a status of 0 or
+    # 1; the output shows whether the link went well.
+    catch "exec $ld [lindex $test 1] -o iop.x [lindex $test 2]" msg
+    if { $msg != "" } then {
+	send_log "$msg\n"
+    }
+    if ![file exists iop.x] then {
+	fail $testname
+    } elseif { [string compare [ld_iop_read iop.x] \
+		    [ld_iop_read $srcdir/$subdir/$name.x]] == 0 } then {
+	pass $testname
+    } else {
+	fail $testname
+    }
+}
+
+global errorCode
+set testname "iop: linker script that ends in a comment"
+file delete -force iop.x
+set status 0
+if [catch "exec $ld -T comment.t -o iop.x main.o data.o" msg] then {
+    send_log "$msg\n"
+    if { [lindex $errorCode 0] == "CHILDSTATUS" } then {
+	set status [lindex $errorCode 2]
+    }
+}
+if { $status == 1 && ![file exists iop.x]
+     && [string match "*: EOF in comment" $msg] } then {
+    pass $testname
+} else {
+    fail $testname
+}
+file delete iop.x main.o data.o main.s data.s sections.t overlay.t comment.t

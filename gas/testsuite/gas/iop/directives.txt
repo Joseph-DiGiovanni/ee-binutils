@@ -1,0 +1,105 @@
+.word 1,2,foo,foo-4
+.word foo+4,-1,0xffffffff,0x100000000
+.half 1,-1,65535,65536
+.byte 1,255,256,-129
+.byte 'a','\n'
+.hword 5
+.short 5
+.long 5
+.int 5
+.dword 5
+.quad 5
+.octa 1
+.word 1.5
+.half foo
+.byte foo
+.float 1.5,-2e10,1e-40
+.float 1e39
+.double 1.5,3.3
+.single 2.5
+.extended 1.5
+.ascii "a\n\012\x41\\"
+.asciiz "a","b"
+.asciz "x"
+.string "xy"
+.ascii abc
+.space 7
+.space 0
+.space -1
+.space 4,5
+.skip 3,1
+.zero 5
+.fill 3,2,5
+.fill 2,4,-1
+.fill 2
+.align 3;.byte 1;.align 2
+.align 0;.half 1;.align 2
+.align 40
+.align -1
+.align foo
+.balign 8;.byte 1;.balign 8,1
+.p2align 3
+.byte 1;.word 2
+.byte 1;.align 0;.word 2
+.half 1;.double 1.5
+.org 8;.byte 1
+.org 2
+.gpword foo
+.cpadd $4
+.cpload $25
+.cprestore 16
+.gprel32 foo
+.option pic0
+.option O2
+.option foo
+.set volatile
+.set novolatile
+.set nobopt
+.set bopt
+.set push
+.set pop
+.set foo
+.set mips3
+.set mips0
+.set mips2;ll $2,0($4);.set mips0
+.set noat;lw $2,0x12345($2);.set at
+.set nomacro;li $2,0x12345678;.set macro
+.set noreorder;.set nomacro;la $2,foo;.set macro
+.weakext foo
+.weakext foo,bar
+.weak foo
+.func foo
+.endfunc
+.vtable_entry foo,0
+.vtable_inherit foo,bar
+.abicalls
+.livereg 1,2
+.noalias $4,$5
+.alias $4,$5
+.galive
+.gjaldef
+.gjallive
+.gjrlive
+.vreg $4,5
+.aent foo
+.bgnb 1
+.endb 1
+.verstamp 2 3
+.err
+.error "x"
+.abort
+.if 1;.word 1;.else;.word 2;.endif
+.ifdef foo;.word 1;.endif
+.rept 3;.word 5;.endr
+.irp x,1,2,3;.word \x;.endr
+.irpc x,123;.byte \x;.endr
+.ln 5
+.stabs "x",36,0,0,0
+.stabn 68,0,5,foo
+.stabd 68,0,5
+.ident "x"
+.version "x"
+.type foo,@function
+.size foo,4
+.type foo,%function
+.frob

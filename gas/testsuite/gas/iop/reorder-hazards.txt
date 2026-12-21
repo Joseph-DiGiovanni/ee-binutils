@@ -1,0 +1,672 @@
+lw $2,0($4);lw $2,0($4)
+lw $2,0($4);addu $2,$2,$3
+lw $2,0($4);mflo $2
+lw $2,0($4);mult $2,$3
+lw $2,0($4);mfhi $3
+lw $2,0($4);div $0,$2,$3
+lw $2,0($4);mtlo $2
+lw $2,0($4);mfc0 $2,$12
+lw $2,0($4);mtc0 $2,$12
+lw $2,0($4);mfc1 $2,$f2
+lw $2,0($4);mtc1 $2,$f2
+lw $2,0($4);c.eq.s $f0,$f2
+lw $2,0($4);lwc1 $f2,0($4)
+lw $2,0($4);add.s $f0,$f2,$f4
+lw $2,0($4);move $4,$2
+lw $2,0($4);nop
+lw $2,0($4);lwl $2,3($4)
+lw $2,0($4);lwr $2,0($4)
+lw $2,0($4);lwc2 $2,0($4)
+lw $2,0($4);mfc2 $2,$4
+lw $2,0($4);ctc2 $2,$3
+lw $2,0($4);cop2 5
+lw $2,0($4);cfc1 $2,$31
+lw $2,0($4);ctc1 $2,$31
+addu $2,$2,$3;lw $2,0($4)
+addu $2,$2,$3;addu $2,$2,$3
+addu $2,$2,$3;mflo $2
+addu $2,$2,$3;mult $2,$3
+addu $2,$2,$3;mfhi $3
+addu $2,$2,$3;div $0,$2,$3
+addu $2,$2,$3;mtlo $2
+addu $2,$2,$3;mfc0 $2,$12
+addu $2,$2,$3;mtc0 $2,$12
+addu $2,$2,$3;mfc1 $2,$f2
+addu $2,$2,$3;mtc1 $2,$f2
+addu $2,$2,$3;c.eq.s $f0,$f2
+addu $2,$2,$3;lwc1 $f2,0($4)
+addu $2,$2,$3;add.s $f0,$f2,$f4
+addu $2,$2,$3;move $4,$2
+addu $2,$2,$3;nop
+addu $2,$2,$3;lwl $2,3($4)
+addu $2,$2,$3;lwr $2,0($4)
+addu $2,$2,$3;lwc2 $2,0($4)
+addu $2,$2,$3;mfc2 $2,$4
+addu $2,$2,$3;ctc2 $2,$3
+addu $2,$2,$3;cop2 5
+addu $2,$2,$3;cfc1 $2,$31
+addu $2,$2,$3;ctc1 $2,$31
+mflo $2;lw $2,0($4)
+mflo $2;addu $2,$2,$3
+mflo $2;mflo $2
+mflo $2;mult $2,$3
+mflo $2;mfhi $3
+mflo $2;div $0,$2,$3
+mflo $2;mtlo $2
+mflo $2;mfc0 $2,$12
+mflo $2;mtc0 $2,$12
+mflo $2;mfc1 $2,$f2
+mflo $2;mtc1 $2,$f2
+mflo $2;c.eq.s $f0,$f2
+mflo $2;lwc1 $f2,0($4)
+mflo $2;add.s $f0,$f2,$f4
+mflo $2;move $4,$2
+mflo $2;nop
+mflo $2;lwl $2,3($4)
+mflo $2;lwr $2,0($4)
+mflo $2;lwc2 $2,0($4)
+mflo $2;mfc2 $2,$4
+mflo $2;ctc2 $2,$3
+mflo $2;cop2 5
+mflo $2;cfc1 $2,$31
+mflo $2;ctc1 $2,$31
+mult $2,$3;lw $2,0($4)
+mult $2,$3;addu $2,$2,$3
+mult $2,$3;mflo $2
+mult $2,$3;mult $2,$3
+mult $2,$3;mfhi $3
+mult $2,$3;div $0,$2,$3
+mult $2,$3;mtlo $2
+mult $2,$3;mfc0 $2,$12
+mult $2,$3;mtc0 $2,$12
+mult $2,$3;mfc1 $2,$f2
+mult $2,$3;mtc1 $2,$f2
+mult $2,$3;c.eq.s $f0,$f2
+mult $2,$3;lwc1 $f2,0($4)
+mult $2,$3;add.s $f0,$f2,$f4
+mult $2,$3;move $4,$2
+mult $2,$3;nop
+mult $2,$3;lwl $2,3($4)
+mult $2,$3;lwr $2,0($4)
+mult $2,$3;lwc2 $2,0($4)
+mult $2,$3;mfc2 $2,$4
+mult $2,$3;ctc2 $2,$3
+mult $2,$3;cop2 5
+mult $2,$3;cfc1 $2,$31
+mult $2,$3;ctc1 $2,$31
+mfhi $3;lw $2,0($4)
+mfhi $3;addu $2,$2,$3
+mfhi $3;mflo $2
+mfhi $3;mult $2,$3
+mfhi $3;mfhi $3
+mfhi $3;div $0,$2,$3
+mfhi $3;mtlo $2
+mfhi $3;mfc0 $2,$12
+mfhi $3;mtc0 $2,$12
+mfhi $3;mfc1 $2,$f2
+mfhi $3;mtc1 $2,$f2
+mfhi $3;c.eq.s $f0,$f2
+mfhi $3;lwc1 $f2,0($4)
+mfhi $3;add.s $f0,$f2,$f4
+mfhi $3;move $4,$2
+mfhi $3;nop
+mfhi $3;lwl $2,3($4)
+mfhi $3;lwr $2,0($4)
+mfhi $3;lwc2 $2,0($4)
+mfhi $3;mfc2 $2,$4
+mfhi $3;ctc2 $2,$3
+mfhi $3;cop2 5
+mfhi $3;cfc1 $2,$31
+mfhi $3;ctc1 $2,$31
+div $0,$2,$3;lw $2,0($4)
+div $0,$2,$3;addu $2,$2,$3
+div $0,$2,$3;mflo $2
+div $0,$2,$3;mult $2,$3
+div $0,$2,$3;mfhi $3
+div $0,$2,$3;div $0,$2,$3
+div $0,$2,$3;mtlo $2
+div $0,$2,$3;mfc0 $2,$12
+div $0,$2,$3;mtc0 $2,$12
+div $0,$2,$3;mfc1 $2,$f2
+div $0,$2,$3;mtc1 $2,$f2
+div $0,$2,$3;c.eq.s $f0,$f2
+div $0,$2,$3;lwc1 $f2,0($4)
+div $0,$2,$3;add.s $f0,$f2,$f4
+div $0,$2,$3;move $4,$2
+div $0,$2,$3;nop
+div $0,$2,$3;lwl $2,3($4)
+div $0,$2,$3;lwr $2,0($4)
+div $0,$2,$3;lwc2 $2,0($4)
+div $0,$2,$3;mfc2 $2,$4
+div $0,$2,$3;ctc2 $2,$3
+div $0,$2,$3;cop2 5
+div $0,$2,$3;cfc1 $2,$31
+div $0,$2,$3;ctc1 $2,$31
+mtlo $2;lw $2,0($4)
+mtlo $2;addu $2,$2,$3
+mtlo $2;mflo $2
+mtlo $2;mult $2,$3
+mtlo $2;mfhi $3
+mtlo $2;div $0,$2,$3
+mtlo $2;mtlo $2
+mtlo $2;mfc0 $2,$12
+mtlo $2;mtc0 $2,$12
+mtlo $2;mfc1 $2,$f2
+mtlo $2;mtc1 $2,$f2
+mtlo $2;c.eq.s $f0,$f2
+mtlo $2;lwc1 $f2,0($4)
+mtlo $2;add.s $f0,$f2,$f4
+mtlo $2;move $4,$2
+mtlo $2;nop
+mtlo $2;lwl $2,3($4)
+mtlo $2;lwr $2,0($4)
+mtlo $2;lwc2 $2,0($4)
+mtlo $2;mfc2 $2,$4
+mtlo $2;ctc2 $2,$3
+mtlo $2;cop2 5
+mtlo $2;cfc1 $2,$31
+mtlo $2;ctc1 $2,$31
+mfc0 $2,$12;lw $2,0($4)
+mfc0 $2,$12;addu $2,$2,$3
+mfc0 $2,$12;mflo $2
+mfc0 $2,$12;mult $2,$3
+mfc0 $2,$12;mfhi $3
+mfc0 $2,$12;div $0,$2,$3
+mfc0 $2,$12;mtlo $2
+mfc0 $2,$12;mfc0 $2,$12
+mfc0 $2,$12;mtc0 $2,$12
+mfc0 $2,$12;mfc1 $2,$f2
+mfc0 $2,$12;mtc1 $2,$f2
+mfc0 $2,$12;c.eq.s $f0,$f2
+mfc0 $2,$12;lwc1 $f2,0($4)
+mfc0 $2,$12;add.s $f0,$f2,$f4
+mfc0 $2,$12;move $4,$2
+mfc0 $2,$12;nop
+mfc0 $2,$12;lwl $2,3($4)
+mfc0 $2,$12;lwr $2,0($4)
+mfc0 $2,$12;lwc2 $2,0($4)
+mfc0 $2,$12;mfc2 $2,$4
+mfc0 $2,$12;ctc2 $2,$3
+mfc0 $2,$12;cop2 5
+mfc0 $2,$12;cfc1 $2,$31
+mfc0 $2,$12;ctc1 $2,$31
+mtc0 $2,$12;lw $2,0($4)
+mtc0 $2,$12;addu $2,$2,$3
+mtc0 $2,$12;mflo $2
+mtc0 $2,$12;mult $2,$3
+mtc0 $2,$12;mfhi $3
+mtc0 $2,$12;div $0,$2,$3
+mtc0 $2,$12;mtlo $2
+mtc0 $2,$12;mfc0 $2,$12
+mtc0 $2,$12;mtc0 $2,$12
+mtc0 $2,$12;mfc1 $2,$f2
+mtc0 $2,$12;mtc1 $2,$f2
+mtc0 $2,$12;c.eq.s $f0,$f2
+mtc0 $2,$12;lwc1 $f2,0($4)
+mtc0 $2,$12;add.s $f0,$f2,$f4
+mtc0 $2,$12;move $4,$2
+mtc0 $2,$12;nop
+mtc0 $2,$12;lwl $2,3($4)
+mtc0 $2,$12;lwr $2,0($4)
+mtc0 $2,$12;lwc2 $2,0($4)
+mtc0 $2,$12;mfc2 $2,$4
+mtc0 $2,$12;ctc2 $2,$3
+mtc0 $2,$12;cop2 5
+mtc0 $2,$12;cfc1 $2,$31
+mtc0 $2,$12;ctc1 $2,$31
+mfc1 $2,$f2;lw $2,0($4)
+mfc1 $2,$f2;addu $2,$2,$3
+mfc1 $2,$f2;mflo $2
+mfc1 $2,$f2;mult $2,$3
+mfc1 $2,$f2;mfhi $3
+mfc1 $2,$f2;div $0,$2,$3
+mfc1 $2,$f2;mtlo $2
+mfc1 $2,$f2;mfc0 $2,$12
+mfc1 $2,$f2;mtc0 $2,$12
+mfc1 $2,$f2;mfc1 $2,$f2
+mfc1 $2,$f2;mtc1 $2,$f2
+mfc1 $2,$f2;c.eq.s $f0,$f2
+mfc1 $2,$f2;lwc1 $f2,0($4)
+mfc1 $2,$f2;add.s $f0,$f2,$f4
+mfc1 $2,$f2;move $4,$2
+mfc1 $2,$f2;nop
+mfc1 $2,$f2;lwl $2,3($4)
+mfc1 $2,$f2;lwr $2,0($4)
+mfc1 $2,$f2;lwc2 $2,0($4)
+mfc1 $2,$f2;mfc2 $2,$4
+mfc1 $2,$f2;ctc2 $2,$3
+mfc1 $2,$f2;cop2 5
+mfc1 $2,$f2;cfc1 $2,$31
+mfc1 $2,$f2;ctc1 $2,$31
+mtc1 $2,$f2;lw $2,0($4)
+mtc1 $2,$f2;addu $2,$2,$3
+mtc1 $2,$f2;mflo $2
+mtc1 $2,$f2;mult $2,$3
+mtc1 $2,$f2;mfhi $3
+mtc1 $2,$f2;div $0,$2,$3
+mtc1 $2,$f2;mtlo $2
+mtc1 $2,$f2;mfc0 $2,$12
+mtc1 $2,$f2;mtc0 $2,$12
+mtc1 $2,$f2;mfc1 $2,$f2
+mtc1 $2,$f2;mtc1 $2,$f2
+mtc1 $2,$f2;c.eq.s $f0,$f2
+mtc1 $2,$f2;lwc1 $f2,0($4)
+mtc1 $2,$f2;add.s $f0,$f2,$f4
+mtc1 $2,$f2;move $4,$2
+mtc1 $2,$f2;nop
+mtc1 $2,$f2;lwl $2,3($4)
+mtc1 $2,$f2;lwr $2,0($4)
+mtc1 $2,$f2;lwc2 $2,0($4)
+mtc1 $2,$f2;mfc2 $2,$4
+mtc1 $2,$f2;ctc2 $2,$3
+mtc1 $2,$f2;cop2 5
+mtc1 $2,$f2;cfc1 $2,$31
+mtc1 $2,$f2;ctc1 $2,$31
+c.eq.s $f0,$f2;lw $2,0($4)
+c.eq.s $f0,$f2;addu $2,$2,$3
+c.eq.s $f0,$f2;mflo $2
+c.eq.s $f0,$f2;mult $2,$3
+c.eq.s $f0,$f2;mfhi $3
+c.eq.s $f0,$f2;div $0,$2,$3
+c.eq.s $f0,$f2;mtlo $2
+c.eq.s $f0,$f2;mfc0 $2,$12
+c.eq.s $f0,$f2;mtc0 $2,$12
+c.eq.s $f0,$f2;mfc1 $2,$f2
+c.eq.s $f0,$f2;mtc1 $2,$f2
+c.eq.s $f0,$f2;c.eq.s $f0,$f2
+c.eq.s $f0,$f2;lwc1 $f2,0($4)
+c.eq.s $f0,$f2;add.s $f0,$f2,$f4
+c.eq.s $f0,$f2;move $4,$2
+c.eq.s $f0,$f2;nop
+c.eq.s $f0,$f2;lwl $2,3($4)
+c.eq.s $f0,$f2;lwr $2,0($4)
+c.eq.s $f0,$f2;lwc2 $2,0($4)
+c.eq.s $f0,$f2;mfc2 $2,$4
+c.eq.s $f0,$f2;ctc2 $2,$3
+c.eq.s $f0,$f2;cop2 5
+c.eq.s $f0,$f2;cfc1 $2,$31
+c.eq.s $f0,$f2;ctc1 $2,$31
+lwc1 $f2,0($4);lw $2,0($4)
+lwc1 $f2,0($4);addu $2,$2,$3
+lwc1 $f2,0($4);mflo $2
+lwc1 $f2,0($4);mult $2,$3
+lwc1 $f2,0($4);mfhi $3
+lwc1 $f2,0($4);div $0,$2,$3
+lwc1 $f2,0($4);mtlo $2
+lwc1 $f2,0($4);mfc0 $2,$12
+lwc1 $f2,0($4);mtc0 $2,$12
+lwc1 $f2,0($4);mfc1 $2,$f2
+lwc1 $f2,0($4);mtc1 $2,$f2
+lwc1 $f2,0($4);c.eq.s $f0,$f2
+lwc1 $f2,0($4);lwc1 $f2,0($4)
+lwc1 $f2,0($4);add.s $f0,$f2,$f4
+lwc1 $f2,0($4);move $4,$2
+lwc1 $f2,0($4);nop
+lwc1 $f2,0($4);lwl $2,3($4)
+lwc1 $f2,0($4);lwr $2,0($4)
+lwc1 $f2,0($4);lwc2 $2,0($4)
+lwc1 $f2,0($4);mfc2 $2,$4
+lwc1 $f2,0($4);ctc2 $2,$3
+lwc1 $f2,0($4);cop2 5
+lwc1 $f2,0($4);cfc1 $2,$31
+lwc1 $f2,0($4);ctc1 $2,$31
+add.s $f0,$f2,$f4;lw $2,0($4)
+add.s $f0,$f2,$f4;addu $2,$2,$3
+add.s $f0,$f2,$f4;mflo $2
+add.s $f0,$f2,$f4;mult $2,$3
+add.s $f0,$f2,$f4;mfhi $3
+add.s $f0,$f2,$f4;div $0,$2,$3
+add.s $f0,$f2,$f4;mtlo $2
+add.s $f0,$f2,$f4;mfc0 $2,$12
+add.s $f0,$f2,$f4;mtc0 $2,$12
+add.s $f0,$f2,$f4;mfc1 $2,$f2
+add.s $f0,$f2,$f4;mtc1 $2,$f2
+add.s $f0,$f2,$f4;c.eq.s $f0,$f2
+add.s $f0,$f2,$f4;lwc1 $f2,0($4)
+add.s $f0,$f2,$f4;add.s $f0,$f2,$f4
+add.s $f0,$f2,$f4;move $4,$2
+add.s $f0,$f2,$f4;nop
+add.s $f0,$f2,$f4;lwl $2,3($4)
+add.s $f0,$f2,$f4;lwr $2,0($4)
+add.s $f0,$f2,$f4;lwc2 $2,0($4)
+add.s $f0,$f2,$f4;mfc2 $2,$4
+add.s $f0,$f2,$f4;ctc2 $2,$3
+add.s $f0,$f2,$f4;cop2 5
+add.s $f0,$f2,$f4;cfc1 $2,$31
+add.s $f0,$f2,$f4;ctc1 $2,$31
+move $4,$2;lw $2,0($4)
+move $4,$2;addu $2,$2,$3
+move $4,$2;mflo $2
+move $4,$2;mult $2,$3
+move $4,$2;mfhi $3
+move $4,$2;div $0,$2,$3
+move $4,$2;mtlo $2
+move $4,$2;mfc0 $2,$12
+move $4,$2;mtc0 $2,$12
+move $4,$2;mfc1 $2,$f2
+move $4,$2;mtc1 $2,$f2
+move $4,$2;c.eq.s $f0,$f2
+move $4,$2;lwc1 $f2,0($4)
+move $4,$2;add.s $f0,$f2,$f4
+move $4,$2;move $4,$2
+move $4,$2;nop
+move $4,$2;lwl $2,3($4)
+move $4,$2;lwr $2,0($4)
+move $4,$2;lwc2 $2,0($4)
+move $4,$2;mfc2 $2,$4
+move $4,$2;ctc2 $2,$3
+move $4,$2;cop2 5
+move $4,$2;cfc1 $2,$31
+move $4,$2;ctc1 $2,$31
+nop;lw $2,0($4)
+nop;addu $2,$2,$3
+nop;mflo $2
+nop;mult $2,$3
+nop;mfhi $3
+nop;div $0,$2,$3
+nop;mtlo $2
+nop;mfc0 $2,$12
+nop;mtc0 $2,$12
+nop;mfc1 $2,$f2
+nop;mtc1 $2,$f2
+nop;c.eq.s $f0,$f2
+nop;lwc1 $f2,0($4)
+nop;add.s $f0,$f2,$f4
+nop;move $4,$2
+nop;nop
+nop;lwl $2,3($4)
+nop;lwr $2,0($4)
+nop;lwc2 $2,0($4)
+nop;mfc2 $2,$4
+nop;ctc2 $2,$3
+nop;cop2 5
+nop;cfc1 $2,$31
+nop;ctc1 $2,$31
+lwl $2,3($4);lw $2,0($4)
+lwl $2,3($4);addu $2,$2,$3
+lwl $2,3($4);mflo $2
+lwl $2,3($4);mult $2,$3
+lwl $2,3($4);mfhi $3
+lwl $2,3($4);div $0,$2,$3
+lwl $2,3($4);mtlo $2
+lwl $2,3($4);mfc0 $2,$12
+lwl $2,3($4);mtc0 $2,$12
+lwl $2,3($4);mfc1 $2,$f2
+lwl $2,3($4);mtc1 $2,$f2
+lwl $2,3($4);c.eq.s $f0,$f2
+lwl $2,3($4);lwc1 $f2,0($4)
+lwl $2,3($4);add.s $f0,$f2,$f4
+lwl $2,3($4);move $4,$2
+lwl $2,3($4);nop
+lwl $2,3($4);lwl $2,3($4)
+lwl $2,3($4);lwr $2,0($4)
+lwl $2,3($4);lwc2 $2,0($4)
+lwl $2,3($4);mfc2 $2,$4
+lwl $2,3($4);ctc2 $2,$3
+lwl $2,3($4);cop2 5
+lwl $2,3($4);cfc1 $2,$31
+lwl $2,3($4);ctc1 $2,$31
+lwr $2,0($4);lw $2,0($4)
+lwr $2,0($4);addu $2,$2,$3
+lwr $2,0($4);mflo $2
+lwr $2,0($4);mult $2,$3
+lwr $2,0($4);mfhi $3
+lwr $2,0($4);div $0,$2,$3
+lwr $2,0($4);mtlo $2
+lwr $2,0($4);mfc0 $2,$12
+lwr $2,0($4);mtc0 $2,$12
+lwr $2,0($4);mfc1 $2,$f2
+lwr $2,0($4);mtc1 $2,$f2
+lwr $2,0($4);c.eq.s $f0,$f2
+lwr $2,0($4);lwc1 $f2,0($4)
+lwr $2,0($4);add.s $f0,$f2,$f4
+lwr $2,0($4);move $4,$2
+lwr $2,0($4);nop
+lwr $2,0($4);lwl $2,3($4)
+lwr $2,0($4);lwr $2,0($4)
+lwr $2,0($4);lwc2 $2,0($4)
+lwr $2,0($4);mfc2 $2,$4
+lwr $2,0($4);ctc2 $2,$3
+lwr $2,0($4);cop2 5
+lwr $2,0($4);cfc1 $2,$31
+lwr $2,0($4);ctc1 $2,$31
+lwc2 $2,0($4);lw $2,0($4)
+lwc2 $2,0($4);addu $2,$2,$3
+lwc2 $2,0($4);mflo $2
+lwc2 $2,0($4);mult $2,$3
+lwc2 $2,0($4);mfhi $3
+lwc2 $2,0($4);div $0,$2,$3
+lwc2 $2,0($4);mtlo $2
+lwc2 $2,0($4);mfc0 $2,$12
+lwc2 $2,0($4);mtc0 $2,$12
+lwc2 $2,0($4);mfc1 $2,$f2
+lwc2 $2,0($4);mtc1 $2,$f2
+lwc2 $2,0($4);c.eq.s $f0,$f2
+lwc2 $2,0($4);lwc1 $f2,0($4)
+lwc2 $2,0($4);add.s $f0,$f2,$f4
+lwc2 $2,0($4);move $4,$2
+lwc2 $2,0($4);nop
+lwc2 $2,0($4);lwl $2,3($4)
+lwc2 $2,0($4);lwr $2,0($4)
+lwc2 $2,0($4);lwc2 $2,0($4)
+lwc2 $2,0($4);mfc2 $2,$4
+lwc2 $2,0($4);ctc2 $2,$3
+lwc2 $2,0($4);cop2 5
+lwc2 $2,0($4);cfc1 $2,$31
+lwc2 $2,0($4);ctc1 $2,$31
+mfc2 $2,$4;lw $2,0($4)
+mfc2 $2,$4;addu $2,$2,$3
+mfc2 $2,$4;mflo $2
+mfc2 $2,$4;mult $2,$3
+mfc2 $2,$4;mfhi $3
+mfc2 $2,$4;div $0,$2,$3
+mfc2 $2,$4;mtlo $2
+mfc2 $2,$4;mfc0 $2,$12
+mfc2 $2,$4;mtc0 $2,$12
+mfc2 $2,$4;mfc1 $2,$f2
+mfc2 $2,$4;mtc1 $2,$f2
+mfc2 $2,$4;c.eq.s $f0,$f2
+mfc2 $2,$4;lwc1 $f2,0($4)
+mfc2 $2,$4;add.s $f0,$f2,$f4
+mfc2 $2,$4;move $4,$2
+mfc2 $2,$4;nop
+mfc2 $2,$4;lwl $2,3($4)
+mfc2 $2,$4;lwr $2,0($4)
+mfc2 $2,$4;lwc2 $2,0($4)
+mfc2 $2,$4;mfc2 $2,$4
+mfc2 $2,$4;ctc2 $2,$3
+mfc2 $2,$4;cop2 5
+mfc2 $2,$4;cfc1 $2,$31
+mfc2 $2,$4;ctc1 $2,$31
+ctc2 $2,$3;lw $2,0($4)
+ctc2 $2,$3;addu $2,$2,$3
+ctc2 $2,$3;mflo $2
+ctc2 $2,$3;mult $2,$3
+ctc2 $2,$3;mfhi $3
+ctc2 $2,$3;div $0,$2,$3
+ctc2 $2,$3;mtlo $2
+ctc2 $2,$3;mfc0 $2,$12
+ctc2 $2,$3;mtc0 $2,$12
+ctc2 $2,$3;mfc1 $2,$f2
+ctc2 $2,$3;mtc1 $2,$f2
+ctc2 $2,$3;c.eq.s $f0,$f2
+ctc2 $2,$3;lwc1 $f2,0($4)
+ctc2 $2,$3;add.s $f0,$f2,$f4
+ctc2 $2,$3;move $4,$2
+ctc2 $2,$3;nop
+ctc2 $2,$3;lwl $2,3($4)
+ctc2 $2,$3;lwr $2,0($4)
+ctc2 $2,$3;lwc2 $2,0($4)
+ctc2 $2,$3;mfc2 $2,$4
+ctc2 $2,$3;ctc2 $2,$3
+ctc2 $2,$3;cop2 5
+ctc2 $2,$3;cfc1 $2,$31
+ctc2 $2,$3;ctc1 $2,$31
+cop2 5;lw $2,0($4)
+cop2 5;addu $2,$2,$3
+cop2 5;mflo $2
+cop2 5;mult $2,$3
+cop2 5;mfhi $3
+cop2 5;div $0,$2,$3
+cop2 5;mtlo $2
+cop2 5;mfc0 $2,$12
+cop2 5;mtc0 $2,$12
+cop2 5;mfc1 $2,$f2
+cop2 5;mtc1 $2,$f2
+cop2 5;c.eq.s $f0,$f2
+cop2 5;lwc1 $f2,0($4)
+cop2 5;add.s $f0,$f2,$f4
+cop2 5;move $4,$2
+cop2 5;nop
+cop2 5;lwl $2,3($4)
+cop2 5;lwr $2,0($4)
+cop2 5;lwc2 $2,0($4)
+cop2 5;mfc2 $2,$4
+cop2 5;ctc2 $2,$3
+cop2 5;cop2 5
+cop2 5;cfc1 $2,$31
+cop2 5;ctc1 $2,$31
+cfc1 $2,$31;lw $2,0($4)
+cfc1 $2,$31;addu $2,$2,$3
+cfc1 $2,$31;mflo $2
+cfc1 $2,$31;mult $2,$3
+cfc1 $2,$31;mfhi $3
+cfc1 $2,$31;div $0,$2,$3
+cfc1 $2,$31;mtlo $2
+cfc1 $2,$31;mfc0 $2,$12
+cfc1 $2,$31;mtc0 $2,$12
+cfc1 $2,$31;mfc1 $2,$f2
+cfc1 $2,$31;mtc1 $2,$f2
+cfc1 $2,$31;c.eq.s $f0,$f2
+cfc1 $2,$31;lwc1 $f2,0($4)
+cfc1 $2,$31;add.s $f0,$f2,$f4
+cfc1 $2,$31;move $4,$2
+cfc1 $2,$31;nop
+cfc1 $2,$31;lwl $2,3($4)
+cfc1 $2,$31;lwr $2,0($4)
+cfc1 $2,$31;lwc2 $2,0($4)
+cfc1 $2,$31;mfc2 $2,$4
+cfc1 $2,$31;ctc2 $2,$3
+cfc1 $2,$31;cop2 5
+cfc1 $2,$31;cfc1 $2,$31
+cfc1 $2,$31;ctc1 $2,$31
+ctc1 $2,$31;lw $2,0($4)
+ctc1 $2,$31;addu $2,$2,$3
+ctc1 $2,$31;mflo $2
+ctc1 $2,$31;mult $2,$3
+ctc1 $2,$31;mfhi $3
+ctc1 $2,$31;div $0,$2,$3
+ctc1 $2,$31;mtlo $2
+ctc1 $2,$31;mfc0 $2,$12
+ctc1 $2,$31;mtc0 $2,$12
+ctc1 $2,$31;mfc1 $2,$f2
+ctc1 $2,$31;mtc1 $2,$f2
+ctc1 $2,$31;c.eq.s $f0,$f2
+ctc1 $2,$31;lwc1 $f2,0($4)
+ctc1 $2,$31;add.s $f0,$f2,$f4
+ctc1 $2,$31;move $4,$2
+ctc1 $2,$31;nop
+ctc1 $2,$31;lwl $2,3($4)
+ctc1 $2,$31;lwr $2,0($4)
+ctc1 $2,$31;lwc2 $2,0($4)
+ctc1 $2,$31;mfc2 $2,$4
+ctc1 $2,$31;ctc2 $2,$3
+ctc1 $2,$31;cop2 5
+ctc1 $2,$31;cfc1 $2,$31
+ctc1 $2,$31;ctc1 $2,$31
+sw $2,0($4);lw $2,0($4)
+sw $2,0($4);addu $2,$2,$3
+sw $2,0($4);mflo $2
+sw $2,0($4);mult $2,$3
+sw $2,0($4);mfhi $3
+sw $2,0($4);div $0,$2,$3
+sw $2,0($4);mtlo $2
+sw $2,0($4);mfc0 $2,$12
+sw $2,0($4);mtc0 $2,$12
+sw $2,0($4);mfc1 $2,$f2
+sw $2,0($4);mtc1 $2,$f2
+sw $2,0($4);c.eq.s $f0,$f2
+sw $2,0($4);lwc1 $f2,0($4)
+sw $2,0($4);add.s $f0,$f2,$f4
+sw $2,0($4);move $4,$2
+sw $2,0($4);nop
+sw $2,0($4);lwl $2,3($4)
+sw $2,0($4);lwr $2,0($4)
+sw $2,0($4);lwc2 $2,0($4)
+sw $2,0($4);mfc2 $2,$4
+sw $2,0($4);ctc2 $2,$3
+sw $2,0($4);cop2 5
+sw $2,0($4);cfc1 $2,$31
+sw $2,0($4);ctc1 $2,$31
+rfe;lw $2,0($4)
+rfe;addu $2,$2,$3
+rfe;mflo $2
+rfe;mult $2,$3
+rfe;mfhi $3
+rfe;div $0,$2,$3
+rfe;mtlo $2
+rfe;mfc0 $2,$12
+rfe;mtc0 $2,$12
+rfe;mfc1 $2,$f2
+rfe;mtc1 $2,$f2
+rfe;c.eq.s $f0,$f2
+rfe;lwc1 $f2,0($4)
+rfe;add.s $f0,$f2,$f4
+rfe;move $4,$2
+rfe;nop
+rfe;lwl $2,3($4)
+rfe;lwr $2,0($4)
+rfe;lwc2 $2,0($4)
+rfe;mfc2 $2,$4
+rfe;ctc2 $2,$3
+rfe;cop2 5
+rfe;cfc1 $2,$31
+rfe;ctc1 $2,$31
+.word 0;lw $2,0($4)
+.word 0;addu $2,$2,$3
+.word 0;mflo $2
+.word 0;mult $2,$3
+.word 0;mfhi $3
+.word 0;div $0,$2,$3
+.word 0;mtlo $2
+.word 0;mfc0 $2,$12
+.word 0;mtc0 $2,$12
+.word 0;mfc1 $2,$f2
+.word 0;mtc1 $2,$f2
+.word 0;c.eq.s $f0,$f2
+.word 0;lwc1 $f2,0($4)
+.word 0;add.s $f0,$f2,$f4
+.word 0;move $4,$2
+.word 0;nop
+.word 0;lwl $2,3($4)
+.word 0;lwr $2,0($4)
+.word 0;lwc2 $2,0($4)
+.word 0;mfc2 $2,$4
+.word 0;ctc2 $2,$3
+.word 0;cop2 5
+.word 0;cfc1 $2,$31
+.word 0;ctc1 $2,$31
+.align 2;lw $2,0($4)
+.align 2;addu $2,$2,$3
+.align 2;mflo $2
+.align 2;mult $2,$3
+.align 2;mfhi $3
+.align 2;div $0,$2,$3
+.align 2;mtlo $2
+.align 2;mfc0 $2,$12
+.align 2;mtc0 $2,$12
+.align 2;mfc1 $2,$f2
+.align 2;mtc1 $2,$f2
+.align 2;c.eq.s $f0,$f2
+.align 2;lwc1 $f2,0($4)
+.align 2;add.s $f0,$f2,$f4
+.align 2;move $4,$2
+.align 2;nop
+.align 2;lwl $2,3($4)
+.align 2;lwr $2,0($4)
+.align 2;lwc2 $2,0($4)
+.align 2;mfc2 $2,$4
+.align 2;ctc2 $2,$3
+.align 2;cop2 5
+.align 2;cfc1 $2,$31
+.align 2;ctc1 $2,$31

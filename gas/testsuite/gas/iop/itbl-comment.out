@@ -1,0 +1,4 @@
+Assembler messages:
+Error: internal: bad mips opcode (bits 0xfe0007fe undefined): foo d,t
+Fatal error: Broken assembler.  No assembly attempted.
+exit status 1

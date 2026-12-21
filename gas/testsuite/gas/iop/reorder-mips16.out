@@ -1,0 +1,12 @@
+.set mips16;addu $2,$4;b 1f;nop;1:;.set nomips16 => 1001e289 6500
+.set mips16;lw $2,0($4);beqz $2,1f;nop;1:;.set nomips16 => 22019c40 6500
+.set mips16;mflo $2;mult $2,$3;.set nomips16 => 6500ea12 ea786500
+.set mips16;mfhi $2;b 1f;1:;.set nomips16 => 1002ea10 00000000
+.set mips16;mult $2,$3;mflo $4;.set nomips16 => ec12ea78 00000000 00000000
+.set mips16;li $2,5;jr $31;.set nomips16 => 6a05e820
+.set mips16;move $4,$2;jal foo;.set nomips16 => 00001800 6782  [0:100:foo]
+.set mips16;cmp $2,$3;bteqz 1f;1:;.set nomips16 => 6000ea6a
+.set mips16;lw $2,4($29);addu $2,$3;.set nomips16 => e2699201 00000000
+.set mips16;jal foo;li $4,1;.set nomips16 => 00001800 6c016500  [0:100:foo]
+.set mips16;slt $2,$3;btnez 1f;nop;1:;.set nomips16 => 6101ea62 6500
+.set mips16;sw $2,0($4);j $31;.set nomips16 => dc40e820

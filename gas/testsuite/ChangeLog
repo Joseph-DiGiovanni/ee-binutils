@@ -1,3 +1,14 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* gas/iop/iop.exp: New file.
+	* gas/iop/*.txt, gas/iop/*.out: New files: statement lists and their
+	results.
+	* gas/iop/*.s, gas/iop/*.o: New files: whole files and their objects.
+	* gas/iop/itbl.s, gas/iop/*.itbl: New files: a source and instruction
+	tables to read with it.
+	* gas/iop/listing-stabs.*, gas/iop/unterminated.*: New files: sources,
+	and their listings and messages.
+
 2026-12-13  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
 	* lib/gas-defs.exp (gas_finish): Close only a spawned assembler.

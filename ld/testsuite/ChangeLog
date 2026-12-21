@@ -1,3 +1,9 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* ld-iop/iop.exp: New file.
+	* ld-iop/*.s, ld-iop/*.t, ld-iop/*.x: New files: sources, linker
+	scripts and expected outputs.
+
 Tue Apr  7 12:50:17 1998  Manfred Hollstein  <manfred@s-direktnet.de>
 
 	* ld-cdtest/cdtest-foo.h (class Foo): Declare len to be static to

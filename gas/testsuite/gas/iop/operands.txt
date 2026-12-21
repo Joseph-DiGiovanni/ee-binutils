@@ -1,0 +1,99 @@
+lui $4,%hi(foo)
+addiu $4,$4,%lo(foo)
+lui $4,%hi(foo+0x8000);addiu $4,$4,%lo(foo+0x8000)
+lw $4,%lo(foo+4)($4)
+addiu $4,$28,%gp_rel(foo)
+addiu $4,$28,%gprel(foo)
+lui $4,0x10000
+lui $4,-1
+sll $2,$3,32
+sll $2,$3,-1
+srl $2,$3,33
+addiu $2,$3,32768
+addiu $2,$3,-32769
+andi $2,$3,65536
+andi $2,$3,-1
+ori $2,$3,foo
+lw $2,32768($3)
+lw $2,($3)
+lw $2,4
+lw $2
+lw
+lw $f2,0($3)
+lwc1 $2,0($3)
+add.s $f1,$f3,$f5
+add.d $f1,$f2,$f3
+add.d $f2,$f4,$f6
+mtc0 $2,$12
+mtc0 $2,$32
+mtc0 $2,12
+mfc0 $2,$status
+move $at,$2
+.set noat;move $at,$2;.set at
+move $1,$2
+move $zero,$2
+move $v0,$a0
+move $s8,$fp
+move $gp,$ra
+move $32,$2
+move $foo,$2
+move v0,a0
+frob $2,$3
+addu
+addu $2,$3,$4,$5
+addu $2 $3 $4
+break 1024
+break 1023
+break -1
+break 1,2
+sdbbp
+sdbbp 5
+rfe
+deret
+eret
+cache 5,0($4)
+wait
+sync
+sync.p
+sync.l
+tlbwr
+tlbp
+teq $2,$3
+teq $2,$3,5
+ll $2,0($4)
+sc $2,0($4)
+movn $2,$3,$4
+madd $4,$5
+madd $2,$4,$5
+maddu $4,$5
+dadd $2,$3,$4
+daddu $2,$3,$4
+dli $2,5
+ld $2,0($4)
+ldl $2,0($4)
+dsll $2,$3,5
+beql $2,$3,1f;nop;1:
+bnezl $2,1f;nop;1:
+bc1tl 1f;nop;1:
+prefx 5,$4($5)
+sqrt.s $f2,$f4
+recip.s $f2,$f4
+cvt.l.s $f2,$f4
+round.w.s $f2,$f4
+addciu $2,$3,5
+dmfc0 $2,$3
+dmfc2 $2,$3
+b 0x40000
+beq $2,$3,foo
+li $2,1+2*3
+li $2,(1<<4)!5
+li $2,'a'
+li $2,0x
+li $2,1.5
+li.s $f2,foo
+li $2,~0
+li $2,-(3-5)
+li $2,7%4
+li $2,!5
+li $2,5/0
+li $2,1b
