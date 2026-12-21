@@ -1,5 +1,10 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (md_begin): Do not load .reginfo when TARGET_OS
+	is elfl.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* app.c (LEX): New; index the table by an unsigned char.
 	(IS_SYMBOL_COMPONENT, IS_WHITESPACE, IS_LINE_SEPARATOR, IS_COMMENT)
 	(IS_LINE_COMMENT, IS_NEWLINE, do_scrub_chars): Use it.
