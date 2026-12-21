@@ -1,5 +1,11 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* elf32-mips.c (elf_mips15_s3_howto): Use
+	complain_overflow_unsigned.
+	(mips_elf_relocate_section): Handle R_MIPS15_S3.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config.bfd (mips64r5900*-*-elf*): New, with elf32-bigmips as the
 	default target.
 

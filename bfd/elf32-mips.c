@@ -752,7 +752,7 @@ static reloc_howto_type elf_mips15_s3_howto =
 	 15,			/* bitsize */
 	 false,			/* pc_relative */
 	 6,			/* bitpos */
-	 complain_overflow_dont, /* complain_on_overflow */
+	 complain_overflow_unsigned, /* complain_on_overflow */
 	 bfd_elf_generic_reloc,	/* special_function */
 	 "R_MIPS15_S3",	/* name */
 	 true,			/* partial_inplace */
@@ -5021,6 +5021,7 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 	  || r_type == R_MIPS_GNU_VTENTRY)
 	continue;
       if ((r_type < 0 || r_type >= (int) R_MIPS_max)
+	  && r_type != R_MIPS15_S3
 	  && r_type != R_MIPS_DVP_11_PCREL
 	  && r_type != R_MIPS_DVP_27_S4
 	  && r_type != R_MIPS_DVP_11_S4
@@ -5035,6 +5036,8 @@ mips_elf_relocate_section (output_bfd, info, input_bfd, input_section,
 	howto = &elf_mips16_jump_howto;
       else if (r_type == R_MIPS16_GPREL)
 	howto = &elf_mips16_gprel_howto;
+      else if (r_type == R_MIPS15_S3)
+	howto = &elf_mips15_s3_howto;
       else if (r_type == R_MIPS_DVP_11_PCREL)
 	howto = &elf_mips_dvp_11_pcrel_howto;
       else if (r_type == R_MIPS_DVP_27_S4)
