@@ -1,5 +1,11 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* section.c (_bfd_strip_section_from_output): Remove the output
+	section if it has no link orders, whether or not the section was in
+	one.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* elf32-mips.c (elf_mips15_s3_howto): Use
 	complain_overflow_unsigned.
 	(mips_elf_relocate_section): Handle R_MIPS15_S3.
