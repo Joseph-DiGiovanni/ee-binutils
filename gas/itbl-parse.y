@@ -454,6 +454,9 @@ static int
 yyerror (msg)
      const char *msg;
 {
+  /* The message of bison before 1.875, whatever bison made the parser.  */
+  if (strcmp (msg, "syntax error") == 0)
+    msg = "parse error";
   printf ("line %d: %s\n", insntbl_line, msg);
   return 0;
 }
