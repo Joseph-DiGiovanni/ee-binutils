@@ -1,5 +1,11 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (hilo_interlocks, gpr_interlocks): True for
+	the R5900.
+	(cop_interlocks): Likewise, in reorder mode only.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (gpr_interlocks, cop_interlocks): True for the
 	VR5400.
 	(mips_cpu_to_str): Handle CPU_VR5400.

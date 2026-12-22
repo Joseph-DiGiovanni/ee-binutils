@@ -265,6 +265,7 @@ static int mips_gp32 = 0;
    -- Jim Blandy <jimb@cygnus.com> */
 
 #define hilo_interlocks (mips_cpu == CPU_R4010                       \
+			 || mips_cpu == CPU_R5900                    \
                          )
 
 /* Whether the processor uses hardware interlocks to protect reads
@@ -272,13 +273,15 @@ static int mips_gp32 = 0;
 #define gpr_interlocks \
   (mips_opts.isa != 1  \
    || mips_cpu == CPU_R3900 \
-   || mips_cpu == CPU_VR5400)
+   || mips_cpu == CPU_VR5400 \
+   || mips_cpu == CPU_R5900)
 
 /* As with other "interlocks" this is used by hardware that has FP
    (co-processor) interlocks.  */
 /* Itbl support may require additional care here.  */
 #define cop_interlocks (mips_cpu == CPU_R4300                        \
 			|| mips_cpu == CPU_VR5400                    \
+			|| (mips_cpu == CPU_R5900 && ! mips_opts.noreorder) \
 			)
 
 /* Is this a mfhi or mflo instruction?  */
