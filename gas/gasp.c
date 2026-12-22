@@ -1154,6 +1154,13 @@ change_base (idx, in, out)
 	  sprintf (buffer, "%d", value);
 	  sb_add_string (out, buffer);
 
+	  /* Keep the digits of a fraction as they are.  */
+	  if (idx < in->len && in->ptr[idx] == '.')
+	    {
+	      sb_add_char (out, in->ptr[idx]);
+	      idx++;
+	    }
+
 	  /* Skip all undigsested letters.  */
 	  while (idx < in->len && ISNEXTCHAR (in->ptr[idx]))
 	    {
