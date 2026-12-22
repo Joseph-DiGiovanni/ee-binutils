@@ -2604,6 +2604,13 @@ macro_build (place, counter, ep, name, fmt, va_alist)
 	  insn.insn_opcode |= va_arg (args, int) << 16;
 	  continue;
 
+	case '+':
+	  /* The only VU0 operand of the macros is a register in FT.  */
+	  assert (*fmt == 'V');
+	  ++fmt;
+	  insn.insn_opcode |= va_arg (args, int) << OP_SH_FT;
+	  continue;
+
 	case 'd':
 	case 'G':
 	  insn.insn_opcode |= va_arg (args, int) << 11;
@@ -4924,6 +4931,10 @@ macro (ip)
       goto ld;
     case M_LQ_AB:
       s = "lq";
+      goto ld;
+    case M_LQC2_AB:
+      s = "lqc2";
+      coproc = 1;
     ld:
       if (breg == treg || coproc || lr)
 	{
@@ -5005,6 +5016,10 @@ macro (ip)
       goto st;
     case M_SQ_AB:
       s = "sq";
+      goto st;
+    case M_SQC2_AB:
+      s = "sqc2";
+      coproc = 1;
     st:
       tempreg = AT;
       used_at = 1;
@@ -5017,6 +5032,8 @@ macro (ip)
 	  || mask == M_L_DAB
 	  || mask == M_S_DAB)
 	fmt = "T,o(b)";
+      else if (mask == M_LQC2_AB || mask == M_SQC2_AB)
+	fmt = "+V,o(b)";
       else if (coproc)
 	fmt = "E,o(b)";
       else
@@ -7042,6 +7059,42 @@ validate_mips_insn (opc)
       case 'x': break;
       case 'z': break;
       case 'P': USE_BITS (OP_MASK_PERFREG,	OP_SH_PERFREG);	break;
+      case '+':
+	switch (c = *p++)
+	  {
+	  case 'D':
+	  case 'X':
+	  case 'w': USE_BITS (OP_MASK_DEST,	OP_SH_DEST);	break;
+	  case '5':
+	  case 'd':
+	  case 'i': USE_BITS (OP_MASK_FD,	OP_SH_FD);	break;
+	  case '6':
+	  case 'W':
+	  case 's':
+	  case 'p':
+	  case 'm':
+	  case 'r': USE_BITS (OP_MASK_FS,	OP_SH_FS);	break;
+	  case '7':
+	  case 'V':
+	  case 'N':
+	  case 't':
+	  case 'q':
+	  case 'n': USE_BITS (OP_MASK_FT,	OP_SH_FT);	break;
+	  case 'L': USE_BITS (OP_MASK_FS,	OP_SH_FS);
+		    USE_BITS (OP_MASK_FSF,	OP_SH_FSF);	break;
+	  case 'M': USE_BITS (OP_MASK_FT,	OP_SH_FT);
+		    USE_BITS (OP_MASK_FTF,	OP_SH_FTF);	break;
+	  case 'c': USE_BITS (OP_MASK_VCALLMS,	OP_SH_VCALLMS);	break;
+	  case 'A':
+	  case 'Q':
+	  case 'I':
+	  case 'R': break;
+	  default:
+	    as_bad (_("internal: bad mips opcode (unknown operand type `+%c'): %s %s"),
+		    c, opc->name, opc->args);
+	    return 0;
+	  }
+	break;
       default:
 	as_bad (_("internal: bad mips opcode (unknown operand type `%c'): %s %s"),
 		c, opc->name, opc->args);
@@ -7055,6 +7108,159 @@ validate_mips_insn (opc)
       return 0;
     }
   return 1;
+}
+
+/* Parse a VU0 floating point register name, $vfN or vfN, at *PS.
+   Return 1 and advance *PS past it if there is one.  */
+
+static int
+mips_vu0_freg (ps, regno)
+     char **ps;
+     unsigned int *regno;
+{
+  char *s = *ps;
+  unsigned int r;
+
+  if (*s == '$')
+    ++s;
+  if (s[0] != 'v' || s[1] != 'f' || ! isdigit ((unsigned char) s[2]))
+    return 0;
+  s += 2;
+  r = 0;
+  do
+    {
+      r = r * 10 + *s - '0';
+      ++s;
+    }
+  while (isdigit ((unsigned char) *s));
+  if (r > 31)
+    as_bad (_("Invalid vu0 register number (%d)"), r);
+  *regno = r;
+  *ps = s;
+  return 1;
+}
+
+/* Likewise for a VU0 integer register, $viN or viN.  */
+
+static int
+mips_vu0_ireg (ps, regno)
+     char **ps;
+     unsigned int *regno;
+{
+  char *s = *ps;
+  unsigned int r;
+
+  if (*s == '$')
+    ++s;
+  if (s[0] != 'v' || s[1] != 'i' || ! isdigit ((unsigned char) s[2]))
+    return 0;
+  s += 2;
+  r = 0;
+  do
+    {
+      r = r * 10 + *s - '0';
+      ++s;
+    }
+  while (isdigit ((unsigned char) *s));
+  if (r > 31)
+    as_bad (_("Invalid vu0 register number (%d)"), r);
+  *regno = r;
+  *ps = s;
+  return 1;
+}
+
+/* Parse the register of an operand of a VU0 instruction at *PS: a
+   VU0 register of either kind, $vfN, vfN, $viN or viN, which gives N,
+   or a floating point register $fN, which gives 0 (and sets *FPR).
+   Return 1 and advance *PS past it if there is one.  */
+
+static int
+mips_vu0_reg (ps, regno, fpr)
+     char **ps;
+     unsigned int *regno;
+     int *fpr;
+{
+  char *s = *ps;
+  unsigned int r;
+
+  *fpr = 0;
+  if (mips_vu0_freg (ps, regno) || mips_vu0_ireg (ps, regno))
+    return 1;
+  if (s[0] != '$' || s[1] != 'f' || ! isdigit ((unsigned char) s[2]))
+    return 0;
+  s += 2;
+  r = 0;
+  do
+    {
+      r = r * 10 + *s - '0';
+      ++s;
+    }
+  while (isdigit ((unsigned char) *s));
+  if (r > 31)
+    as_bad (_("Invalid float register number (%d)"), r);
+  if ((r & 1) != 0 && ! ISA_HAS_64BIT_REGS (mips_opts.isa))
+    as_warn (_("Float register should be even, was %d"), r);
+  *regno = 0;
+  *fpr = 1;
+  *ps = s;
+  return 1;
+}
+
+/* Return the xyzw mask bit for C, or 0 if C is not one of the
+   letters x, y, z and w.  Upper case letters are accepted only if
+   UPPER is nonzero.  */
+
+static int
+mips_vu0_dest_bit (c, upper)
+     int c;
+     int upper;
+{
+  if (upper && isupper (c))
+    c = tolower (c);
+  switch (c)
+    {
+    case 'x': return 8;
+    case 'y': return 4;
+    case 'z': return 2;
+    case 'w': return 1;
+    default:  return 0;
+    }
+}
+
+/* Parse the xyzw mask a VU0 operand may carry after its register name
+   or address at *PS (lower case letters only, optionally after one
+   space).  It must be DEST, the mask of the instruction, with no letter
+   twice; otherwise set *ERROR, unless it is set already.  */
+
+static void
+mips_vu0_operand_dest (ps, dest, error)
+     char **ps;
+     int dest;
+     const char **error;
+{
+  char *s = *ps;
+  int mask = 0;
+  int dup = 0;
+  int bit;
+
+  if (*s == ' ' && mips_vu0_dest_bit (s[1], 0) != 0)
+    ++s;
+  while ((bit = mips_vu0_dest_bit (*s, 0)) != 0)
+    {
+      if (mask & bit)
+	dup = 1;
+      mask |= bit;
+      ++s;
+    }
+  if (mask == 0)
+    return;
+  *ps = s;
+  if (*error != NULL)
+    return;
+  if (dup)
+    *error = _("Invalid dest specification");
+  else if (mask != dest)
+    *error = _("DEST field in operand does not match DEST field in instruction");
 }
 
 /* This routine assembles an instruction into its binary format.  As a
@@ -7074,9 +7280,15 @@ mips_ip (str, ip)
   char *argsStart;
   unsigned int regno;
   unsigned int lastregno = 0;
+  int vu0_name;
+  int vu0_fpr;
   char *s_reset;
   char save_c = 0;
   int full_opcode_match = 1;
+  /* The xyzw mask of a VU0 instruction, and an error found while
+     matching it which is reported only if the operands match.  */
+  int vu0_dest = 0;
+  const char *vu0_error = NULL;
 
   insn_error = NULL;
 
@@ -7169,6 +7381,8 @@ mips_ip (str, ip)
 
       ip->insn_mo = insn;
       ip->insn_opcode = insn->match;
+      vu0_dest = 0;
+      vu0_error = NULL;
       for (args = insn->args;; ++args)
 	{
 	  if (*s == ' ')
@@ -7177,7 +7391,11 @@ mips_ip (str, ip)
 	    {
 	    case '\0':		/* end of args */
 	      if (*s == '\0')
-		return;
+		{
+		  if (vu0_error != NULL)
+		    insn_error = vu0_error;
+		  return;
+		}
 	      break;
 
 	    case ',':
@@ -7209,7 +7427,7 @@ mips_ip (str, ip)
 	      /* This is dependent on the next operand specifier
 		 is a base register specification.  */
 	      assert (args[1] == 'b' || args[1] == '5'
-		      || args[1] == '-' || args[1] == '4');
+		      || args[1] == '-' || args[1] == '4' || args[1] == '+');
 	      if (*s == '\0')
 		return;
 
@@ -7382,6 +7600,26 @@ mips_ip (str, ip)
 		      if (regno > 31)
 			as_bad (_("Invalid register number (%d)"), regno);
 		    }
+		  else if (*args == 'G'
+			   && mips_cpu == CPU_R5900
+			   && s[1] == 'v'
+			   && s[2] == 'i'
+			   && isdigit ((unsigned char) s[3]))
+		    {
+		      /* A VU0 integer or control register, as used by
+			 cfc2 and ctc2.  */
+		      s += 3;
+		      regno = 0;
+		      do
+			{
+			  regno *= 10;
+			  regno += *s - '0';
+			  ++s;
+			}
+		      while (isdigit (*s));
+		      if (regno > 31)
+			as_bad (_("Invalid register number (%d)"), regno);
+		    }
 		  else if (*args == 'E' || *args == 'G')
 		    goto notreg;
 		  else
@@ -7527,22 +7765,35 @@ mips_ip (str, ip)
 	    case 'V':
 	    case 'W':
 	      s_reset = s;
-	      if (s[0] == '$' && s[1] == 'f' && isdigit ((unsigned char) s[2]))
+	      /* A VU0 register name is accepted here too, so that an
+		 operand may name either register file.  It is assembled
+		 as register 0, but a following "V" or "W" left out takes
+		 its number.  */
+	      vu0_name = (mips_vu0_freg (&s, &regno)
+			  || mips_vu0_ireg (&s, &regno));
+	      if (vu0_name
+		  || (s[0] == '$' && s[1] == 'f'
+		      && isdigit ((unsigned char) s[2])))
 		{
-		  s += 2;
-		  regno = 0;
-		  do
+		  if (! vu0_name)
 		    {
-		      regno *= 10;
-		      regno += *s - '0';
-		      ++s;
+		      s += 2;
+		      regno = 0;
+		      do
+			{
+			  regno *= 10;
+			  regno += *s - '0';
+			  ++s;
+			}
+		      while (isdigit ((unsigned char) *s));
+
+		      if (regno > 31)
+			as_bad (_("Invalid float register number (%d)"),
+				regno);
 		    }
-		  while (isdigit ((unsigned char) *s));
 
-		  if (regno > 31)
-		    as_bad (_("Invalid float register number (%d)"), regno);
-
-		  if ((regno & 1) != 0
+		  if (! vu0_name
+		      && (regno & 1) != 0
 		      && ! ISA_HAS_64BIT_REGS (mips_opts.isa)
 		      && ! (strcmp (str, "mtc1") == 0
 			    || strcmp (str, "mfc1") == 0
@@ -7565,6 +7816,9 @@ mips_ip (str, ip)
 			  args++;
 			}
 		    }
+		  lastregno = regno;
+		  if (vu0_name)
+		    regno = 0;
 		  switch (c)
 		    {
 		    case 'D':
@@ -7582,7 +7836,6 @@ mips_ip (str, ip)
 		      ip->insn_opcode |= regno << 21;
 		      break;
 		    }
-		  lastregno = regno;
 		  continue;
 		}
 
@@ -7998,6 +8251,240 @@ mips_ip (str, ip)
 		as_bad (_("invalid coprocessor sub-selection value (0-7)"));
 	      ip->insn_opcode |= c;
 	      continue;
+
+	    case '+':		/* R5900 VU0 operands */
+	      switch (*++args)
+		{
+		case 'w':	/* xyzw mask of a mnemonic ending in .w */
+		  vu0_dest = 1;
+		  ip->insn_opcode |= vu0_dest << OP_SH_DEST;
+		  continue;
+
+		case 'D':	/* xyzw mask from the mnemonic */
+		case 'X':	/* likewise, but only xyz is valid */
+		  if (full_opcode_match)
+		    vu0_dest = *args == 'X' ? 0xe : 0xf;
+		  else
+		    {
+		      int bit;
+		      int bad = 0;
+
+		      vu0_dest = 0;
+		      while ((bit = mips_vu0_dest_bit ((unsigned char) *s, 1))
+			     != 0)
+			{
+			  if (vu0_dest & bit)
+			    bad = 1;
+			  vu0_dest |= bit;
+			  ++s;
+			}
+		      if (vu0_dest == 0
+			  || (*s != ' ' && *s != '\0')
+			  || (*args == 'X' && vu0_dest != 0xe))
+			bad = 1;
+		      if (bad && vu0_error == NULL)
+			vu0_error = _("Invalid dest specification");
+		    }
+		  ip->insn_opcode |= vu0_dest << OP_SH_DEST;
+		  continue;
+
+		case '5':	/* VU0 register with optional mask */
+		case '6':
+		case '7':
+		case 'A':	/* the accumulator, optional mask */
+		  if (*args == 'A')
+		    {
+		      /* If only the name is missing, say so.  */
+		      if (strncmp (s, "ACC", 3) == 0)
+			s += 3;
+		      else
+			vu0_error = _("operand `ACC' expected");
+		    }
+		  else if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
+		    break;
+		  mips_vu0_operand_dest (&s, vu0_dest, &vu0_error);
+		  if (*args == '5')
+		    ip->insn_opcode |= regno << OP_SH_FD;
+		  else if (*args == '6')
+		    ip->insn_opcode |= regno << OP_SH_FS;
+		  else if (*args == '7')
+		    ip->insn_opcode |= regno << OP_SH_FT;
+		  continue;
+
+		case 'V':	/* VU0 register, no mask */
+		case 'W':
+		  if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
+		    break;
+		  if (*args == 'V')
+		    ip->insn_opcode |= regno << OP_SH_FT;
+		  else
+		    ip->insn_opcode |= regno << OP_SH_FS;
+		  continue;
+
+		case 'N':	/* VU0 register, broadcast field */
+		  {
+		    int bit;
+
+		    if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
+		      break;
+		    if (*s == ' ' && mips_vu0_dest_bit (s[1], 0) != 0)
+		      ++s;
+		    bit = mips_vu0_dest_bit (*s, 0);
+		    if (bit != 0)
+		      {
+			if (bit != (8 >> ((ip->insn_opcode >> OP_SH_BC)
+					  & OP_MASK_BC)))
+			  break;
+			++s;
+		      }
+		    ip->insn_opcode |= regno << OP_SH_FT;
+		    continue;
+		  }
+
+		case 'L':	/* VU0 register and field */
+		case 'M':
+		  {
+		    int bit;
+		    int field;
+
+		    if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
+		      break;
+		    /* The field follows the register directly; $fN has
+		       none.  */
+		    if (vu0_fpr)
+		      field = 0;
+		    else if ((bit = mips_vu0_dest_bit (*s, 0)) == 0)
+		      {
+			as_bad (_("Invalid FSF/FTF specification"));
+			field = 0;
+		      }
+		    else
+		      {
+			field = bit == 8 ? 0 : bit == 4 ? 1 : bit == 2 ? 2 : 3;
+			++s;
+		      }
+		    if (*args == 'L')
+		      ip->insn_opcode |= ((regno << OP_SH_FS)
+					  | (field << OP_SH_FSF));
+		    else
+		      ip->insn_opcode |= ((regno << OP_SH_FT)
+					  | (field << OP_SH_FTF));
+		    continue;
+		  }
+
+		case 'Q':	/* special registers */
+		case 'I':
+		case 'R':
+		  /* If only this operand is missing, say so.  */
+		  if (*s == *args)
+		    ++s;
+		  else if (*args == 'Q')
+		    vu0_error = _("operand `Q' expected");
+		  else if (*args == 'I')
+		    vu0_error = _("operand `I' expected");
+		  else
+		    vu0_error = _("operand `R' expected");
+		  continue;
+
+		case 'd':	/* VU0 integer register */
+		case 's':
+		case 't':
+		  if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
+		    break;
+		  if (*args == 'd')
+		    ip->insn_opcode |= regno << OP_SH_FD;
+		  else if (*args == 's')
+		    ip->insn_opcode |= regno << OP_SH_FS;
+		  else
+		    ip->insn_opcode |= regno << OP_SH_FT;
+		  continue;
+
+		case 'p':	/* (vi++), optional mask */
+		case 'q':
+		case 'm':	/* (--vi), optional mask */
+		case 'n':
+		  /* Without an address it is the one in register 0.  */
+		  if (*s == '\0')
+		    continue;
+		  if (*s != '(')
+		    break;
+		  ++s;
+		  if (*s == ' ')
+		    ++s;
+		  if (*args == 'm' || *args == 'n')
+		    {
+		      if (s[0] != '-' || s[1] != '-')
+			break;
+		      s += 2;
+		      if (*s == ' ')
+			++s;
+		    }
+		  if (! mips_vu0_reg (&s, &regno, &vu0_fpr))
+		    break;
+		  if (*s == ' ')
+		    ++s;
+		  if (*args == 'p' || *args == 'q')
+		    {
+		      if (s[0] != '+' || s[1] != '+')
+			break;
+		      s += 2;
+		      if (*s == ' ')
+			++s;
+		    }
+		  if (*s != ')')
+		    break;
+		  ++s;
+		  if (*args == 'p' || *args == 'm')
+		    ip->insn_opcode |= regno << OP_SH_FS;
+		  else
+		    ip->insn_opcode |= regno << OP_SH_FT;
+		  mips_vu0_operand_dest (&s, vu0_dest, &vu0_error);
+		  continue;
+
+		case 'c':	/* vcallms address */
+		  /* %hi and %lo change nothing here.  */
+		  my_getSmallExpression (&imm_expr, s);
+		  s = expr_end;
+		  if (imm_expr.X_op == O_constant)
+		    {
+		      /* A constant address keeps only 12 bits (the
+			 relocation keeps the whole field).  */
+		      ip->insn_opcode |= (((imm_expr.X_add_number >> 3)
+					   & 0xfff)
+					  << OP_SH_VCALLMS);
+		      imm_expr.X_op = O_absent;
+		    }
+		  else
+		    imm_reloc = BFD_RELOC_MIPS15_S3;
+		  continue;
+
+		case 'i':	/* 5 bit signed immediate */
+		  my_getExpression (&imm_expr, s);
+		  check_absolute_expr (ip, &imm_expr);
+		  if (imm_expr.X_op == O_constant
+		      && (imm_expr.X_add_number < -16
+			  || imm_expr.X_add_number > 15))
+		    as_bad (_("5 bit expression not in range -16..15"));
+		  ip->insn_opcode |= (imm_expr.X_add_number & 0x1f) << OP_SH_FD;
+		  imm_expr.X_op = O_absent;
+		  s = expr_end;
+		  continue;
+
+		case 'r':	/* vi27 */
+		  if (strncmp (s, "$vi27", 5) == 0)
+		    s += 5;
+		  else if (strncmp (s, "vi27", 4) == 0)
+		    s += 4;
+		  else
+		    as_bad (_("expected vi27"));
+		  ip->insn_opcode |= 27 << OP_SH_FS;
+		  continue;
+
+		default:
+		  as_bad (_("bad char = '+%c'\n"), *args);
+		  internalError ();
+		}
+	      break;
 
 	    default:
 	      as_bad (_("bad char = '%c'\n"), *args);
@@ -9782,6 +10269,7 @@ md_apply_fix (fixP, valueP)
     case BFD_RELOC_MIPS_CALL_HI16:
     case BFD_RELOC_MIPS_CALL_LO16:
     case BFD_RELOC_MIPS16_GPREL:
+    case BFD_RELOC_MIPS15_S3:
       if (fixP->fx_pcrel)
 	as_bad_where (fixP->fx_file, fixP->fx_line,
 		      _("Invalid PC relative reloc"));

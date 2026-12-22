@@ -1036,6 +1036,23 @@ static reloc_howto_type elf_mips_gnu_pcrel32 =
 	 0xffffffff,		/* dst_mask */
 	 true);			/* pcrel_offset */
 
+/* The reloc used for the R5900 vcallms instruction: a microprogram
+   address in units of 8 bytes.  */
+static reloc_howto_type elf_mips15_s3_howto =
+  HOWTO (R_MIPS15_S3,	/* type */
+	 3,			/* rightshift */
+	 2,			/* size (0 = byte, 1 = short, 2 = long) */
+	 15,			/* bitsize */
+	 false,			/* pc_relative */
+	 6,			/* bitpos */
+	 complain_overflow_dont, /* complain_on_overflow */
+	 bfd_elf_generic_reloc,	/* special_function */
+	 "R_MIPS15_S3",	/* name */
+	 true,			/* partial_inplace */
+	 0x001fffc0,		/* src_mask */
+	 0x001fffc0,		/* dst_mask */
+	 false);		/* pcrel_offset */
+
 /* GNU extension to record C++ vtable hierarchy */
 static reloc_howto_type elf_mips_gnu_vtinherit_howto =
   HOWTO (R_MIPS_GNU_VTINHERIT,	/* type */
@@ -1976,6 +1993,8 @@ bfd_elf32_bfd_reloc_type_lookup (abfd, code)
       return &elf_mips16_jump_howto;
     case BFD_RELOC_MIPS16_GPREL:
       return &elf_mips16_gprel_howto;
+    case BFD_RELOC_MIPS15_S3:
+      return &elf_mips15_s3_howto;
     case BFD_RELOC_VTABLE_INHERIT:
       return &elf_mips_gnu_vtinherit_howto;
     case BFD_RELOC_VTABLE_ENTRY:
@@ -2006,6 +2025,9 @@ mips_rtype_to_howto (r_type)
       break;
     case R_MIPS16_GPREL:
       return &elf_mips16_gprel_howto;
+      break;
+    case R_MIPS15_S3:
+      return &elf_mips15_s3_howto;
       break;
     case R_MIPS_GNU_VTINHERIT:
       return &elf_mips_gnu_vtinherit_howto;
