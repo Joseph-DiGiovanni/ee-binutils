@@ -1,0 +1,3 @@
+ee-ld: bigend.o: compiled for a big endian system and target is little endian
+File in wrong format: failed to merge target specific data of file bigend.o
+exit status 1

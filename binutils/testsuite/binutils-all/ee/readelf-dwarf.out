@@ -1,0 +1,583 @@
+The section .debug_info contains:
+
+  Compilation Unit:
+   Length:        1944
+   Version:       2
+   Abbrev Offset: 0
+   Pointer Size:  4
+    Abbrev Number: 1 (DW_TAG_compile_unit)
+     DW_AT_name        : cu	
+     DW_AT_language    : 1	(ANSI C)
+     DW_AT_stmt_list   : 0	
+     DW_AT_low_pc      : 0	
+     DW_AT_high_pc     : 8	
+    Abbrev Number: 2 (DW_TAG_subprogram)
+     DW_AT_decl_file   : 1234	
+     DW_AT_decl_line   : 12c	
+     DW_AT_const_value : 11223344 55667788	
+     DW_AT_inline      : 1	(inlined)
+     DW_AT_frame_base  : 1 byte block: 6d 	(reg 29)
+    Abbrev Number: 3 (DW_TAG_variable)
+     DW_AT_type        : 20	
+     DW_AT_type        : fe	
+     DW_AT_type        : 201	
+     DW_AT_type        : 99999	
+     DW_AT_type        : 5 6	
+     DW_AT_type        : 81	
+     DW_AT_location    : 2 byte block: 91 7c 	(DW_OP_fbreg: -4)
+     DW_AT_location    : 5 byte block: 3 1 2 3 4 	(DW_OP_addr: 4030201)
+     DW_AT_location    : 1 byte block: 0 	((Unknown location op))
+     DW_AT_const_value : -5	
+     DW_AT_const_value : 105	
+     DW_AT_external    : 1	
+    Abbrev Number: 4 (DW_TAG_base_type)
+     DW_AT_encoding    : 0	(void)
+    Abbrev Number: 4 (DW_TAG_base_type)
+     DW_AT_encoding    : 1	(machine address)
+    Abbrev Number: 4 (DW_TAG_base_type)
+     DW_AT_encoding    : 2	(boolean)
+    Abbrev Number: 4 (DW_TAG_base_type)
+     DW_AT_encoding    : 3	(complex float)
+    Abbrev Number: 4 (DW_TAG_base_type)
+     DW_AT_encoding    : 4	(float)
+    Abbrev Number: 4 (DW_TAG_base_type)
+     DW_AT_encoding    : 5	(signed)
+    Abbrev Number: 4 (DW_TAG_base_type)
+     DW_AT_encoding    : 6	(signed char)
+    Abbrev Number: 4 (DW_TAG_base_type)
+     DW_AT_encoding    : 7	(unsigned)
+    Abbrev Number: 4 (DW_TAG_base_type)
+     DW_AT_encoding    : 8	(unsigned char)
+    Abbrev Number: 4 (DW_TAG_base_type)
+     DW_AT_encoding    : 9	(unknown type)
+    Abbrev Number: 4 (DW_TAG_base_type)
+     DW_AT_encoding    : 80	(user defined type)
+    Abbrev Number: 4 (DW_TAG_base_type)
+     DW_AT_encoding    : ff	(user defined type)
+    Abbrev Number: 5 (DW_TAG_member)
+     DW_AT_accessibility: 0	(unknown accessibility)
+     DW_AT_visibility  : 0	(unknown visibility)
+     DW_AT_virtuality  : 0	(none)
+     DW_AT_identifier_case: 0	(case_sensitive)
+     DW_AT_calling_convention: 0	(unknown convention)
+    Abbrev Number: 5 (DW_TAG_member)
+     DW_AT_accessibility: 1	(public)
+     DW_AT_visibility  : 1	(local)
+     DW_AT_virtuality  : 1	(virtual)
+     DW_AT_identifier_case: 1	(up_case)
+     DW_AT_calling_convention: 1	(normal)
+    Abbrev Number: 5 (DW_TAG_member)
+     DW_AT_accessibility: 2	(protected)
+     DW_AT_visibility  : 2	(exported)
+     DW_AT_virtuality  : 2	(pure_virtual)
+     DW_AT_identifier_case: 2	(down_case)
+     DW_AT_calling_convention: 2	(program)
+    Abbrev Number: 5 (DW_TAG_member)
+     DW_AT_accessibility: 3	(private)
+     DW_AT_visibility  : 3	(qualified)
+     DW_AT_virtuality  : 3	(unknown virtuality)
+     DW_AT_identifier_case: 3	(case_insensitive)
+     DW_AT_calling_convention: 3	(nocall)
+    Abbrev Number: 5 (DW_TAG_member)
+     DW_AT_accessibility: 4	(unknown accessibility)
+     DW_AT_visibility  : 4	(unknown visibility)
+     DW_AT_virtuality  : 4	(unknown virtuality)
+     DW_AT_identifier_case: 4	(unknown case)
+     DW_AT_calling_convention: 4	(unknown convention)
+    Abbrev Number: 5 (DW_TAG_member)
+     DW_AT_accessibility: 40	(unknown accessibility)
+     DW_AT_visibility  : 40	(unknown visibility)
+     DW_AT_virtuality  : 40	(unknown virtuality)
+     DW_AT_identifier_case: 40	(unknown case)
+     DW_AT_calling_convention: 40	(user defined)
+    Abbrev Number: 5 (DW_TAG_member)
+     DW_AT_accessibility: ff	(unknown accessibility)
+     DW_AT_visibility  : ff	(unknown visibility)
+     DW_AT_virtuality  : ff	(unknown virtuality)
+     DW_AT_identifier_case: ff	(unknown case)
+     DW_AT_calling_convention: ff	(user defined)
+    Abbrev Number: 2 (DW_TAG_subprogram)
+     DW_AT_decl_file   : 0	
+     DW_AT_decl_line   : 0	
+     DW_AT_const_value : 0 0	
+     DW_AT_inline      : 4	
+     DW_AT_frame_base  : 1 byte block: 50 	(reg 0)
+
+   Extra data at end of comp unit:
+ ac: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 0 85 82 83 4 f5 6 77 8 	((Unknown location op))
+ b7: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 1 85 82 83 4 f5 6 77 8 	((Unknown location op))
+ c2: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 2 85 82 83 4 f5 6 77 8 	((Unknown location op))
+ cd: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 3 85 82 83 4 f5 6 77 8 	(DW_OP_addr: 4838285)
+ d8: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 4 85 82 83 4 f5 6 77 8 	((Unknown location op))
+ e3: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 5 85 82 83 4 f5 6 77 8 	((Unknown location op))
+ ee: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 6 85 82 83 4 f5 6 77 8 	(DW_OP_deref)
+ f9: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 7 85 82 83 4 f5 6 77 8 	((Unknown location op))
+ 104: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 8 85 82 83 4 f5 6 77 8 	(DW_OP_const1u: 133)
+ 10f: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 9 85 82 83 4 f5 6 77 8 	(DW_OP_const1s: 133)
+ 11a: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: a 85 82 83 4 f5 6 77 8 	(DW_OP_const2u: 33413)
+ 125: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: b 85 82 83 4 f5 6 77 8 	(DW_OP_const2s: 33413)
+ 130: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: c 85 82 83 4 f5 6 77 8 	(DW_OP_const4u: 75727493)
+ 13b: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: d 85 82 83 4 f5 6 77 8 	(DW_OP_const4s: 75727493)
+ 146: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: e 85 82 83 4 f5 6 77 8 	(DW_OP_const8u: 75727493 75727493)
+ 151: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: f 85 82 83 4 f5 6 77 8 	(DW_OP_const8s: 75727493 75727493)
+ 15c: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 10 85 82 83 4 f5 6 77 8 	(DW_OP_constu: 8438021)
+ 167: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 11 85 82 83 4 f5 6 77 8 	(DW_OP_consts: 8438021)
+ 172: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 12 85 82 83 4 f5 6 77 8 	(DW_OP_dup)
+ 17d: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 13 85 82 83 4 f5 6 77 8 	(DW_OP_drop)
+ 188: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 14 85 82 83 4 f5 6 77 8 	(DW_OP_over)
+ 193: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 15 85 82 83 4 f5 6 77 8 	(DW_OP_pick: 133)
+ 19e: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 16 85 82 83 4 f5 6 77 8 	(DW_OP_swap)
+ 1a9: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 17 85 82 83 4 f5 6 77 8 	(DW_OP_rot)
+ 1b4: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 18 85 82 83 4 f5 6 77 8 	(DW_OP_xderef)
+ 1bf: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 19 85 82 83 4 f5 6 77 8 	(DW_OP_abs)
+ 1ca: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 1a 85 82 83 4 f5 6 77 8 	(DW_OP_and)
+ 1d5: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 1b 85 82 83 4 f5 6 77 8 	(DW_OP_div)
+ 1e0: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 1c 85 82 83 4 f5 6 77 8 	(DW_OP_minus)
+ 1eb: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 1d 85 82 83 4 f5 6 77 8 	(DW_OP_mod)
+ 1f6: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 1e 85 82 83 4 f5 6 77 8 	(DW_OP_mul)
+ 201: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 1f 85 82 83 4 f5 6 77 8 	(DW_OP_neg)
+ 20c: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 20 85 82 83 4 f5 6 77 8 	(DW_OP_not)
+ 217: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 21 85 82 83 4 f5 6 77 8 	(DW_OP_or)
+ 222: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 22 85 82 83 4 f5 6 77 8 	(DW_OP_plus)
+ 22d: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 23 85 82 83 4 f5 6 77 8 	(DW_OP_plus_uconst: 8438021)
+ 238: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 24 85 82 83 4 f5 6 77 8 	(DW_OP_shl)
+ 243: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 25 85 82 83 4 f5 6 77 8 	(DW_OP_shr)
+ 24e: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 26 85 82 83 4 f5 6 77 8 	(DW_OP_shra)
+ 259: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 27 85 82 83 4 f5 6 77 8 	(DW_OP_xor)
+ 264: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 28 85 82 83 4 f5 6 77 8 	(DW_OP_bra: 33413)
+ 26f: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 29 85 82 83 4 f5 6 77 8 	(DW_OP_eq)
+ 27a: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 2a 85 82 83 4 f5 6 77 8 	(DW_OP_ge)
+ 285: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 2b 85 82 83 4 f5 6 77 8 	(DW_OP_gt)
+ 290: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 2c 85 82 83 4 f5 6 77 8 	(DW_OP_le)
+ 29b: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 2d 85 82 83 4 f5 6 77 8 	(DW_OP_lt)
+ 2a6: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 2e 85 82 83 4 f5 6 77 8 	(DW_OP_ne)
+ 2b1: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 2f 85 82 83 4 f5 6 77 8 	(DW_OP_skip: 33413)
+ 2bc: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 30 85 82 83 4 f5 6 77 8 	(DW_OP_lit0)
+ 2c7: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 31 85 82 83 4 f5 6 77 8 	(DW_OP_lit1)
+ 2d2: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 32 85 82 83 4 f5 6 77 8 	(DW_OP_lit2)
+ 2dd: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 33 85 82 83 4 f5 6 77 8 	(DW_OP_lit3)
+ 2e8: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 34 85 82 83 4 f5 6 77 8 	(DW_OP_lit4)
+ 2f3: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 35 85 82 83 4 f5 6 77 8 	(DW_OP_lit5)
+ 2fe: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 36 85 82 83 4 f5 6 77 8 	(DW_OP_lit6)
+ 309: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 37 85 82 83 4 f5 6 77 8 	(DW_OP_lit7)
+ 314: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 38 85 82 83 4 f5 6 77 8 	(DW_OP_lit8)
+ 31f: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 39 85 82 83 4 f5 6 77 8 	(DW_OP_lit9)
+ 32a: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 3a 85 82 83 4 f5 6 77 8 	(DW_OP_lit10)
+ 335: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 3b 85 82 83 4 f5 6 77 8 	(DW_OP_lit11)
+ 340: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 3c 85 82 83 4 f5 6 77 8 	(DW_OP_lit12)
+ 34b: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 3d 85 82 83 4 f5 6 77 8 	(DW_OP_lit13)
+ 356: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 3e 85 82 83 4 f5 6 77 8 	(DW_OP_lit14)
+ 361: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 3f 85 82 83 4 f5 6 77 8 	(DW_OP_lit15)
+ 36c: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 40 85 82 83 4 f5 6 77 8 	(DW_OP_lit16)
+ 377: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 41 85 82 83 4 f5 6 77 8 	(DW_OP_lit17)
+ 382: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 42 85 82 83 4 f5 6 77 8 	(DW_OP_lit18)
+ 38d: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 43 85 82 83 4 f5 6 77 8 	(DW_OP_lit19)
+ 398: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 44 85 82 83 4 f5 6 77 8 	(DW_OP_lit20)
+ 3a3: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 45 85 82 83 4 f5 6 77 8 	(DW_OP_lit21)
+ 3ae: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 46 85 82 83 4 f5 6 77 8 	(DW_OP_lit22)
+ 3b9: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 47 85 82 83 4 f5 6 77 8 	(DW_OP_lit23)
+ 3c4: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 48 85 82 83 4 f5 6 77 8 	(DW_OP_lit24)
+ 3cf: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 49 85 82 83 4 f5 6 77 8 	(DW_OP_lit25)
+ 3da: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 4a 85 82 83 4 f5 6 77 8 	(DW_OP_lit26)
+ 3e5: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 4b 85 82 83 4 f5 6 77 8 	(DW_OP_lit27)
+ 3f0: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 4c 85 82 83 4 f5 6 77 8 	(DW_OP_lit28)
+ 3fb: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 4d 85 82 83 4 f5 6 77 8 	(DW_OP_lit29)
+ 406: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 4e 85 82 83 4 f5 6 77 8 	(DW_OP_lit30)
+ 411: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 4f 85 82 83 4 f5 6 77 8 	(DW_OP_lit31)
+ 41c: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 50 85 82 83 4 f5 6 77 8 	(DW_OP_reg0)
+ 427: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 51 85 82 83 4 f5 6 77 8 	(DW_OP_reg1)
+ 432: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 52 85 82 83 4 f5 6 77 8 	(DW_OP_reg2)
+ 43d: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 53 85 82 83 4 f5 6 77 8 	(DW_OP_reg3)
+ 448: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 54 85 82 83 4 f5 6 77 8 	(DW_OP_reg4)
+ 453: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 55 85 82 83 4 f5 6 77 8 	(DW_OP_reg5)
+ 45e: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 56 85 82 83 4 f5 6 77 8 	(DW_OP_reg6)
+ 469: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 57 85 82 83 4 f5 6 77 8 	(DW_OP_reg7)
+ 474: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 58 85 82 83 4 f5 6 77 8 	(DW_OP_reg8)
+ 47f: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 59 85 82 83 4 f5 6 77 8 	(DW_OP_reg9)
+ 48a: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 5a 85 82 83 4 f5 6 77 8 	(DW_OP_reg10)
+ 495: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 5b 85 82 83 4 f5 6 77 8 	(DW_OP_reg11)
+ 4a0: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 5c 85 82 83 4 f5 6 77 8 	(DW_OP_reg12)
+ 4ab: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 5d 85 82 83 4 f5 6 77 8 	(DW_OP_reg13)
+ 4b6: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 5e 85 82 83 4 f5 6 77 8 	(DW_OP_reg14)
+ 4c1: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 5f 85 82 83 4 f5 6 77 8 	(DW_OP_reg15)
+ 4cc: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 60 85 82 83 4 f5 6 77 8 	(DW_OP_reg16)
+ 4d7: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 61 85 82 83 4 f5 6 77 8 	(DW_OP_reg17)
+ 4e2: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 62 85 82 83 4 f5 6 77 8 	(DW_OP_reg18)
+ 4ed: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 63 85 82 83 4 f5 6 77 8 	(DW_OP_reg19)
+ 4f8: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 64 85 82 83 4 f5 6 77 8 	(DW_OP_reg20)
+ 503: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 65 85 82 83 4 f5 6 77 8 	(DW_OP_reg21)
+ 50e: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 66 85 82 83 4 f5 6 77 8 	(DW_OP_reg22)
+ 519: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 67 85 82 83 4 f5 6 77 8 	(DW_OP_reg23)
+ 524: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 68 85 82 83 4 f5 6 77 8 	(DW_OP_reg24)
+ 52f: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 69 85 82 83 4 f5 6 77 8 	(DW_OP_reg25)
+ 53a: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 6a 85 82 83 4 f5 6 77 8 	(DW_OP_reg26)
+ 545: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 6b 85 82 83 4 f5 6 77 8 	(DW_OP_reg27)
+ 550: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 6c 85 82 83 4 f5 6 77 8 	(DW_OP_reg28)
+ 55b: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 6d 85 82 83 4 f5 6 77 8 	(DW_OP_reg29)
+ 566: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 6e 85 82 83 4 f5 6 77 8 	(DW_OP_reg30)
+ 571: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 6f 85 82 83 4 f5 6 77 8 	(DW_OP_reg31)
+ 57c: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 70 85 82 83 4 f5 6 77 8 	(DW_OP_breg0: 8438021)
+ 587: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 71 85 82 83 4 f5 6 77 8 	(DW_OP_breg1: 8438021)
+ 592: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 72 85 82 83 4 f5 6 77 8 	(DW_OP_breg2: 8438021)
+ 59d: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 73 85 82 83 4 f5 6 77 8 	(DW_OP_breg3: 8438021)
+ 5a8: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 74 85 82 83 4 f5 6 77 8 	(DW_OP_breg4: 8438021)
+ 5b3: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 75 85 82 83 4 f5 6 77 8 	(DW_OP_breg5: 8438021)
+ 5be: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 76 85 82 83 4 f5 6 77 8 	(DW_OP_breg6: 8438021)
+ 5c9: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 77 85 82 83 4 f5 6 77 8 	(DW_OP_breg7: 8438021)
+ 5d4: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 78 85 82 83 4 f5 6 77 8 	(DW_OP_breg8: 8438021)
+ 5df: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 79 85 82 83 4 f5 6 77 8 	(DW_OP_breg9: 8438021)
+ 5ea: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 7a 85 82 83 4 f5 6 77 8 	(DW_OP_breg10: 8438021)
+ 5f5: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 7b 85 82 83 4 f5 6 77 8 	(DW_OP_breg11: 8438021)
+ 600: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 7c 85 82 83 4 f5 6 77 8 	(DW_OP_breg12: 8438021)
+ 60b: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 7d 85 82 83 4 f5 6 77 8 	(DW_OP_breg13: 8438021)
+ 616: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 7e 85 82 83 4 f5 6 77 8 	(DW_OP_breg14: 8438021)
+ 621: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 7f 85 82 83 4 f5 6 77 8 	(DW_OP_breg15: 8438021)
+ 62c: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 80 85 82 83 4 f5 6 77 8 	(DW_OP_breg16: 8438021)
+ 637: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 81 85 82 83 4 f5 6 77 8 	(DW_OP_breg17: 8438021)
+ 642: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 82 85 82 83 4 f5 6 77 8 	(DW_OP_breg18: 8438021)
+ 64d: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 83 85 82 83 4 f5 6 77 8 	(DW_OP_breg19: 8438021)
+ 658: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 84 85 82 83 4 f5 6 77 8 	(DW_OP_breg20: 8438021)
+ 663: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 85 85 82 83 4 f5 6 77 8 	(DW_OP_breg21: 8438021)
+ 66e: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 86 85 82 83 4 f5 6 77 8 	(DW_OP_breg22: 8438021)
+ 679: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 87 85 82 83 4 f5 6 77 8 	(DW_OP_breg23: 8438021)
+ 684: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 88 85 82 83 4 f5 6 77 8 	(DW_OP_breg24: 8438021)
+ 68f: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 89 85 82 83 4 f5 6 77 8 	(DW_OP_breg25: 8438021)
+ 69a: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 8a 85 82 83 4 f5 6 77 8 	(DW_OP_breg26: 8438021)
+ 6a5: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 8b 85 82 83 4 f5 6 77 8 	(DW_OP_breg27: 8438021)
+ 6b0: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 8c 85 82 83 4 f5 6 77 8 	(DW_OP_breg28: 8438021)
+ 6bb: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 8d 85 82 83 4 f5 6 77 8 	(DW_OP_breg29: 8438021)
+ 6c6: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 8e 85 82 83 4 f5 6 77 8 	(DW_OP_breg30: 8438021)
+ 6d1: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 8f 85 82 83 4 f5 6 77 8 	(DW_OP_breg31: 8438021)
+ 6dc: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 90 85 82 83 4 f5 6 77 8 	(DW_OP_regx: 8438021)
+ 6e7: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 91 85 82 83 4 f5 6 77 8 	(DW_OP_fbreg: 8438021)
+ 6f2: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 92 85 82 83 4 f5 6 77 8 	(DW_OP_bregx: 8438021 8438021)
+ 6fd: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 93 85 82 83 4 f5 6 77 8 	(DW_OP_piece: 8438021)
+ 708: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 94 85 82 83 4 f5 6 77 8 	(DW_OP_deref_size: 133)
+ 713: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 95 85 82 83 4 f5 6 77 8 	(DW_OP_xderef_size: 133)
+ 71e: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 96 85 82 83 4 f5 6 77 8 	(DW_OP_nop)
+ 729: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: 97 85 82 83 4 f5 6 77 8 	((User defined location op))
+ 734: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: a0 85 82 83 4 f5 6 77 8 	((User defined location op))
+ 73f: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: e0 85 82 83 4 f5 6 77 8 	((User defined location op))
+ 74a: Abbrev Number: 6 (DW_TAG_variable)
+     DW_AT_location    : 9 byte block: ff 85 82 83 4 f5 6 77 8 	((User defined location op))
+ 755: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : 0	(Unknown: 0)
+ 757: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : 1	(ANSI C)
+ 759: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : 2	(non-ANSI C)
+ 75b: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : 3	(Ada)
+ 75d: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : 4	(C++)
+ 75f: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : 5	(Cobol 74)
+ 761: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : 6	(Cobol 85)
+ 763: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : 7	(FORTRAN 77)
+ 765: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : 8	(Fortran 90)
+ 767: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : 9	(ANSI Pascal)
+ 769: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : a	(Modula 2)
+ 76b: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : b	(Unknown: b)
+ 76d: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : c	(Unknown: c)
+ 76f: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : d	(Unknown: d)
+ 771: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : e	(Unknown: e)
+ 773: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : 1	(ANSI C)
+ 775: Abbrev Number: 7 (DW_TAG_variable)
+     DW_AT_language    : 80	(Unknown: 80)
+ 777: Abbrev Number: 8 (DW_TAG_variable)
+     DW_AT_inline      : 0	(not inlined)
+ 779: Abbrev Number: 8 (DW_TAG_variable)
+     DW_AT_inline      : 1	(inlined)
+ 77b: Abbrev Number: 8 (DW_TAG_variable)
+     DW_AT_inline      : 2	(declared as inline but ignored)
+ 77d: Abbrev Number: 8 (DW_TAG_variable)
+     DW_AT_inline      : 3	(declared as inline and implemented)
+ 77f: Abbrev Number: 8 (DW_TAG_variable)
+     DW_AT_inline      : 4	
+ 781: Abbrev Number: 8 (DW_TAG_variable)
+     DW_AT_inline      : 5	
+ 783: Abbrev Number: 9 (DW_TAG_variable)
+     DW_AT_frame_base  : 1 byte block: 55 	(reg 5)
+     DW_AT_data_member_location: 2 byte block: 23 4 	
+     DW_AT_vtable_elem_location: 1 byte block: 30 	
+     DW_AT_string_length: 1 byte block: 51 	
+     DW_AT_segment     : 1 byte block: 52 	
+     DW_AT_return_addr : 1 byte block: 53 	
+     Unknown AT value: 30: 1 byte block: 54 	
+ 793: Abbrev Number: 200 (Unknown TAG value: 4090)
+     DW_AT_MIPS_linkage_name: 7	
+     Unknown AT value: 3fff: 3	
+  Compilation Unit:
+   Length:        28
+   Version:       2
+   Abbrev Offset: 0
+   Pointer Size:  4
+    Abbrev Number: 1 (DW_TAG_compile_unit)
+     DW_AT_name        : cu2	
+     DW_AT_language    : 4	(C++)
+     DW_AT_stmt_list   : 0	
+     DW_AT_low_pc      : 0	
+     DW_AT_high_pc     : 8	
+
+   Extra data at end of comp unit:
+
+readelf: Warning: Unknown extended line op: 9 of length 2
+readelf: Warning: Unknown extended line op: 0 of length 0
+readelf: Warning: Unknown extended line op: 0 of length 2
+readelf: Warning: Unknown extended line op: 0 of length 0
+readelf: Warning: Unknown extended line op: 0 of length 1
+readelf: Warning: Unknown extended line op: 0 of length 0
+readelf: Warning: Unknown extended line op: 0 of length 1
+
+Dump of debug contents of section .debug_line:
+
+  Length:                      100
+  DWARF Version:               2
+  Prolgue Length:              39
+  Minimum Instruction Length:  4
+  Initial value of 'is_stmt':  1
+  Line Base:                   -10
+  Line Range:                  15
+  Opcode Base:                 10
+
+ Opcodes:
+  Opcode 1 has 1 args
+  Opcode 2 has 1 args
+  Opcode 3 has 1 args
+  Opcode 4 has 1 args
+  Opcode 5 has 0 args
+  Opcode 6 has 0 args
+  Opcode 7 has 0 args
+  Opcode 8 has 1 args
+  Opcode 9 has 47 args
+
+ The Directory Table:
+  /usr/x
+  y
+
+ The File Name Table:
+  Name		Dir	Time	Size
+  a.c	1	2	3
+  b.h	2	0	127
+
+ Line Number Statements:
+  Set Address to 0
+  Copy
+  Advance PC by c to c
+  Advance Line by 5 to 6
+  Advance Line by 126 to 132
+  Set File Name to entry 2 in the File Name Table
+  Set column to 7
+  Set is_stmt to 1
+  Set is_stmt to 1
+  Set basic block
+  Advance PC by constant 16 to 1c
+  Advance PC by fixed size amount 272 to 12c
+  Increase by 0, setting address to 12c and line to 122:
+  Increase by 20, setting address to 130 and line to 117:
+  Increase by 190, setting address to 160 and line to 117:
+  Increase by 245, setting address to 1a0 and line to 112:
+  Advance Line by 255 to 367
+  Advance PC by 200 to 3a0
+  Define File: n.c Dir: 1 Time: 2 Size: 3  Copy
+  End Sequence
+
+  Increase by 10, setting address to 3a0 and line to 367:
+  Copy
+  Increase by 15, setting address to 3a4 and line to 357:
+  Increase by 236, setting address to 3e0 and line to 358:
+  Increase by 5, setting address to 3e0 and line to 353:
+  Increase by 0, setting address to 3e0 and line to 343:
+  End Sequence
+
+  Copy
+  Copy
+  End Sequence
+
+  Copy
+  Copy
+
+Contents of the .debug_pubnames section:
+
+  Length:                              20
+  Version:                             2
+  Offset into .debug_info section:     0
+  Size of area in .debug_info section: 99
+
+    Offset	Name
+    11		t
+
+The section .debug_aranges contains:
+
+  Length:                   28
+  Version:                  2
+  Offset into .debug_info:  0
+  Pointer Size:             4
+  Segment Size:             0
+
+    Address  Length
+

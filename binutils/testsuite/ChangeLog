@@ -1,3 +1,13 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* config/default.exp: Do not load util-defs.exp.
+	* binutils-all/ee/ee.exp: New file.
+	* binutils-all/ee/inputs.txt, binutils-all/ee/tests.txt: New files:
+	the objects and the commands of the tests.
+	* binutils-all/ee/*.s: New files: sources.
+	* binutils-all/ee/*.out, binutils-all/ee/*.x: New files: messages and
+	output files.
+
 1999-03-12  Nick Clifton  <nickc@cygnus.com>
 
 	* binutils-all/readelf.wi: Remove FR30 specific componnts.

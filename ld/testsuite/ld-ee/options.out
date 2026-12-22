@@ -1,0 +1,4 @@
+ee-ld: unrecognized option '--demangle'
+exit status 1
+ee-ld: unrecognized option '--no-undefined'
+exit status 1

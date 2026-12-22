@@ -1,0 +1,47 @@
+# The programs' banners and the default scripts.
+version ld --version
+verbose ld -V
+script ld --verbose -L.
+script-r ld -r --verbose
+script-N ld -N --verbose
+script-shared ld -shared --verbose
+# Final links.
+default ld main.o func.o sect.o sect2.o -o default.x
+map ld main.o func.o sect.o sect2.o -M -o map.tmp
+cref ld main.o func.o -M --cref -o cref.tmp
+Ttext ld -Ttext 0x100000 main.o func.o -o Ttext.x
+Tdata ld -Ttext 0x100000 -Tdata 0x200000 -Tbss 0x300000 main.o func.o -o Tdata.x
+n ld -n main.o func.o -o n.x
+N ld -N main.o func.o -o N.x
+G0 ld -G 0 main.o func.o -o G0.x
+strip-all ld -s main.o func.o sect.o -o strip-all.x
+strip-debug ld -S main.o stabs.o -o strip-debug.x
+discard-all ld -x main.o func.o -o discard-all.x
+gc ld --gc-sections main.o func.o sect.o sect2.o -o gc.x
+gc-u ld --gc-sections -u unused -e func1 main.o func.o sect.o -o gc-u.x
+T ld -T script.t main.o func.o --defsym __bss_start=0x100000 -o T.x
+T-simple ld -T simple.t main.o func.o --defsym _gp=0x9000 --defsym __bss_start=0x3000 -o T-simple.x
+T-phdrs ld -T phdr.t main.o func.o --defsym __bss_start=0x200000 -o T-phdrs.x
+srec ld --oformat srec -Ttext 0x100000 min.o lib2.o lib3.o -o srec.x
+defsym ld uselib.o lib1.o lib2.o lib3.o --defsym nowhere=0xa0000000 --defsym nodata=libd+4 -o defsym.x
+weak ld weak2.o main.o func.o -o weak.x
+# Relocatable links.
+r ld -r main.o func.o sect.o sect2.o -o r.x
+r-d ld -r -d main.o func.o -o r-d.x
+r-S ld -r -S main.o stabs.o -o r-S.x
+Ur ld -Ur main.o func.o sect.o -o Ur.x
+# VU microprograms.
+dvp ld dvp.o -o dvp.x --no-check-sections
+dvp-overlap ld dvp.o -o dvp-overlap.tmp
+dvp-r ld -r dvp.o lib2.o -o dvp-r.x
+# Messages.
+undefined ld uselib.o cxx.o -o undefined.x
+multiple ld main.o func.o dup.o --warn-common -o multiple.x
+overflow ld gprel.o fardef.o -o overflow.x
+overflow-32 ld abs.o --defsym ext=0xfffffffc -e 0 -o overflow-32.x
+mismatch ld -r min.o mips1.o ; ld -r min.o mips4.o ; ld -r min.o r5400.o ; ld -r mips1.o r5400.o
+endian ld min.o bigend.o -o endian.x
+missing ld -lmissing min.o -o missing.x
+parse-error ld -T exclude.t min.o -o parse-error.x
+comment ld -T comment.t min.o -o comment.x
+options ld --demangle min.o ; ld --no-undefined min.o

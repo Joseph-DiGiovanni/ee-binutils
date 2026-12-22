@@ -1,0 +1,11 @@
+func.o: warning: multiple common of `smallcom'
+main.o: warning: previous common is here
+func.o: warning: common of `bigcom' overridden by larger common
+main.o: warning: larger common is here
+dup.o(.text+0x0): multiple definition of `_start'
+main.o(.text+0x0):main.c: first defined here
+dup.o(.data+0x0): multiple definition of `table'
+main.o(.data+0x0):main.c: first defined here
+dup.o: warning: common of `small1' overridden by definition
+main.o: warning: defined here
+exit status 1

@@ -1,0 +1,6 @@
+GNU ld 2.9-ee-991111
+Copyright 1997 Free Software Foundation, Inc.
+This program is free software; you may redistribute it under the terms of
+the GNU General Public License.  This program has absolutely no warranty.
+  Supported emulations:
+   elf32l5900

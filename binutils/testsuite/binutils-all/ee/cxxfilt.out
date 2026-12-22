@@ -1,0 +1,7 @@
+Bar::foo(int, char *)
+Bar::foo(void)
+Bar::~Bar(void)
+Bar::operator+(Bar const &)
+Bar virtual table
+global constructors keyed to main
+main

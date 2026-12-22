@@ -1,0 +1,23 @@
+
+lib1.o:
+0000000000000000 T libf1
+                 U libf2
+
+lib2.o:
+0000000000000020 C libcom
+                 U libd
+0000000000000000 T libf2
+
+Archive index:
+libf1 in lib1.o
+libf2 in lib2.o
+libcom in lib2.o
+
+lib1.o:
+0000000000000000 T libf1
+                 U libf2
+
+lib2.o:
+0000000000000020 C libcom
+                 U libd
+0000000000000000 T libf2

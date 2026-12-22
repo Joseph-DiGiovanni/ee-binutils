@@ -1,0 +1,120 @@
+# Tests of the linker of the mips64r5900-*-elf (ee) configuration.
+#
+# inputs.txt lists the objects the tests use, one per line:
+#
+#	OBJECT SOURCE [ASSEMBLER OPTIONS]
+#
+# tests.txt lists the tests, one per line:
+#
+#	NAME COMMAND [; COMMAND]...
+#
+# A command is a program of this package by its plain name, with its
+# arguments.  A test runs its commands in a directory with the sources and
+# the objects; what they print, with the exit status of each that fails,
+# must be NAME.out, and if there is a NAME.x here the test must make the
+# same file.  The directory of SEARCH_DIR, which depends on --prefix, is
+# left out of NAME.out.
+
+proc ee_read { file } {
+    set f [open $file r]
+    fconfigure $f -translation binary
+    set data [read $f]
+    close $f
+    return $data
+}
+
+# Run CMD in the directory DIR.  Return what it printed, with the path of
+# the program PROG replaced by ee-NAME, and its exit status if not 0.
+
+proc ee_run { dir prog name arguments } {
+    set here [pwd]
+    cd $dir
+    set status 0
+    set cmd [concat [list exec $prog] $arguments {< /dev/null >& run.tmp}]
+    verbose "$cmd"
+    if [catch $cmd] then {
+	global errorCode
+	set status [lindex $errorCode 0]
+	if { $status == "CHILDSTATUS" } then {
+	    set status [lindex $errorCode 2]
+	}
+    }
+    set text [ee_read run.tmp]
+    file delete run.tmp
+    cd $here
+    while { [set i [string first $prog $text]] >= 0 } {
+	set text "[string range $text 0 [expr $i - 1]]ee-$name[string range $text [expr $i + [string length $prog]] end]"
+    }
+    # This depends on --prefix.
+    regsub -all {SEARCH_DIR\([^)]*\)} $text {SEARCH_DIR()} text
+    if { $status != 0 } then {
+	append text "exit status $status\n"
+    }
+    return $text
+}
+
+# Return the lines of the list FILE that are not empty or comments.
+
+proc ee_lines { file } {
+    set lines {}
+    foreach line [split [ee_read $file] "\n"] {
+	if { $line != "" && ![string match "#*" $line] } then {
+	    lappend lines $line
+	}
+    }
+    return $lines
+}
+
+proc ee_tests { what } {
+    global srcdir subdir ee_prog
+
+    set src $srcdir/$subdir
+    set dir [pwd]/tmpdir/ee
+    file delete -force $dir
+    file mkdir $dir
+    foreach file [glob $src/*.s $src/*.t] {
+	file copy $file $dir
+    }
+
+    foreach line [ee_lines $src/inputs.txt] {
+	set text [ee_run $dir $ee_prog(as) as \
+	    [concat [lrange $line 2 end] [lindex $line 1] -o [lindex $line 0]]]
+	if { $text != "" } then {
+	    send_log "$text"
+	    perror "cannot assemble [lindex $line 1]"
+	    return
+	}
+    }
+
+    foreach line [ee_lines $src/tests.txt] {
+	regexp {^([^ ]+) +(.*)$} $line all name commands
+	set got ""
+	foreach command [split $commands ";"] {
+	    set prog [lindex $command 0]
+	    append got [ee_run $dir $ee_prog($prog) $prog [lrange $command 1 end]]
+	}
+	set testname "$what ($name)"
+	set expected ""
+	if [file exists $src/$name.out] then {
+	    set expected [ee_read $src/$name.out]
+	}
+	if { [string compare $got $expected] != 0 } then {
+	    send_log "$testname printed:\n$got\nbut should print:\n$expected\n"
+	    fail $testname
+	} elseif { [file exists $src/$name.x]
+		   && (![file exists $dir/$name.x]
+		       || [string compare [ee_read $dir/$name.x] \
+			      [ee_read $src/$name.x]] != 0) } then {
+	    send_log "$testname: $dir/$name.x differs from $src/$name.x\n"
+	    fail $testname
+	} else {
+	    pass $testname
+	}
+    }
+}
+
+if [istarget mips64r5900*-*-*] then {
+    set ee_prog(as) $as
+    set ee_prog(ld) $ld
+    ee_tests "ee linker"
+}

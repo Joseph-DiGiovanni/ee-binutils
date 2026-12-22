@@ -1,0 +1,2286 @@
+
+insns.o:     file format elf32-littlemips
+
+Disassembly of section .text:
+
+0000000000000000 <words>:
+       0:	00000000 	nop
+       4:	7000003f 	psraw	$zero,$zero,0x0
+       8:	7000013f 	psraw	$zero,$zero,0x4
+       c:	7000003e 	psrlw	$zero,$zero,0x0
+      10:	3000003e 	andi	$zero,$zero,0x3e
+      14:	0020003e 	0x20003e
+      18:	0032b8fe 	0x32b8fe
+      1c:	0028922e 	0x28922e
+      20:	003efa3e 	0x3efa3e
+      24:	4025067e 	0x4025067e
+      28:	00200036 	tne	$at,$zero
+      2c:	002038f6 	tne	$at,$zero,0xe3
+      30:	00366436 	tne	$at,$s6,0x190
+      34:	00000056 	0x56
+      38:	02e29056 	0x2e29056
+      3c:	427d4056 	c0	0x7d4056
+      40:	00000158 	0x158
+      44:	02225158 	0x2225158
+      48:	41aa9958 	0x41aa9958
+      4c:	00000358 	0x358
+      50:	0399fb58 	0x399fb58
+      54:	035f3958 	0x35f3958
+      58:	00000359 	0x359
+      5c:	02863b59 	0x2863b59
+      60:	02383159 	0x2383159
+      64:	00000159 	0x159
+      68:	01038959 	0x1038959
+      6c:	01c2a959 	0x1c2a959
+      70:	7000003d 	0x7000003d
+      74:	7000a83d 	0x7000a83d
+      78:	700e682d 	0x700e682d
+      7c:	000001d8 	0x1d8
+      80:	021b61d8 	0x21b61d8
+      84:	011fe1dc 	0x11fe1dc
+      88:	000003d8 	0x3d8
+      8c:	03b313d8 	0x3b313d8
+      90:	02d583da 	0x2d583da
+      94:	000003d9 	0x3d9
+      98:	019333d9 	0x19333d9
+      9c:	010613d9 	0x10613d9
+      a0:	000001d9 	0x1d9
+      a4:	004181d9 	0x4181d9
+      a8:	03d131d9 	0x3d131d9
+      ac:	7080003d 	0x7080003d
+      b0:	7081803d 	0x7081803d
+      b4:	789c503d 	lq	$gp,20541($a0)
+      b8:	00000258 	0x258
+      bc:	02667258 	0x2667258
+      c0:	12ceda58 	beq	$s6,$t6,ffffffffffff6a24 <words+0xffffffffffff6a24>
+      c4:	00000259 	0x259
+      c8:	03829a59 	0x3829a59
+      cc:	00fd6359 	0xfd6359
+      d0:	000000d8 	0xd8
+      d4:	0192b0d8 	0x192b0d8
+      d8:	012fd898 	0x12fd898
+      dc:	000002d8 	0x2d8
+      e0:	02cedad8 	0x2cedad8
+      e4:	838c72d8 	lb	$t4,29400($gp)
+      e8:	000002d9 	0x2d9
+      ec:	020b0ad9 	0x20b0ad9
+      f0:	0b6abad9 	j	daaeb64 <words+0xdaaeb64>
+      f4:	000000d9 	0xd9
+      f8:	006c00d9 	0x6c00d9
+      fc:	03d860d9 	0x3d860d9
+     100:	00000059 	0x59
+     104:	01daa859 	0x1daa859
+     108:	03f32059 	0x3f32059
+     10c:	00000000 	nop
+     110:	04000000 	bltz	$zero,114 <words+0x114>
+     114:	24000000 	li	$zero,0
+     118:	241dae04 	li	$sp,-20988
+     11c:	24366193 	addiu	$s6,$at,24979
+     120:	34000000 	li	$zero,0x0
+     124:	340d5547 	li	$t5,0x5547
+     128:	341d1152 	li	$sp,0x1152
+     12c:	0000002d 	move	$zero,$zero
+     130:	0380782d 	move	$t7,$gp
+     134:	02c07c2d 	0x2c07c2d
+     138:	00000021 	move	$zero,$zero
+     13c:	0040b821 	move	$s7,$v0
+     140:	02f02821 	addu	$a1,$s7,$s0
+     144:	00000025 	move	$zero,$zero
+     148:	02a02825 	move	$a1,$s5
+     14c:	02a0b065 	0x2a0b065
+     150:	10000000 	b	154 <words+0x154>
+     154:	100094d7 	b	fffffffffffe54b4 <words+0xfffffffffffe54b4>
+     158:	1000b57c 	b	fffffffffffed74c <words+0xfffffffffffed74c>
+     15c:	04010000 	b	160 <words+0x160>
+     160:	040141c3 	b	10870 <words+0x10870>
+     164:	0403f8ed 	bgezl	$zero,ffffffffffffe51c <words+0xffffffffffffe51c>
+     168:	04110000 	bal	16c <words+0x16c>
+     16c:	0411f625 	bal	ffffffffffffda04 <words+0xffffffffffffda04>
+     170:	041171f2 	bal	1c93c <words+0x1c93c>
+     174:	46000005 	abs.s	$f0,$f0
+     178:	4600f985 	abs.s	$f6,$f31
+     17c:	06001f05 	bltz	$s0,7d94 <words+0x7d94>
+     180:	46200005 	abs.d	$f0,$f0
+     184:	4620a3c5 	abs.d	$f15,$f20
+     188:	46200695 	c1	0x200695
+     18c:	00000020 	add	$zero,$zero,$zero
+     190:	01a81820 	add	$v1,$t5,$t0
+     194:	0126ea20 	0x126ea20
+     198:	46000000 	add.s	$f0,$f0,$f0
+     19c:	461c74c0 	add.s	$f19,$f14,$f28
+     1a0:	4e0f8b80 	c3	0xf8b80
+     1a4:	46200000 	add.d	$f0,$f0,$f0
+     1a8:	462a5ec0 	add.d	$f27,$f11,$f10
+     1ac:	46300a80 	add.d	$f10,$f1,$f16
+     1b0:	46000018 	adda.s	$f0,$f0
+     1b4:	46008018 	adda.s	$f16,$f0
+     1b8:	4617d01c 	madd.s	$f0,$f26,$f23
+     1bc:	20000000 	addi	$zero,$zero,0
+     1c0:	23ebb70c 	addi	$t3,$ra,-18676
+     1c4:	2124999d 	addi	$a0,$t1,-26211
+     1c8:	25830294 	addiu	$v1,$t4,660
+     1cc:	25633acf 	addiu	$v1,$t3,15055
+     1d0:	00675021 	addu	$t2,$v1,$a3
+     1d4:	03468825 	or	$s1,$k0,$a2
+     1d8:	00000024 	and	$zero,$zero,$zero
+     1dc:	01da0024 	and	$zero,$t6,$k0
+     1e0:	03adb034 	teq	$sp,$t5,0x2c0
+     1e4:	30000000 	andi	$zero,$zero,0x0
+     1e8:	318a0e31 	andi	$t2,$t4,0xe31
+     1ec:	32ead0ac 	andi	$t2,$s7,0xd0ac
+     1f0:	41000000 	bc0f	1f4 <words+0x1f4>
+     1f4:	4100d050 	bc0f	ffffffffffff4338 <words+0xffffffffffff4338>
+     1f8:	45001c38 	bc1f	72dc <words+0x72dc>
+     1fc:	41020000 	bc0fl	200 <words+0x200>
+     200:	410292da 	bc0fl	fffffffffffe4d6c <words+0xfffffffffffe4d6c>
+     204:	4103a832 	bc0tl	fffffffffffea2d0 <words+0xfffffffffffea2d0>
+     208:	45000000 	bc1f	20c <words+0x20c>
+     20c:	450058ce 	bc1f	16548 <words+0x16548>
+     210:	4500d3ad 	bc1f	ffffffffffff50c8 <words+0xffffffffffff50c8>
+     214:	4504c45b 	0x4504c45b
+     218:	4534326c 	0x4534326c
+     21c:	45020000 	bc1fl	220 <words+0x220>
+     220:	4502d7ed 	bc1fl	ffffffffffff61d8 <words+0xffffffffffff61d8>
+     224:	45027d6a 	bc1fl	1f7d0 <words+0x1f7d0>
+     228:	451ada8a 	0x451ada8a
+     22c:	4412c48f 	0x4412c48f
+     230:	49000000 	bc2f	234 <words+0x234>
+     234:	490067de 	bc2f	1a1b0 <words+0x1a1b0>
+     238:	4800e415 	0x4800e415
+     23c:	49020000 	bc2fl	240 <words+0x240>
+     240:	4902bcb9 	bc2fl	fffffffffffef528 <words+0xfffffffffffef528>
+     244:	49029649 	bc2fl	fffffffffffe5b6c <words+0xfffffffffffe5b6c>
+     248:	4d000000 	bc3f	24c <words+0x24c>
+     24c:	4d00e1f2 	bc3f	ffffffffffff8a18 <words+0xffffffffffff8a18>
+     250:	4d0291d2 	bc3fl	fffffffffffe499c <words+0xfffffffffffe499c>
+     254:	4d020000 	bc3fl	258 <words+0x258>
+     258:	4d02db3c 	bc3fl	ffffffffffff6f4c <words+0xffffffffffff6f4c>
+     25c:	4d02c36b 	bc3fl	ffffffffffff100c <words+0xffffffffffff100c>
+     260:	41010000 	bc0t	264 <words+0x264>
+     264:	4101075d 	bc0t	1fdc <words+0x1fdc>
+     268:	4901ecd7 	bc2t	ffffffffffffb5c8 <words+0xffffffffffffb5c8>
+     26c:	41030000 	bc0tl	270 <words+0x270>
+     270:	41038cb9 	bc0tl	fffffffffffe3558 <words+0xfffffffffffe3558>
+     274:	410bf067 	0x410bf067
+     278:	45010000 	bc1t	27c <words+0x27c>
+     27c:	4501adc0 	bc1t	fffffffffffeb980 <words+0xfffffffffffeb980>
+     280:	450159c5 	bc1t	16998 <words+0x16998>
+     284:	45093989 	0x45093989
+     288:	45112fb2 	0x45112fb2
+     28c:	45030000 	bc1tl	290 <words+0x290>
+     290:	450363ab 	bc1tl	19140 <words+0x19140>
+     294:	45036fb4 	bc1tl	1c168 <words+0x1c168>
+     298:	450f3572 	0x450f3572
+     29c:	453f303c 	0x453f303c
+     2a0:	49010000 	bc2t	2a4 <words+0x2a4>
+     2a4:	4901b185 	bc2t	fffffffffffec8bc <words+0xfffffffffffec8bc>
+     2a8:	49418163 	0x49418163
+     2ac:	49030000 	bc2tl	2b0 <words+0x2b0>
+     2b0:	4903b101 	bc2tl	fffffffffffec6b8 <words+0xfffffffffffec6b8>
+     2b4:	4901d0a7 	bc2t	ffffffffffff4554 <words+0xffffffffffff4554>
+     2b8:	4d010000 	bc3t	2bc <words+0x2bc>
+     2bc:	4d010f7c 	bc3t	40b0 <words+0x40b0>
+     2c0:	4d016896 	bc3t	1a51c <words+0x1a51c>
+     2c4:	4d030000 	bc3tl	2c8 <words+0x2c8>
+     2c8:	4d03f60c 	bc3tl	ffffffffffffdafc <words+0xffffffffffffdafc>
+     2cc:	4d0331ce 	bc3tl	ca08 <words+0xca08>
+     2d0:	12809615 	beqz	$s4,fffffffffffe5b28 <words+0xfffffffffffe5b28>
+     2d4:	10c1995f 	beq	$a2,$at,fffffffffffe6854 <words+0xfffffffffffe6854>
+     2d8:	50000000 	beqzl	$zero,2dc <words+0x2dc>
+     2dc:	50c0df35 	beqzl	$a2,ffffffffffff7fb4 <words+0xffffffffffff7fb4>
+     2e0:	53a8580f 	beql	$sp,$t0,16320 <words+0x16320>
+     2e4:	11f8eee7 	beq	$t7,$t8,ffffffffffffbe84 <words+0xffffffffffffbe84>
+     2e8:	117b76db 	beq	$t3,$k1,1de58 <words+0x1de58>
+     2ec:	512c2938 	beql	$t1,$t4,a7d0 <words+0xa7d0>
+     2f0:	500b2f29 	beql	$zero,$t3,bf98 <words+0xbf98>
+     2f4:	06014f15 	bgez	$s0,13f4c <words+0x13f4c>
+     2f8:	0481f5d2 	bgez	$a0,ffffffffffffda44 <words+0xffffffffffffda44>
+     2fc:	04030000 	bgezl	$zero,300 <words+0x300>
+     300:	0463a6bd 	bgezl	$v1,fffffffffffe9df8 <words+0xfffffffffffe9df8>
+     304:	04e24654 	bltzl	$a3,11c58 <words+0x11c58>
+     308:	05919e51 	bgezal	$t4,fffffffffffe7c50 <words+0xfffffffffffe7c50>
+     30c:	07d1df8e 	bgezal	$s8,ffffffffffff8148 <words+0xffffffffffff8148>
+     310:	04130000 	bgezall	$zero,314 <words+0x314>
+     314:	05b3b5d3 	bgezall	$t5,fffffffffffeda64 <words+0xfffffffffffeda64>
+     318:	04b3ffd6 	bgezall	$a1,274 <words+0x274>
+     31c:	1c000000 	bgtz	$zero,320 <words+0x320>
+     320:	1da0e46a 	bgtz	$t5,ffffffffffff94cc <words+0xffffffffffff94cc>
+     324:	1f40410c 	bgtz	$k0,10758 <words+0x10758>
+     328:	5c000000 	bgtzl	$zero,32c <words+0x32c>
+     32c:	5c00b3d9 	bgtzl	$zero,fffffffffffed294 <words+0xfffffffffffed294>
+     330:	5f4068a1 	bgtzl	$k0,1a5b8 <words+0x1a5b8>
+     334:	18000000 	blez	$zero,338 <words+0x338>
+     338:	19c056fb 	blez	$t6,15f28 <words+0x15f28>
+     33c:	19022085 	0x19022085
+     340:	58000000 	blezl	$zero,344 <words+0x344>
+     344:	5be0cfd2 	blezl	$ra,ffffffffffff4290 <words+0xffffffffffff4290>
+     348:	59809bb4 	blezl	$t4,fffffffffffe721c <words+0xfffffffffffe721c>
+     34c:	07608421 	bltz	$k1,fffffffffffe13d4 <words+0xfffffffffffe13d4>
+     350:	06004c55 	bltz	$s0,134a8 <words+0x134a8>
+     354:	04020000 	bltzl	$zero,358 <words+0x358>
+     358:	05c20e88 	bltzl	$t6,3d7c <words+0x3d7c>
+     35c:	06f26eee 	bltzall	$s7,1bf18 <words+0x1bf18>
+     360:	04100000 	bltzal	$zero,364 <words+0x364>
+     364:	0570e103 	bltzal	$t3,ffffffffffff8774 <words+0xffffffffffff8774>
+     368:	0430ff0b 	bltzal	$at,ffffffffffffff98 <words+0xffffffffffffff98>
+     36c:	04120000 	bltzall	$zero,370 <words+0x370>
+     370:	0752c239 	bltzall	$k0,ffffffffffff0c58 <words+0xffffffffffff0c58>
+     374:	04727e96 	bltzall	$v1,1fdd0 <words+0x1fdd0>
+     378:	14000000 	bnez	$zero,37c <words+0x37c>
+     37c:	1620a446 	bnez	$s1,fffffffffffe9498 <words+0xfffffffffffe9498>
+     380:	1680b164 	bnez	$s4,fffffffffffec914 <words+0xfffffffffffec914>
+     384:	54000000 	bnezl	$zero,388 <words+0x388>
+     388:	5580c3c8 	bnezl	$t4,ffffffffffff12ac <words+0xffffffffffff12ac>
+     38c:	454008a5 	0x454008a5
+     390:	159b6cad 	bne	$t4,$k1,1b648 <words+0x1b648>
+     394:	14ae41af 	bne	$a1,$t6,10a54 <words+0x10a54>
+     398:	5795ad0f 	bnel	$gp,$s5,fffffffffffeb7d8 <words+0xfffffffffffeb7d8>
+     39c:	54ad12d3 	bnel	$a1,$t5,4eec <words+0x4eec>
+     3a0:	0000000d 	break
+     3a4:	0000080d 	break	0x20
+     3a8:	0351d08d 	break	0xd4742
+     3ac:	02a663cd 	break	0xa998f
+     3b0:	03f4000d 	break	0xfd000
+     3b4:	0266002d 	daddu	$zero,$s3,$a2
+     3b8:	028c8b4d 	break	0xa322d
+     3bc:	02e835cd 	break	0xba0d7
+     3c0:	46200030 	c.f.d	$f0,$f0
+     3c4:	46334830 	c.f.d	$f9,$f19
+     3c8:	423cc030 	c0	0x3cc030
+     3cc:	4635b430 	c1	0x35b430
+     3d0:	4637f130 	c1	0x37f130
+     3d4:	46000030 	c.f.s	$f0,$f0
+     3d8:	460aa830 	c.f.s	$f21,$f10
+     3dc:	42179030 	c0	0x179030
+     3e0:	46161f30 	c1	0x161f30
+     3e4:	42196d30 	c0	0x196d30
+     3e8:	46200031 	c.un.d	$f0,$f0
+     3ec:	462d4031 	c.un.d	$f8,$f13
+     3f0:	422f7831 	c0	0x2f7831
+     3f4:	46371631 	c1	0x371631
+     3f8:	4633c630 	c1	0x33c630
+     3fc:	46000031 	c.un.s	$f0,$f0
+     400:	461a0031 	c.un.s	$f0,$f26
+     404:	4e123031 	c3	0x123031
+     408:	461dc331 	c1	0x1dc331
+     40c:	46064031 	c.un.s	$f8,$f6
+     410:	46200032 	c.eq.d	$f0,$f0
+     414:	463a9832 	c.eq.d	$f19,$f26
+     418:	6631e032 	daddiu	$s1,$s1,-8142
+     41c:	463d8a32 	c1	0x3d8a32
+     420:	463e7a32 	c1	0x3e7a32
+     424:	46000032 	c.eq.s	$f0,$f0
+     428:	46104032 	c.eq.s	$f8,$f16
+     42c:	460d4832 	c.eq.s	$f9,$f13
+     430:	460ce132 	c1	0xce132
+     434:	461c1432 	c1	0x1c1432
+     438:	46200033 	c.ueq.d	$f0,$f0
+     43c:	4628b833 	c.ueq.d	$f23,$f8
+     440:	462aa033 	c.ueq.d	$f20,$f10
+     444:	463f3a33 	c1	0x3f3a33
+     448:	46257c33 	c1	0x257c33
+     44c:	46000033 	c.ueq.s	$f0,$f0
+     450:	4610f833 	c.ueq.s	$f31,$f16
+     454:	4e133033 	c3	0x133033
+     458:	4602a633 	c1	0x2a633
+     45c:	4605f332 	c1	0x5f332
+     460:	46200034 	c.olt.d	$f0,$f0
+     464:	462bd834 	c.olt.d	$f27,$f11
+     468:	463c78b4 	c1	0x3c78b4
+     46c:	4630df34 	c1	0x30df34
+     470:	463a2134 	c1	0x3a2134
+     474:	46000034 	c.lt.s	$f0,$f0
+     478:	46138834 	c.lt.s	$f17,$f19
+     47c:	46040836 	c.le.s	$f1,$f4
+     480:	4600003c 	c.lt.s	$f0,$f0
+     484:	4618903c 	c.lt.s	$f18,$f24
+     488:	4201903c 	c0	0x1903c
+     48c:	4605163c 	c1	0x5163c
+     490:	4602e3bc 	c1	0x2e3bc
+     494:	461a9034 	c.lt.s	$f18,$f26
+     498:	46155834 	c.lt.s	$f11,$f21
+     49c:	46160f34 	c1	0x160f34
+     4a0:	0601d534 	bgez	$s0,ffffffffffff5974 <words+0xffffffffffff5974>
+     4a4:	46200035 	c.ult.d	$f0,$f0
+     4a8:	46267035 	c.ult.d	$f14,$f6
+     4ac:	4632483d 	c.nge.d	$f9,$f18
+     4b0:	46268e35 	c1	0x268e35
+     4b4:	4629f035 	c.ult.d	$f30,$f9
+     4b8:	46000035 	c.ult.s	$f0,$f0
+     4bc:	461df835 	c.ult.s	$f31,$f29
+     4c0:	461a70b5 	c1	0x1a70b5
+     4c4:	460d0735 	c1	0xd0735
+     4c8:	461ae335 	c1	0x1ae335
+     4cc:	46200036 	c.ole.d	$f0,$f0
+     4d0:	463f0036 	c.ole.d	$f0,$f31
+     4d4:	4630d136 	c1	0x30d136
+     4d8:	46367936 	c1	0x367936
+     4dc:	462ce337 	c1	0x2ce337
+     4e0:	46000036 	c.le.s	$f0,$f0
+     4e4:	460c6036 	c.le.s	$f12,$f12
+     4e8:	44085036 	0x44085036
+     4ec:	4600003e 	c.le.s	$f0,$f0
+     4f0:	4609403e 	c.le.s	$f8,$f9
+     4f4:	460fe03e 	c.le.s	$f28,$f15
+     4f8:	46020f3e 	c1	0x20f3e
+     4fc:	4e0c8e3e 	c3	0xc8e3e
+     500:	460ff836 	c.le.s	$f31,$f15
+     504:	46188836 	c.le.s	$f17,$f24
+     508:	460c7536 	c1	0xc7536
+     50c:	4605d237 	c1	0x5d237
+     510:	46200037 	c.ule.d	$f0,$f0
+     514:	46299037 	c.ule.d	$f18,$f9
+     518:	4632c137 	c1	0x32c137
+     51c:	46278137 	c1	0x278137
+     520:	4623c13f 	c1	0x23c13f
+     524:	46000037 	c.ule.s	$f0,$f0
+     528:	4619a037 	c.ule.s	$f20,$f25
+     52c:	461d2833 	c.ueq.s	$f5,$f29
+     530:	4614c437 	c1	0x14c437
+     534:	46118d17 	c1	0x118d17
+     538:	46200038 	c.sf.d	$f0,$f0
+     53c:	462ae838 	c.sf.d	$f29,$f10
+     540:	c63e9038 	lwc1	$f30,-28616($s1)
+     544:	4633e138 	c1	0x33e138
+     548:	463fdb38 	c1	0x3fdb38
+     54c:	46000038 	c.sf.s	$f0,$f0
+     550:	460e1838 	c.sf.s	$f3,$f14
+     554:	471c2038 	c1	0x11c2038
+     558:	461f2f38 	c1	0x1f2f38
+     55c:	461fa738 	c1	0x1fa738
+     560:	46200039 	c.ngle.d	$f0,$f0
+     564:	46327839 	c.ngle.d	$f15,$f18
+     568:	462f1839 	c.ngle.d	$f3,$f15
+     56c:	462aaf39 	c1	0x2aaf39
+     570:	4e2e6839 	c3	0x2e6839
+     574:	46000039 	c.ngle.s	$f0,$f0
+     578:	460b0839 	c.ngle.s	$f1,$f11
+     57c:	460e9038 	c.sf.s	$f18,$f14
+     580:	46191d39 	c1	0x191d39
+     584:	47184d39 	c1	0x1184d39
+     588:	4620003a 	c.seq.d	$f0,$f0
+     58c:	4634683a 	c.seq.d	$f13,$f20
+     590:	463f883a 	c.seq.d	$f17,$f31
+     594:	462eec3a 	c1	0x2eec3a
+     598:	663c3e3a 	daddiu	$gp,$s1,15930
+     59c:	4600003a 	c.seq.s	$f0,$f0
+     5a0:	4618283a 	c.seq.s	$f5,$f24
+     5a4:	471d383a 	c1	0x11d383a
+     5a8:	4618e13a 	c1	0x18e13a
+     5ac:	46181c3e 	c1	0x181c3e
+     5b0:	4620003b 	c.ngl.d	$f0,$f0
+     5b4:	4634103b 	c.ngl.d	$f2,$f20
+     5b8:	4e35a03b 	c3	0x35a03b
+     5bc:	4636ed3b 	c1	0x36ed3b
+     5c0:	c632373b 	lwc1	$f18,14139($s1)
+     5c4:	4600003b 	c.ngl.s	$f0,$f0
+     5c8:	460ff83b 	c.ngl.s	$f31,$f15
+     5cc:	4616c83b 	c.ngl.s	$f25,$f22
+     5d0:	4606243b 	c1	0x6243b
+     5d4:	42199a3b 	c0	0x199a3b
+     5d8:	4620003c 	c.lt.d	$f0,$f0
+     5dc:	4636b83c 	c.lt.d	$f23,$f22
+     5e0:	4639e03c 	c.lt.d	$f28,$f25
+     5e4:	462ca33c 	c1	0x2ca33c
+     5e8:	46369a3c 	c1	0x369a3c
+     5ec:	4620003d 	c.nge.d	$f0,$f0
+     5f0:	4623d03d 	c.nge.d	$f26,$f3
+     5f4:	463a682d 	c1	0x3a682d
+     5f8:	46257e3d 	c1	0x257e3d
+     5fc:	4624d63d 	c1	0x24d63d
+     600:	4600003d 	c.nge.s	$f0,$f0
+     604:	461fa83d 	c.nge.s	$f21,$f31
+     608:	461d683f 	c.ngt.s	$f13,$f29
+     60c:	4618383d 	c.nge.s	$f7,$f24
+     610:	4684063d 	c1	0x84063d
+     614:	4620003e 	c.le.d	$f0,$f0
+     618:	4639c03e 	c.le.d	$f24,$f25
+     61c:	4637683e 	c.le.d	$f13,$f23
+     620:	4632163e 	c1	0x32163e
+     624:	46265dbe 	c1	0x265dbe
+     628:	4620003f 	c.ngt.d	$f0,$f0
+     62c:	462f483f 	c.ngt.d	$f9,$f15
+     630:	4725503f 	c1	0x125503f
+     634:	462f233f 	c1	0x2f233f
+     638:	4638133f 	c1	0x38133f
+     63c:	4600003f 	c.ngt.s	$f0,$f0
+     640:	460f403f 	c.ngt.s	$f8,$f15
+     644:	4606607f 	c1	0x6607f
+     648:	46175b3f 	c1	0x175b3f
+     64c:	461a6a3e 	c1	0x1a6a3e
+     650:	bc000000 	cache	0x0,0($zero)
+     654:	bcbd9e93 	cache	0x1d,-24941($a1)
+     658:	be38c9ca 	cache	0x18,-13878($s1)
+     65c:	4620000a 	ceil.l.d	$f0,$f0
+     660:	46201bca 	ceil.l.d	$f15,$f3
+     664:	4620ff8e 	ceil.w.d	$f30,$f31
+     668:	4600000a 	ceil.l.s	$f0,$f0
+     66c:	4600218a 	ceil.l.s	$f6,$f4
+     670:	4600c94a 	ceil.l.s	$f5,$f25
+     674:	4620000e 	ceil.w.d	$f0,$f0
+     678:	4620584e 	ceil.w.d	$f1,$f11
+     67c:	4720028e 	c1	0x120028e
+     680:	4600000e 	ceil.w.s	$f0,$f0
+     684:	46003e4e 	ceil.w.s	$f25,$f7
+     688:	46007d8c 	round.w.s	$f22,$f15
+     68c:	40400000 	cfc0	$zero,$0
+     690:	404ee000 	cfc0	$t6,$28
+     694:	40450880 	0x40450880
+     698:	44400000 	cfc1	$zero,$0
+     69c:	444ca800 	cfc1	$t4,$21
+     6a0:	444cc080 	0x444cc080
+     6a4:	445f2800 	cfc1	$ra,$5
+     6a8:	445e5800 	cfc1	$s8,$11
+     6ac:	48400000 	cfc2.ni	$zero,$0
+     6b0:	48444800 	cfc2.ni	$a0,$9
+     6b4:	4848f020 	0x4848f020
+     6b8:	4849f000 	cfc2.ni	$t1,$30
+     6bc:	48538800 	cfc2.ni	$s3,$17
+     6c0:	48400001 	cfc2.i	$zero,$0
+     6c4:	48513801 	cfc2.i	$s1,$7
+     6c8:	485f7841 	0x485f7841
+     6cc:	4c400000 	cfc3	$zero,$0
+     6d0:	4c465800 	cfc3	$a2,$11
+     6d4:	4c548808 	0x4c548808
+     6d8:	40c00000 	ctc0	$zero,$0
+     6dc:	40c1d000 	ctc0	$at,$26
+     6e0:	40dbb800 	ctc0	$k1,$23
+     6e4:	44c00000 	ctc1	$zero,$0
+     6e8:	44cc6800 	ctc1	$t4,$13
+     6ec:	44d3d800 	ctc1	$s3,$27
+     6f0:	44c59000 	ctc1	$a1,$18
+     6f4:	44c29000 	ctc1	$v0,$18
+     6f8:	48c00000 	ctc2.ni	$zero,$0
+     6fc:	48d0e800 	ctc2.ni	$s0,$29
+     700:	4addc800 	vaddx.yz	vf0,vf25,vf29x
+     704:	48d29800 	ctc2.ni	$s2,$19
+     708:	4ad2e000 	vaddx.yz	vf0,vf28,vf18x
+     70c:	48c00001 	ctc2.i	$zero,$0
+     710:	48cc3801 	ctc2.i	$t4,$7
+     714:	4cc06001 	0x4cc06001
+     718:	4cc00000 	ctc3	$zero,$0
+     71c:	4cd08800 	ctc3	$s0,$17
+     720:	4dd44800 	0x4dd44800
+     724:	46a00021 	cvt.d.l	$f0,$f0
+     728:	46a04461 	cvt.d.l	$f17,$f8
+     72c:	42a05921 	c0	0xa05921
+     730:	46000021 	cvt.d.s	$f0,$f0
+     734:	46003221 	cvt.d.s	$f8,$f6
+     738:	460037e1 	cvt.d.s	$f31,$f6
+     73c:	46800021 	cvt.d.w	$f0,$f0
+     740:	4680c421 	cvt.d.w	$f16,$f24
+     744:	06800f61 	bltz	$s4,44cc <words+0x44cc>
+     748:	46200025 	cvt.l.d	$f0,$f0
+     74c:	46209165 	cvt.l.d	$f5,$f18
+     750:	44201765 	0x44201765
+     754:	46000025 	cvt.l.s	$f0,$f0
+     758:	4600d0e5 	cvt.l.s	$f3,$f26
+     75c:	46001265 	cvt.l.s	$f9,$f2
+     760:	46a00020 	cvt.s.l	$f0,$f0
+     764:	46a05420 	cvt.s.l	$f16,$f10
+     768:	c6a012e0 	lwc1	$f0,4832($s5)
+     76c:	46200020 	cvt.s.d	$f0,$f0
+     770:	4620bca0 	cvt.s.d	$f18,$f23
+     774:	5620c7e0 	bnezl	$s1,ffffffffffff26f8 <words+0xffffffffffff26f8>
+     778:	46800020 	cvt.s.w	$f0,$f0
+     77c:	46808720 	cvt.s.w	$f28,$f16
+     780:	46808f60 	cvt.s.w	$f29,$f17
+     784:	46200024 	cvt.w.d	$f0,$f0
+     788:	46208824 	cvt.w.d	$f0,$f17
+     78c:	4620b424 	cvt.w.d	$f16,$f22
+     790:	46000024 	cvt.w.s	$f0,$f0
+     794:	46000424 	cvt.w.s	$f16,$f0
+     798:	46105824 	c1	0x105824
+     79c:	0000002c 	dadd	$zero,$zero,$zero
+     7a0:	0378582c 	dadd	$t3,$k1,$t8
+     7a4:	03dfe02c 	dadd	$gp,$s8,$ra
+     7a8:	60000000 	daddi	$zero,$zero,0
+     7ac:	6090b8fa 	daddi	$s0,$a0,-18182
+     7b0:	6460aae5 	daddiu	$zero,$v1,-21787
+     7b4:	64000000 	daddiu	$zero,$zero,0
+     7b8:	66881dc2 	daddiu	$t0,$s4,7618
+     7bc:	67b25135 	daddiu	$s2,$sp,20789
+     7c0:	03b4f02d 	daddu	$s8,$sp,$s4
+     7c4:	01eb802d 	daddu	$s0,$t7,$t3
+     7c8:	bc050000 	cache	0x5,0($zero)
+     7cc:	bca5c8d7 	cache	0x5,-14121($a1)
+     7d0:	fdc54986 	sd	$a1,18822($t6)
+     7d4:	bc090000 	cache	0x9,0($zero)
+     7d8:	bde9e92f 	cache	0x9,-5841($t7)
+     7dc:	bc097d80 	cache	0x9,32128($zero)
+     7e0:	4200001f 	c0	0x1f
+     7e4:	4280001f 	c0	0x80001f
+     7e8:	0000001e 	ddiv	$zero,$zero,$zero
+     7ec:	0271001e 	ddiv	$zero,$s3,$s1
+     7f0:	4232001e 	c0	0x32001e
+     7f4:	0000001f 	ddivu	$zero,$zero,$zero
+     7f8:	0122001f 	ddivu	$zero,$t1,$v0
+     7fc:	031d021f 	0x31d021f
+     800:	0000001a 	div	$zero,$zero,$zero
+     804:	01c0001a 	div	$zero,$t6,$zero
+     808:	4394001a 	c0	0x194001a
+     80c:	0018001a 	div	$zero,$zero,$t8
+     810:	0012201a 	0x12201a
+     814:	46200003 	div.d	$f0,$f0,$f0
+     818:	463cc343 	div.d	$f13,$f24,$f28
+     81c:	46366e81 	sub.d	$f26,$f13,$f22
+     820:	46000003 	div.s	$f0,$f0,$f0
+     824:	46077303 	div.s	$f12,$f14,$f7
+     828:	460d5853 	c1	0xd5853
+     82c:	7000001a 	div1	$zero,$zero,$zero
+     830:	7292001a 	div1	$zero,$s4,$s2
+     834:	727a001a 	div1	$zero,$s3,$k0
+     838:	73cc001a 	div1	$zero,$s8,$t4
+     83c:	73a7001e 	0x73a7001e
+     840:	7000001b 	divu1	$zero,$zero,$zero
+     844:	7130001b 	divu1	$zero,$t1,$s0
+     848:	7017401b 	0x7017401b
+     84c:	701a001b 	divu1	$zero,$zero,$k0
+     850:	716e000b 	0x716e000b
+     854:	0000001b 	divu	$zero,$zero,$zero
+     858:	03a5001b 	divu	$zero,$sp,$a1
+     85c:	01f9001b 	divu	$zero,$t7,$t9
+     860:	0002001b 	divu	$zero,$zero,$v0
+     864:	001a101b 	0x1a101b
+     868:	24151e6e 	li	$s5,7790
+     86c:	240b67af 	li	$t3,26543
+     870:	34155e74 	li	$s5,0x5e74
+     874:	3416abc5 	li	$s6,0xabc5
+     878:	42000039 	di
+     87c:	42010039 	c0	0x10039
+     880:	00000029 	mtsa	$zero
+     884:	01770029 	0x1770029
+     888:	003c002d 	daddu	$zero,$at,$gp
+     88c:	40200000 	dmfc0	$zero,$0
+     890:	402a9000 	dmfc0	$t2,$18
+     894:	48290000 	qmfc2	$t1,vf0
+     898:	40a00000 	dmtc0	$zero,$0
+     89c:	40bda800 	dmtc0	$sp,$21
+     8a0:	40b31820 	0x40b31820
+     8a4:	44200000 	dmfc1	$zero,$f0
+     8a8:	44376800 	dmfc1	$s7,$f13
+     8ac:	443d6000 	dmfc1	$sp,$f12
+     8b0:	44a00000 	dmtc1	$zero,$f0
+     8b4:	44ab9000 	dmtc1	$t3,$f18
+     8b8:	44bf8000 	dmtc1	$ra,$f16
+     8bc:	48200000 	qmfc2	$zero,vf0
+     8c0:	482e2000 	qmfc2	$t6,vf4
+     8c4:	582e8800 	0x582e8800
+     8c8:	482d9000 	qmfc2	$t5,vf18
+     8cc:	48032000 	mfc2	$v1,$4
+     8d0:	48a00000 	qmtc2	$zero,vf0
+     8d4:	48a5b800 	qmtc2	$a1,vf23
+     8d8:	489b3000 	mtc2	$k1,$6
+     8dc:	48ac3000 	qmtc2	$t4,vf6
+     8e0:	49a3f800 	0x49a3f800
+     8e4:	0000001c 	dmult	$zero,$zero
+     8e8:	03f5001c 	dmult	$ra,$s5
+     8ec:	00f1201c 	0xf1201c
+     8f0:	0000001d 	dmultu	$zero,$zero
+     8f4:	01c9001d 	dmultu	$t6,$t1
+     8f8:	8013001d 	lb	$s3,29($zero)
+     8fc:	0000002e 	dneg	$zero,$zero
+     900:	001be02e 	dneg	$gp,$k1
+     904:	0012582e 	dneg	$t3,$s2
+     908:	0000002f 	dnegu	$zero,$zero
+     90c:	0003402f 	dnegu	$t0,$v1
+     910:	0006b82f 	dnegu	$s7,$a2
+     914:	0259001e 	ddiv	$zero,$s2,$t9
+     918:	08ce001e 	j	3380078 <words+0x3380078>
+     91c:	003c001f 	ddivu	$zero,$at,$gp
+     920:	00cf001f 	ddivu	$zero,$a2,$t7
+     924:	00000014 	dsllv	$zero,$zero,$zero
+     928:	03169814 	dsllv	$s3,$s6,$t8
+     92c:	01ad7814 	dsllv	$t7,$t5,$t5
+     930:	0000003c 	dsll32	$zero,$zero,0x0
+     934:	001d44bc 	dsll32	$t0,$sp,0x12
+     938:	009ff13c 	0x9ff13c
+     93c:	034e2814 	dsllv	$a1,$t6,$k0
+     940:	01b7e814 	dsllv	$sp,$s7,$t5
+     944:	0006f17c 	dsll32	$s8,$a2,0x5
+     948:	000f393c 	dsll32	$a3,$t7,0x4
+     94c:	00000038 	dsll	$zero,$zero,0x0
+     950:	00129378 	dsll	$s2,$s2,0xd
+     954:	003e4338 	0x3e4338
+     958:	00000017 	dsrav	$zero,$zero,$zero
+     95c:	00e87817 	dsrav	$t7,$t0,$a3
+     960:	02b8c897 	0x2b8c897
+     964:	0000003f 	dsra32	$zero,$zero,0x0
+     968:	000ef7bf 	dsra32	$s8,$t6,0x1e
+     96c:	005ce8bf 	0x5ce8bf
+     970:	03d4f017 	dsrav	$s8,$s4,$s8
+     974:	01b50817 	dsrav	$at,$s5,$t5
+     978:	0017427f 	dsra32	$t0,$s7,0x9
+     97c:	00156eff 	dsra32	$t5,$s5,0x1b
+     980:	0000003b 	dsra	$zero,$zero,0x0
+     984:	000a7c3b 	dsra	$t7,$t2,0x10
+     988:	0019cbbb 	dsra	$t9,$t9,0xe
+     98c:	00000016 	dsrlv	$zero,$zero,$zero
+     990:	02eb6016 	dsrlv	$t4,$t3,$s7
+     994:	23858016 	addi	$a1,$gp,-32746
+     998:	0000003e 	dsrl32	$zero,$zero,0x0
+     99c:	0014087e 	dsrl32	$at,$s4,0x1
+     9a0:	001a3e7e 	dsrl32	$a3,$k0,0x19
+     9a4:	00df2016 	dsrlv	$a0,$ra,$a2
+     9a8:	060f7816 	0x60f7816
+     9ac:	0011e9fe 	dsrl32	$sp,$s1,0x7
+     9b0:	000c1c7e 	dsrl32	$v1,$t4,0x11
+     9b4:	0000003a 	dsrl	$zero,$zero,0x0
+     9b8:	001cc37a 	dsrl	$t8,$gp,0xd
+     9bc:	001f027a 	dsrl	$zero,$ra,0x9
+     9c0:	0127502e 	dsub	$t2,$t1,$a3
+     9c4:	037ff03e 	0x37ff03e
+     9c8:	0340f82f 	dsubu	$ra,$k0,$zero
+     9cc:	0125a82f 	dsubu	$s5,$t1,$a1
+     9d0:	42000018 	eret
+     9d4:	40000018 	0x40000018
+     9d8:	42000038 	ei
+     9dc:	42020038 	c0	0x20038
+     9e0:	4620000b 	floor.l.d	$f0,$f0
+     9e4:	46202bcb 	floor.l.d	$f15,$f5
+     9e8:	4620cb03 	div.d	$f12,$f25,$f0
+     9ec:	4600000b 	floor.l.s	$f0,$f0
+     9f0:	4600394b 	floor.l.s	$f5,$f7
+     9f4:	4600044f 	floor.w.s	$f17,$f0
+     9f8:	4620000f 	floor.w.d	$f0,$f0
+     9fc:	4620cacf 	floor.w.d	$f11,$f25
+     a00:	4622418f 	c1	0x22418f
+     a04:	4600000f 	floor.w.s	$f0,$f0
+     a08:	4600c00f 	floor.w.s	$f0,$f24
+     a0c:	4640458f 	c1	0x40458f
+     a10:	bc010000 	cache	0x1,0($zero)
+     a14:	be010000 	cache	0x1,0($s0)
+     a18:	bc020000 	cache	0x2,0($zero)
+     a1c:	bc020010 	cache	0x2,16($zero)
+     a20:	bc030000 	cache	0x3,0($zero)
+     a24:	bc030080 	cache	0x3,128($zero)
+     a28:	42000023 	c0	0x23
+     a2c:	42000063 	c0	0x63
+     a30:	00000008 	jr	$zero
+     a34:	00c00008 	jr	$a2
+     a38:	03400088 	0x3400088
+     a3c:	02a00008 	jr	$s5
+     a40:	01201008 	0x1201008
+     a44:	08000000 	j	0 <words>
+     a48:	0aa9ec88 	j	aa7b220 <words+0xaa7b220>
+     a4c:	0ad4df41 	j	b537d04 <words+0xb537d04>
+     a50:	0000f809 	jalr	$zero
+     a54:	03c0f809 	jalr	$s8
+     a58:	0380f909 	0x380f909
+     a5c:	00000009 	jalr	$zero,$zero
+     a60:	0380f009 	jalr	$s8,$gp
+     a64:	0000aa09 	0xaa09
+     a68:	0c000000 	jal	0 <words>
+     a6c:	0dfed0a0 	jal	7fb4280 <words+0x7fb4280>
+     a70:	0f72d34a 	jal	dcb4d28 <words+0xdcb4d28>
+     a74:	74000000 	jalx	0 <words>
+     a78:	7710df9c 	jalx	c437e70 <words+0xc437e70>
+     a7c:	7580943b 	jalx	60250ec <words+0x60250ec>
+     a80:	80000000 	lb	$zero,0($zero)
+     a84:	81cba933 	lb	$t3,-22221($t6)
+     a88:	825a9300 	lb	$k0,-27904($s2)
+     a8c:	90000000 	lbu	$zero,0($zero)
+     a90:	9009de9e 	lbu	$t1,-8546($zero)
+     a94:	909b1011 	lbu	$k1,4113($a0)
+     a98:	dc000000 	ld	$zero,0($zero)
+     a9c:	df032e8c 	ld	$v1,11916($t8)
+     aa0:	dfa0c963 	ld	$zero,-13981($sp)
+     aa4:	d4000000 	ldc1	$f0,0($zero)
+     aa8:	d59ba96e 	ldc1	$f27,-22162($t4)
+     aac:	c425b0da 	lwc1	$f5,-20262($at)
+     ab0:	d44009e8 	ldc1	$f0,2536($v0)
+     ab4:	d5e1ef69 	ldc1	$f1,-4247($t7)
+     ab8:	d5779cfd 	ldc1	$f23,-25347($t3)
+     abc:	d63e5b0f 	ldc1	$f30,23311($s1)
+     ac0:	d8000000 	lqc2	vf0,0($zero)
+     ac4:	db70ecd8 	lqc2	vf16,-4904($k1)
+     ac8:	d94cba55 	lqc2	vf12,-17835($t2)
+     acc:	d829aad6 	lqc2	vf9,-21802($at)
+     ad0:	9bb97972 	lwr	$t9,31090($sp)
+     ad4:	ddf2fd4b 	ld	$s2,-693($t7)
+     ad8:	de11d17a 	ld	$s1,-11910($s0)
+     adc:	68000000 	ldl	$zero,0($zero)
+     ae0:	6a507189 	ldl	$s0,29065($s2)
+     ae4:	6b83fd31 	ldl	$v1,-719($gp)
+     ae8:	6c000000 	ldr	$zero,0($zero)
+     aec:	6d3ca2cb 	ldr	$gp,-23861($t1)
+     af0:	6deb5bf1 	ldr	$t3,23537($t7)
+     af4:	4c000001 	0x4c000001
+     af8:	4c500401 	0x4c500401
+     afc:	6eeb0241 	ldr	$t3,577($s7)
+     b00:	84000000 	lh	$zero,0($zero)
+     b04:	85850c8a 	lh	$a1,3210($t4)
+     b08:	857ce985 	lh	$gp,-5755($t3)
+     b0c:	94000000 	lhu	$zero,0($zero)
+     b10:	940e9993 	lhu	$t6,-26221($zero)
+     b14:	84901659 	lh	$s0,5721($a0)
+     b18:	c0000000 	ll	$zero,0($zero)
+     b1c:	c0e5ac8d 	ll	$a1,-21363($a3)
+     b20:	c186752a 	ll	$a2,29994($t4)
+     b24:	d0000000 	lld	$zero,0($zero)
+     b28:	d052a132 	lld	$s2,-24270($v0)
+     b2c:	d2b5e394 	lld	$s5,-7276($s5)
+     b30:	3c000000 	lui	$zero,0x0
+     b34:	3c1d0e94 	lui	$sp,0xe94
+     b38:	3c0f23ef 	lui	$t7,0x23ef
+     b3c:	8c000000 	lw	$zero,0($zero)
+     b40:	8c6c60b3 	lw	$t4,24755($v1)
+     b44:	8e884a3a 	lw	$t0,19002($s4)
+     b48:	c0227915 	ll	$v0,30997($at)
+     b4c:	c18671df 	ll	$a2,29151($t4)
+     b50:	c4000000 	lwc1	$f0,0($zero)
+     b54:	c7ed14be 	lwc1	$f13,5310($ra)
+     b58:	45f40abf 	0x45f40abf
+     b5c:	c4d6a387 	lwc1	$f22,-23673($a2)
+     b60:	c6b7d46c 	lwc1	$f23,-11156($s5)
+     b64:	c40e90f6 	lwc1	$f14,-28426($zero)
+     b68:	c5d5380e 	lwc1	$f21,14350($t6)
+     b6c:	c8000000 	lwc2	$0,0($zero)
+     b70:	c983cc3c 	lwc2	$3,-13252($t4)
+     b74:	c89c9db1 	lwc2	$28,-25167($a0)
+     b78:	cc000000 	pref	0x0,0($zero)
+     b7c:	cfb8f913 	pref	0x18,-1773($sp)
+     b80:	cf48a37e 	pref	0x8,-23682($k0)
+     b84:	cc7914cb 	pref	0x19,5323($v1)
+     b88:	cf738079 	pref	0x13,-32647($k1)
+     b8c:	88000000 	lwl	$zero,0($zero)
+     b90:	8a8299ce 	lwl	$v0,-26162($s4)
+     b94:	8a86a2b8 	lwl	$a2,-23880($s4)
+     b98:	8836e411 	lwl	$s6,-7151($at)
+     b9c:	8be0da13 	lwl	$zero,-9709($ra)
+     ba0:	98000000 	lwr	$zero,0($zero)
+     ba4:	9af3c7c0 	lwr	$s3,-14400($s7)
+     ba8:	98295345 	lwr	$t1,21317($at)
+     bac:	98d8ee45 	lwr	$t8,-4539($a2)
+     bb0:	99717e42 	lwr	$s1,32322($t3)
+     bb4:	9c000000 	lwu	$zero,0($zero)
+     bb8:	9eee7d57 	lwu	$t6,32087($s7)
+     bbc:	9bf406fe 	lwr	$s4,1790($ra)
+     bc0:	4c000000 	mfc3	$zero,$0
+     bc4:	4c6202c0 	0x4c6202c0
+     bc8:	4cb11640 	0x4cb11640
+     bcc:	78000000 	lq	$zero,0($zero)
+     bd0:	792ba5c1 	lq	$t3,-23103($t1)
+     bd4:	7b4491c3 	lq	$a0,-28221($k0)
+     bd8:	70000000 	madd	$zero,$zero
+     bdc:	71280000 	madd	$t1,$t0
+     be0:	71950010 	0x71950010
+     be4:	70000001 	maddu	$zero,$zero
+     be8:	720e0001 	maddu	$s0,$t6
+     bec:	79580001 	lq	$t8,1($t2)
+     bf0:	4c000021 	0x4c000021
+     bf4:	4e34bde1 	c3	0x34bde1
+     bf8:	cdfd8961 	pref	0x1d,-30367($t7)
+     bfc:	4c000020 	0x4c000020
+     c00:	4dfb8820 	0x4dfb8820
+     c04:	6d2410e0 	ldr	$a0,4320($t1)
+     c08:	4600001c 	madd.s	$f0,$f0,$f0
+     c0c:	4611395c 	madd.s	$f5,$f7,$f17
+     c10:	44192b9c 	0x44192b9c
+     c14:	023b001c 	dmult	$s1,$k1
+     c18:	223f001c 	addi	$ra,$s1,28
+     c1c:	71880000 	madd	$t4,$t0
+     c20:	71ef0000 	madd	$t7,$t7
+     c24:	714a2800 	madd	$a1,$t2,$t2
+     c28:	729f7000 	madd	$t6,$s4,$ra
+     c2c:	0382001d 	dmultu	$gp,$v0
+     c30:	00b2001d 	dmultu	$a1,$s2
+     c34:	72dc0001 	maddu	$s6,$gp
+     c38:	70404001 	maddu	$t0,$v0,$zero
+     c3c:	70b0f801 	maddu	$ra,$a1,$s0
+     c40:	72386801 	maddu	$t5,$s1,$t8
+     c44:	4600001e 	madda.s	$f0,$f0
+     c48:	461e801e 	madda.s	$f16,$f30
+     c4c:	469ae81e 	c1	0x9ae81e
+     c50:	70000020 	madd1	$zero,$zero
+     c54:	72fb0020 	madd1	$s7,$k1
+     c58:	50a80020 	beql	$a1,$t0,cdc <words+0xcdc>
+     c5c:	71ff2020 	madd1	$a0,$t7,$ra
+     c60:	7193dc20 	0x7193dc20
+     c64:	70000021 	maddu1	$zero,$zero
+     c68:	71b00021 	maddu1	$t5,$s0
+     c6c:	71a30421 	0x71a30421
+     c70:	735bf821 	maddu1	$ra,$k0,$k1
+     c74:	72ffec21 	0x72ffec21
+     c78:	00000028 	mfsa	$zero
+     c7c:	03090028 	0x3090028
+     c80:	002d0128 	0x2d0128
+     c84:	46000028 	max.s	$f0,$f0,$f0
+     c88:	46128ae8 	max.s	$f11,$f17,$f18
+     c8c:	46177628 	max.s	$f24,$f14,$f23
+     c90:	4000c000 	mfbpc	$zero
+     c94:	4002c000 	mfbpc	$v0
+     c98:	4009c800 	mfps	$t1,0
+     c9c:	4000c004 	mfdab	$zero
+     ca0:	4012c004 	mfdab	$s2
+     ca4:	4012c006 	mfdvb	$s2
+     ca8:	4000c005 	mfdabm	$zero
+     cac:	4011c005 	mfdabm	$s1
+     cb0:	4000c006 	mfdvb	$zero
+     cb4:	4008c006 	mfdvb	$t0
+     cb8:	401ec00e 	0x401ec00e
+     cbc:	4000c007 	mfdvbm	$zero
+     cc0:	401ec007 	mfdvbm	$s8
+     cc4:	4008c003 	mfiabm	$t0
+     cc8:	4000c002 	mfiab	$zero
+     ccc:	4005c002 	mfiab	$a1
+     cd0:	4011c000 	mfbpc	$s1
+     cd4:	4000c003 	mfiabm	$zero
+     cd8:	400cc003 	mfiabm	$t4
+     cdc:	40178003 	0x40178003
+     ce0:	4000c801 	mfpc	$zero,0
+     ce4:	4002c815 	mfpc	$v0,10
+     ce8:	411ec811 	0x411ec811
+     cec:	400ec803 	mfpc	$t6,1
+     cf0:	401ecc29 	0x401ecc29
+     cf4:	4000c800 	mfps	$zero,0
+     cf8:	4018c82e 	mfps	$t8,23
+     cfc:	400ac8aa 	0x400ac8aa
+     d00:	4005c820 	mfps	$a1,16
+     d04:	400bc88c 	0x400bc88c
+     d08:	40000000 	mfc0	$zero,$0
+     d0c:	4008b800 	mfc0	$t0,$23
+     d10:	400c3800 	mfc0	$t4,$7
+     d14:	44000000 	mfc1	$zero,$f0
+     d18:	4415a800 	mfc1	$s5,$f21
+     d1c:	640d4000 	daddiu	$t5,$zero,16384
+     d20:	4413c000 	mfc1	$s3,$f24
+     d24:	441ae800 	mfc1	$k0,$f29
+     d28:	48000000 	mfc2	$zero,$0
+     d2c:	481e3000 	mfc2	$s8,$6
+     d30:	48178000 	mfc2	$s7,$16
+     d34:	4c0e2800 	mfc3	$t6,$5
+     d38:	4c2cf000 	0x4c2cf000
+     d3c:	00000010 	mfhi	$zero
+     d40:	00001810 	mfhi	$v1
+     d44:	0040d010 	0x40d010
+     d48:	00000012 	mflo	$zero
+     d4c:	0000c012 	mflo	$t8
+     d50:	0000a81a 	0xa81a
+     d54:	70000010 	mfhi1	$zero
+     d58:	7000e010 	mfhi1	$gp
+     d5c:	70003030 	pmfhl.lw	$a2
+     d60:	70000012 	mflo1	$zero
+     d64:	70003812 	mflo1	$a3
+     d68:	70006013 	0x70006013
+     d6c:	0000d828 	mfsa	$k1
+     d70:	00001008 	0x1008
+     d74:	46000029 	min.s	$f0,$f0,$f0
+     d78:	461b0169 	min.s	$f5,$f0,$f27
+     d7c:	461a3ded 	c1	0x1a3ded
+     d80:	46200006 	mov.d	$f0,$f0
+     d84:	46204006 	mov.d	$f0,$f8
+     d88:	4620f946 	mov.d	$f5,$f31
+     d8c:	46000006 	mov.s	$f0,$f0
+     d90:	46008986 	mov.s	$f6,$f17
+     d94:	46205286 	mov.d	$f10,$f10
+     d98:	00000001 	0x1
+     d9c:	025c8001 	0x25c8001
+     da0:	43082001 	c0	0x1082001
+     da4:	46200011 	c1	0x200011
+     da8:	4634fd11 	c1	0x34fd11
+     dac:	063820d1 	mtsab	$s1,8401
+     db0:	46000011 	c1	0x11
+     db4:	461ca091 	c1	0x1ca091
+     db8:	461c4095 	c1	0x1c4095
+     dbc:	0000000b 	movn	$zero,$zero,$zero
+     dc0:	0202500b 	movn	$t2,$s0,$v0
+     dc4:	0278b00b 	movn	$s6,$s3,$t8
+     dc8:	0283180b 	movn	$v1,$s4,$v1
+     dcc:	0325d80b 	movn	$k1,$t9,$a1
+     dd0:	0180680b 	movn	$t5,$t4,$zero
+     dd4:	0540400b 	bltz	$t2,10e04 <words+0x10e04>
+     dd8:	46200013 	c1	0x200013
+     ddc:	462a1b93 	c1	0x2a1b93
+     de0:	47396ed3 	c1	0x1396ed3
+     de4:	46000013 	c1	0x13
+     de8:	460cf413 	c1	0xcf413
+     dec:	44149dd3 	0x44149dd3
+     df0:	00010001 	0x10001
+     df4:	02653001 	0x2653001
+     df8:	01eda001 	0x1eda001
+     dfc:	46210011 	c1	0x210011
+     e00:	4629d5d1 	c1	0x29d5d1
+     e04:	4669b2d1 	c1	0x69b2d1
+     e08:	46010011 	c1	0x10011
+     e0c:	4615f0d1 	c1	0x15f0d1
+     e10:	46999c11 	c1	0x999c11
+     e14:	0000000a 	movz	$zero,$zero,$zero
+     e18:	022b400a 	movz	$t0,$s1,$t3
+     e1c:	12ba400a 	beq	$s5,$k0,10e48 <words+0x10e48>
+     e20:	01c9600a 	movz	$t4,$t6,$t1
+     e24:	405ca80a 	0x405ca80a
+     e28:	00e0280a 	movz	$a1,$a3,$zero
+     e2c:	01c00c0a 	0x1c00c0a
+     e30:	46200012 	c1	0x200012
+     e34:	463b2552 	c1	0x3b2552
+     e38:	472f8d52 	c1	0x12f8d52
+     e3c:	46000012 	c1	0x12
+     e40:	46137f92 	c1	0x137f92
+     e44:	46054c16 	rsqrt.s	$f16,$f9,$f5
+     e48:	4c000029 	0x4c000029
+     e4c:	4ff2f2a9 	c3	0x1f2f2a9
+     e50:	4ea2c66b 	c3	0xa2c66b
+     e54:	4c000028 	0x4c000028
+     e58:	4f889828 	c3	0x1889828
+     e5c:	4e29df88 	c3	0x29df88
+     e60:	4600001d 	msub.s	$f0,$f0,$f0
+     e64:	461daf1d 	msub.s	$f28,$f21,$f29
+     e68:	46111edd 	msub.s	$f27,$f3,$f17
+     e6c:	4600001f 	msuba.s	$f0,$f0
+     e70:	4617381f 	msuba.s	$f7,$f23
+     e74:	46079017 	c1	0x79017
+     e78:	00b8001e 	ddiv	$zero,$a1,$t8
+     e7c:	032c0016 	dsrlv	$zero,$t4,$t9
+     e80:	0369001f 	ddivu	$zero,$k1,$t1
+     e84:	0337001f 	ddivu	$zero,$t9,$s7
+     e88:	4080c000 	mtbpc	$zero
+     e8c:	409ec000 	mtbpc	$s8
+     e90:	4092c001 	0x4092c001
+     e94:	4080c800 	mtps	$zero,0
+     e98:	4081c816 	mtps	$at,11
+     e9c:	4290c81c 	c0	0x90c81c
+     ea0:	4088c810 	mtps	$t0,8
+     ea4:	4085c874 	0x4085c874
+     ea8:	40800000 	mtc0	$zero,$0
+     eac:	40831000 	mtc0	$v1,$2
+     eb0:	40999800 	mtc0	$t9,$19
+     eb4:	4080c004 	mtdab	$zero
+     eb8:	4088c004 	mtdab	$t0
+     ebc:	4089c024 	0x4089c024
+     ec0:	4080c005 	mtdabm	$zero
+     ec4:	408dc005 	mtdabm	$t5
+     ec8:	409de005 	0x409de005
+     ecc:	4080c006 	mtdvb	$zero
+     ed0:	408dc006 	mtdvb	$t5
+     ed4:	4086c00e 	0x4086c00e
+     ed8:	4080c007 	mtdvbm	$zero
+     edc:	4095c007 	mtdvbm	$s5
+     ee0:	4087c207 	0x4087c207
+     ee4:	4080c002 	mtiab	$zero
+     ee8:	409dc002 	mtiab	$sp
+     eec:	4093c003 	mtiabm	$s3
+     ef0:	4080c003 	mtiabm	$zero
+     ef4:	409cc003 	mtiabm	$gp
+     ef8:	409dc003 	mtiabm	$sp
+     efc:	4080c801 	mtpc	$zero,0
+     f00:	4091c81f 	mtpc	$s1,15
+     f04:	408a8807 	0x408a8807
+     f08:	409cc80d 	mtpc	$gp,6
+     f0c:	4483c819 	0x4483c819
+     f10:	44800000 	mtc1	$zero,$f0
+     f14:	44995000 	mtc1	$t9,$f10
+     f18:	44946000 	mtc1	$s4,$f12
+     f1c:	4484e800 	mtc1	$a0,$f29
+     f20:	448d1000 	mtc1	$t5,$f2
+     f24:	48800000 	mtc2	$zero,$0
+     f28:	4897d000 	mtc2	$s7,$26
+     f2c:	4893d020 	0x4893d020
+     f30:	4c800000 	mtc3	$zero,$0
+     f34:	4c94d800 	mtc3	$s4,$27
+     f38:	4c806080 	0x4c806080
+     f3c:	00000011 	mthi	$zero
+     f40:	02200011 	mthi	$s1
+     f44:	03000051 	0x3000051
+     f48:	00000013 	mtlo	$zero
+     f4c:	01600013 	mtlo	$t3
+     f50:	01e10013 	0x1e10013
+     f54:	70000011 	mthi1	$zero
+     f58:	73e00011 	mthi1	$ra
+     f5c:	52200011 	beqzl	$s1,fa4 <words+0xfa4>
+     f60:	70000013 	mtlo1	$zero
+     f64:	71000013 	mtlo1	$t0
+     f68:	70400053 	0x70400053
+     f6c:	00400029 	mtsa	$v0
+     f70:	03600029 	mtsa	$k1
+     f74:	04180000 	mtsab	$zero,0
+     f78:	0678320c 	mtsab	$s3,12812
+     f7c:	171893f4 	bne	$t8,$t8,fffffffffffe5f50 <words+0xfffffffffffe5f50>
+     f80:	04190000 	mtsah	$zero,0
+     f84:	0479db05 	mtsah	$v1,-9467
+     f88:	05dd63b6 	0x5dd63b6
+     f8c:	46200002 	mul.d	$f0,$f0,$f0
+     f90:	46304442 	mul.d	$f17,$f8,$f16
+     f94:	5636d642 	bnel	$s1,$s6,ffffffffffff68a0 <words+0xffffffffffff68a0>
+     f98:	46000002 	mul.s	$f0,$f0,$f0
+     f9c:	4600c8c2 	mul.s	$f3,$f25,$f0
+     fa0:	460e6b82 	mul.s	$f14,$f13,$f14
+     fa4:	4600001a 	mula.s	$f0,$f0
+     fa8:	4607d01a 	mula.s	$f26,$f7
+     fac:	4614181b 	c1	0x14181b
+     fb0:	70000002 	0x70000002
+     fb4:	709da002 	0x709da002
+     fb8:	7370e012 	0x7370e012
+     fbc:	00000058 	0x58
+     fc0:	009d3858 	0x9d3858
+     fc4:	000af058 	0xaf058
+     fc8:	00000018 	mult	$zero,$zero
+     fcc:	00ec0018 	mult	$a3,$t4
+     fd0:	00860008 	0x860008
+     fd4:	017de818 	mult	$sp,$t3,$sp
+     fd8:	00c00018 	mult	$a2,$zero
+     fdc:	00000019 	multu	$zero,$zero
+     fe0:	00bb0019 	multu	$a1,$k1
+     fe4:	031a0009 	0x31a0009
+     fe8:	00c91019 	multu	$v0,$a2,$t1
+     fec:	03f86819 	multu	$t5,$ra,$t8
+     ff0:	70000018 	mult1	$zero,$zero
+     ff4:	71bd0018 	mult1	$t5,$sp
+     ff8:	71cf0010 	0x71cf0010
+     ffc:	7073b018 	mult1	$s6,$v1,$s3
+    1000:	7862c818 	lq	$v0,-14312($v1)
+    1004:	70000019 	multu1	$zero,$zero
+    1008:	718d0019 	multu1	$t4,$t5
+    100c:	73c70019 	multu1	$s8,$a3
+    1010:	72bf3019 	multu1	$a2,$s5,$ra
+    1014:	73e19c19 	0x73e19c19
+    1018:	00000022 	neg	$zero,$zero
+    101c:	0011a822 	neg	$s5,$s1
+    1020:	0012e822 	neg	$sp,$s2
+    1024:	00000023 	negu	$zero,$zero
+    1028:	001ef823 	negu	$ra,$s8
+    102c:	200ca823 	addi	$t4,$zero,-22493
+    1030:	46200007 	neg.d	$f0,$f0
+    1034:	462036c7 	neg.d	$f27,$f6
+    1038:	42208507 	c0	0x208507
+    103c:	46000007 	neg.s	$f0,$f0
+    1040:	4600ac87 	neg.s	$f18,$f21
+    1044:	46001b47 	neg.s	$f13,$f3
+    1048:	4c000031 	0x4c000031
+    104c:	4faf7771 	c3	0x1af7771
+    1050:	4bf3ec31 	c2	0x1f3ec31
+    1054:	4c000030 	0x4c000030
+    1058:	4cca3a30 	0x4cca3a30
+    105c:	482a1970 	0x482a1970
+    1060:	4c000039 	0x4c000039
+    1064:	4f4f2cf9 	c3	0x14f2cf9
+    1068:	4ec3603d 	c3	0xc3603d
+    106c:	4c000038 	0x4c000038
+    1070:	4d1d7b78 	0x4d1d7b78
+    1074:	4f40fd3a 	c3	0x140fd3a
+    1078:	00000027 	nor	$zero,$zero,$zero
+    107c:	00763827 	nor	$a3,$v1,$s6
+    1080:	033cb867 	0x33cb867
+    1084:	00e08027 	nor	$s0,$a3,$zero
+    1088:	03401227 	0x3401227
+    108c:	00e6c825 	or	$t9,$a3,$a2
+    1090:	03a5f82d 	daddu	$ra,$sp,$a1
+    1094:	34db5e9f 	ori	$k1,$a2,0x5e9f
+    1098:	35df6604 	ori	$ra,$t6,0x6604
+    109c:	70000168 	pabsh	$zero,$zero
+    10a0:	70047168 	pabsh	$t6,$a0
+    10a4:	7006f168 	pabsh	$s8,$a2
+    10a8:	70000068 	pabsw	$zero,$zero
+    10ac:	70039868 	pabsw	$s3,$v1
+    10b0:	7801c068 	lq	$at,-16280($zero)
+    10b4:	70000208 	paddb	$zero,$zero,$zero
+    10b8:	70440a08 	paddb	$at,$v0,$a0
+    10bc:	51f98a08 	beql	$t7,$t9,fffffffffffe38e0 <words+0xfffffffffffe38e0>
+    10c0:	70000108 	paddh	$zero,$zero,$zero
+    10c4:	725d6908 	paddh	$t5,$s2,$sp
+    10c8:	709cd908 	paddh	$k1,$a0,$gp
+    10cc:	70000008 	paddw	$zero,$zero,$zero
+    10d0:	7275e808 	paddw	$sp,$s3,$s5
+    10d4:	60a11808 	daddi	$at,$a1,6152
+    10d8:	70000608 	paddsb	$zero,$zero,$zero
+    10dc:	70916e08 	paddsb	$t5,$a0,$s1
+    10e0:	759ff608 	jalx	67fd820 <words+0x67fd820>
+    10e4:	70000508 	paddsh	$zero,$zero,$zero
+    10e8:	73dad508 	paddsh	$k0,$s8,$k0
+    10ec:	7338fd08 	paddsh	$ra,$t9,$t8
+    10f0:	70000408 	paddsw	$zero,$zero,$zero
+    10f4:	70c04408 	paddsw	$t0,$a2,$zero
+    10f8:	71f59408 	paddsw	$s2,$t7,$s5
+    10fc:	70000628 	paddub	$zero,$zero,$zero
+    1100:	70006628 	paddub	$t4,$zero,$zero
+    1104:	71dc6e28 	paddub	$t5,$t6,$gp
+    1108:	70000528 	padduh	$zero,$zero,$zero
+    110c:	714df528 	padduh	$s8,$t2,$t5
+    1110:	7bdb4d28 	lq	$k1,19752($s8)
+    1114:	70000428 	padduw	$zero,$zero,$zero
+    1118:	70a48c28 	padduw	$s1,$a1,$a0
+    111c:	515ebc28 	beql	$t2,$s8,ffffffffffff01c0 <words+0xffffffffffff01c0>
+    1120:	70000128 	padsbh	$zero,$zero,$zero
+    1124:	72a40928 	padsbh	$at,$s5,$a0
+    1128:	70167928 	padsbh	$t7,$zero,$s6
+    112c:	70000489 	pand	$zero,$zero,$zero
+    1130:	70df3c89 	pand	$a3,$a2,$ra
+    1134:	71060489 	pand	$zero,$t0,$a2
+    1138:	700002a8 	pceqb	$zero,$zero,$zero
+    113c:	7387a2a8 	pceqb	$s4,$gp,$a3
+    1140:	539d02a8 	beql	$gp,$sp,1be4 <words+0x1be4>
+    1144:	700001a8 	pceqh	$zero,$zero,$zero
+    1148:	730611a8 	pceqh	$v0,$t8,$a2
+    114c:	72e099a8 	pceqh	$s3,$s7,$zero
+    1150:	700000a8 	pceqw	$zero,$zero,$zero
+    1154:	70b428a8 	pceqw	$a1,$a1,$s4
+    1158:	735ce0a8 	pceqw	$gp,$k0,$gp
+    115c:	70000288 	pcgtb	$zero,$zero,$zero
+    1160:	721b3a88 	pcgtb	$a3,$s0,$k1
+    1164:	73a85289 	pinth	$t2,$sp,$t0
+    1168:	70000188 	pcgth	$zero,$zero,$zero
+    116c:	71a8a188 	pcgth	$s4,$t5,$t0
+    1170:	712c9388 	0x712c9388
+    1174:	70000088 	pcgtw	$zero,$zero,$zero
+    1178:	7156e088 	pcgtw	$gp,$t2,$s6
+    117c:	733a7488 	pextlw	$t6,$t9,$k0
+    1180:	700006e9 	pcpyh	$zero,$zero
+    1184:	701dd6e9 	pcpyh	$k0,$sp
+    1188:	70155ee8 	qfsrv	$t3,$zero,$s5
+    118c:	70000389 	pcpyld	$zero,$zero,$zero
+    1190:	73d21389 	pcpyld	$v0,$s8,$s2
+    1194:	52da5b89 	beql	$s6,$k0,17fbc <words+0x17fbc>
+    1198:	700003a9 	pcpyud	$zero,$zero,$zero
+    119c:	72b2bba9 	pcpyud	$s7,$s5,$s2
+    11a0:	72af33a9 	pcpyud	$a2,$s5,$t7
+    11a4:	70000749 	pdivbw	$zero,$zero
+    11a8:	71790749 	pdivbw	$t3,$t9
+    11ac:	717c074d 	0x717c074d
+    11b0:	70000369 	pdivuw	$zero,$zero
+    11b4:	735e0369 	pdivuw	$k0,$s8
+    11b8:	73608369 	0x73608369
+    11bc:	70000349 	pdivw	$zero,$zero
+    11c0:	72dd0349 	pdivw	$s6,$sp
+    11c4:	7b890349 	lq	$t1,841($gp)
+    11c8:	700006a9 	pexch	$zero,$zero
+    11cc:	7018cea9 	pexch	$t9,$t8
+    11d0:	701e1ea1 	0x701e1ea1
+    11d4:	700007a9 	pexcw	$zero,$zero
+    11d8:	7007afa9 	pexcw	$s5,$a3
+    11dc:	70146fe9 	0x70146fe9
+    11e0:	70000689 	pexeh	$zero,$zero
+    11e4:	70060689 	pexeh	$zero,$a2
+    11e8:	700ba689 	pexeh	$s4,$t3
+    11ec:	70068689 	pexeh	$s0,$a2
+    11f0:	f0106689 	scd	$s0,26249($zero)
+    11f4:	70000789 	pexew	$zero,$zero
+    11f8:	700f8f89 	pexew	$s1,$t7
+    11fc:	700ba789 	pexew	$s4,$t3
+    1200:	70041789 	pexew	$v0,$a0
+    1204:	7017df8b 	0x7017df8b
+    1208:	70000788 	pext5	$zero,$zero
+    120c:	700d7f88 	pext5	$t7,$t5
+    1210:	701d0388 	0x701d0388
+    1214:	70000688 	pextlb	$zero,$zero,$zero
+    1218:	72e9c688 	pextlb	$t8,$s7,$t1
+    121c:	701afe88 	pextlb	$ra,$zero,$k0
+    1220:	70000588 	pextlh	$zero,$zero,$zero
+    1224:	72bafd88 	pextlh	$ra,$s5,$k0
+    1228:	7642b588 	jalx	90ad620 <words+0x90ad620>
+    122c:	70000488 	pextlw	$zero,$zero,$zero
+    1230:	7025b488 	pextlw	$s6,$at,$a1
+    1234:	71668c88 	pextlw	$s1,$t3,$a2
+    1238:	700006a8 	pextub	$zero,$zero,$zero
+    123c:	723bb6a8 	pextub	$s6,$s1,$k1
+    1240:	70431ea8 	pextub	$v1,$v0,$v1
+    1244:	700005a8 	pextuh	$zero,$zero,$zero
+    1248:	73326da8 	pextuh	$t5,$t9,$s2
+    124c:	705d2dac 	0x705d2dac
+    1250:	700004a8 	pextuw	$zero,$zero,$zero
+    1254:	705ec4a8 	pextuw	$t8,$v0,$s8
+    1258:	71a01ca0 	0x71a01ca0
+    125c:	70000449 	phmadh	$zero,$zero,$zero
+    1260:	70f91c49 	phmadh	$v1,$a3,$t9
+    1264:	53ad3c49 	beql	$sp,$t5,1038c <words+0x1038c>
+    1268:	71692c49 	phmadh	$a1,$t3,$t1
+    126c:	76fd7449 	jalx	bf5d124 <words+0xbf5d124>
+    1270:	70000549 	phmsbh	$zero,$zero,$zero
+    1274:	70b67d49 	phmsbh	$t7,$a1,$s6
+    1278:	7332d949 	0x7332d949
+    127c:	72d5c549 	phmsbh	$t8,$s6,$s5
+    1280:	730cbd59 	0x730cbd59
+    1284:	700002a9 	pinteh	$zero,$zero,$zero
+    1288:	73baaaa9 	pinteh	$s5,$sp,$k0
+    128c:	707c3ae9 	0x707c3ae9
+    1290:	723042a9 	pinteh	$t0,$s1,$s0
+    1294:	71f14aa9 	pinteh	$t1,$t7,$s1
+    1298:	70000289 	pinth	$zero,$zero,$zero
+    129c:	7073ca89 	pinth	$t9,$v1,$s3
+    12a0:	718fe289 	pinth	$gp,$t4,$t7
+    12a4:	70000004 	plzcw	$zero,$zero
+    12a8:	71604804 	plzcw	$t1,$t3
+    12ac:	60601804 	daddi	$zero,$v1,6148
+    12b0:	70000409 	pmaddh	$zero,$zero,$zero
+    12b4:	71923c09 	pmaddh	$a3,$t4,$s2
+    12b8:	73c4d609 	0x73c4d609
+    12bc:	70000029 	pmadduw	$zero,$zero,$zero
+    12c0:	709db829 	pmadduw	$s7,$a0,$sp
+    12c4:	71a1b129 	0x71a1b129
+    12c8:	70000009 	pmaddw	$zero,$zero,$zero
+    12cc:	71aa8009 	pmaddw	$s0,$t5,$t2
+    12d0:	744e7009 	jalx	139c024 <words+0x139c024>
+    12d4:	700001c8 	pmaxh	$zero,$zero,$zero
+    12d8:	71df91c8 	pmaxh	$s2,$t6,$ra
+    12dc:	73dde1c8 	pmaxh	$gp,$s8,$sp
+    12e0:	700000c8 	pmaxw	$zero,$zero,$zero
+    12e4:	717c00c8 	pmaxw	$zero,$t3,$gp
+    12e8:	73d720c8 	pmaxw	$a0,$s8,$s7
+    12ec:	70000209 	pmfhi	$zero
+    12f0:	70005209 	pmfhi	$t2
+    12f4:	70008289 	pinth	$s0,$zero,$zero
+    12f8:	700000f0 	pmfhl.lh	$zero
+    12fc:	7000b8f0 	pmfhl.lh	$s7
+    1300:	7002d8f0 	0x7002d8f0
+    1304:	70000030 	pmfhl.lw	$zero
+    1308:	7000f030 	pmfhl.lw	$s8
+    130c:	7002a030 	0x7002a030
+    1310:	70000130 	pmfhl.sh	$zero
+    1314:	70006130 	pmfhl.sh	$t4
+    1318:	7000a920 	0x7000a920
+    131c:	700000b0 	pmfhl.slw	$zero
+    1320:	700050b0 	pmfhl.slw	$t2
+    1324:	f000a8b0 	scd	$zero,-22352($zero)
+    1328:	70000070 	pmfhl.uw	$zero
+    132c:	7000f870 	pmfhl.uw	$ra
+    1330:	60003870 	daddi	$zero,$zero,14448
+    1334:	70000249 	pmflo	$zero
+    1338:	70005a49 	pmflo	$t3
+    133c:	70408249 	0x70408249
+    1340:	700001e8 	pminh	$zero,$zero,$zero
+    1344:	736421e8 	pminh	$a0,$k1,$a0
+    1348:	7107c9e8 	pminh	$t9,$t0,$a3
+    134c:	700000e8 	pminw	$zero,$zero,$zero
+    1350:	700360e8 	pminw	$t4,$zero,$v1
+    1354:	72f238e8 	pminw	$a3,$s7,$s2
+    1358:	70000509 	pmsubh	$zero,$zero,$zero
+    135c:	709edd09 	pmsubh	$k1,$a0,$s8
+    1360:	72d71d09 	pmsubh	$v1,$s6,$s7
+    1364:	70000109 	pmsubw	$zero,$zero,$zero
+    1368:	732d8909 	pmsubw	$s1,$t9,$t5
+    136c:	719d210d 	0x719d210d
+    1370:	70000229 	pmthi	$zero
+    1374:	71000229 	pmthi	$t0
+    1378:	70500229 	0x70500229
+    137c:	70000031 	pmthl.lw	$zero
+    1380:	70600031 	pmthl.lw	$v1
+    1384:	71040031 	0x71040031
+    1388:	70000269 	pmtlo	$zero
+    138c:	71a00269 	pmtlo	$t5
+    1390:	74000269 	jalx	9a4 <words+0x9a4>
+    1394:	70000709 	pmulth	$zero,$zero,$zero
+    1398:	71d12f09 	pmulth	$a1,$t6,$s1
+    139c:	72c5a729 	0x72c5a729
+    13a0:	70000329 	pmultuw	$zero,$zero,$zero
+    13a4:	72d10329 	pmultuw	$zero,$s6,$s1
+    13a8:	70cabb29 	pmultuw	$s7,$a2,$t2
+    13ac:	70000309 	pmultw	$zero,$zero,$zero
+    13b0:	705c3309 	pmultw	$a2,$v0,$gp
+    13b4:	72367b89 	pcpyld	$t7,$s1,$s6
+    13b8:	700004e9 	pnor	$zero,$zero,$zero
+    13bc:	71dd84e9 	pnor	$s0,$t6,$sp
+    13c0:	7190dc69 	0x7190dc69
+    13c4:	700004a9 	por	$zero,$zero,$zero
+    13c8:	72b044a9 	por	$t0,$s5,$s0
+    13cc:	712f64a8 	pextuw	$t4,$t1,$t7
+    13d0:	700007c8 	ppac5	$zero,$zero
+    13d4:	701dffc8 	ppac5	$ra,$sp
+    13d8:	70066fd8 	0x70066fd8
+    13dc:	700006c8 	ppacb	$zero,$zero,$zero
+    13e0:	7082eec8 	ppacb	$sp,$a0,$v0
+    13e4:	323646c8 	andi	$s6,$s1,0x46c8
+    13e8:	700005c8 	ppach	$zero,$zero,$zero
+    13ec:	7092adc8 	ppach	$s5,$a0,$s2
+    13f0:	73cf15c8 	ppach	$v0,$s8,$t7
+    13f4:	700004c8 	ppacw	$zero,$zero,$zero
+    13f8:	733e1cc8 	ppacw	$v1,$t9,$s8
+    13fc:	70b644c0 	0x70b644c0
+    1400:	4c00000f 	0x4c00000f
+    1404:	4c66d00f 	0x4c66d00f
+    1408:	cd23100f 	pref	0x3,4111($t1)
+    140c:	700006c9 	prevh	$zero,$zero
+    1410:	7004e6c9 	prevh	$gp,$a0
+    1414:	701eb4c9 	pxor	$s6,$zero,$s8
+    1418:	700007c9 	prot3w	$zero,$zero
+    141c:	700e57c9 	prot3w	$t2,$t6
+    1420:	7004dfc9 	prot3w	$k1,$a0
+    1424:	70000034 	psllh	$zero,$zero,0x0
+    1428:	700939b4 	psllh	$a3,$t1,0x6
+    142c:	50126bb4 	beql	$zero,$s2,1c300 <words+0x1c300>
+    1430:	70000089 	psllvw	$zero,$zero,$zero
+    1434:	71c99089 	psllvw	$s2,$t1,$t6
+    1438:	70680888 	pcgtw	$at,$v1,$t0
+    143c:	7000003c 	psllw	$zero,$zero,0x0
+    1440:	700c55fc 	psllw	$t2,$t4,0x17
+    1444:	7007f074 	psllh	$s8,$a3,0x1
+    1448:	70000037 	psrah	$zero,$zero,0x0
+    144c:	700c7037 	psrah	$t6,$t4,0x0
+    1450:	701d1f37 	psrah	$v1,$sp,0x1c
+    1454:	700000e9 	psravw	$zero,$zero,$zero
+    1458:	708980e9 	psravw	$s0,$t1,$a0
+    145c:	73f419e9 	0x73f419e9
+    1460:	7011197f 	psraw	$v1,$s1,0x5
+    1464:	70079f77 	psrah	$s3,$a3,0x1d
+    1468:	70000036 	psrlh	$zero,$zero,0x0
+    146c:	7014bb76 	psrlh	$s7,$s4,0xd
+    1470:	700333b6 	psrlh	$a2,$v1,0xe
+    1474:	700000c9 	psrlvw	$zero,$zero,$zero
+    1478:	72da60c9 	psrlvw	$t4,$k0,$s6
+    147c:	735e30c9 	psrlvw	$a2,$s8,$k0
+    1480:	7008527e 	psrlw	$t2,$t0,0x9
+    1484:	780e33be 	lq	$t6,13246($zero)
+    1488:	70000248 	psubb	$zero,$zero,$zero
+    148c:	72891a48 	psubb	$v1,$s4,$t1
+    1490:	73e0624a 	0x73e0624a
+    1494:	70000148 	psubh	$zero,$zero,$zero
+    1498:	72bf2948 	psubh	$a1,$s5,$ra
+    149c:	7176d048 	psubw	$k0,$t3,$s6
+    14a0:	70000048 	psubw	$zero,$zero,$zero
+    14a4:	712f4848 	psubw	$t1,$t1,$t7
+    14a8:	707cf848 	psubw	$ra,$v1,$gp
+    14ac:	70000648 	psubsb	$zero,$zero,$zero
+    14b0:	7232c648 	psubsb	$t8,$s1,$s2
+    14b4:	7059a648 	psubsb	$s4,$v0,$t9
+    14b8:	70000548 	psubsh	$zero,$zero,$zero
+    14bc:	723b1548 	psubsh	$v0,$s1,$k1
+    14c0:	733ea558 	0x733ea558
+    14c4:	70000448 	psubsw	$zero,$zero,$zero
+    14c8:	71257448 	psubsw	$t6,$t1,$a1
+    14cc:	70768449 	phmadh	$s0,$v1,$s6
+    14d0:	70000668 	psubub	$zero,$zero,$zero
+    14d4:	72f2ee68 	psubub	$sp,$s7,$s2
+    14d8:	72dc4468 	psubuw	$t0,$s6,$gp
+    14dc:	70000568 	psubuh	$zero,$zero,$zero
+    14e0:	72778d68 	psubuh	$s1,$s3,$s7
+    14e4:	7075f568 	psubuh	$s8,$v1,$s5
+    14e8:	70000468 	psubuw	$zero,$zero,$zero
+    14ec:	72b81468 	psubuw	$v0,$s5,$t8
+    14f0:	f2930c68 	scd	$s3,3176($s4)
+    14f4:	700004c9 	pxor	$zero,$zero,$zero
+    14f8:	7012ccc9 	pxor	$t9,$zero,$s2
+    14fc:	71142cc9 	pxor	$a1,$t0,$s4
+    1500:	700006e8 	qfsrv	$zero,$zero,$zero
+    1504:	7176b6e8 	qfsrv	$s6,$t3,$s6
+    1508:	73e79ee8 	qfsrv	$s3,$ra,$a3
+    150c:	48200001 	qmfc2.i	$zero,vf0
+    1510:	48287001 	qmfc2.i	$t0,vf14
+    1514:	58216801 	0x58216801
+    1518:	482b5800 	qmfc2	$t3,vf11
+    151c:	6838a800 	ldl	$t8,-22528($at)
+    1520:	48a00001 	qmtc2.i	$zero,vf0
+    1524:	48a2f801 	qmtc2.i	$v0,vf31
+    1528:	48b9b801 	qmtc2.i	$t9,vf23
+    152c:	48ac1800 	qmtc2	$t4,vf3
+    1530:	68bde800 	ldl	$sp,-6144($a1)
+    1534:	46200015 	c1	0x200015
+    1538:	4620dfd5 	c1	0x20dfd5
+    153c:	46209915 	c1	0x209915
+    1540:	46000015 	c1	0x15
+    1544:	4600c155 	c1	0xc155
+    1548:	46047295 	c1	0x47295
+    154c:	03e8001a 	div	$zero,$ra,$t0
+    1550:	00fd081a 	0xfd081a
+    1554:	02a4001b 	divu	$zero,$s5,$a0
+    1558:	0120041b 	0x120041b
+    155c:	42000010 	rfe
+    1560:	42001010 	c0	0x1010
+    1564:	00200002 	0x200002
+    1568:	00359b02 	0x359b02
+    156c:	0027588a 	0x27588a
+    1570:	00000046 	0x46
+    1574:	0149e846 	0x149e846
+    1578:	01545846 	0x1545846
+    157c:	46200008 	round.l.d	$f0,$f0
+    1580:	462063c8 	round.l.d	$f15,$f12
+    1584:	4620ffc9 	trunc.l.d	$f31,$f31
+    1588:	46000008 	round.l.s	$f0,$f0
+    158c:	4600d248 	round.l.s	$f9,$f26
+    1590:	46001c88 	round.l.s	$f18,$f3
+    1594:	4620000c 	round.w.d	$f0,$f0
+    1598:	46200fcc 	round.w.d	$f31,$f1
+    159c:	46a09dcc 	c1	0xa09dcc
+    15a0:	4600000c 	round.w.s	$f0,$f0
+    15a4:	4600b1cc 	round.w.s	$f7,$f22
+    15a8:	4602f6cc 	c1	0x2f6cc
+    15ac:	46200016 	c1	0x200016
+    15b0:	46209116 	c1	0x209116
+    15b4:	56203656 	bnezl	$s1,ef10 <words+0xef10>
+    15b8:	46000016 	rsqrt.s	$f0,$f0,$f0
+    15bc:	46006816 	rsqrt.s	$f0,$f13,$f0
+    15c0:	4600e756 	rsqrt.s	$f29,$f28,$f0
+    15c4:	460be056 	rsqrt.s	$f1,$f28,$f11
+    15c8:	46800fd6 	c1	0x800fd6
+    15cc:	a0000000 	sb	$zero,0($zero)
+    15d0:	a170d986 	sb	$s0,-9850($t3)
+    15d4:	a3d777e9 	sb	$s7,30697($s8)
+    15d8:	e0000000 	sc	$zero,0($zero)
+    15dc:	e1dd8bfa 	sc	$sp,-29702($t6)
+    15e0:	e0f83a6f 	sc	$t8,14959($a3)
+    15e4:	f0000000 	scd	$zero,0($zero)
+    15e8:	f0c0a67b 	scd	$zero,-22917($a2)
+    15ec:	f16b51c3 	scd	$t3,20931($t3)
+    15f0:	fc000000 	sd	$zero,0($zero)
+    15f4:	fde2d114 	sd	$v0,-12012($t7)
+    15f8:	fd0e9c8c 	sd	$t6,-25460($t0)
+    15fc:	0000000e 	0xe
+    1600:	0000008e 	0x8e
+    1604:	0034000e 	0x34000e
+    1608:	0372400e 	0x372400e
+    160c:	02d4f70e 	0x2d4f70e
+    1610:	02b5f78e 	0x2b5f78e
+    1614:	f4000000 	sdc1	$f0,0($zero)
+    1618:	f530e883 	sdc1	$f16,-6013($t1)
+    161c:	f44ade6b 	sdc1	$f10,-8597($v0)
+    1620:	f74929bc 	sdc1	$f9,10684($k0)
+    1624:	f7f373cd 	sdc1	$f19,29645($ra)
+    1628:	f8000000 	sqc2	vf0,0($zero)
+    162c:	f93f48e3 	sqc2	vf31,18659($t1)
+    1630:	b9a361de 	swr	$v1,25054($t5)
+    1634:	f80bd783 	sqc2	vf11,-10365($zero)
+    1638:	f88d4b59 	sqc2	vf13,19289($a0)
+    163c:	fecd79c1 	sd	$t5,31169($s6)
+    1640:	ee9bec0c 	swc3	$27,-5108($s4)
+    1644:	f6282a53 	sdc1	$f8,10835($s1)
+    1648:	f5bc3fdd 	sdc1	$f28,16349($t5)
+    164c:	b0000000 	sdl	$zero,0($zero)
+    1650:	b2dd166f 	sdl	$sp,5743($s6)
+    1654:	b8c3fa73 	swr	$v1,-1421($a2)
+    1658:	b4000000 	sdr	$zero,0($zero)
+    165c:	b4f46625 	sdr	$s4,26149($a3)
+    1660:	b735be10 	sdr	$s5,-16880($t9)
+    1664:	4c000009 	0x4c000009
+    1668:	4c831809 	0x4c831809
+    166c:	4f4f6809 	c3	0x14f6809
+    1670:	00000005 	0x5
+    1674:	0212e805 	0x212e805
+    1678:	01da8015 	0x1da8015
+    167c:	03956001 	0x3956001
+    1680:	022b6001 	0x22b6001
+    1684:	a4000000 	sh	$zero,0($zero)
+    1688:	a477e6e8 	sh	$s7,-6424($v1)
+    168c:	2643df6e 	addiu	$v1,$s2,-8338
+    1690:	00000004 	sllv	$zero,$zero,$zero
+    1694:	021d0804 	sllv	$at,$sp,$s0
+    1698:	0b738004 	j	dce0010 <words+0xdce0010>
+    169c:	0212b004 	sllv	$s6,$s2,$s0
+    16a0:	031bf004 	sllv	$s8,$k1,$t8
+    16a4:	00161080 	sll	$v0,$s6,0x2
+    16a8:	008a69c0 	0x8a69c0
+    16ac:	0000002a 	slt	$zero,$zero,$zero
+    16b0:	00f4682a 	slt	$t5,$a3,$s4
+    16b4:	01dd702a 	slt	$t6,$t6,$sp
+    16b8:	28000000 	slti	$zero,$zero,0
+    16bc:	2afe109b 	slti	$s8,$s7,4251
+    16c0:	2a72ef7b 	slti	$s2,$s3,-4229
+    16c4:	2c000000 	sltiu	$zero,$zero,0
+    16c8:	2f5eef2e 	sltiu	$s8,$k0,-4306
+    16cc:	2d9c456c 	sltiu	$gp,$t4,17772
+    16d0:	0000002b 	sltu	$zero,$zero,$zero
+    16d4:	02bf302b 	sltu	$a2,$s5,$ra
+    16d8:	02c82a2b 	0x2c82a2b
+    16dc:	7c000000 	sq	$zero,0($zero)
+    16e0:	7c4c3001 	sq	$t4,12289($v0)
+    16e4:	7ef4b48b 	sq	$s4,-19317($s7)
+    16e8:	46200004 	sqrt.d	$f0,$f0
+    16ec:	46201e04 	sqrt.d	$f24,$f3
+    16f0:	462076c5 	abs.d	$f27,$f14
+    16f4:	46000004 	sqrt.s	$f0,$f0
+    16f8:	461b0784 	sqrt.s	$f30,$f27
+    16fc:	46090624 	c1	0x90624
+    1700:	4600c104 	sqrt.s	$f4,$f24
+    1704:	4e005844 	c3	0x5844
+    1708:	00000007 	srav	$zero,$zero,$zero
+    170c:	02655807 	srav	$t3,$a1,$s3
+    1710:	03454005 	0x3454005
+    1714:	01ee7007 	srav	$t6,$t6,$t7
+    1718:	00dbe007 	srav	$gp,$k1,$a2
+    171c:	00000003 	sra	$zero,$zero,0x0
+    1720:	00071943 	sra	$v1,$a3,0x5
+    1724:	0092c843 	0x92c843
+    1728:	00000006 	srlv	$zero,$zero,$zero
+    172c:	0098f006 	srlv	$s8,$t8,$a0
+    1730:	00ff7006 	srlv	$t6,$ra,$a3
+    1734:	02d78006 	srlv	$s0,$s7,$s6
+    1738:	026d9886 	0x26d9886
+    173c:	00000002 	srl	$zero,$zero,0x0
+    1740:	00064782 	srl	$t0,$a2,0x1e
+    1744:	011035c2 	0x11035c2
+    1748:	42000021 	c0	0x21
+    174c:	42000121 	c0	0x121
+    1750:	0281d022 	sub	$k0,$s4,$at
+    1754:	017f9822 	sub	$s3,$t3,$ra
+    1758:	46200001 	sub.d	$f0,$f0,$f0
+    175c:	463e0341 	sub.d	$f13,$f0,$f30
+    1760:	4636c7c1 	sub.d	$f31,$f24,$f22
+    1764:	46000001 	sub.s	$f0,$f0,$f0
+    1768:	46158f01 	sub.s	$f28,$f17,$f21
+    176c:	460505e1 	c1	0x505e1
+    1770:	46000019 	suba.s	$f0,$f0
+    1774:	460e4019 	suba.s	$f8,$f14
+    1778:	465fc819 	c1	0x5fc819
+    177c:	01ea7823 	subu	$t7,$t7,$t2
+    1780:	811a2023 	lb	$k0,8227($t0)
+    1784:	42000022 	c0	0x22
+    1788:	42000822 	c0	0x822
+    178c:	ac000000 	sw	$zero,0($zero)
+    1790:	ae302201 	sw	$s0,8705($s1)
+    1794:	af86b9d0 	sw	$a2,-17968($gp)
+    1798:	e02238a8 	sc	$v0,14504($at)
+    179c:	ea085c52 	swc2	$8,23634($s0)
+    17a0:	e4000000 	swc1	$f0,0($zero)
+    17a4:	e4efd1bd 	swc1	$f15,-11843($a3)
+    17a8:	e7ab6954 	swc1	$f11,26964($sp)
+    17ac:	e5744d13 	swc1	$f20,19731($t3)
+    17b0:	e7f1cb6e 	swc1	$f17,-13458($ra)
+    17b4:	e6a7141c 	swc1	$f7,5148($s5)
+    17b8:	e47a8c75 	swc1	$f26,-29579($v1)
+    17bc:	e8000000 	swc2	$0,0($zero)
+    17c0:	e912368f 	swc2	$18,13967($t0)
+    17c4:	e8f5d95a 	swc2	$21,-9894($a3)
+    17c8:	ec000000 	swc3	$0,0($zero)
+    17cc:	ed945269 	swc3	$20,21097($t4)
+    17d0:	ef0a7079 	swc3	$10,28793($t8)
+    17d4:	a8000000 	swl	$zero,0($zero)
+    17d8:	aadd555f 	swl	$sp,21855($s6)
+    17dc:	a1a0c65e 	sb	$zero,-14754($t5)
+    17e0:	a8f7f14f 	swl	$s7,-3761($a3)
+    17e4:	ab94a2d6 	swl	$s4,-23850($gp)
+    17e8:	b8000000 	swr	$zero,0($zero)
+    17ec:	b8f89a26 	swr	$t8,-26074($a3)
+    17f0:	b8e8ae73 	swr	$t0,-20877($a3)
+    17f4:	bb33fba4 	swr	$s3,-1116($t9)
+    17f8:	ba58de3e 	swr	$t8,-8642($s2)
+    17fc:	4c000008 	0x4c000008
+    1800:	4e9c5008 	c3	0x9c5008
+    1804:	4dff3008 	0x4dff3008
+    1808:	0000000f 	sync
+    180c:	0000040f 	sync.p
+    1810:	0000040d 	break	0x10
+    1814:	0000800f 	0x800f
+    1818:	0000000c 	syscall
+    181c:	0373c2cc 	syscall	0xdcf0b
+    1820:	4306240c 	c0	0x106240c
+    1824:	040c0000 	teqi	$zero,0
+    1828:	076c4aa0 	teqi	$k1,19104
+    182c:	06ccca70 	teqi	$s6,-13712
+    1830:	00000034 	teq	$zero,$zero
+    1834:	00070034 	teq	$zero,$a3
+    1838:	21540034 	addi	$s4,$t2,52
+    183c:	01ea4334 	teq	$t7,$t2,0x10c
+    1840:	03cece34 	teq	$s8,$t6,0x338
+    1844:	06ac283d 	teqi	$s5,10301
+    1848:	07a47800 	0x7a47800
+    184c:	04080000 	tgei	$zero,0
+    1850:	0648a90e 	tgei	$s2,-22258
+    1854:	04e8272b 	tgei	$a3,10027
+    1858:	00000030 	tge	$zero,$zero
+    185c:	00150030 	tge	$zero,$s5
+    1860:	02b50030 	tge	$s5,$s5
+    1864:	009fee70 	tge	$a0,$ra,0x3b9
+    1868:	00da0630 	tge	$a2,$k0,0x18
+    186c:	04c8e465 	tgei	$a2,-7067
+    1870:	0668bd24 	tgei	$s3,-17116
+    1874:	04090000 	tgeiu	$zero,0
+    1878:	074909f0 	tgeiu	$k0,2544
+    187c:	0f89a3a7 	jal	e268e9c <words+0xe268e9c>
+    1880:	00000031 	tgeu	$zero,$zero
+    1884:	03e50031 	tgeu	$ra,$a1
+    1888:	02571031 	tgeu	$s2,$s7,0x40
+    188c:	03127c71 	tgeu	$t8,$s2,0x1f1
+    1890:	03082bb1 	tgeu	$t8,$t0,0xae
+    1894:	06a9e8b4 	tgeiu	$s5,-5964
+    1898:	04094272 	tgeiu	$zero,17010
+    189c:	42000008 	tlbp
+    18a0:	42000088 	c0	0x88
+    18a4:	42000001 	tlbr
+    18a8:	40000001 	0x40000001
+    18ac:	42000002 	tlbwi
+    18b0:	42100002 	c0	0x100002
+    18b4:	42000006 	tlbwr
+    18b8:	040a0000 	tlti	$zero,0
+    18bc:	07aa8bd5 	tlti	$sp,-29739
+    18c0:	066ab137 	tlti	$s3,-20169
+    18c4:	00000032 	tlt	$zero,$zero
+    18c8:	014c0032 	tlt	$t2,$t4
+    18cc:	009d003a 	0x9d003a
+    18d0:	02bc9bb2 	tlt	$s5,$gp,0x26e
+    18d4:	03a21df2 	tlt	$sp,$v0,0x77
+    18d8:	052ab869 	tlti	$t1,-18327
+    18dc:	04ea7e9b 	tlti	$a3,32411
+    18e0:	040b0000 	tltiu	$zero,0
+    18e4:	042b3734 	tltiu	$at,14132
+    18e8:	076b0290 	tltiu	$k1,656
+    18ec:	00000033 	tltu	$zero,$zero
+    18f0:	01870033 	tltu	$t4,$a3
+    18f4:	03740033 	tltu	$k1,$s4
+    18f8:	0074a5f3 	tltu	$v1,$s4,0x297
+    18fc:	006d2ef3 	tltu	$v1,$t5,0xbb
+    1900:	05cbdf7d 	tltiu	$t6,-8323
+    1904:	144ba016 	bne	$v0,$t3,fffffffffffe9960 <words+0xfffffffffffe9960>
+    1908:	040e0000 	tnei	$zero,0
+    190c:	048e393f 	tnei	$a0,14655
+    1910:	06ce8737 	tnei	$s6,-30921
+    1914:	00000036 	tne	$zero,$zero
+    1918:	03a40036 	tne	$sp,$a0
+    191c:	03252036 	tne	$t9,$a1,0x80
+    1920:	0390a0f6 	tne	$gp,$s0,0x283
+    1924:	03fee6f6 	tne	$ra,$s8,0x39b
+    1928:	076ee2b4 	tnei	$k1,-7500
+    192c:	070ebc33 	tnei	$t8,-17357
+    1930:	46200009 	trunc.l.d	$f0,$f0
+    1934:	46202609 	trunc.l.d	$f24,$f4
+    1938:	4420c589 	0x4420c589
+    193c:	46000009 	trunc.l.s	$f0,$f0
+    1940:	4600f8c9 	trunc.l.s	$f3,$f31
+    1944:	4e008049 	c3	0x8049
+    1948:	4620000d 	trunc.w.d	$f0,$f0
+    194c:	4620a04d 	trunc.w.d	$f1,$f20
+    1950:	46283c0d 	c1	0x283c0d
+    1954:	46202e4d 	trunc.w.d	$f25,$f5
+    1958:	4620e585 	abs.d	$f22,$f28
+    195c:	4600000d 	trunc.w.s	$f0,$f0
+    1960:	4600f9cd 	trunc.w.s	$f7,$f31
+    1964:	660060cd 	daddiu	$zero,$s0,24781
+    1968:	460074cd 	trunc.w.s	$f19,$f14
+    196c:	46009c8d 	trunc.w.s	$f18,$f19
+    1970:	00000026 	xor	$zero,$zero,$zero
+    1974:	010c5826 	xor	$t3,$t0,$t4
+    1978:	0787d026 	0x787d026
+    197c:	38000000 	xori	$zero,$zero,0x0
+    1980:	3ab1c4f9 	xori	$s1,$s5,0xc4f9
+    1984:	3b9fc05d 	xori	$ra,$gp,0xc05d
+    1988:	42000020 	wait
+    198c:	c2000020 	ll	$zero,32($s0)
+    1990:	02000020 	add	$zero,$s0,$zero
+    1994:	bc040000 	cache	0x4,0($zero)
+    1998:	bdc4bb60 	cache	0x4,-17568($t6)
+    199c:	bf8472b1 	cache	0x4,29361($gp)
+    19a0:	4ac0000b 	vmaddw.yz	vf0,vf0,vf0w
+    19a4:	4acf52cb 	vmaddw.yz	vf11,vf10,vf15w
+    19a8:	4ae5cdcb 	vmaddw.wyz	vf23,vf25,vf5w
+    19ac:	4800000b 	0x4800000b
+    19b0:	495a340b 	0x495a340b
+    19b4:	495cb6cb 	0x495cb6cb
+    19b8:	4bc0000b 	vmaddw.xyz	vf0,vf0,vf0w
+    19bc:	4bc33fcb 	vmaddw.xyz	vf31,vf7,vf3w
+    19c0:	4bd943cb 	vmaddw.xyz	vf15,vf8,vf25w
+    19c4:	48000018 	0x48000018
+    19c8:	483003d8 	0x483003d8
+    19cc:	48d07e58 	0x48d07e58
+    19d0:	4ac0000c 	vmsubx.yz	vf0,vf0,vf0x
+    19d4:	4ac5178c 	vmsubx.yz	vf30,vf2,vf5x
+    19d8:	0ada168c 	j	b685a30 <words+0xb685a30>
+    19dc:	4800000c 	0x4800000c
+    19e0:	4810f44c 	0x4810f44c
+    19e4:	48d6aa0c 	0x48d6aa0c
+    19e8:	4bc0000c 	vmsubx.xyz	vf0,vf0,vf0x
+    19ec:	4bc2474c 	vmsubx.xyz	vf29,vf8,vf2x
+    19f0:	5bd472cc 	0x5bd472cc
+    19f4:	4ac00001 	vaddy.yz	vf0,vf0,vf0y
+    19f8:	4ac0e001 	vaddy.yz	vf0,vf28,vf0y
+    19fc:	4ad30805 	vsuby.yz	vf0,vf1,vf19y
+    1a00:	48000001 	0x48000001
+    1a04:	48c94001 	ctc2.i	$t1,$8
+    1a08:	49935801 	0x49935801
+    1a0c:	4bc00001 	vaddy.xyz	vf0,vf0,vf0y
+    1a10:	4bd36801 	vaddy.xyz	vf0,vf13,vf19y
+    1a14:	4bca7801 	vaddy.xyz	vf0,vf15,vf10y
+    1a18:	4ac00005 	vsuby.yz	vf0,vf0,vf0y
+    1a1c:	4ac43005 	vsuby.yz	vf0,vf6,vf4y
+    1a20:	4addf805 	vsuby.yz	vf0,vf31,vf29y
+    1a24:	48000005 	0x48000005
+    1a28:	48cd1005 	0x48cd1005
+    1a2c:	4c01b005 	0x4c01b005
+    1a30:	4bc00005 	vsuby.xyz	vf0,vf0,vf0y
+    1a34:	4bd55805 	vsuby.xyz	vf0,vf11,vf21y
+    1a38:	4bde2005 	vsuby.xyz	vf0,vf4,vf30y
+    1a3c:	4ac00004 	vsubx.yz	vf0,vf0,vf0x
+    1a40:	4ac51804 	vsubx.yz	vf0,vf3,vf5x
+    1a44:	42d84804 	c0	0xd84804
+    1a48:	48000004 	0x48000004
+    1a4c:	49042804 	0x49042804
+    1a50:	485a7804 	0x485a7804
+    1a54:	4bc00004 	vsubx.xyz	vf0,vf0,vf0x
+    1a58:	4bd01004 	vsubx.xyz	vf0,vf2,vf16x
+    1a5c:	4b523004 	vsubx.xz	vf0,vf6,vf18x
+    1a60:	4ac00007 	vsubw.yz	vf0,vf0,vf0w
+    1a64:	4ad5cfc7 	vsubw.yz	vf31,vf25,vf21w
+    1a68:	4adcac07 	vsubw.yz	vf16,vf21,vf28w
+    1a6c:	48000007 	0x48000007
+    1a70:	489724c7 	0x489724c7
+    1a74:	48009f87 	0x48009f87
+    1a78:	4bc00007 	vsubw.xyz	vf0,vf0,vf0w
+    1a7c:	4bc53d07 	vsubw.xyz	vf20,vf7,vf5w
+    1a80:	4acb0607 	vsubw.yz	vf24,vf0,vf11w
+    1a84:	4ac00006 	vsubz.yz	vf0,vf0,vf0z
+    1a88:	4acf0186 	vsubz.yz	vf6,vf0,vf15z
+    1a8c:	4adf7ac6 	vsubz.yz	vf11,vf15,vf31z
+    1a90:	48000006 	0x48000006
+    1a94:	495e7286 	0x495e7286
+    1a98:	48598586 	0x48598586
+    1a9c:	4bc00006 	vsubz.xyz	vf0,vf0,vf0z
+    1aa0:	4bd1b186 	vsubz.xyz	vf6,vf22,vf17z
+    1aa4:	cbcb4f86 	lwc2	$11,20358($s8)
+    1aa8:	4ac00030 	c2	0xc00030
+    1aac:	4aca5130 	c2	0xca5130
+    1ab0:	48c3ab70 	0x48c3ab70
+    1ab4:	48000030 	0x48000030
+    1ab8:	481b37f0 	0x481b37f0
+    1abc:	4d854bb0 	0x4d854bb0
+    1ac0:	4bc00030 	c2	0x1c00030
+    1ac4:	4bcd8270 	c2	0x1cd8270
+    1ac8:	4b5e23b0 	c2	0x15e23b0
+    1acc:	4ac00033 	c2	0xc00033
+    1ad0:	4acee033 	c2	0xcee033
+    1ad4:	4ac4383b 	c2	0xc4383b
+    1ad8:	48000033 	0x48000033
+    1adc:	4955e833 	0x4955e833
+    1ae0:	4852f833 	0x4852f833
+    1ae4:	4bc00033 	c2	0x1c00033
+    1ae8:	4bce0833 	c2	0x1ce0833
+    1aec:	4bc0f433 	c2	0x1c0f433
+    1af0:	4ac00433 	c2	0xc00433
+    1af4:	4acd6433 	c2	0xcd6433
+    1af8:	4ad604b3 	c2	0xd604b3
+    1afc:	48000433 	0x48000433
+    1b00:	491eec33 	0x491eec33
+    1b04:	49961433 	0x49961433
+    1b08:	4bc00433 	c2	0x1c00433
+    1b0c:	4bd18c33 	c2	0x1d18c33
+    1b10:	4bc04423 	vmaddi.xyz	vf16,vf8,I
+    1b14:	4ac00032 	c2	0xc00032
+    1b18:	4adf5032 	c2	0xdf5032
+    1b1c:	4adef832 	c2	0xdef832
+    1b20:	48000032 	0x48000032
+    1b24:	4908c832 	0x4908c832
+    1b28:	48010032 	0x48010032
+    1b2c:	4bc00032 	c2	0x1c00032
+    1b30:	4bd52032 	c2	0x1d52032
+    1b34:	4bcb20b2 	c2	0x1cb20b2
+    1b38:	4ac00432 	c2	0xc00432
+    1b3c:	4ad6d432 	c2	0xd6d432
+    1b40:	42c09432 	c0	0xc09432
+    1b44:	48000432 	0x48000432
+    1b48:	49042c32 	0x49042c32
+    1b4c:	48c92c32 	0x48c92c32
+    1b50:	4bc00432 	c2	0x1c00432
+    1b54:	4bdfbc32 	c2	0x1dfbc32
+    1b58:	4bc2ec32 	c2	0x1c2ec32
+    1b5c:	4ac0000f 	vmsubw.yz	vf0,vf0,vf0w
+    1b60:	4ac390cf 	vmsubw.yz	vf3,vf18,vf3w
+    1b64:	4adc994f 	vmsubw.yz	vf5,vf19,vf28w
+    1b68:	4800000f 	0x4800000f
+    1b6c:	4913c38f 	0x4913c38f
+    1b70:	484497cf 	0x484497cf
+    1b74:	4bc0000f 	vmsubw.xyz	vf0,vf0,vf0w
+    1b78:	4bc4168f 	vmsubw.xyz	vf26,vf2,vf4w
+    1b7c:	4b83044f 	vmsubw.xy	vf17,vf0,vf3w
+    1b80:	4ac0000e 	vmsubz.yz	vf0,vf0,vf0z
+    1b84:	4adc944e 	vmsubz.yz	vf17,vf18,vf28z
+    1b88:	4adae4ce 	vmsubz.yz	vf19,vf28,vf26z
+    1b8c:	4800000e 	0x4800000e
+    1b90:	48569e8e 	0x48569e8e
+    1b94:	4801f1ce 	0x4801f1ce
+    1b98:	4bc0000e 	vmsubz.xyz	vf0,vf0,vf0z
+    1b9c:	4bd9f54e 	vmsubz.xyz	vf21,vf30,vf25z
+    1ba0:	4bde608e 	vmsubz.xyz	vf2,vf12,vf30z
+    1ba4:	4ac00002 	vaddz.yz	vf0,vf0,vf0z
+    1ba8:	4ac1ab02 	vaddz.yz	vf12,vf21,vf1z
+    1bac:	4af36e42 	vaddz.wyz	vf25,vf13,vf19z
+    1bb0:	48000002 	0x48000002
+    1bb4:	49462942 	0x49462942
+    1bb8:	48183302 	0x48183302
+    1bbc:	4bc00002 	vaddz.xyz	vf0,vf0,vf0z
+    1bc0:	4bc947c2 	vaddz.xyz	vf31,vf8,vf9z
+    1bc4:	4bcfbe42 	vaddz.xyz	vf25,vf23,vf15z
+    1bc8:	4ac00003 	vaddw.yz	vf0,vf0,vf0w
+    1bcc:	4ac9a2c3 	vaddw.yz	vf11,vf20,vf9w
+    1bd0:	cada51c3 	lwc2	$26,20931($s6)
+    1bd4:	48000003 	0x48000003
+    1bd8:	48c7de83 	0x48c7de83
+    1bdc:	49543903 	0x49543903
+    1be0:	4bc00003 	vaddw.xyz	vf0,vf0,vf0w
+    1be4:	4bdef543 	vaddw.xyz	vf21,vf30,vf30w
+    1be8:	5bcee343 	0x5bcee343
+    1bec:	4a00003f 	vaddaw.	ACC,vf0,vf0w
+    1bf0:	4a0003ff 	c2	0x3ff
+    1bf4:	4200067f 	c0	0x67f
+    1bf8:	4800003f 	0x4800003f
+    1bfc:	4800033f 	0x4800033f
+    1c00:	400000bf 	0x400000bf
+    1c04:	4900003f 	bc2f	1d04 <words+0x1d04>
+    1c08:	4900017f 	bc2f	2208 <words+0x2208>
+    1c0c:	490200bf 	bc2fl	1f0c <words+0x1f0c>
+    1c10:	4bc00020 	vaddq.xyz	vf0,vf0,Q
+    1c14:	4bc700e0 	c2	0x1c700e0
+    1c18:	4ac005e0 	vaddq.yz	vf23,vf0,Q
+    1c1c:	4980001f 	0x4980001f
+    1c20:	498d659f 	0x498d659f
+    1c24:	49825b5b 	0x49825b5b
+    1c28:	49c0001f 	0x49c0001f
+    1c2c:	49cfc55f 	0x49cfc55f
+    1c30:	49dafb5e 	0x49dafb5e
+    1c34:	4900001f 	bc2f	1cb4 <words+0x1cb4>
+    1c38:	4918b05f 	0x4918b05f
+    1c3c:	49013fdf 	bc2t	11bbc <words+0x11bbc>
+    1c40:	4940001f 	0x4940001f
+    1c44:	4957bf9f 	0x4957bf9f
+    1c48:	494b62df 	0x494b62df
+    1c4c:	48000010 	0x48000010
+    1c50:	48c0fc10 	0x48c0fc10
+    1c54:	49cd8c90 	0x49cd8c90
+    1c58:	4bc00010 	vmaxx.xyz	vf0,vf0,vf0x
+    1c5c:	4bc3abd0 	vmaxx.xyz	vf15,vf21,vf3x
+    1c60:	4b826c10 	vmaxx.xy	vf16,vf13,vf2x
+    1c64:	48000012 	0x48000012
+    1c68:	48142fd2 	0x48142fd2
+    1c6c:	498abdd2 	0x498abdd2
+    1c70:	4bc00012 	vmaxz.xyz	vf0,vf0,vf0z
+    1c74:	4bc07592 	vmaxz.xyz	vf22,vf14,vf0z
+    1c78:	4bcf3f42 	vaddz.xyz	vf29,vf7,vf15z
+    1c7c:	4ac0000a 	vmaddz.yz	vf0,vf0,vf0z
+    1c80:	4ac0c08a 	vmaddz.yz	vf2,vf24,vf0z
+    1c84:	4ac5200a 	vmaddz.yz	vf0,vf4,vf5z
+    1c88:	4800000a 	0x4800000a
+    1c8c:	49c2314a 	0x49c2314a
+    1c90:	492bb40a 	0x492bb40a
+    1c94:	4bc0000a 	vmaddz.xyz	vf0,vf0,vf0z
+    1c98:	4bc36a0a 	vmaddz.xyz	vf8,vf13,vf3z
+    1c9c:	4bd3ff8a 	vmaddz.xyz	vf30,vf31,vf19z
+    1ca0:	4a00003e 	vaddaz.	ACC,vf0,vf0z
+    1ca4:	4a00683e 	vaddaz.	ACC,vf13,vf0z
+    1ca8:	4a00d81e 	vmuli.	vf0,vf27,I
+    1cac:	4800003e 	0x4800003e
+    1cb0:	4815583e 	0x4815583e
+    1cb4:	4809b13e 	0x4809b13e
+    1cb8:	4ac0000d 	vmsuby.yz	vf0,vf0,vf0y
+    1cbc:	4ad1504d 	vmsuby.yz	vf1,vf10,vf17y
+    1cc0:	4ac65ead 	vmsub.yz	vf26,vf11,vf6
+    1cc4:	4800000d 	0x4800000d
+    1cc8:	4903bd0d 	bc2tl	ffffffffffff1100 <words+0xffffffffffff1100>
+    1ccc:	4b414b0d 	vmsuby.xz	vf12,vf9,vf1y
+    1cd0:	4bc0000d 	vmsuby.xyz	vf0,vf0,vf0y
+    1cd4:	4bce1c0d 	vmsuby.xyz	vf16,vf3,vf14y
+    1cd8:	5bc8e38d 	0x5bc8e38d
+    1cdc:	4a0001fd 	vabs.	vf0,vf0
+    1ce0:	4b1549fd 	vabs.x	vf21,vf9
+    1ce4:	4be909fc 	c2	0x1e909fc
+    1ce8:	4a000028 	vadd.	vf0,vf0,vf0
+    1cec:	4a128b68 	vadd.	vf13,vf17,vf18
+    1cf0:	4fbb85a8 	c3	0x1bb85a8
+    1cf4:	4a000022 	vaddi.	vf0,vf0,I
+    1cf8:	4ba023e2 	vaddi.wxy	vf15,vf4,I
+    1cfc:	4a200a26 	vsubi.w	vf8,vf1,I
+    1d00:	4a000020 	vaddq.	vf0,vf0,Q
+    1d04:	4aa055a0 	vaddq.wy	vf22,vf10,Q
+    1d08:	4b9057a0 	c2	0x19057a0
+    1d0c:	4a000003 	vaddw.	vf0,vf0,vf0w
+    1d10:	4aa09a43 	vaddw.wy	vf9,vf19,vf0w
+    1d14:	4a834383 	vaddw.y	vf14,vf8,vf3w
+    1d18:	4a000000 	vaddx.	vf0,vf0,vf0x
+    1d1c:	4b557600 	vaddx.xz	vf24,vf14,vf21x
+    1d20:	4b7373c0 	vaddx.wxz	vf15,vf14,vf19x
+    1d24:	4a000001 	vaddy.	vf0,vf0,vf0y
+    1d28:	4af94241 	vaddy.wyz	vf9,vf8,vf25y
+    1d2c:	5b809681 	blezl	$gp,fffffffffffe7734 <words+0xfffffffffffe7734>
+    1d30:	4a000002 	vaddz.	vf0,vf0,vf0z
+    1d34:	4adbd0c2 	vaddz.yz	vf3,vf26,vf27z
+    1d38:	4a9347c2 	vaddz.y	vf31,vf8,vf19z
+    1d3c:	4a0002bc 	vadda.	ACC,vf0,vf0
+    1d40:	4b7e6abc 	vadda.wxz	ACC,vf30,vf13
+    1d44:	5bd21abc 	0x5bd21abc
+    1d48:	4a00023e 	vaddai.	ACC,vf0,I
+    1d4c:	4a80d23e 	vaddai.y	ACC,vf26,I
+    1d50:	4a60fa3f 	vmaddai.wz	ACC,vf31,I
+    1d54:	4a00023c 	vaddaq.	ACC,vf0,Q
+    1d58:	4b005a3c 	vaddaq.x	ACC,vf11,Q
+    1d5c:	4a60423c 	vaddaq.wz	ACC,vf8,Q
+    1d60:	4a76203f 	vaddaw.wz	ACC,vf4,vf22w
+    1d64:	488c603f 	0x488c603f
+    1d68:	4a00003c 	vaddax.	ACC,vf0,vf0x
+    1d6c:	4b3cd83c 	vaddax.wx	ACC,vf27,vf28x
+    1d70:	4b3e883c 	vaddax.wx	ACC,vf17,vf30x
+    1d74:	4a00003d 	vadday.	ACC,vf0,vf0y
+    1d78:	4aa5a03d 	vadday.wy	ACC,vf20,vf5y
+    1d7c:	4ba738bd 	vmadday.wxy	ACC,vf7,vf7y
+    1d80:	4a9d383e 	vaddaz.y	ACC,vf7,vf29z
+    1d84:	4a3e903e 	vaddaz.w	ACC,vf18,vf30z
+    1d88:	4a000038 	vcallms	0 <words>
+    1d8c:	4a193478 	vcallms	32688 <words+0x32688>
+    1d90:	4a141aba 	c2	0x141aba
+    1d94:	4a00d839 	vcallmsr	vi27
+    1d98:	4a20d839 	c2	0x20d839
+    1d9c:	4a0001ff 	vclipw.	vf0,vf0w
+    1da0:	4a4b41ff 	vclipw.z	vf8,vf11w
+    1da4:	6ba801ff 	ldl	$t0,511($sp)
+    1da8:	4a0003bc 	vdiv	Q,vf0x,vf0x
+    1dac:	4ab583bc 	vdiv	Q,vf16y,vf21y
+    1db0:	4bdf3bbc 	vdiv	Q,vf7z,vf31w
+    1db4:	4a00017c 	vftoi0.	vf0,vf0
+    1db8:	4b0d217c 	vftoi0.x	vf13,vf4
+    1dbc:	4b8e917c 	vftoi0.xy	vf14,vf18
+    1dc0:	4a00017d 	vftoi4.	vf0,vf0
+    1dc4:	4be9017d 	vftoi4.wxyz	vf9,vf0
+    1dc8:	4b88797d 	vftoi4.xy	vf8,vf15
+    1dcc:	4a00017e 	vftoi12.	vf0,vf0
+    1dd0:	4a12817e 	vftoi12.	vf18,vf16
+    1dd4:	4306597e 	c0	0x106597e
+    1dd8:	4a00017f 	vftoi15.	vf0,vf0
+    1ddc:	4af4d97f 	vftoi15.wyz	vf20,vf27
+    1de0:	4b81196f 	vmini.xy	vf5,vf3,vf1
+    1de4:	4a000030 	viadd	vi0,vi0,vi0
+    1de8:	4a1faff0 	viadd	vi31,vi21,vi31
+    1dec:	5a06c870 	0x5a06c870
+    1df0:	4a000032 	viaddi	vi0,vi0,0
+    1df4:	4a0cbbb2 	viaddi	vi12,vi23,14
+    1df8:	4a1b6ef2 	viaddi	vi27,vi13,-5
+    1dfc:	4a000034 	viand	vi0,vi0,vi0
+    1e00:	4a176334 	viand	vi12,vi12,vi23
+    1e04:	4a0b7774 	viand	vi29,vi14,vi11
+    1e08:	4a2003fe 	vilwr.w	vi0,(vi0)
+    1e0c:	4a3a4bfe 	vilwr.w	vi26,(vi9)
+    1e10:	4a3952fe 	c2	0x3952fe
+    1e14:	4b0003fe 	vilwr.x	vi0,(vi0)
+    1e18:	4b015bfe 	vilwr.x	vi1,(vi11)
+    1e1c:	4b1747fe 	c2	0x11747fe
+    1e20:	4a8003fe 	vilwr.y	vi0,(vi0)
+    1e24:	4a824bfe 	vilwr.y	vi2,(vi9)
+    1e28:	4a8623fe 	vilwr.y	vi6,(vi4)
+    1e2c:	4a4003fe 	vilwr.z	vi0,(vi0)
+    1e30:	4a5863fe 	vilwr.z	vi24,(vi12)
+    1e34:	ca5363fe 	lwc2	$19,25598($s2)
+    1e38:	4a000035 	vior	vi0,vi0,vi0
+    1e3c:	4a0adcb5 	vior	vi18,vi27,vi10
+    1e40:	4a0b9975 	vior	vi5,vi19,vi11
+    1e44:	4a2003ff 	viswr.w	vi0,(vi0)
+    1e48:	4a33abff 	viswr.w	vi19,(vi21)
+    1e4c:	4e3573ff 	c3	0x3573ff
+    1e50:	4b0003ff 	viswr.x	vi0,(vi0)
+    1e54:	4b176bff 	viswr.x	vi23,(vi13)
+    1e58:	4b1a93fd 	vmfir.x	vf26,vi18
+    1e5c:	4a8003ff 	viswr.y	vi0,(vi0)
+    1e60:	4a9a6bff 	viswr.y	vi26,(vi13)
+    1e64:	4a8603fe 	vilwr.y	vi6,(vi0)
+    1e68:	4a4003ff 	viswr.z	vi0,(vi0)
+    1e6c:	4a4013ff 	viswr.z	vi0,(vi2)
+    1e70:	0a5a5bff 	j	9696ffc <words+0x9696ffc>
+    1e74:	4a000031 	visub	vi0,vi0,vi0
+    1e78:	4a0d76b1 	visub	vi26,vi14,vi13
+    1e7c:	4a0d1bb9 	c2	0xd1bb9
+    1e80:	4a00013c 	vitof0.	vf0,vf0
+    1e84:	4adb893c 	vitof0.yz	vf27,vf17
+    1e88:	4a06893c 	vitof0.	vf6,vf17
+    1e8c:	4a00013d 	vitof4.	vf0,vf0
+    1e90:	4b15c13d 	vitof4.x	vf21,vf24
+    1e94:	0bcda93d 	j	f36a4f4 <words+0xf36a4f4>
+    1e98:	4a00013e 	vitof12.	vf0,vf0
+    1e9c:	4aea013e 	vitof12.wyz	vf10,vf0
+    1ea0:	4b4a013e 	vitof12.xz	vf10,vf0
+    1ea4:	4a00013f 	vitof15.	vf0,vf0
+    1ea8:	4bfb293f 	vitof15.wxyz	vf27,vf5
+    1eac:	4a2fa13f 	vitof15.w	vf15,vf20
+    1eb0:	4a00037e 	vlqd.	vf0,(--vi0)
+    1eb4:	4a2e1b7e 	vlqd.w	vf14,(--vi3)
+    1eb8:	4be0cb5e 	vmuli.wxyz	vf13,vf25,I
+    1ebc:	4a00037c 	vlqi.	vf0,(vi0++)
+    1ec0:	4ad5337c 	vlqi.yz	vf21,(vi6++)
+    1ec4:	4b19b378 	c2	0x119b378
+    1ec8:	4a000029 	vmadd.	vf0,vf0,vf0
+    1ecc:	4acd9aa9 	vmadd.yz	vf10,vf19,vf13
+    1ed0:	4aca9529 	vmadd.yz	vf20,vf18,vf10
+    1ed4:	4a000023 	vmaddi.	vf0,vf0,I
+    1ed8:	4b4041e3 	vmaddi.xz	vf7,vf8,I
+    1edc:	4aa09e63 	vmaddi.wy	vf25,vf19,I
+    1ee0:	4a000021 	vmaddq.	vf0,vf0,Q
+    1ee4:	4a203761 	vmaddq.w	vf29,vf6,Q
+    1ee8:	4b6023a1 	vmaddq.wxz	vf14,vf4,Q
+    1eec:	4a00000b 	vmaddw.	vf0,vf0,vf0w
+    1ef0:	4a1d6ecb 	vmaddw.	vf27,vf13,vf29w
+    1ef4:	4a3e00ab 	vmax.w	vf2,vf0,vf30
+    1ef8:	4a000008 	vmaddx.	vf0,vf0,vf0x
+    1efc:	4a818408 	vmaddx.y	vf16,vf16,vf1x
+    1f00:	4b2fe508 	vmaddx.wx	vf20,vf28,vf15x
+    1f04:	4a000009 	vmaddy.	vf0,vf0,vf0y
+    1f08:	4aba3609 	vmaddy.wy	vf24,vf6,vf26y
+    1f0c:	4af35288 	vmaddx.wyz	vf10,vf10,vf19x
+    1f10:	4a00000a 	vmaddz.	vf0,vf0,vf0z
+    1f14:	4b7c3e4a 	vmaddz.wxz	vf25,vf7,vf28z
+    1f18:	4b9ef0ca 	vmaddz.xy	vf3,vf30,vf30z
+    1f1c:	4a0002bd 	vmadda.	ACC,vf0,vf0
+    1f20:	4bf1dabd 	vmadda.wxyz	ACC,vf27,vf17
+    1f24:	4bf54a9d 	c2	0x1f54a9d
+    1f28:	4a00023f 	vmaddai.	ACC,vf0,I
+    1f2c:	4aa0ca3f 	vmaddai.wy	ACC,vf25,I
+    1f30:	4b603a3f 	vmaddai.wxz	ACC,vf7,I
+    1f34:	4a00023d 	vmaddaq.	ACC,vf0,Q
+    1f38:	4a40ba3d 	vmaddaq.z	ACC,vf23,Q
+    1f3c:	49001a3d 	bc2f	8834 <words+0x8834>
+    1f40:	4a0000bf 	vmaddaw.	ACC,vf0,vf0w
+    1f44:	4b2580bf 	vmaddaw.wx	ACC,vf16,vf5w
+    1f48:	4a24a8bf 	vmaddaw.w	ACC,vf21,vf4w
+    1f4c:	4a0000bc 	vmaddax.	ACC,vf0,vf0x
+    1f50:	4a2148bc 	vmaddax.w	ACC,vf9,vf1x
+    1f54:	4aa900be 	vmaddaz.wy	ACC,vf0,vf9z
+    1f58:	4a0000bd 	vmadday.	ACC,vf0,vf0y
+    1f5c:	4a3d00bd 	vmadday.w	ACC,vf0,vf29y
+    1f60:	0af1b8bd 	j	bc6e2f4 <words+0xbc6e2f4>
+    1f64:	4a0000be 	vmaddaz.	ACC,vf0,vf0z
+    1f68:	4a9960be 	vmaddaz.y	ACC,vf12,vf25z
+    1f6c:	4b6740be 	vmaddaz.wxz	ACC,vf8,vf7z
+    1f70:	4a00002b 	vmax.	vf0,vf0,vf0
+    1f74:	4b204b6b 	vmax.wx	vf13,vf9,vf0
+    1f78:	4aa1f7eb 	vmax.wy	vf31,vf30,vf1
+    1f7c:	4a00001d 	vmaxi.	vf0,vf0,I
+    1f80:	4b807f1d 	vmaxi.xy	vf28,vf15,I
+    1f84:	4a8007dd 	vmaxi.y	vf31,vf0,I
+    1f88:	4a000013 	vmaxw.	vf0,vf0,vf0w
+    1f8c:	4b019d93 	vmaxw.x	vf22,vf19,vf1w
+    1f90:	0af27ad3 	j	bc9eb4c <words+0xbc9eb4c>
+    1f94:	4a000010 	vmaxx.	vf0,vf0,vf0x
+    1f98:	4bb7b650 	vmaxx.wxy	vf25,vf22,vf23x
+    1f9c:	0ad1df10 	j	b477c40 <words+0xb477c40>
+    1fa0:	4a000011 	vmaxy.	vf0,vf0,vf0y
+    1fa4:	4be82d51 	vmaxy.wxyz	vf21,vf5,vf8y
+    1fa8:	4bb953d1 	vmaxy.wxy	vf15,vf10,vf25y
+    1fac:	4a000012 	vmaxz.	vf0,vf0,vf0z
+    1fb0:	4af97212 	vmaxz.wyz	vf8,vf14,vf25z
+    1fb4:	4b7bc212 	vmaxz.wxz	vf8,vf24,vf27z
+    1fb8:	4a0003fd 	vmfir.	vf0,vi0
+    1fbc:	4ba4a3fd 	vmfir.wxy	vf4,vi20
+    1fc0:	4a70c3f5 	c2	0x70c3f5
+    1fc4:	4a00002f 	vmini.	vf0,vf0,vf0
+    1fc8:	4aeec76f 	vmini.wyz	vf29,vf24,vf14
+    1fcc:	4aabdaef 	vmini.wy	vf11,vf27,vf11
+    1fd0:	4a00001f 	vminii.	vf0,vf0,I
+    1fd4:	4a60ea1f 	vminii.wz	vf8,vf29,I
+    1fd8:	4b10091f 	c2	0x110091f
+    1fdc:	4a000017 	vminiw.	vf0,vf0,vf0w
+    1fe0:	4b73ba97 	vminiw.wxz	vf10,vf23,vf19w
+    1fe4:	4bdfb9d7 	vminiw.xyz	vf7,vf23,vf31w
+    1fe8:	4a000014 	vminix.	vf0,vf0,vf0x
+    1fec:	4a5c7214 	vminix.z	vf8,vf14,vf28x
+    1ff0:	5b5331d4 	0x5b5331d4
+    1ff4:	4a000015 	vminiy.	vf0,vf0,vf0y
+    1ff8:	4a6d8f95 	vminiy.wz	vf30,vf17,vf13y
+    1ffc:	4e99f195 	c3	0x99f195
+    2000:	4a000016 	vminiz.	vf0,vf0,vf0z
+    2004:	4bb37ed6 	vminiz.wxy	vf27,vf15,vf19z
+    2008:	4aabed56 	vminiz.wy	vf21,vf29,vf11z
+    200c:	4a00033c 	vmove.	vf0,vf0
+    2010:	4a5afb3c 	vmove.z	vf26,vf31
+    2014:	4b523b38 	c2	0x1523b38
+    2018:	4a00033d 	vmr32.	vf0,vf0
+    201c:	4b9e833d 	vmr32.xy	vf30,vf16
+    2020:	49171b3d 	0x49171b3d
+    2024:	4a00002d 	vmsub.	vf0,vf0,vf0
+    2028:	4b74f8ad 	vmsub.wxz	vf2,vf31,vf20
+    202c:	49c1386d 	0x49c1386d
+    2030:	4a000027 	vmsubi.	vf0,vf0,I
+    2034:	4aa08ca7 	vmsubi.wy	vf18,vf17,I
+    2038:	4b40e267 	vmsubi.xz	vf9,vf28,I
+    203c:	4a000025 	vmsubq.	vf0,vf0,Q
+    2040:	4a609f65 	vmsubq.wz	vf29,vf19,Q
+    2044:	4a00bca5 	vmsubq.	vf18,vf23,Q
+    2048:	4a00000f 	vmsubw.	vf0,vf0,vf0w
+    204c:	4b19bdcf 	vmsubw.x	vf23,vf23,vf25w
+    2050:	4a6155cd 	vmsuby.wz	vf23,vf10,vf1y
+    2054:	4a00000c 	vmsubx.	vf0,vf0,vf0x
+    2058:	4bcdf94c 	vmsubx.xyz	vf5,vf31,vf13x
+    205c:	4abb764c 	vmsubx.wy	vf25,vf14,vf27x
+    2060:	4a00000d 	vmsuby.	vf0,vf0,vf0y
+    2064:	4a2a048d 	vmsuby.w	vf18,vf0,vf10y
+    2068:	4870208d 	0x4870208d
+    206c:	4a00000e 	vmsubz.	vf0,vf0,vf0z
+    2070:	4a63368e 	vmsubz.wz	vf26,vf6,vf3z
+    2074:	4bba9c4e 	vmsubz.wxy	vf17,vf19,vf26z
+    2078:	4a0002fd 	vmsuba.	ACC,vf0,vf0
+    207c:	4ac98afd 	vmsuba.yz	ACC,vf9,vf17
+    2080:	42df22fd 	c0	0xdf22fd
+    2084:	4a00027f 	vmsubai.	ACC,vf0,I
+    2088:	4b20f27f 	vmsubai.wx	ACC,vf30,I
+    208c:	0b00da7f 	j	c0369fc <words+0xc0369fc>
+    2090:	4a00027d 	vmsubaq.	ACC,vf0,Q
+    2094:	4ae08a7d 	vmsubaq.wyz	ACC,vf17,Q
+    2098:	4a20867d 	c2	0x20867d
+    209c:	4a0000ff 	vmsubaw.	ACC,vf0,vf0w
+    20a0:	4b9de0ff 	vmsubaw.xy	ACC,vf28,vf29w
+    20a4:	4afff8ff 	vmsubaw.wyz	ACC,vf31,vf31w
+    20a8:	4a0000fc 	vmsubax.	ACC,vf0,vf0x
+    20ac:	4a1878fc 	vmsubax.	ACC,vf15,vf24x
+    20b0:	4ac0a0bc 	vmaddax.yz	ACC,vf20,vf0x
+    20b4:	4a0000fd 	vmsubay.	ACC,vf0,vf0y
+    20b8:	4b08a0fd 	vmsubay.x	ACC,vf20,vf8y
+    20bc:	4b6841fd 	vabs.wxz	vf8,vf8
+    20c0:	4a0000fe 	vmsubaz.	ACC,vf0,vf0z
+    20c4:	4acef8fe 	vmsubaz.yz	ACC,vf31,vf14z
+    20c8:	4b3dc07e 	vsubaz.wx	ACC,vf24,vf29z
+    20cc:	4a0003fc 	vmtir	vi0,vf0x
+    20d0:	4a2c53fc 	vmtir	vi12,vf10y
+    20d4:	4a6ef3fc 	vmtir	vi14,vf30w
+    20d8:	4a00002a 	vmul.	vf0,vf0,vf0
+    20dc:	4b2c882a 	vmul.wx	vf0,vf17,vf12
+    20e0:	4a9ed1ea 	vmul.y	vf7,vf26,vf30
+    20e4:	4a00001e 	vmuli.	vf0,vf0,I
+    20e8:	4ae0e95e 	vmuli.wyz	vf5,vf29,I
+    20ec:	4a006f9e 	vmuli.	vf30,vf13,I
+    20f0:	4a00001c 	vmulq.	vf0,vf0,Q
+    20f4:	4a00be5c 	vmulq.	vf25,vf23,Q
+    20f8:	43e0a7dc 	c0	0x1e0a7dc
+    20fc:	4a00001b 	vmulw.	vf0,vf0,vf0w
+    2100:	4b2b681b 	vmulw.wx	vf0,vf13,vf11w
+    2104:	4b2e161b 	vmulw.wx	vf24,vf2,vf14w
+    2108:	4a000018 	vmulx.	vf0,vf0,vf0x
+    210c:	4ac2af18 	vmulx.yz	vf28,vf21,vf2x
+    2110:	436ebdd8 	c0	0x16ebdd8
+    2114:	4a000019 	vmuly.	vf0,vf0,vf0y
+    2118:	4acfef59 	vmuly.yz	vf29,vf29,vf15y
+    211c:	5b92e099 	0x5b92e099
+    2120:	4a00001a 	vmulz.	vf0,vf0,vf0z
+    2124:	4b9dba5a 	vmulz.xy	vf9,vf23,vf29z
+    2128:	4b04e398 	vmulx.x	vf14,vf28,vf4x
+    212c:	4a0002be 	vmula.	ACC,vf0,vf0
+    2130:	4ac4cabe 	vmula.yz	ACC,vf25,vf4
+    2134:	4b35aabc 	vadda.wx	ACC,vf21,vf21
+    2138:	4a0001fe 	vmulai.	ACC,vf0,I
+    213c:	4ae0d9fe 	vmulai.wyz	ACC,vf27,I
+    2140:	4b2061fe 	vmulai.wx	ACC,vf12,I
+    2144:	4a0001fc 	vmulaq.	ACC,vf0,Q
+    2148:	4b6021fc 	vmulaq.wxz	ACC,vf4,Q
+    214c:	4bc041fc 	vmulaq.xyz	ACC,vf8,Q
+    2150:	4a0001bf 	vmulaw.	ACC,vf0,vf0w
+    2154:	4bd299bf 	vmulaw.xyz	ACC,vf19,vf18w
+    2158:	4a2aa13f 	vitof15.w	vf10,vf20
+    215c:	4a0001bc 	vmulax.	ACC,vf0,vf0x
+    2160:	4ae1f9bc 	vmulax.wyz	ACC,vf31,vf1x
+    2164:	4aefb19c 	c2	0xefb19c
+    2168:	4a0001bd 	vmulay.	ACC,vf0,vf0y
+    216c:	4b4171bd 	vmulay.xz	ACC,vf14,vf1y
+    2170:	4b6e39bd 	vmulay.wxz	ACC,vf7,vf14y
+    2174:	4a0001be 	vmulaz.	ACC,vf0,vf0z
+    2178:	4ac479be 	vmulaz.yz	ACC,vf15,vf4z
+    217c:	4b3b79be 	vmulaz.wx	ACC,vf15,vf27z
+    2180:	4a0002ff 	vnop
+    2184:	4a2002ff 	c2	0x2002ff
+    2188:	4bc002fe 	vopmula.xyz	ACC,vf0,vf0
+    218c:	4bd5b2fe 	vopmula.xyz	ACC,vf22,vf21
+    2190:	4bc6d2de 	c2	0x1c6d2de
+    2194:	4bc0002e 	vopmsub.xyz	vf0,vf0,vf0
+    2198:	4bdb6dae 	vopmsub.xyz	vf22,vf13,vf27
+    219c:	4bdde92e 	vopmsub.xyz	vf4,vf29,vf29
+    21a0:	4a00043d 	vrget.	vf0,R
+    21a4:	4b40043d 	vrget.xz	vf0,R
+    21a8:	4b64243d 	c2	0x164243d
+    21ac:	4a00043e 	vrinit	R,vf0x
+    21b0:	4a202c3e 	vrinit	R,vf5y
+    21b4:	4860f43e 	0x4860f43e
+    21b8:	4a00043c 	vrnext.	vf0,R
+    21bc:	4be6043c 	vrnext.wxyz	vf6,R
+    21c0:	4aed043c 	vrnext.wyz	vf13,R
+    21c4:	4a0003be 	vrsqrt	Q,vf0x,vf0x
+    21c8:	4a70ebbe 	vrsqrt	Q,vf29w,vf16x
+    21cc:	4b1293be 	vrsqrt	Q,vf18x,vf18z
+    21d0:	4a00043f 	vrxor	R,vf0x
+    21d4:	4a20843f 	vrxor	R,vf16y
+    21d8:	4a42ac3f 	c2	0x42ac3f
+    21dc:	4a00037f 	vsqd.	vf0,(--vi0)
+    21e0:	4be4237f 	vsqd.wxyz	vf4,(--vi4)
+    21e4:	4a8cf36f 	vmini.y	vf13,vf30,vf12
+    21e8:	4a00037d 	vsqi.	vf0,(vi0++)
+    21ec:	4a16cb7d 	vsqi.	vf25,(vi22++)
+    21f0:	4a65f37d 	vsqi.wz	vf30,(vi5++)
+    21f4:	4a0003bd 	vsqrt	Q,vf0x
+    21f8:	4a0d03bd 	vsqrt	Q,vf13x
+    21fc:	4a1201bd 	vmulay.	ACC,vf0,vf18y
+    2200:	4a00002c 	vsub.	vf0,vf0,vf0
+    2204:	4beb866c 	vsub.wxyz	vf25,vf16,vf11
+    2208:	4bbf7e6c 	vsub.wxy	vf25,vf15,vf31
+    220c:	4a000026 	vsubi.	vf0,vf0,I
+    2210:	4b20b9e6 	vsubi.wx	vf7,vf23,I
+    2214:	4a40bae6 	vsubi.z	vf11,vf23,I
+    2218:	4a000024 	vsubq.	vf0,vf0,Q
+    221c:	4b402de4 	vsubq.xz	vf23,vf5,Q
+    2220:	4a61c764 	c2	0x61c764
+    2224:	4a000007 	vsubw.	vf0,vf0,vf0w
+    2228:	4a86e1c7 	vsubw.y	vf7,vf28,vf6w
+    222c:	49f83d07 	0x49f83d07
+    2230:	4a000004 	vsubx.	vf0,vf0,vf0x
+    2234:	4a0d0dc4 	vsubx.	vf23,vf1,vf13x
+    2238:	4a054844 	vsubx.	vf1,vf9,vf5x
+    223c:	4a000005 	vsuby.	vf0,vf0,vf0y
+    2240:	4a1de7c5 	vsuby.	vf31,vf28,vf29y
+    2244:	4b781485 	vsuby.wxz	vf18,vf2,vf24y
+    2248:	4a000006 	vsubz.	vf0,vf0,vf0z
+    224c:	4a2efb46 	vsubz.w	vf13,vf31,vf14z
+    2250:	4ba776c6 	vsubz.wxy	vf27,vf14,vf7z
+    2254:	4a0002fc 	vsuba.	ACC,vf0,vf0
+    2258:	4b6f3afc 	vsuba.wxz	ACC,vf7,vf15
+    225c:	4b50f2dc 	c2	0x150f2dc
+    2260:	4a00027e 	vsubai.	ACC,vf0,I
+    2264:	4be0827e 	vsubai.wxyz	ACC,vf16,I
+    2268:	4920ba7e 	0x4920ba7e
+    226c:	4a00027c 	vsubaq.	ACC,vf0,Q
+    2270:	4a401a7c 	vsubaq.z	ACC,vf3,Q
+    2274:	4a20f27c 	vsubaq.w	ACC,vf30,Q
+    2278:	4a00007f 	vsubaw.	ACC,vf0,vf0w
+    227c:	4b4d107f 	vsubaw.xz	ACC,vf2,vf13w
+    2280:	4b9ec8ff 	vmsubaw.xy	ACC,vf25,vf30w
+    2284:	4a00007c 	vsubax.	ACC,vf0,vf0x
+    2288:	4b52287c 	vsubax.xz	ACC,vf5,vf18x
+    228c:	4a50e8fc 	vmsubax.z	ACC,vf29,vf16x
+    2290:	4a00007d 	vsubay.	ACC,vf0,vf0y
+    2294:	4a58f07d 	vsubay.z	ACC,vf30,vf24y
+    2298:	4a10287d 	vsubay.	ACC,vf5,vf16y
+    229c:	4a00007e 	vsubaz.	ACC,vf0,vf0z
+    22a0:	4bc0f87e 	vsubaz.xyz	ACC,vf31,vf0z
+    22a4:	4b3b447e 	c2	0x13b447e
+    22a8:	4a0003bf 	vwaitq
+    22ac:	4a0003b7 	c2	0x3b7
+    22b0:	42000000 	c0	0x0
+    22b4:	437bcba8 	c0	0x17bcba8
+    22b8:	437e426e 	c0	0x17e426e
+    22bc:	47104c47 	c1	0x1104c47
+    22c0:	462b41b4 	c1	0x2b41b4
+    22c4:	4a516b10 	vmaxx.z	vf12,vf13,vf17x
+    22c8:	4a76c326 	c2	0x76c326
+    22cc:	4e000000 	c3	0x0
+    22d0:	4e713c60 	c3	0x713c60
+    22d4:	4e8b8f1e 	c3	0x8b8f1e
+    22d8:	713ebec2 	0x713ebec2
+    22dc:	638d268b 	daddi	$t5,$gp,9867
+    22e0:	4a031068 	vadd.	vf1,vf2,vf3
+    22e4:	4a0533bc 	vdiv	Q,vf6x,vf5x
+    22e8:	4a0741ff 	vclipw.	vf8,vf7w
+    22ec:	4a231068 	vadd.w	vf1,vf2,vf3
+    22f0:	4a2533bc 	vdiv	Q,vf6y,vf5x
+    22f4:	4a2741ff 	vclipw.w	vf8,vf7w
+    22f8:	4a431068 	vadd.z	vf1,vf2,vf3
+    22fc:	4a4533bc 	vdiv	Q,vf6z,vf5x
+    2300:	4a4741ff 	vclipw.z	vf8,vf7w
+    2304:	4a631068 	vadd.wz	vf1,vf2,vf3
+    2308:	4a6533bc 	vdiv	Q,vf6w,vf5x
+    230c:	4a6741ff 	vclipw.wz	vf8,vf7w
+    2310:	4a831068 	vadd.y	vf1,vf2,vf3
+    2314:	4a8533bc 	vdiv	Q,vf6x,vf5y
+    2318:	4a8741ff 	vclipw.y	vf8,vf7w
+    231c:	4aa31068 	vadd.wy	vf1,vf2,vf3
+    2320:	4aa533bc 	vdiv	Q,vf6y,vf5y
+    2324:	4aa741ff 	vclipw.wy	vf8,vf7w
+    2328:	4ac31068 	vadd.yz	vf1,vf2,vf3
+    232c:	4ac533bc 	vdiv	Q,vf6z,vf5y
+    2330:	4ac741ff 	vclipw.yz	vf8,vf7w
+    2334:	4ae31068 	vadd.wyz	vf1,vf2,vf3
+    2338:	4ae533bc 	vdiv	Q,vf6w,vf5y
+    233c:	4ae741ff 	vclipw.wyz	vf8,vf7w
+    2340:	4b031068 	vadd.x	vf1,vf2,vf3
+    2344:	4b0533bc 	vdiv	Q,vf6x,vf5z
+    2348:	4b0741ff 	vclipw.x	vf8,vf7w
+    234c:	4b231068 	vadd.wx	vf1,vf2,vf3
+    2350:	4b2533bc 	vdiv	Q,vf6y,vf5z
+    2354:	4b2741ff 	vclipw.wx	vf8,vf7w
+    2358:	4b431068 	vadd.xz	vf1,vf2,vf3
+    235c:	4b4533bc 	vdiv	Q,vf6z,vf5z
+    2360:	4b4741ff 	vclipw.xz	vf8,vf7w
+    2364:	4b631068 	vadd.wxz	vf1,vf2,vf3
+    2368:	4b6533bc 	vdiv	Q,vf6w,vf5z
+    236c:	4b6741ff 	vclipw.wxz	vf8,vf7w
+    2370:	4b831068 	vadd.xy	vf1,vf2,vf3
+    2374:	4b8533bc 	vdiv	Q,vf6x,vf5w
+    2378:	4b8741ff 	vclipw.xy	vf8,vf7w
+    237c:	4ba31068 	vadd.wxy	vf1,vf2,vf3
+    2380:	4ba533bc 	vdiv	Q,vf6y,vf5w
+    2384:	4ba741ff 	vclipw.wxy	vf8,vf7w
+    2388:	4bc31068 	vadd.xyz	vf1,vf2,vf3
+    238c:	4bc533bc 	vdiv	Q,vf6z,vf5w
+    2390:	4bc741ff 	vclipw.xyz	vf8,vf7w
+    2394:	4be31068 	vadd.wxyz	vf1,vf2,vf3
+    2398:	4be533bc 	vdiv	Q,vf6w,vf5w
+    239c:	4be741ff 	vclipw.wxyz	vf8,vf7w

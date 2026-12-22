@@ -1,0 +1,33 @@
+lib1.o
+lib2.o
+lib3.o
+
+Archive index:
+libf1 in lib1.o
+libf2 in lib2.o
+libcom in lib2.o
+libd in lib3.o
+libcom in lib3.o
+
+lib1.o:
+0000000000000000 T libf1
+                 U libf2
+
+lib2.o:
+0000000000000020 C libcom
+                 U libd
+0000000000000000 T libf2
+
+lib3.o:
+0000000000000008 D libcom
+0000000000000000 D libd
+                 U libf2
+lib2.o
+lib3.o
+lib1.o
+lib3.o
+lib1.o
+a - min.o
+lib3.o
+min.o
+lib1.o

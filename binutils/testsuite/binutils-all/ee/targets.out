@@ -1,0 +1,49 @@
+BFD header file version 2.9-ee-991111
+elf32-bigmips
+ (header big endian, data big endian)
+  mips
+elf32-littlemips
+ (header little endian, data little endian)
+  mips
+elf64-bigmips
+ (header big endian, data big endian)
+  mips
+elf64-littlemips
+ (header little endian, data little endian)
+  mips
+elf64-little
+ (header little endian, data little endian)
+  mips
+elf64-big
+ (header big endian, data big endian)
+  mips
+elf32-little
+ (header little endian, data little endian)
+  mips
+elf32-big
+ (header big endian, data big endian)
+  mips
+srec
+ (header endianness unknown, data endianness unknown)
+  mips
+symbolsrec
+ (header endianness unknown, data endianness unknown)
+  mips
+tekhex
+ (header endianness unknown, data endianness unknown)
+  mips
+binary
+ (header endianness unknown, data endianness unknown)
+  mips
+ihex
+ (header endianness unknown, data endianness unknown)
+  mips
+
+            elf32-bigmips elf32-littlemips elf64-bigmips elf64-littlemips 
+       mips elf32-bigmips elf32-littlemips elf64-bigmips elf64-littlemips 
+
+            elf64-little elf64-big elf32-little elf32-big srec symbolsrec 
+       mips elf64-little elf64-big elf32-little elf32-big srec symbolsrec 
+
+            tekhex binary ihex 
+       mips tekhex binary ihex 

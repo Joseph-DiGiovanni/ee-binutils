@@ -1,0 +1,4 @@
+BFD: copy.srec:2: Unexpected character `\015' in S-record file
+
+ee-nm: copy.srec: Bad value
+exit status 1

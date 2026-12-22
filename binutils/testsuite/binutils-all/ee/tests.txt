@@ -1,0 +1,48 @@
+version ar --version ; nm --version ; objcopy --version ; objdump --version ; ranlib --version ; readelf --version ; size --version ; strings --version ; strip --version ; addr2line --version ; c++filt --version
+targets objdump -i
+# Disassembly.
+insns objdump -d insns.o
+insns-4000 objdump -d -m mips:4000 insns.o
+insns-5400 objdump -d -m mips:5400 insns.o
+code objdump -dr code.o
+code-bigend objdump -d bigcode.o
+code-prefix objdump -d --prefix-addresses code.o
+code-prefix-raw objdump -d --prefix-addresses --show-raw-insn code.o
+code-noraw objdump -d --no-show-raw-insn code.o
+code-zeroes objdump -d --disassemble-zeroes code.o
+code-all objdump -D code.o
+code-range objdump -d --start-address=8 --stop-address=0x18 code.o
+lines objdump -dl main.o ; objdump -dl gstabs.o
+# Objects, sections, symbols and relocations.
+objdump-x objdump -x main.o ; objdump -x mips1.o
+objdump-s objdump -s code.o
+nm nm main.o func.o sect.o
+nm-a nm -a main.o
+nm-sysv nm -f sysv func.o
+nm-posix nm -P -A main.o func.o
+nm-demangle nm -C cxx.o
+size size main.o sect.o ; size -A sect.o
+readelf readelf -a main.o ; readelf -h bigcode.o ; readelf -h mips1.o
+readelf-dwarf readelf -wi dwarf.o ; readelf -wl dwarf.o ; readelf -wp dwarf.o ; readelf -wr dwarf.o
+readelf-dynamic objcopy -O binary -R .reginfo dynamic.o dynamic ; readelf -d dynamic
+strings strings -a -t x code.o
+addr2line addr2line -f -s -e gstabs.o 0 4 0x10 0x40 0x1000 ; addr2line -f -C -e main.o 0 0x20
+cxxfilt c++filt foo__3BariPc foo__4294967299Bar _$_3Bar __pl__3BarRC3Bar _vt.3Bar _GLOBAL_$I$main main
+# Copies.
+copy objcopy main.o copy.x
+strip-debug objcopy -g main.o strip-debug.x
+strip-unneeded strip --strip-unneeded -o strip-unneeded.x func.o
+strip-all strip -s -o strip-all.x sect.o
+strip-locals strip -x -o strip-locals.x sect.o
+keep-symbol strip -s -K func1 -o keep-symbol.x func.o
+symbols objcopy -N func2 -L func1 -W bigcom func.o symbols.x
+sections objcopy -R .mdebug --add-section=.new=min.s --set-section-flags=.new=alloc,data --change-section-vma=.text+0x100 code.o sections.x
+binary objcopy -O binary code.o binary.x
+srec objcopy -O srec code.o srec.x
+symbolsrec objcopy -O symbolsrec code.o copy.srec ; nm copy.srec
+from-binary objcopy -I binary -O default min.s from-binary.x
+bigend objcopy -O elf32-bigmips min.o bigend.x
+# Archives.
+ar ar rcs lib.a lib1.o lib2.o ; ar q lib.a lib3.o ; ar t lib.a ; nm -s lib.a ; ar m lib.a lib1.o ; ar t lib.a ; ar d lib.a lib2.o ; ar t lib.a ; ar rav lib3.o lib.a min.o ; ar t lib.a
+ranlib ar rcS lib2.a lib1.o lib2.o ; nm -s lib2.a ; ranlib lib2.a ; nm -s lib2.a
+ar-errors ar t missing.a ; ar t main.o ; ar rcs mixed.a missing.o

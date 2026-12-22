@@ -1,0 +1,6 @@
+ee-ar: missing.a: No such file or directory
+exit status 9
+ee-ar: main.o: File format not recognized
+exit status 1
+ee-ar: missing.o: No such file or directory
+exit status 1

@@ -1,0 +1,10 @@
+
+code.o:     file format elf32-littlemips
+
+Disassembly of section .text:
+
+0000000000000008 <start+0x8>:
+   8:	10430005 	beq	$v0,$v1,20 <near>
+   c:	70631808 	paddw	$v1,$v1,$v1
+  10:	0c000000 	jal	0 <start>
+  14:	4bc31068 	vadd.xyz	vf1,vf2,vf3

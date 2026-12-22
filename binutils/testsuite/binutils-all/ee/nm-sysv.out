@@ -1,0 +1,13 @@
+
+
+Symbols from func.o:
+
+Name                  Value   Class        Type         Size   Line  Section
+
+bigcom              |0000000000000040|   C  |                  |      |     |
+func1               |0000000000000000|   T  |                  |      |     |
+func2               |0000000000000040|   T  |                  |      |     |
+smallcom            |0000000000000004|   C  |                  |      |     |
+static1             |0000000000000000|   d  |                  |      |     |
+static2             |0000000000000000|   b  |                  |      |     |
+weakdef             |        |   U  |                  |      |     |

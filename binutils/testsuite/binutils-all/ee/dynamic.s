@@ -1,0 +1,35 @@
+# The data of this file is an executable with nothing but a dynamic
+# segment.
+	.data
+	.word	0x464c457f,0x00010101,0,0
+	.half	2,8
+	.word	1,0,52,0,0
+	.half	52,32,1,40,0,0
+	.word	2,84,0,0,216,216,4,4
+	.word	1,1
+	.word	2,1
+	.word	4,1
+	.word	0x15,1
+	.word	0x16,1
+	.word	0x18,1
+	.word	0x19,1
+	.word	0x1a,1
+	.word	0x1b,1
+	.word	0x1c,1
+	.word	0x1e,1
+	.word	0x6000000f,1
+	.word	0x6ffffd00,1
+	.word	0x6ffffdf9,1
+	.word	0x6ffffdfa,1
+	.word	0x6ffffdfb,1
+	.word	0x6ffffdfc,1
+	.word	0x6ffffdfd,1
+	.word	0x6ffffdfe,1
+	.word	0x6ffffe00,1
+	.word	0x6ffffff0,1
+	.word	0x6ffffffa,1
+	.word	0x6ffffffb,1
+	.word	0x70000001,1
+	.word	0x70000005,1
+	.word	0x7ffffffd,1
+	.word	0,0

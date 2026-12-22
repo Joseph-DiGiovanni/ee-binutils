@@ -1,0 +1,6 @@
+ee-ld: r5400.o: ISA mismatch (5400) with previous modules (5900)
+Bad value: failed to merge target specific data of file r5400.o
+exit status 1
+r5400.o(.text+0x0): multiple definition of `m1'
+mips1.o(.text+0x0): first defined here
+exit status 1

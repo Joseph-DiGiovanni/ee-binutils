@@ -1,0 +1,6 @@
+0000000000000018 T Bar::~Bar(void)
+0000000000000008 D global constructors keyed to main
+0000000000000010 T Bar::Bar(Bar const &)
+0000000000000000 D Bar virtual table
+0000000000000000 T Bar::foo(int, char *)
+                 U undef(double, float)

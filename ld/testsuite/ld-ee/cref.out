@@ -1,0 +1,337 @@
+
+Allocating common symbols
+Common symbol       size              file
+
+smallcom            0x4               main.o
+bigcom              0x64              main.o
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+*default*        0x0000000000000000 0xffffffffffffffff
+
+Linker script and memory map
+
+LOAD main.o
+LOAD func.o
+                0x0000000000000000                _DYNAMIC_LINK=0x0
+                0x00000000a0020000                .=0xa0020000
+
+.interp
+ *(.interp)
+
+.reginfo        0x00000000a0020000       0x18
+ *(.reginfo)
+ .reginfo       0x00000000a0020000       0x18 main.o
+
+.hash
+ *(.hash)
+
+.dynsym
+ *(.dynsym)
+
+.dynstr
+ *(.dynstr)
+
+.gnu.version
+ *(.gnu.version)
+
+.gnu.version_d
+ *(.gnu.version_d)
+
+.gnu.version_r
+ *(.gnu.version_r)
+
+.rel.text
+ *(.rel.text)
+ *(.rel.text.*)
+ *(.rel.gnu.linkonce.t*)
+
+.rela.text
+ *(.rela.text)
+ *(.rela.text.*)
+ *(.rela.gnu.linkonce.t*)
+
+.rel.data
+ *(.rel.data)
+ *(.rel.data.*)
+ *(.rel.gnu.linkonce.d*)
+
+.rela.data
+ *(.rela.data)
+ *(.rela.data.*)
+ *(.rela.gnu.linkonce.d*)
+
+.rel.rodata
+ *(.rel.rodata)
+ *(.rel.rodata.*)
+ *(.rel.gnu.linkonce.r*)
+
+.rela.rodata
+ *(.rela.rodata)
+ *(.rela.rodata.*)
+ *(.rela.gnu.linkonce.r*)
+
+.rel.got
+ *(.rel.got)
+
+.rela.got
+ *(.rela.got)
+
+.rel.ctors
+ *(.rel.ctors)
+
+.rela.ctors
+ *(.rela.ctors)
+
+.rel.dtors
+ *(.rel.dtors)
+
+.rela.dtors
+ *(.rela.dtors)
+
+.rel.init
+ *(.rel.init)
+
+.rela.init
+ *(.rela.init)
+
+.rel.fini
+ *(.rel.fini)
+
+.rela.fini
+ *(.rela.fini)
+
+.rel.bss
+ *(.rel.bss)
+
+.rela.bss
+ *(.rela.bss)
+
+.rel.plt
+ *(.rel.plt)
+
+.rela.plt
+ *(.rela.plt)
+
+.init
+ *(.init)
+
+.plt
+ *(.plt)
+
+.text           0x00000000a0020000       0xfc
+                0x00000000a0020000                _ftext=.
+ *(.text)
+ .text          0x00000000a0020000       0x90 main.o
+                0x00000000a0020000                _start
+                0x00000000a0020088                weakdef
+ .text          0x00000000a0020090       0x6c func.o
+                0x00000000a0020090                func1
+                0x00000000a00200d0                func2
+ *(.text.*)
+ *(.stub)
+ *(.gnu.warning)
+ *(.gnu.linkonce.t*)
+ *(.mips16.fn.*)
+ *(.mips16.call.*)
+                0x00000000a00200fc                _etext=.
+                0x00000000a00200fc                PROVIDE (etext, .)
+
+.fini
+ *(.fini)
+
+.rodata         0x00000000a00200fc       0x1c
+ *(.rodata)
+ .rodata        0x00000000a00200fc       0x1c main.o
+ *(.rodata.*)
+ *(.gnu.linkonce.r*)
+
+.rel.dyn        0x00000000a0020120        0x0
+
+.rodata1
+ *(.rodata1)
+
+.eh_frame
+ *(.eh_frame)
+
+.gcc_except_table
+ *(.gcc_except_table)
+                0x00000000a0060120                .=(ALIGN(0x40000)+(.&0x3ffff))
+
+.data           0x00000000a0060120       0x28
+                0x00000000a0060120                _fdata=.
+ *(.data)
+ .data          0x00000000a0060120       0x19 main.o
+                0x00000000a0060120                table
+ *fill*         0x00000000a0060139        0x3
+ .data          0x00000000a006013c        0xc func.o
+ *(.data.*)
+ *(.gnu.linkonce.d*)
+
+.data1
+ *(.data1)
+
+.ctors
+ *crtbegin.o(.ctors)
+ *(SORT(.ctors.*))
+ *(.ctors)
+
+.dtors
+ *crtbegin.o(.dtors)
+ *(SORT(.dtors.*))
+ *(.dtors)
+                0x00000000a0068140                _gp=(ALIGN(0x10)+0x7ff0)
+
+.got
+ *(.got.plt)
+ *(.got)
+
+.dynamic
+ *(.dynamic)
+
+.sdata          0x00000000a0060148        0x8
+ *(.sdata)
+ .sdata         0x00000000a0060148        0x8 main.o
+                0x00000000a006014c                small2
+                0x00000000a0060148                small1
+ *(.sdata.*)
+
+.lit8
+ *(.lit8)
+
+.lit4           0x00000000a0060150        0x4
+ *(.lit4)
+ .lit4          0x00000000a0060150        0x4 main.o
+                0x00000000a0060154                _edata=.
+                0x00000000a0060154                PROVIDE (edata, .)
+                0x00000000a0060154                __bss_start=.
+                0x00000000a0060154                _fbss=.
+
+.sbss           0x00000000a0060154        0x4
+ *(.sbss)
+ *(.scommon)
+ .scommon       0x00000000a0060154        0x4 main.o
+                                          0x0 (size before relaxing)
+                0x00000000a0060154                smallcom
+
+.bss            0x00000000a0060160      0x184
+ *(.dynbss)
+ *(.bss)
+ .bss           0x00000000a0060160       0xd8 main.o
+ *fill*         0x00000000a0060238        0x8
+ .bss           0x00000000a0060240       0x40 func.o
+ *(COMMON)
+ COMMON         0x00000000a0060280       0x64 main.o
+                                          0x0 (size before relaxing)
+                0x00000000a0060280                bigcom
+                0x00000000a00602e4                .=ALIGN(0x4)
+                0x00000000a00602e4                .=ALIGN(0x4)
+                0x00000000a00602e4                _end=.
+                0x00000000a00602e4                PROVIDE (end, .)
+
+.stab
+ *(.stab)
+
+.stabstr
+ *(.stabstr)
+
+.stab.excl
+ *(.stab.excl)
+
+.stab.exclstr
+ *(.stab.exclstr)
+
+.stab.index
+ *(.stab.index)
+
+.stab.indexstr
+ *(.stab.indexstr)
+
+.comment
+ *(.comment)
+
+.debug
+ *(.debug)
+
+.line
+ *(.line)
+
+.debug_srcinfo
+ *(.debug_srcinfo)
+
+.debug_sfnames
+ *(.debug_sfnames)
+
+.debug_aranges
+ *(.debug_aranges)
+
+.debug_pubnames
+ *(.debug_pubnames)
+
+.debug_info
+ *(.debug_info)
+
+.debug_abbrev
+ *(.debug_abbrev)
+
+.debug_line
+ *(.debug_line)
+
+.debug_frame
+ *(.debug_frame)
+
+.debug_str
+ *(.debug_str)
+
+.debug_loc
+ *(.debug_loc)
+
+.debug_macinfo
+ *(.debug_macinfo)
+
+.debug_weaknames
+ *(.debug_weaknames)
+
+.debug_funcnames
+ *(.debug_funcnames)
+
+.debug_typenames
+ *(.debug_typenames)
+
+.debug_varnames
+ *(.debug_varnames)
+
+.gptab.sdata
+ *(.gptab.data)
+ *(.gptab.sdata)
+
+.gptab.sbss
+ *(.gptab.bss)
+ *(.gptab.sbss)
+OUTPUT(cref.tmp elf32-littlemips)
+
+.mdebug         0x00000000a00602e4      0x594
+ .mdebug        0x00000000a00602e4      0x348 main.o
+ .mdebug        0x00000000a006062c      0x250 func.o
+
+Cross Reference Table
+
+Symbol                                            File
+__bss_start                                       main.o
+_gp                                               main.o
+_start                                            main.o
+bigcom                                            func.o
+                                                  main.o
+func1                                             func.o
+                                                  main.o
+func2                                             func.o
+                                                  main.o
+small1                                            main.o
+small2                                            main.o
+smallcom                                          func.o
+                                                  main.o
+table                                             main.o
+weakdef                                           main.o
+                                                  func.o
+weakundef                                         main.o

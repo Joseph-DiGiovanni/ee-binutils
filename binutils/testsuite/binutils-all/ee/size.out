@@ -1,0 +1,39 @@
+   text	   data	    bss	    dec	    hex	filename
+    172	     37	    216	    425	    1a9	main.o
+     72	     92	      8	    172	     ac	sect.o
+sect.o  :
+section               size   addr
+.text                    0      0
+.data                    0      0
+.bss                     0      0
+.reginfo                24      0
+.mdebug                740      0
+.init                    4      0
+.fini                    4      0
+.ctors                   4      0
+.ctors.00100             4      0
+.ctors.00050             4      0
+.dtors                   4      0
+.dtors.00100             4      0
+.text.c1                 8      0
+.text.c2                 8      0
+.text.c3                16      0
+.text.unused            16      0
+.data.dd                12      0
+.data.du                12      0
+.rodata.x                4      0
+.gnu.linkonce.t.lo1      4      0
+.gnu.linkonce.d.lo2      4      0
+.gnu.linkonce.r.lo3      4      0
+.eh_frame               16      0
+.gcc_except_table        4      0
+.lit4                    4      0
+.lit8                    8      0
+mysec                    8      0
+.comment                11      0
+.sbss.zz                 8      0
+.rdata1                  4      0
+.sdata                   4      0
+Total                  947
+
+

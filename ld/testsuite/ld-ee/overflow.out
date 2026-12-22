@@ -1,0 +1,5 @@
+gprel.o: In function `_start':
+gprel.s:6: relocation truncated to fit: R_MIPS_GPREL16 far
+gprel.s:7: relocation truncated to fit: R_MIPS_GPREL16 far
+gprel.s:8: relocation truncated to fit: R_MIPS_GPREL16 farabs
+exit status 1

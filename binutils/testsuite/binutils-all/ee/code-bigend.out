@@ -1,0 +1,22 @@
+
+bigcode.o:     file format elf32-bigmips
+
+Disassembly of section .text:
+
+0000000000000000 <start>:
+   0:	3c020000 	lui	$v0,0x0
+   4:	78430000 	lq	$v1,0($v0)
+   8:	10430005 	beq	$v0,$v1,20 <near>
+   c:	70631808 	paddw	$v1,$v1,$v1
+  10:	0c000000 	jal	0 <start>
+  14:	4bc31068 	vadd.xyz	vf1,vf2,vf3
+  18:	1000fffb 	b	8 <start+0x8>
+  1c:	00000000 	nop
+
+0000000000000020 <near>:
+  20:	4a000038 	vcallms	0 <start>
+  24:	4a0003bf 	vwaitq
+	...
+  34:	08000008 	j	20 <near>
+  38:	7c430010 	sq	$v1,16($v0)
+	...

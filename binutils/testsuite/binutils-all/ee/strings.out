@@ -1,0 +1,24 @@
+     90 some text here
+    1a5 code.s
+    1ac start
+    1b2 near
+    1b8 start
+    1be data
+    1c3 near
+    1c8 extern
+    1cf micro
+    271 .symtab
+    279 .strtab
+    281 .shstrtab
+    28b .text
+    291 .rel.text
+    29b .data
+    2a1 .rel.data
+    2ab .bss
+    2b0 .reginfo
+    2b9 .mdebug
+    52d start
+    533 data
+    538 near
+    53d extern
+    544 micro

@@ -1,3 +1,11 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* ld-ee/ee.exp: New file.
+	* ld-ee/inputs.txt, ld-ee/tests.txt: New files: the objects and the
+	commands of the tests.
+	* ld-ee/*.s, ld-ee/*.t: New files: sources and linker scripts.
+	* ld-ee/*.out, ld-ee/*.x: New files: messages and output files.
+
 1999-03-05  Nick Clifton  <nickc@cygnus.com>
 
 	* ld-selective/selective.exp: Do not run tests for COFF or PE

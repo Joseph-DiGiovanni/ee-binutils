@@ -1,0 +1,23 @@
+main.o: __bss_start U         
+main.o: _gp U         
+main.o: _start T 0000000000000000
+main.o: bigcom C 0000000000000064
+main.o: func1 U         
+main.o: func2 U         
+main.o: jump r 000000000000000c
+main.o: localbig b 0000000000000010
+main.o: localbss b 0000000000000000
+main.o: small1 G 0000000000000000
+main.o: small2 G 0000000000000004
+main.o: smallcom C 0000000000000004
+main.o: str1 r 0000000000000000
+main.o: table D 0000000000000000
+main.o: weakdef W 0000000000000088
+main.o: weakundef U         
+func.o: bigcom C 0000000000000040
+func.o: func1 T 0000000000000000
+func.o: func2 T 0000000000000040
+func.o: smallcom C 0000000000000004
+func.o: static1 d 0000000000000000
+func.o: static2 b 0000000000000000
+func.o: weakdef U         

@@ -1,0 +1,9 @@
+uselib.o: In function `_start':
+uselib.s:4: undefined reference to `libf1'
+uselib.s:5: undefined reference to `nowhere'
+uselib.s:6: undefined reference to `nodata'
+uselib.s:6: undefined reference to `nodata'
+uselib.s:7: undefined reference to `nodata'
+uselib.s:7: undefined reference to `nodata'
+cxx.o(.text+0x8): undefined reference to `undef(double, float)'
+exit status 1

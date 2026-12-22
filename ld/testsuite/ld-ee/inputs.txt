@@ -1,0 +1,21 @@
+main.o main.s
+func.o func.s
+sect.o sect.s
+sect2.o sect2.s
+lib1.o lib1.s
+lib2.o lib2.s
+lib3.o lib3.s
+uselib.o uselib.s
+gprel.o gprel.s
+fardef.o fardef.s
+weak2.o weak2.s
+dup.o dup.s
+cxx.o cxx.s
+min.o min.s
+dvp.o dvp.s
+abs.o abs.s
+mips1.o mips1.s -mips1 -mcpu=4000
+mips4.o mips1.s -mips4
+r5400.o mips1.s -mcpu=5400
+bigend.o mips1.s -EB
+stabs.o func.s --gstabs

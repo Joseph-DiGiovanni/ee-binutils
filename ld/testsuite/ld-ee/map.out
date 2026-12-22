@@ -1,0 +1,398 @@
+
+Allocating common symbols
+Common symbol       size              file
+
+smallcom            0x4               main.o
+bigcom              0x64              main.o
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+*default*        0x0000000000000000 0xffffffffffffffff
+
+Linker script and memory map
+
+LOAD main.o
+LOAD func.o
+LOAD sect.o
+LOAD sect2.o
+                0x0000000000000000                _DYNAMIC_LINK=0x0
+                0x00000000a0020000                .=0xa0020000
+
+.interp
+ *(.interp)
+
+.reginfo        0x00000000a0020000       0x18
+ *(.reginfo)
+ .reginfo       0x00000000a0020000       0x18 main.o
+
+.hash
+ *(.hash)
+
+.dynsym
+ *(.dynsym)
+
+.dynstr
+ *(.dynstr)
+
+.gnu.version
+ *(.gnu.version)
+
+.gnu.version_d
+ *(.gnu.version_d)
+
+.gnu.version_r
+ *(.gnu.version_r)
+
+.rel.text
+ *(.rel.text)
+ *(.rel.text.*)
+ *(.rel.gnu.linkonce.t*)
+
+.rela.text
+ *(.rela.text)
+ *(.rela.text.*)
+ *(.rela.gnu.linkonce.t*)
+
+.rel.data
+ *(.rel.data)
+ *(.rel.data.*)
+ *(.rel.gnu.linkonce.d*)
+
+.rela.data
+ *(.rela.data)
+ *(.rela.data.*)
+ *(.rela.gnu.linkonce.d*)
+
+.rel.rodata
+ *(.rel.rodata)
+ *(.rel.rodata.*)
+ *(.rel.gnu.linkonce.r*)
+
+.rela.rodata
+ *(.rela.rodata)
+ *(.rela.rodata.*)
+ *(.rela.gnu.linkonce.r*)
+
+.rel.got
+ *(.rel.got)
+
+.rela.got
+ *(.rela.got)
+
+.rel.ctors
+ *(.rel.ctors)
+
+.rela.ctors
+ *(.rela.ctors)
+
+.rel.dtors
+ *(.rel.dtors)
+
+.rela.dtors
+ *(.rela.dtors)
+
+.rel.init
+ *(.rel.init)
+
+.rela.init
+ *(.rela.init)
+
+.rel.fini
+ *(.rel.fini)
+
+.rela.fini
+ *(.rela.fini)
+
+.rel.bss
+ *(.rel.bss)
+
+.rela.bss
+ *(.rela.bss)
+
+.rel.plt
+ *(.rel.plt)
+
+.rela.plt
+ *(.rela.plt)
+
+.init           0x00000000a0020000        0x8
+ *(.init)
+ .init          0x00000000a0020000        0x4 sect.o
+ .init          0x00000000a0020004        0x4 sect2.o
+
+.plt
+ *(.plt)
+
+.text           0x00000000a0020008      0x160
+                0x00000000a0020008                _ftext=.
+ *(.text)
+ .text          0x00000000a0020008       0x90 main.o
+                0x00000000a0020008                _start
+                0x00000000a0020090                weakdef
+ .text          0x00000000a0020098       0x6c func.o
+                0x00000000a0020098                func1
+                0x00000000a00200d8                func2
+ *(.text.*)
+ .text.c1       0x00000000a0020104        0x8 sect.o
+                0x00000000a0020104                c1
+ .text.c2       0x00000000a002010c        0x8 sect.o
+                0x00000000a002010c                c2
+ .text.c3       0x00000000a0020114       0x10 sect.o
+                0x00000000a0020114                c3
+ .text.unused   0x00000000a0020124       0x10 sect.o
+                0x00000000a0020124                unused
+ .text.d1       0x00000000a0020134        0x8 sect2.o
+                0x00000000a0020134                d1
+ .text.d2       0x00000000a002013c        0x8 sect2.o
+                0x00000000a002013c                d2
+ .text.d3       0x00000000a0020144       0x10 sect2.o
+                0x00000000a0020144                d3
+ .text.unused2  0x00000000a0020154       0x10 sect2.o
+                0x00000000a0020154                unused2
+ *(.stub)
+ *(.gnu.warning)
+ *(.gnu.linkonce.t*)
+ .gnu.linkonce.t.lo1
+                0x00000000a0020164        0x4 sect.o
+                0x00000000a0020164                lo1
+ *(.mips16.fn.*)
+ *(.mips16.call.*)
+                0x00000000a0020168                _etext=.
+                0x00000000a0020168                PROVIDE (etext, .)
+
+.fini           0x00000000a0020168        0x8
+ *(.fini)
+ .fini          0x00000000a0020168        0x4 sect.o
+ .fini          0x00000000a002016c        0x4 sect2.o
+
+.rodata         0x00000000a0020170       0x28
+ *(.rodata)
+ .rodata        0x00000000a0020170       0x1c main.o
+ *(.rodata.*)
+ .rodata.x      0x00000000a002018c        0x4 sect.o
+ .rodata.x      0x00000000a0020190        0x4 sect2.o
+ *(.gnu.linkonce.r*)
+ .gnu.linkonce.r.lo3
+                0x00000000a0020194        0x4 sect.o
+                0x00000000a0020194                lo3
+
+.rdata1         0x00000000a0020198        0x8
+ .rdata1        0x00000000a0020198        0x4 sect.o
+ .rdata1        0x00000000a002019c        0x4 sect2.o
+
+.rel.dyn        0x00000000a00201a0        0x0
+
+.rodata1
+ *(.rodata1)
+
+.eh_frame       0x00000000a00201a0       0x20
+ *(.eh_frame)
+ .eh_frame      0x00000000a00201a0       0x10 sect.o
+ .eh_frame      0x00000000a00201b0       0x10 sect2.o
+
+.gcc_except_table
+                0x00000000a00201c0        0x8
+ *(.gcc_except_table)
+ .gcc_except_table
+                0x00000000a00201c0        0x4 sect.o
+ .gcc_except_table
+                0x00000000a00201c4        0x4 sect2.o
+                0x00000000a00601c8                .=(ALIGN(0x40000)+(.&0x3ffff))
+
+.data           0x00000000a00601c8       0x5c
+                0x00000000a00601c8                _fdata=.
+ *(.data)
+ .data          0x00000000a00601c8       0x19 main.o
+                0x00000000a00601c8                table
+ *fill*         0x00000000a00601e1        0x3
+ .data          0x00000000a00601e4        0xc func.o
+ *(.data.*)
+ .data.dd       0x00000000a00601f0        0xc sect.o
+                0x00000000a00601f0                dd
+ .data.du       0x00000000a00601fc        0xc sect.o
+                0x00000000a00601fc                du
+ .data.ee       0x00000000a0060208        0xc sect2.o
+                0x00000000a0060208                ee
+ .data.eu       0x00000000a0060214        0xc sect2.o
+                0x00000000a0060214                eu
+ *(.gnu.linkonce.d*)
+ .gnu.linkonce.d.lo2
+                0x00000000a0060220        0x4 sect.o
+                0x00000000a0060220                lo2
+                0x00000000a0060224                __start_mysec=ALIGN(0x4)
+
+mysec           0x00000000a0060224       0x10
+ mysec          0x00000000a0060224        0x8 sect.o
+ mysec          0x00000000a006022c        0x8 sect2.o
+                0x00000000a0060234                __stop_mysec=.
+
+.data1
+ *(.data1)
+
+.ctors          0x00000000a0060234       0x18
+ *crtbegin.o(.ctors)
+ *(SORT(.ctors.*))
+ .ctors.00050   0x00000000a0060234        0x4 sect.o
+ .ctors.00050   0x00000000a0060238        0x4 sect2.o
+ .ctors.00100   0x00000000a006023c        0x4 sect.o
+ .ctors.00100   0x00000000a0060240        0x4 sect2.o
+ *(.ctors)
+ .ctors         0x00000000a0060244        0x4 sect.o
+ .ctors         0x00000000a0060248        0x4 sect2.o
+
+.dtors          0x00000000a006024c       0x10
+ *crtbegin.o(.dtors)
+ *(SORT(.dtors.*))
+ .dtors.00100   0x00000000a006024c        0x4 sect.o
+ .dtors.00100   0x00000000a0060250        0x4 sect2.o
+ *(.dtors)
+ .dtors         0x00000000a0060254        0x4 sect.o
+ .dtors         0x00000000a0060258        0x4 sect2.o
+                0x00000000a0068250                _gp=(ALIGN(0x10)+0x7ff0)
+
+.got
+ *(.got.plt)
+ *(.got)
+
+.dynamic
+ *(.dynamic)
+
+.sdata          0x00000000a006025c       0x10
+ *(.sdata)
+ .sdata         0x00000000a006025c        0x8 main.o
+                0x00000000a0060260                small2
+                0x00000000a006025c                small1
+ .sdata         0x00000000a0060264        0x4 sect.o
+ .sdata         0x00000000a0060268        0x4 sect2.o
+ *(.sdata.*)
+
+.lit8           0x00000000a006026c       0x10
+ *(.lit8)
+ .lit8          0x00000000a006026c        0x8 sect.o
+ .lit8          0x00000000a0060274        0x8 sect2.o
+
+.lit4           0x00000000a006027c        0xc
+ *(.lit4)
+ .lit4          0x00000000a006027c        0x4 main.o
+ .lit4          0x00000000a0060280        0x4 sect.o
+ .lit4          0x00000000a0060284        0x4 sect2.o
+                0x00000000a0060288                _edata=.
+                0x00000000a0060288                PROVIDE (edata, .)
+                0x00000000a0060288                __bss_start=.
+                0x00000000a0060288                _fbss=.
+
+.sbss           0x00000000a0060288        0x4
+ *(.sbss)
+ *(.scommon)
+ .scommon       0x00000000a0060288        0x4 main.o
+                                          0x0 (size before relaxing)
+                0x00000000a0060288                smallcom
+
+.bss            0x00000000a0060290      0x184
+ *(.dynbss)
+ *(.bss)
+ .bss           0x00000000a0060290       0xd8 main.o
+ *fill*         0x00000000a0060368        0x8
+ .bss           0x00000000a0060370       0x40 func.o
+ *(COMMON)
+ COMMON         0x00000000a00603b0       0x64 main.o
+                                          0x0 (size before relaxing)
+                0x00000000a00603b0                bigcom
+                0x00000000a0060414                .=ALIGN(0x4)
+
+.sbss.zz        0x00000000a0060414       0x10
+ .sbss.zz       0x00000000a0060414        0x8 sect.o
+ .sbss.zz       0x00000000a006041c        0x8 sect2.o
+                0x00000000a0060424                .=ALIGN(0x4)
+                0x00000000a0060424                _end=.
+                0x00000000a0060424                PROVIDE (end, .)
+
+.stab
+ *(.stab)
+
+.stabstr
+ *(.stabstr)
+
+.stab.excl
+ *(.stab.excl)
+
+.stab.exclstr
+ *(.stab.exclstr)
+
+.stab.index
+ *(.stab.index)
+
+.stab.indexstr
+ *(.stab.indexstr)
+
+.comment        0x0000000000000000       0x16
+ *(.comment)
+ .comment       0x0000000000000000        0xb sect.o
+ .comment       0x000000000000000b        0xb sect2.o
+
+.debug
+ *(.debug)
+
+.line
+ *(.line)
+
+.debug_srcinfo
+ *(.debug_srcinfo)
+
+.debug_sfnames
+ *(.debug_sfnames)
+
+.debug_aranges
+ *(.debug_aranges)
+
+.debug_pubnames
+ *(.debug_pubnames)
+
+.debug_info
+ *(.debug_info)
+
+.debug_abbrev
+ *(.debug_abbrev)
+
+.debug_line
+ *(.debug_line)
+
+.debug_frame
+ *(.debug_frame)
+
+.debug_str
+ *(.debug_str)
+
+.debug_loc
+ *(.debug_loc)
+
+.debug_macinfo
+ *(.debug_macinfo)
+
+.debug_weaknames
+ *(.debug_weaknames)
+
+.debug_funcnames
+ *(.debug_funcnames)
+
+.debug_typenames
+ *(.debug_typenames)
+
+.debug_varnames
+ *(.debug_varnames)
+
+.gptab.sdata
+ *(.gptab.data)
+ *(.gptab.sdata)
+
+.gptab.sbss
+ *(.gptab.bss)
+ *(.gptab.sbss)
+OUTPUT(map.tmp elf32-littlemips)
+
+.mdebug         0x00000000a0060424      0xaa0
+ .mdebug        0x00000000a0060424      0x348 main.o
+ .mdebug        0x00000000a006076c      0x250 func.o
+ .mdebug        0x00000000a00609bc      0x2e4 sect.o
+ .mdebug        0x00000000a0060ca0      0x2e8 sect2.o
