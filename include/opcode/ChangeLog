@@ -1,5 +1,9 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* mips.h (CPU_R5900): Define.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* mips.h (OPCODE_IS_MEMBER): Accept the MIPS32 instructions for
 	CPU_MIPS32 and CPU_MIPS64 and the MIPS64 ones for CPU_MIPS64
 	whatever the ISA is.

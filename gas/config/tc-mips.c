@@ -9776,7 +9776,7 @@ struct option md_longopts[] =
   {"no-mips3d", no_argument, NULL, OPTION_NO_MIPS3D},
 
 #ifdef OBJ_ELF
-#define OPTION_ELF_BASE    (OPTION_MD_BASE + 35)
+#define OPTION_ELF_BASE    (OPTION_MD_BASE + 37)
 #define OPTION_CALL_SHARED (OPTION_ELF_BASE + 0)
   {"KPIC",        no_argument, NULL, OPTION_CALL_SHARED},
   {"call_shared", no_argument, NULL, OPTION_CALL_SHARED},
@@ -9797,6 +9797,10 @@ struct option md_longopts[] =
 #define OPTION_NO_MDEBUG   (OPTION_ELF_BASE + 8)
   {"no-mdebug", no_argument, NULL, OPTION_NO_MDEBUG},
 #endif /* OBJ_ELF */
+#define OPTION_M5900 (OPTION_MD_BASE + 35)
+  {"m5900", no_argument, NULL, OPTION_M5900},
+#define OPTION_NO_M5900 (OPTION_MD_BASE + 36)
+  {"no-m5900", no_argument, NULL, OPTION_NO_M5900},
   {NULL, no_argument, NULL, 0}
 };
 size_t md_longopts_size = sizeof (md_longopts);
@@ -9983,6 +9987,18 @@ md_parse_option (c, arg)
       break;
 
     case OPTION_NO_M3900:
+      break;
+
+    case OPTION_M5900:
+      if ((mips_arch != CPU_UNKNOWN && mips_arch != CPU_R5900)
+	  || (mips_tune != CPU_UNKNOWN && mips_tune != CPU_R5900))
+        as_warn(_("A different -march= or -mtune= was already specified, "
+		  "they are now -m5900"));
+      mips_arch = CPU_R5900;
+      mips_tune = CPU_R5900;
+      break;
+
+    case OPTION_NO_M5900:
       break;
 
     case OPTION_MIPS16:
@@ -10244,6 +10260,7 @@ MIPS options:\n\
   show (stream, "5231", &column, &first);
   show (stream, "5261", &column, &first);
   show (stream, "5721", &column, &first);
+  show (stream, "5900", &column, &first);
   show (stream, "6000", &column, &first);
   show (stream, "8000", &column, &first);
   show (stream, "10000", &column, &first);
@@ -10262,6 +10279,7 @@ MIPS options:\n\
   show (stream, "4010", &column, &first);
   show (stream, "4100", &column, &first);
   show (stream, "4650", &column, &first);
+  show (stream, "5900", &column, &first);
   fputc ('\n', stream);
 
   fprintf (stream, _("\
@@ -10292,11 +10310,6 @@ MIPS options:\n\
   show (stream, "eabi", &column, &first);
 
   fputc ('\n', stream);
-
-  fprintf (stream, _("\
--32			create o32 ABI object file (default)\n\
--n32			create n32 ABI object file\n\
--64			create 64 ABI object file\n"));
 #endif
 }
 
@@ -13425,6 +13438,10 @@ static const struct mips_cpu_info mips_cpu_info_table[] =
   { "rm5721",         0,      ISA_MIPS4,      CPU_R5000, },
   { "r5k",            0,      ISA_MIPS4,      CPU_R5000, },
   { "r7000",          0,      ISA_MIPS4,      CPU_R5000, },
+
+  /* R5900 CPU */
+  { "R5900",          0,      ISA_MIPS3,      CPU_R5900, },
+  { "mips64r5900",    0,      ISA_MIPS3,      CPU_R5900, },
 
   /* Broadcom SB-1 CPU */
   { "SB-1",           0,      ISA_MIPS64,     CPU_SB1, },
