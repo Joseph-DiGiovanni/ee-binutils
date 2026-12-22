@@ -1814,7 +1814,8 @@ parse_stab_range_type (dhandle, info, typename, pp, typenums)
 	  else if (n3 == 0xffffffff)
 	    return debug_make_int_type (dhandle, 4, true);
 #ifdef BFD64
-	  else if (n3 == ((((bfd_vma) 0xffffffff) << 32) | 0xffffffff))
+	  /* Any other range counts as 64 bits, even one of 128.  */
+	  else
 	    return debug_make_int_type (dhandle, 8, true);
 #endif
 	}
@@ -1831,7 +1832,8 @@ parse_stab_range_type (dhandle, info, typename, pp, typenums)
 	  else if (n3 == 0x7fffffff)
 	    return debug_make_int_type (dhandle, 4, false);
 #ifdef BFD64
-	  else if (n3 == ((((bfd_vma) 0x7fffffff) << 32) | 0xffffffff))
+	  /* Likewise.  */
+	  else
 	    return debug_make_int_type (dhandle, 8, false);
 #endif
 	}
