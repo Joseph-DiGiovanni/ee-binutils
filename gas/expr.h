@@ -153,6 +153,10 @@ extern LITTLENUM_TYPE generic_bignum[];
 /* Number of littlenums in above.  */
 #define SIZE_OF_LARGE_NUMBER (20)
 
+/* Shifts in expressions take their count modulo 64, so that the result
+   does not depend on the compiler of the host.  */
+#define SHIFT_COUNT(count) ((int) ((count) & 63))
+
 typedef char operator_rankT;
 
 extern char get_symbol_end PARAMS ((void));
