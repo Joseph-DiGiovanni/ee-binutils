@@ -1,3 +1,8 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* itbl-lex.l: End a comment where input returns 0, too.
+	* itbl-parse.y (yyerror): Print "parse error" for "syntax error".
+
 2000-10-30  Hans-Peter Nilsson  <hp@bitrange.com>
 
 	* as.h (OPTION_MD_BASE): Bump to 190.

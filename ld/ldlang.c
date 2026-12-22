@@ -332,7 +332,7 @@ walk_wild (s, section, file, callback, data)
     {
       LANG_FOR_EACH_INPUT_STATEMENT (f)
 	{
-	  if (fnmatch (file, f->filename, FNM_FILE_NAME) == 0)
+	  if (fnmatch (file, f->filename, FNM_PATHNAME) == 0)
 	    walk_wild_file (s, section, f, callback, data);
 	}
     }

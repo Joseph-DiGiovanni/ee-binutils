@@ -1,3 +1,7 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* lib/gas-defs.exp (gas_finish): Close only a spawned assembler.
+
 2000-10-24  Diego Novillo  <dnovillo@cygnus.com>
 
 	* intel.s, intel.d: Add new tests for intel syntax.

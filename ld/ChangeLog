@@ -1,3 +1,10 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* ldlex.l (comment): End a comment where input returns 0, too.
+	(yy_input): Use YY_CURRENT_BUFFER.
+	* ldlang.c (walk_wild): Use FNM_PATHNAME, which the C library
+	declares without _GNU_SOURCE.
+
 2000-10-20  Jakub Jelinek  <jakub@redhat.com>
 
 	* emulparams/elf64_sparc.sh (TEXT_START_ADDR,
