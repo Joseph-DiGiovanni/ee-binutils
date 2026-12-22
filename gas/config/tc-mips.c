@@ -1658,6 +1658,122 @@ mips16_mark_labels ()
     }
 }
 
+/* The R5900 may run a loop of six instructions or fewer that is closed
+   by a branch only once or twice.  A branch that closes a loop of fewer
+   than R5900_SHORT_LOOP instructions, the branch and its delay slot
+   included, gets nops in front of it to make the loop that long.  */
+#define R5900_SHORT_LOOP 7
+
+/* Major opcodes and SPECIAL functions of the branches and jumps.  */
+#define OP_SPECIAL	0x00
+#define OP_REGIMM	0x01
+#define OP_J		0x02
+#define OP_BGTZ		0x07
+#define OP_COP1		0x11
+#define OP_COP2		0x12
+#define OP_BEQL		0x14
+#define OP_BGTZL	0x17
+#define FUNCT_JR	0x08
+#define FUNCT_JALR	0x09
+
+/* Whether INSN ends a short loop: a jump, a branch or any coprocessor 1
+   or 2 word whose rt field is that of a branch condition.  The rs field
+   of the latter is not looked at, so that a move from or to one of the
+   general registers 0 to 3 counts too.  */
+
+static int
+mips_r5900_branch_word (insn)
+     unsigned long insn;
+{
+  int op = (insn >> OP_SH_OP) & OP_MASK_OP;
+
+  switch (op)
+    {
+    case OP_SPECIAL:
+      return ((insn & OP_MASK_FUNCT) == FUNCT_JR
+	      || (insn & OP_MASK_FUNCT) == FUNCT_JALR);
+    case OP_REGIMM:
+      /* bltz, bgez, bltzl, bgezl and their forms with a link.  */
+      return (((insn >> OP_SH_RT) & OP_MASK_RT) & 0xc) == 0;
+    case OP_COP1:
+    case OP_COP2:
+      return ((insn >> OP_SH_RT) & OP_MASK_RT) < 4;
+    default:
+      return ((op >= OP_J && op <= OP_BGTZ)
+	      || (op >= OP_BEQL && op <= OP_BGTZL));
+    }
+}
+
+/* Return how many nops must precede the R5900 branch to the expression
+   EP so that the loop it closes is R5900_SHORT_LOOP instructions long,
+   or -1 if the branch does not close a short loop.  The loop runs from
+   the symbol of EP (its addend does not count) to the branch; what is
+   counted is the words in the fixed part of the frags between them,
+   except the nops of prev_nop_frag, which may still be removed.  A
+   loop which contains a branch word (mips_r5900_branch_word) is not a
+   short loop, and neither is a branch to a section symbol, to a symbol
+   which is not yet defined or to a symbol set to an expression.  From a
+   symbol in another section or subsection the words to the last frag of
+   that one count, less those before the symbol if it is in the last
+   frag.  */
+
+static int
+mips_r5900_loop_nops (ep)
+     expressionS *ep;
+{
+  symbolS *sym;
+  fragS *fragp;
+  valueT off;
+  valueT end;
+  int words;
+
+  if (ep->X_op == O_constant || ep->X_op == O_absent)
+    return -1;
+  sym = ep->X_add_symbol;
+  if (sym == NULL
+      || ! S_IS_DEFINED (sym)
+      || ! symbol_constant_p (sym)
+      || S_IS_COMMON (sym)
+      || S_GET_SEGMENT (sym) == absolute_section
+      || S_GET_SEGMENT (sym) == expr_section
+      || symbol_get_frag (sym) == &zero_address_frag)
+    return -1;
+
+  words = 0;
+  fragp = symbol_get_frag (sym);
+  off = S_GET_VALUE (sym);
+  for (;;)
+    {
+      end = fragp == frag_now ? (valueT) frag_now_fix () : fragp->fr_fix;
+      /* The last frag of another section has no size yet.  */
+      if (off > end)
+	words -= (off - end) / 4;
+      for (; off + 4 <= end; off += 4)
+	{
+	  unsigned long insn;
+
+	  insn = bfd_getl32 ((bfd_byte *) fragp->fr_literal + off);
+	  if (mips_r5900_branch_word (insn))
+	    return -1;
+	  ++words;
+	}
+      if (fragp == prev_nop_frag)
+	words -= prev_nop_frag_holds;
+      if (fragp == frag_now)
+	break;
+      fragp = fragp->fr_next;
+      if (fragp == NULL)
+	break;
+      off = 0;
+    }
+
+  /* A loop of exactly R5900_SHORT_LOOP instructions needs no nop, but
+     its branch still does not take the previous instruction into its
+     delay slot.  */
+  return (words <= R5900_SHORT_LOOP - 2
+	  ? R5900_SHORT_LOOP - 2 - words : -1);
+}
+
 /* Output an instruction.  PLACE is where to put the instruction; if
    it is NULL, this uses frag_more to get room.  IP is the instruction
    information.  ADDRESS_EXPR is an operand of the instruction to be
@@ -1675,10 +1791,28 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
   char *f;
   fixS *fixp[3];
   int nops = 0;
+  int loop_nops = -1;
 
   /* Mark instruction labels in mips16 mode.  */
   if (mips_opts.mips16)
     mips16_mark_labels ();
+
+  /* On the R5900 a branch closing a loop of fewer than
+     R5900_SHORT_LOOP instructions, counting the branch and its delay
+     slot, is preceded by enough nops to make the loop that long.  */
+  if (place == NULL
+      && mips_arch == CPU_R5900
+      && ! mips_opts.mips16
+      && address_expr != NULL
+      && (*reloc_type == BFD_RELOC_16_PCREL
+	  || *reloc_type == BFD_RELOC_16_PCREL_S2))
+    {
+      loop_nops = mips_r5900_loop_nops (address_expr);
+      /* In a noreorder section, only the nops mips_emit_delays has put
+	 in front of it can be used.  */
+      if (loop_nops > 0 && mips_opts.noreorder && prev_nop_frag == NULL)
+	as_bad (_("problematic short loop for Emotion Engine in noreorder section"));
+    }
 
   prev_pinfo = prev_insn.insn_mo->pinfo;
   pinfo = ip->insn_mo->pinfo;
@@ -1925,6 +2059,9 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
       if (prev_prev_nop && nops == 0)
 	++nops;
 
+      if (nops < loop_nops)
+	nops = loop_nops;
+
       /* If we are being given a nop instruction, don't bother with
 	 one of the nops we would otherwise output.  This will only
 	 happen when a nop instruction is used with mips_optimize set
@@ -1985,7 +2122,9 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	  /* We have a frag holding nops we may be able to remove.  If
              we don't need any nops, we can decrease the size of
              prev_nop_frag by the size of one instruction.  If we do
-             need some nops, we count them in prev_nops_required.  */
+             need some nops, we count them in prev_nops_required.  At
+             the second instruction we remove all the nops that are not
+             required.  */
 	  if (prev_nop_frag_since == 0)
 	    {
 	      if (nops == 0)
@@ -1995,16 +2134,28 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 		}
 	      else
 		prev_nop_frag_required += nops;
+
+	      /* A branch to where it stands loops over the nops.  */
+	      if (loop_nops == R5900_SHORT_LOOP - 2)
+		{
+		  symbol_set_frag (address_expr->X_add_symbol,
+				   prev_nop_frag);
+		  S_SET_VALUE (address_expr->X_add_symbol,
+			       (valueT) (prev_nop_frag->fr_fix
+					 - prev_nop_frag_holds * 4));
+		}
 	    }
 	  else
 	    {
-	      if (prev_prev_nop == 0)
-		{
-		  prev_nop_frag->fr_fix -= mips_opts.mips16 ? 2 : 4;
-		  --prev_nop_frag_holds;
-		}
-	      else
+	      if (prev_prev_nop != 0)
 		++prev_nop_frag_required;
+	      if (prev_nop_frag_holds > prev_nop_frag_required)
+		{
+		  prev_nop_frag->fr_fix -= ((prev_nop_frag_holds
+					     - prev_nop_frag_required)
+					    * (mips_opts.mips16 ? 2 : 4));
+		  prev_nop_frag_holds = prev_nop_frag_required;
+		}
 	    }
 
 	  if (prev_nop_frag_holds <= prev_nop_frag_required)
@@ -2343,6 +2494,8 @@ append_insn (place, ip, address_expr, reloc_type, unmatched_hi)
 	      /* If we had to emit any NOP instructions, then we
 		 already know we can not swap.  */
 	      || nops != 0
+	      /* Nor if we padded a short loop.  */
+	      || loop_nops >= 0
 	      /* If we don't even know the previous insn, we can not
 		 swap.  */
 	      || ! prev_insn_valid
@@ -2822,6 +2975,11 @@ mips_emit_delays (insns)
 	  if (! prev_prev_insn_unreordered)
 	    ++nops;
 	}
+
+      /* A noreorder section of the R5900 may start with a branch that
+	 closes a short loop.  Have enough nops ready in front of it.  */
+      if (insns && mips_arch == CPU_R5900)
+	nops = R5900_SHORT_LOOP - 2;
 
       if (nops > 0)
 	{
