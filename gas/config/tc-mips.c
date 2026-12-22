@@ -9699,6 +9699,8 @@ struct option md_longopts[] =
   {"m5900", no_argument, NULL, OPTION_M5900},
 #define OPTION_NO_M5900 (OPTION_MD_BASE + 31)
   {"no-m5900", no_argument, NULL, OPTION_NO_M5900},
+#define OPTION_SEMICOMM (OPTION_MD_BASE + 34)
+  {"semicomm", no_argument, NULL, OPTION_SEMICOMM},
 
   {NULL, no_argument, NULL, 0}
 };
@@ -9959,6 +9961,10 @@ md_parse_option (c, arg)
       break;
 
     case OPTION_NO_M5900:
+      break;
+
+    case OPTION_SEMICOMM:
+      /* A semicolon separates statements with or without it.  */
       break;
 
     case OPTION_MIPS16:

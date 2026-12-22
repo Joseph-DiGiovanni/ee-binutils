@@ -1,5 +1,10 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (md_longopts): Add --semicomm.
+	(md_parse_option): Ignore it.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* gasp.c (change_base): Copy the decimal point after a number and
 	the characters after it unchanged.
 
