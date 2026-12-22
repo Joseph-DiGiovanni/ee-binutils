@@ -70,6 +70,10 @@ extern int mips_do_align PARAMS ((int, const char *, int, int));
 #define TARGET_FORMAT mips_target_format()
 extern const char *mips_target_format PARAMS ((void));
 
+/* The R5900 has no NaNs and infinities.  */
+#define TC_LARGEST_EXPONENT_IS_NORMAL mips_largest_exponent_is_normal ()
+extern int mips_largest_exponent_is_normal PARAMS ((void));
+
 struct mips_cl_insn
 {
   unsigned long insn_opcode;

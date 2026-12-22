@@ -1,5 +1,13 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/atof-ieee.c (TC_LARGEST_EXPONENT_IS_NORMAL): Default to 0.
+	(gen_to_words): If it is nonzero, warn about NaNs and infinities and
+	accept numbers with the largest exponent.
+	* config/tc-mips.h (TC_LARGEST_EXPONENT_IS_NORMAL): Define.
+	* config/tc-mips.c (mips_largest_exponent_is_normal): New function.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (mips_cpu_to_str): Handle CPU_R5900.
 	(md_begin): Handle the r5900 target CPU, with ISA III.
 	(md_longopts): Add -m5900 and -no-m5900.
