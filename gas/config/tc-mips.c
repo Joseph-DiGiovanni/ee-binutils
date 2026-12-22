@@ -10476,7 +10476,7 @@ struct option md_longopts[] =
 #define OPTION_NO_MIPS3D (OPTION_MD_BASE + 34)
   {"no-mips3d", no_argument, NULL, OPTION_NO_MIPS3D},
 #ifdef OBJ_ELF
-#define OPTION_ELF_BASE    (OPTION_MD_BASE + 39)
+#define OPTION_ELF_BASE    (OPTION_MD_BASE + 40)
 #define OPTION_CALL_SHARED (OPTION_ELF_BASE + 0)
   {"KPIC",        no_argument, NULL, OPTION_CALL_SHARED},
   {"call_shared", no_argument, NULL, OPTION_CALL_SHARED},
@@ -10505,6 +10505,8 @@ struct option md_longopts[] =
   {"m5900", no_argument, NULL, OPTION_M5900},
 #define OPTION_NO_M5900 (OPTION_MD_BASE + 36)
   {"no-m5900", no_argument, NULL, OPTION_NO_M5900},
+#define OPTION_SEMICOMM (OPTION_MD_BASE + 39)
+  {"semicomm", no_argument, NULL, OPTION_SEMICOMM},
   {NULL, no_argument, NULL, 0}
 };
 size_t md_longopts_size = sizeof (md_longopts);
@@ -10715,6 +10717,10 @@ md_parse_option (c, arg)
       break;
 
     case OPTION_NO_M5900:
+      break;
+
+    case OPTION_SEMICOMM:
+      /* A semicolon separates statements with or without it.  */
       break;
 
     case OPTION_MIPS16:
