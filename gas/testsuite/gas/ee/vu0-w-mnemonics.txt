@@ -1,0 +1,13 @@
+vadd.w vf1,vf2,vf3
+vadd.w vf1w,vf2w,vf3w
+vadd.w vf1,vf2,vf3x
+vadd.w vf1,vf2,I
+vadd.w $2,$3,$4
+vadd.x $2,$3,$4
+vsub.w vf1,vf2,vf3
+vsub.w $2,$3,$4
+vmul.w vf1,vf2,vf3
+vmul.w $2,$3,$4
+vmaxx.w vf1,vf2,vf3x
+vmaxx.w vf1,vf2,vf3y
+vmaxx.w $2,$3,$4

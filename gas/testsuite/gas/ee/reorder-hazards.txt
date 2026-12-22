@@ -1,0 +1,104 @@
+lw $2,0($4);addu $3,$2,$2
+mtc1 $2,$f0;add.s $f1,$f0,$f0
+mfc1 $2,$f0;addu $3,$2,$2
+lwc1 $f0,0($4);add.s $f1,$f0,$f0
+l.s $f0,0($4);add.s $f1,$f0,$f0
+ctc1 $2,$31;bc1t 1f;nop;1:
+c.lt.s $f0,$f1;bc1t 1f;nop;1:
+c.lt.s $f0,$f1;nop;bc1t 1f;nop;1:
+mfhi $2;mult $3,$4
+mfhi $2;addu $5,$6,$7;mult $3,$4
+mflo $2;div $0,$3,$4
+mflo $2;mult $2,$3,$4
+mfhi1 $2;mult1 $3,$4
+mflo1 $2;mult1 $3,$4
+mflo1 $2;mult $3,$4
+mflo $2;mult1 $3,$4
+mfhi $2;mthi $3
+mflo $2;mtlo $3
+pmfhi $2;mult $3,$4
+mfhi $2;pmthi $3
+mflo $2;madd $3,$4
+mflo $2;madd1 $3,$4
+mflo $2;pmaddw $2,$3,$4
+mult $3,$4;mflo $2
+mfc0 $2,$12;addu $3,$2,$2
+mtc0 $2,$12;addu $3,$2,$2
+qmtc2 $2,vf1;vadd.xyzw vf2,vf1,vf1
+qmfc2 $2,vf1;addu $3,$2,$2
+lqc2 vf1,0($4);vadd.xyzw vf2,vf1,vf1
+cfc2 $2,$vi1;addu $3,$2,$2
+ctc2 $2,$vi1;vadd.xyzw vf2,vf1,vf1
+lq $2,0($4);addu $3,$2,$2
+ld $2,0($4);addu $3,$2,$2
+lw $2,0($4);jr $2
+lw $2,0($4);beq $2,$0,1f;nop;1:
+addu $2,$3,$4;jr $31
+addu $2,$3,$4;beq $5,$0,1f;1:
+addu $2,$3,$4;b 1f;1:
+lw $2,0($4);jal foo
+sync;jr $31
+sync.p;jr $31
+mult $3,$4;jr $31
+mfhi $3;jr $31
+mtc1 $3,$f0;jr $31
+c.lt.s $f0,$f1;jr $31
+lwc1 $f0,0($4);jr $31
+swc1 $f0,0($4);jr $31
+nop;jr $31
+lui $2,0x1234;jr $31
+mtc0 $2,$12
+mtc0 $2,$12;addu $3,$2,$2
+mtc0 $2,$12;addu $3,$2,$2;addu $3,$2,$2
+ctc1 $2,$31
+ctc1 $2,$31;addu $3,$2,$2
+ctc2 $2,$vi1
+ctc2 $2,$vi1;addu $3,$2,$2
+c.lt.s $f0,$f1
+c.lt.s $f0,$f1;addu $3,$2,$2
+mtc1 $2,$f0
+mtc1 $2,$f0;addu $3,$2,$2
+mfhi $2
+mfhi $2;addu $3,$2,$2
+lw $2,0($4)
+lwc1 $f0,0($4)
+dmtc0 $2,$12;addu $3,$2,$2
+cfc1 $2,$31;addu $3,$2,$2
+mfc0 $2,$12;addu $3,$2,$2
+qmtc2 $2,vf1;addu $3,$2,$2
+mtc2 $2,$3;addu $3,$2,$2
+ctc0 $2,$3;addu $3,$2,$2
+mtc0 $2,$12;mfc0 $3,$12
+mtc0 $2,$12;tlbwi
+mtc0 $2,$12;bc0f 1f;nop;1:
+mtc0 $2,$12;addu $3,$2,$2;bc0f 1f;nop;1:
+ctc1 $2,$31;addu $3,$2,$2;bc1f 1f;nop;1:
+mtc0 $2,$12;addu $3,$2,$2;jr $31
+c.lt.s $f0,$f1;.set noreorder;bc1t 1f;nop;1:;.set reorder
+c.lt.s $f0,$f1;.set noreorder;bc1tl 1f;nop;1:;.set reorder
+c.lt.s $f0,$f1;.set noreorder;nop;bc1t 1f;nop;1:;.set reorder
+mtc1 $2,$f0;.set noreorder;add.s $f1,$f0,$f0;.set reorder
+ctc1 $2,$31;.set noreorder;bc1t 1f;nop;1:;.set reorder
+c.lt.s $f0,$f1;.set noreorder;addu $2,$2,$2;.set reorder
+mtc0 $2,$12;.set noreorder;mfc0 $2,$12;.set reorder
+lw $2,0($4);.set noreorder;addu $3,$2,$2;.set reorder
+mfhi $2;.set noreorder;mult $3,$4;.set reorder
+mflo $2;.set noreorder;addu $5,$6,$7;div $0,$3,$4;.set reorder
+lwc1 $f0,0($4);.set noreorder;add.s $f1,$f0,$f0;.set reorder
+lwc1 $f0,0($4)
+mfc1 $2,$f0;.set noreorder;addu $3,$2,$2;.set reorder
+mflo $2;addu $3,$3,$3
+mult $3,$4
+mult $3,$4;mflo $2;mult $5,$6
+lw $2,0($4);addu $5,$6,$7;.set noreorder;addu $3,$2,$2;.set reorder
+mfhi $2;mtlo $3
+mflo $2;mthi $3
+mfhi $2;mflo $3
+mfhi $2;nop
+mfhi $2;lw $3,0($4)
+mfhi $2;mult $3,$4;addu $5,$5,$5
+mfhi $2;addu $5,$5,$5;addu $6,$6,$6
+mult $3,$4;addu $5,$5,$5
+mfhi $2;div $0,$3,$4
+mfhi $2;mtc1 $3,$f0
+mfhi $2;mul $3,$4,$5

@@ -1,0 +1,3 @@
+pmthi                                    =>   {Error: Instruction pmthi requires absolute expression | Error: illegal operands `pmthi'}
+pmthl.lw                                 =>   {Error: Instruction pmthl.lw requires absolute expression | Error: illegal operands `pmthl.lw'}
+pmtlo                                    =>   {Error: Instruction pmtlo requires absolute expression | Error: illegal operands `pmtlo'}

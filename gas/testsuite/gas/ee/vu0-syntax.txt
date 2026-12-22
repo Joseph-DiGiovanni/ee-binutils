@@ -1,0 +1,101 @@
+vadd.x vf1,vf2,vf3
+vadd.y vf1,vf2,vf3
+vadd.z vf1,vf2,vf3
+vadd.w vf1,vf2,vf3
+vadd.xy vf1,vf2,vf3
+vadd.xz vf1,vf2,vf3
+vadd.xw vf1,vf2,vf3
+vadd.yz vf1,vf2,vf3
+vadd.yw vf1,vf2,vf3
+vadd.zw vf1,vf2,vf3
+vadd.xyz vf1,vf2,vf3
+vadd.xyw vf1,vf2,vf3
+vadd.xzw vf1,vf2,vf3
+vadd.yzw vf1,vf2,vf3
+vadd.yx vf1,vf2,vf3
+vadd.wzyx vf1,vf2,vf3
+vadd.xx vf1,vf2,vf3
+vadd.XYZW vf1,vf2,vf3
+vadd. vf1,vf2,vf3
+vadd.q vf1,vf2,vf3
+vadd.xyzw	vf1,vf2,vf3
+vadd.xyzw  vf1,vf2,vf3
+vadd.xyzw vf1 , vf2 , vf3
+vadd.xyzw vf1,  vf2,vf3
+vadd.xyzwvf1,vf2,vf3
+vadd .xyzw vf1,vf2,vf3
+vadd.xyzw VF1,VF2,VF3
+vadd.xyzw $VF1,$VF2,$VF3
+vadd.xyzw vf01,vf02,vf03
+vadd.xyzw vf31,vf30,vf29
+vadd.xyzw vf32,vf2,vf3
+vadd.xyzw vf1xyzw,vf2,vf3
+vadd.xyzw vf1xy,vf2,vf3
+vadd.xy vf1xy,vf2xy,vf3xy
+vadd.xy vf1yx,vf2,vf3
+vadd.xy vf1x,vf2,vf3
+vadd.x vf1xyzw,vf2,vf3
+vadd.xyzw vf1,vf2,vf3x
+vadd vf1xy,vf2,vf3
+vadd vf1,vf2
+vadd vf1,vf2,vf3,vf4
+vadd vf1,vf2,$3
+vadd $1,$2,$3
+vaddx.xyzw vf1,vf2,vf3x
+vaddx.xyzw vf1,vf2,vf3
+vaddx.xyzw vf1,vf2,vf3y
+vaddx.xyzw vf1,vf2,$vf3x
+vaddx.xyzw vf1,vf2,vf3X
+vaddx.xyzw vf1,vf2,vf3xy
+vaddx.x vf1,vf2,vf3x
+vaddx vf1,vf2,vf3x
+vaddw.x vf1,vf0,vf0w
+vaddw.x vf1,vf0,vf0
+vaddy.x vf1, vf1, vf1y
+vadda.xyzw ACC,vf2,vf3
+vadda.xyzw ACCxyzw,vf2,vf3
+vadda.x ACCx,vf2,vf3
+vadda.x ACCxy,vf2,vf3
+vadda.xyzw ACC ,vf2,vf3
+vadda ACC,vf2,vf3
+vadda.xyzw vf1,vf2,vf3
+vaddax.y ACC, vf11, vf11x
+vaddax.y ACC, vf11, vf11
+vmaddax.xyzw ACC, vf1, vf5x
+vaddq.x vf1,vf0,Q
+vaddq.x vf1,vf0,Q 
+vaddq.x vf1,vf0,Qx
+vaddi.x vf1,vf0,I
+vaddi.x vf1,vf0,$I
+vaddi.x vf1,vf0,i
+vmulq.xyzw vf1, vf11, Q
+vaddaq.xyzw ACC,vf1,Q
+vaddai.xyzw ACC,vf1,I
+vmaxi.xyzw vf1,vf2,I
+vminii.xyzw vf1,vf2,I
+vmini.xyz vf1, vf1, vf2
+vmax.xyz vf1, vf1, vf2
+vmaxw.xyzw vf1, vf0, vf0w
+vminiw.xyzw vf1, vf0, vf0w
+vmove vf1,vf4
+vmove.xyzw vf1, vf4
+vmove.x vf1, vf4
+vmr32.xyzw vf1,vf2
+vabs.xyzw vf1,vf2
+vftoi0.xyzw vf1,vf2
+vftoi4 vf1,vf2
+vitof12.xy vf1,vf2
+vitof15.xyzw vf1,vf2
+vmul.xy vf1, vf1, vf1
+vopmula.xyz ACC,vf1,vf2
+vopmula ACC,vf1,vf2
+vopmula.xyzw ACC,vf1,vf2
+vopmula.xyz ACCxyz,vf1xyz,vf2xyz
+vopmsub.xyz vf3,vf1,vf2
+vopmsub vf3,vf1,vf2
+vopmsub.xy vf3,vf1,vf2
+vclipw.xyz vf1,vf2w
+vclipw vf1,vf2w
+vclipw.xyz vf1xyz,vf2w
+vclipw.xyz vf1,vf2
+vclipw.xyzw vf1,vf2w

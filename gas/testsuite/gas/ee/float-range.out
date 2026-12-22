@@ -1,0 +1,4 @@
+.float 3.5e38                            => 7f83a7c6
+.float -3.5e38                           => ff83a7c6
+.float 6.8e38                            => 7fffc99e
+.double 1.8e308                          => 9221015d 7ff00541

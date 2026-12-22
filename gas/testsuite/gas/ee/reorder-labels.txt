@@ -1,0 +1,11 @@
+mflo $16;1:;mult $2,$3;.word 1b
+mflo $16;1:;li $16,0;2:;mult $2,$3;3:;.word 1b,2b,3b
+mfhi $2;1:;2:;mult $4,$5;.word 1b,2b
+mfhi $2;1:;.align 3;2:;mult $3,$4;.word 1b,2b
+mtc0 $2,$3;1:;mfc0 $2,$3;2:;.word 1b,2b
+c.lt.s $f0,$f2;1:;bc1t 1b;2:;.word 1b,2b
+lw $2,0($3);1:;.set noreorder;addu $2,$2,1;.set reorder;.word 1b
+1:;addu $2,$2,1;2:;.align 3;bne $2,$3,1b;.word 1b,2b
+1:;addu $2,$2,1;.align 3;2:;bne $2,$3,1b;.word 1b,2b
+1:;addu $2,$2,1;2:;.align 4;3:;bne $2,$3,1b;.word 1b,2b,3b
+.set mips16;mflo $16;1:;b 2f;li $16,0;2:;.set nomips16;.align 2;.word 1b,2b

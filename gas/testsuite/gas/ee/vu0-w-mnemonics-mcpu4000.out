@@ -1,0 +1,13 @@
+vadd.w vf1,vf2,vf3                       =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `vadd.w'}
+vadd.w vf1w,vf2w,vf3w                    =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `vadd.w'}
+vadd.w vf1,vf2,vf3x                      =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `vadd.w'}
+vadd.w vf1,vf2,I                         =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `vadd.w'}
+vadd.w $2,$3,$4                          =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `vadd.w'}
+vadd.x $2,$3,$4                          =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `vadd'}
+vsub.w vf1,vf2,vf3                       =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `vsub.w'}
+vsub.w $2,$3,$4                          =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `vsub.w'}
+vmul.w vf1,vf2,vf3                       =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `vmul.w'}
+vmul.w $2,$3,$4                          =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `vmul.w'}
+vmaxx.w vf1,vf2,vf3x                     =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `vmaxx.w'}
+vmaxx.w vf1,vf2,vf3y                     =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `vmaxx.w'}
+vmaxx.w $2,$3,$4                         =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `vmaxx.w'}
