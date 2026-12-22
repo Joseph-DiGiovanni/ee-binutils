@@ -7098,55 +7098,53 @@ macro2 (ip)
     ulh:
       if (offset_expr.X_add_number >= 0x7fff)
 	as_bad (_("operand overflow"));
-      /* avoid load delay */
-      if (! target_big_endian)
-	offset_expr.X_add_number += 1;
-      macro_build ((char *) NULL, &icnt, &offset_expr, s, "t,o(b)", treg,
+      macro_build ((char *) NULL, &icnt, &offset_expr,
+		   target_big_endian ? "lbu" : s, "t,o(b)", AT,
 		   (int) BFD_RELOC_LO16, breg);
-      if (! target_big_endian)
-	offset_expr.X_add_number -= 1;
-      else
-	offset_expr.X_add_number += 1;
-      macro_build ((char *) NULL, &icnt, &offset_expr, "lbu", "t,o(b)", AT,
+      offset_expr.X_add_number += 1;
+      macro_build ((char *) NULL, &icnt, &offset_expr,
+		   target_big_endian ? s : "lbu", "t,o(b)", treg,
 		   (int) BFD_RELOC_LO16, breg);
       macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "sll", "d,w,<",
-		   treg, treg, 8);
+		   AT, AT, 8);
       macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "or", "d,v,t",
 		   treg, treg, AT);
       break;
 
     case M_ULD:
-      s = "ldl";
-      s2 = "ldr";
+      s = target_big_endian ? "ldl" : "ldr";
+      s2 = target_big_endian ? "ldr" : "ldl";
       off = 7;
       goto ulw;
     case M_ULW:
-      s = "lwl";
-      s2 = "lwr";
+      s = target_big_endian ? "lwl" : "lwr";
+      s2 = target_big_endian ? "lwr" : "lwl";
       off = 3;
     ulw:
       if (offset_expr.X_add_number >= 0x8000 - off)
 	as_bad (_("operand overflow"));
-      if (! target_big_endian)
-	offset_expr.X_add_number += off;
+      /* The first load would change the base register.  */
+      if (treg == breg && breg != 0)
+	{
+	  macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "move",
+		       "d,s", AT, breg);
+	  breg = AT;
+	}
       macro_build ((char *) NULL, &icnt, &offset_expr, s, "t,o(b)", treg,
 		   (int) BFD_RELOC_LO16, breg);
-      if (! target_big_endian)
-	offset_expr.X_add_number -= off;
-      else
-	offset_expr.X_add_number += off;
+      offset_expr.X_add_number += off;
       macro_build ((char *) NULL, &icnt, &offset_expr, s2, "t,o(b)", treg,
 		   (int) BFD_RELOC_LO16, breg);
       return;
 
     case M_ULD_A:
-      s = "ldl";
-      s2 = "ldr";
+      s = target_big_endian ? "ldl" : "ldr";
+      s2 = target_big_endian ? "ldr" : "ldl";
       off = 7;
       goto ulwa;
     case M_ULW_A:
-      s = "lwl";
-      s2 = "lwr";
+      s = target_big_endian ? "lwl" : "lwr";
+      s2 = target_big_endian ? "lwr" : "lwl";
       off = 3;
     ulwa:
       used_at = 1;
@@ -7155,16 +7153,10 @@ macro2 (ip)
 	macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
 		     HAVE_32BIT_ADDRESSES ? "addu" : "daddu",
 		     "d,v,t", AT, AT, breg);
-      if (! target_big_endian)
-	expr1.X_add_number = off;
-      else
-	expr1.X_add_number = 0;
+      expr1.X_add_number = 0;
       macro_build ((char *) NULL, &icnt, &expr1, s, "t,o(b)", treg,
 		   (int) BFD_RELOC_LO16, AT);
-      if (! target_big_endian)
-	expr1.X_add_number = 0;
-      else
-	expr1.X_add_number = off;
+      expr1.X_add_number = off;
       macro_build ((char *) NULL, &icnt, &expr1, s2, "t,o(b)", treg,
 		   (int) BFD_RELOC_LO16, AT);
       break;
@@ -7177,16 +7169,14 @@ macro2 (ip)
 	macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
 		     HAVE_32BIT_ADDRESSES ? "addu" : "daddu",
 		     "d,v,t", AT, AT, breg);
-      if (target_big_endian)
-	expr1.X_add_number = 0;
+      s = mask == M_ULH_A ? "lb" : "lbu";
+      expr1.X_add_number = 0;
       macro_build ((char *) NULL, &icnt, &expr1,
-		   mask == M_ULH_A ? "lb" : "lbu", "t,o(b)", treg,
+		   target_big_endian ? s : "lbu", "t,o(b)", treg,
 		   (int) BFD_RELOC_LO16, AT);
-      if (target_big_endian)
-	expr1.X_add_number = 1;
-      else
-	expr1.X_add_number = 0;
-      macro_build ((char *) NULL, &icnt, &expr1, "lbu", "t,o(b)", AT,
+      expr1.X_add_number = 1;
+      macro_build ((char *) NULL, &icnt, &expr1,
+		   target_big_endian ? "lbu" : s, "t,o(b)", AT,
 		   (int) BFD_RELOC_LO16, AT);
       macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "sll", "d,w,<",
 		   treg, treg, 8);
@@ -7197,52 +7187,47 @@ macro2 (ip)
     case M_USH:
       if (offset_expr.X_add_number >= 0x7fff)
 	as_bad (_("operand overflow"));
-      if (target_big_endian)
-	offset_expr.X_add_number += 1;
-      macro_build ((char *) NULL, &icnt, &offset_expr, "sb", "t,o(b)", treg,
-		   (int) BFD_RELOC_LO16, breg);
+      if (! target_big_endian)
+	macro_build ((char *) NULL, &icnt, &offset_expr, "sb", "t,o(b)", treg,
+		     (int) BFD_RELOC_LO16, breg);
       macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "srl", "d,w,<",
 		   AT, treg, 8);
       if (target_big_endian)
-	offset_expr.X_add_number -= 1;
-      else
-	offset_expr.X_add_number += 1;
-      macro_build ((char *) NULL, &icnt, &offset_expr, "sb", "t,o(b)", AT,
+	macro_build ((char *) NULL, &icnt, &offset_expr, "sb", "t,o(b)", AT,
+		     (int) BFD_RELOC_LO16, breg);
+      offset_expr.X_add_number += 1;
+      macro_build ((char *) NULL, &icnt, &offset_expr, "sb", "t,o(b)",
+		   target_big_endian ? treg : AT,
 		   (int) BFD_RELOC_LO16, breg);
       break;
 
     case M_USD:
-      s = "sdl";
-      s2 = "sdr";
+      s = target_big_endian ? "sdl" : "sdr";
+      s2 = target_big_endian ? "sdr" : "sdl";
       off = 7;
       goto usw;
     case M_USW:
-      s = "swl";
-      s2 = "swr";
+      s = target_big_endian ? "swl" : "swr";
+      s2 = target_big_endian ? "swr" : "swl";
       off = 3;
     usw:
       if (offset_expr.X_add_number >= 0x8000 - off)
 	as_bad (_("operand overflow"));
-      if (! target_big_endian)
-	offset_expr.X_add_number += off;
       macro_build ((char *) NULL, &icnt, &offset_expr, s, "t,o(b)", treg,
 		   (int) BFD_RELOC_LO16, breg);
-      if (! target_big_endian)
-	offset_expr.X_add_number -= off;
-      else
-	offset_expr.X_add_number += off;
+      offset_expr.X_add_number += off;
       macro_build ((char *) NULL, &icnt, &offset_expr, s2, "t,o(b)", treg,
 		   (int) BFD_RELOC_LO16, breg);
       return;
 
     case M_USD_A:
-      s = "sdl";
-      s2 = "sdr";
+      s = target_big_endian ? "sdl" : "sdr";
+      s2 = target_big_endian ? "sdr" : "sdl";
       off = 7;
       goto uswa;
     case M_USW_A:
-      s = "swl";
-      s2 = "swr";
+      s = target_big_endian ? "swl" : "swr";
+      s2 = target_big_endian ? "swr" : "swl";
       off = 3;
     uswa:
       used_at = 1;
@@ -7251,16 +7236,10 @@ macro2 (ip)
 	macro_build ((char *) NULL, &icnt, (expressionS *) NULL,
 		     HAVE_32BIT_ADDRESSES ? "addu" : "daddu",
 		     "d,v,t", AT, AT, breg);
-      if (! target_big_endian)
-	expr1.X_add_number = off;
-      else
-	expr1.X_add_number = 0;
+      expr1.X_add_number = 0;
       macro_build ((char *) NULL, &icnt, &expr1, s, "t,o(b)", treg,
 		   (int) BFD_RELOC_LO16, AT);
-      if (! target_big_endian)
-	expr1.X_add_number = 0;
-      else
-	expr1.X_add_number = off;
+      expr1.X_add_number = off;
       macro_build ((char *) NULL, &icnt, &expr1, s2, "t,o(b)", treg,
 		   (int) BFD_RELOC_LO16, AT);
       break;

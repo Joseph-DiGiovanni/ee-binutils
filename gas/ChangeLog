@@ -1,5 +1,12 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (macro2) [M_ULH, M_ULHU, M_ULD, M_ULW, M_ULD_A]
+	[M_ULW_A, M_ULH_A, M_ULHU_A, M_USH, M_USD, M_USW, M_USD_A]
+	[M_USW_A]: Access the lower address first.
+	[M_ULD, M_ULW]: Copy a base register that is loaded to $at.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (nopic_need_relax): Do not return early if
 	g_switch_value is zero.
 
