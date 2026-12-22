@@ -1,5 +1,14 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* dwarf2dbg.c (loc_directive_used): New.
+	(dwarf2_directive_loc): Set it.
+	(dwarf2_where): Use the line of the last .loc directive if it is
+	set.
+	(dwarf2_gen_line_info): Do not skip an entry with the line of the
+	one before.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	2002-06-14  H.J. Lu  <hjl@gnu.org>
 	            Daniel Jacobowitz  <drow@mvista.com>
 	* dwarf2dbg.h (dwarf2_directive_file): Return char *.

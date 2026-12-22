@@ -135,6 +135,10 @@ static unsigned int files_allocated;
    doing work when there's nothing to do.  */
 static boolean loc_directive_seen;
 
+/* TRUE once any .loc directive has been seen.  From then on the lines
+   are those of the .loc directives, not of the assembler file.  */
+static boolean loc_directive_used;
+
 /* Current location as indicated by the most recent .loc directive.  */
 static struct dwarf2_line_info current;
 
@@ -230,19 +234,10 @@ dwarf2_gen_line_info (ofs, loc)
 {
   struct line_subseg *ss;
   struct line_entry *e;
-  static unsigned int line = -1;
-  static unsigned int filenum = -1;
 
   /* Early out for as-yet incomplete location information.  */
   if (loc->filenum == 0 || loc->line == 0)
     return;
-
-  /* Don't emit sequences of line symbols for the same line. */
-  if (line == loc->line && filenum == loc->filenum)
-    return;
-
-  line = loc->line;
-  filenum = loc->filenum;
 
   e = (struct line_entry *) xmalloc (sizeof (*e));
   e->next = NULL;
@@ -259,7 +254,7 @@ void
 dwarf2_where (line)
      struct dwarf2_line_info *line;
 {
-  if (debug_type == DEBUG_DWARF2)
+  if (debug_type == DEBUG_DWARF2 && ! loc_directive_used)
     {
       char *filename;
       as_where (&filename, &line->line);
@@ -413,6 +408,7 @@ dwarf2_directive_loc (dummy)
   current.flags = DWARF2_FLAG_BEGIN_STMT;
 
   loc_directive_seen = true;
+  loc_directive_used = true;
 
 #ifndef NO_LISTING
   if (listing)
