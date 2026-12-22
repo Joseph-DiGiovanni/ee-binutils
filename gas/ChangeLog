@@ -1,5 +1,11 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* expr.h (SHIFT_COUNT): Define.
+	* expr.c (expr): Use it for shifts.
+	* symbols.c (resolve_symbol_value): Likewise.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (R5900_SHORT_LOOP, OP_SPECIAL, OP_REGIMM)
 	(OP_J, OP_BGTZ, OP_COP1, OP_COP2, OP_BEQL, OP_BGTZL, FUNCT_JR)
 	(FUNCT_JALR): Define.
