@@ -1,0 +1,17 @@
+ctc2 $4,$vi3                             => 48c41800
+ctc2 $4,$vi31                            => 48c4f800
+ctc2 $4,$vi32                            =>   {Error: Invalid vu interger register number (32)}
+ctc2 $4,vi3                              => 48c41800
+ctc2 $4,$VI3                             => 48c41800
+ctc2 $4,$vix                             =>   {Error: Invalid vu interger register number (72)}
+ctc2 $4,$vi-1                            =>   {Error: Invalid vu interger register number (-29)}
+ctc2 $4,$vi 3                            =>   {Error: Invalid vu interger register number (-157)}
+ctc2 $4,$viA                             => 48c48800
+ctc2 $4,$viB1                            =>   {Error: Invalid vu interger register number (181)}
+ctc2 $4,$vi/5                            =>   {Error: Invalid vu interger register number (-5)}
+ctc2 $4,$vi                              =>   {Error: Invalid vu interger register number (-48) | Error: illegal operands `ctc2'}
+cfc2 $4,$viA                             => 48448800
+cfc2.i $4,$vi.                           =>   {Error: Invalid vu interger register number (-2)}
+ctc2.ni $4,$vi:                          => 48c45000
+viaddi $viA,$vi2,3                       =>   {Error: illegal operands `viaddi $viA,$vi2,3'}
+vadd.x $vf1,$vfA,$vf2                    =>   {Error: illegal operands `vadd'}

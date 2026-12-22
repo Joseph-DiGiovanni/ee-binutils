@@ -1,0 +1,8 @@
+b 1f;li $2,0x12345678;1:                 => 10000002 3c021234 34425678  {Warning: Macro instruction expanded into multiple instructions in a branch delay slot}
+b 1f;li $2,5;1:                          => 10000001 24020005
+b 1f;li $2,0x120000;1:                   => 10000001 3c020012
+beql $2,$3,1f;div $2,$4,$5;1:            => 5043000a 14a00002 0085001a 000001cd 2401ffff 14a10004 3c018000 14810002 00000000 000001cd 00001012  {Warning: Macro instruction expanded into multiple instructions in a branch delay slot}
+jal foo;ulw $2,3($4);nop                 => 0c000000 98820003 88820006 00000000  [0:R_MIPS_26:foo]  {Warning: Macro instruction expanded into multiple instructions in a branch delay slot}
+jal foo;move $2,$3;li $4,0x12345678      => 0c000000 0060102d 3c041234 34845678  [0:R_MIPS_26:foo]
+bgez $2,1f;lw $2,0x12345678($3);1:       => 04410003 3c021234 00431021 8c425678  {Warning: Macro instruction expanded into multiple instructions in a branch delay slot}
+.set reorder;b 1f;li $2,0x12345678;1:    => 10000003 00000000 3c021234 34425678

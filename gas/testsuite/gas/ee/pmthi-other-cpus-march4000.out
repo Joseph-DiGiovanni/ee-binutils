@@ -1,0 +1,3 @@
+pmthi                                    =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `pmthi'}
+pmthl.lw                                 =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `pmthl.lw'}
+pmtlo                                    =>   {Error: opcode not supported on this processor: R4000 (MIPS3) `pmtlo'}

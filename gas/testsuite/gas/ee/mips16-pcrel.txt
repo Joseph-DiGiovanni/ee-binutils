@@ -1,0 +1,6 @@
+.set mips16;la $16,foo
+.set mips16;la $3,foo+4
+.set mips16;lw $4,foo
+.set mips16;b foo
+.set mips16;beqz $2,foo
+.set mips16;bteqz foo

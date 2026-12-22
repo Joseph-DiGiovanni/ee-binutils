@@ -1,0 +1,13 @@
+vadd.w vf1,vf2,vf3                       => 4a231068
+vadd.w vf1w,vf2w,vf3w                    => 4a231068
+vadd.w vf1,vf2,vf3x                      =>   {Error: DEST field in operand does not match DEST field in instruction `vadd.w'}
+vadd.w vf1,vf2,I                         =>   {Error: illegal operands `vadd.w'}
+vadd.w $2,$3,$4                          =>   {Error: illegal operands `vadd.w $2,$3,$4'}
+vadd.x $2,$3,$4                          =>   {Error: illegal operands `vadd'}
+vsub.w vf1,vf2,vf3                       => 4a23106c
+vsub.w $2,$3,$4                          =>   {Error: illegal operands `vsub.w $2,$3,$4'}
+vmul.w vf1,vf2,vf3                       => 4a23106a
+vmul.w $2,$3,$4                          =>   {Error: illegal operands `vmul.w $2,$3,$4'}
+vmaxx.w vf1,vf2,vf3x                     => 4a231050
+vmaxx.w vf1,vf2,vf3y                     =>   {Error: illegal operands `vmaxx.w'}
+vmaxx.w $2,$3,$4                         =>   {Error: illegal operands `vmaxx.w $2,$3,$4'}

@@ -1,0 +1,54 @@
+vadd.xyzw VF1,VF2,VF3
+vadd.xyzw $VF1,Vf2,vF3
+vadd.XYZW vf1,vf2,vf3
+vadd.xyzw vf1XYZW,vf2,vf3
+vaddx.xyzw vf1,vf2,vf3X
+vaddx.xyzw vf1,vf2,vf3x
+viadd VI1,Vi2,vI3
+viadd $VI1,$Vi2,$vI3
+vadda.xyzw acc,vf1,vf2
+vadda.xyzw Acc,vf1,vf2
+vadda.xyzw $ACC,vf1,vf2
+vaddq.x vf1,vf2,q
+vaddq.x vf1,vf2,$Q
+vaddi.x vf1,vf2,i
+vrnext.x vf1,r
+vlqi.x vf1,(VI2++)
+vlqd.x VF1,(--VI2)
+vsqrt Q,VF2X
+vsqrt Q,VF2x
+vmtir VI2,VF3Y
+vmtir vi2,vf3Y
+vopmsub.xyz VF1,VF2,VF3
+vclipw.xyz VF1,VF2w
+qmfc2 $2,VF3
+qmfc2 $2,$VF3
+qmtc2 $2,VF3
+cfc2 $2,VI3
+cfc2 $2,$VI3
+ctc2 $2,Vi3
+lqc2 VF1,0($2)
+lqc2 $VF1,0($2)
+sqc2 $Vf1,0($2)
+mfc0 $2,VI3
+add.s VF1,VF2,VF3
+add.s $VF1,$VF2,$VF3
+add.s $F1,$F2,$F3
+lwc1 VF1,0($2)
+viaddi VI1,VI2,3
+vcallmsr VI27
+vcallmsr $VI27
+vcallmsr Vi27
+vilwr.w VI1,(VI2)
+viswr.x vi1,(VI2)x
+VADD.XYZW VF1,VF2,VF3
+VADD.xyzw vf1,vf2,vf3
+Vadd vf1,vf2,vf3
+vwaitq
+VNOP
+vadd.xyzw vF32,vf1,vf1
+pmtlo 5 $6
+pmtlo 5 $33
+pmtlo 5 $6 7
+pmtlo $6 $33 1
+pmtlo 5 $1

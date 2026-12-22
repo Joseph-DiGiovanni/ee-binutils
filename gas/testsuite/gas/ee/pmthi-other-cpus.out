@@ -1,0 +1,3 @@
+pmthi                                    =>   {Error: illegal operands `pmthi'}
+pmthl.lw                                 =>   {Error: illegal operands `pmthl.lw'}
+pmtlo                                    =>   {Error: illegal operands `pmtlo'}

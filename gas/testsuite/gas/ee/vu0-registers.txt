@@ -1,0 +1,17 @@
+ctc2 $4,$vi3
+ctc2 $4,$vi31
+ctc2 $4,$vi32
+ctc2 $4,vi3
+ctc2 $4,$VI3
+ctc2 $4,$vix
+ctc2 $4,$vi-1
+ctc2 $4,$vi 3
+ctc2 $4,$viA
+ctc2 $4,$viB1
+ctc2 $4,$vi/5
+ctc2 $4,$vi
+cfc2 $4,$viA
+cfc2.i $4,$vi.
+ctc2.ni $4,$vi:
+viaddi $viA,$vi2,3
+vadd.x $vf1,$vfA,$vf2

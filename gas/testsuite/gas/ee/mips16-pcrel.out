@@ -1,0 +1,6 @@
+.set mips16;la $16,foo                   => 0800
+.set mips16;la $3,foo+4                  => 0b01
+.set mips16;lw $4,foo                    => b400
+.set mips16;b foo                        => 17ff
+.set mips16;beqz $2,foo                  => 22ff
+.set mips16;bteqz foo                    => 60ff

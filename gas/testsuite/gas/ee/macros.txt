@@ -1,0 +1,69 @@
+move $16,$4
+li $2,0x12345678
+li $2,-1
+dli $10,0x80000000000000
+li.s $f0,1.5
+li.d $16,6.5536e4
+li.d $f0,1.0
+l.s $f2,foo
+ulw $2,0($16)
+usd $2,40($4)
+uld $3,8($5)
+usw $0,%lo(g+20292)($2)
+div $0,$16,$2
+div $2,$16,$2
+div $16,$2
+divu $3,$4,$5
+rem $2,$3,$4
+mul $2,$3,$4
+mul.s $f0,$f1,$f2
+abs.d $f0,$f2
+add.d $f0,$f2,$f4
+cvt.d.s $f0,$f2
+mtc1 $2,$f0
+dmtc1 $2,$f0
+ll $2,0($4)
+sc $2,0($4)
+lld $2,0($4)
+scd $2,0($4)
+movn $2,$3,$4
+movz $2,$3,$4
+pref 0,0($4)
+sync.p
+sync.l
+sync
+cache 0x10,0($6)
+mfc0 $2,$12
+mtc0 $2,$12
+ei
+di
+eret
+c.lt.s $f0,$f1
+c.eq.s $f0,$f1
+c.le.s $f0,$f1
+c.f.s $f0,$f1
+c.un.s $f0,$f1
+c.olt.s $f0,$f1
+bc1t foo
+bc1f foo
+bc1tl foo
+bc0f foo
+bc2f foo
+mfhi $2
+mflo $2
+mthi $2
+mult $2,$3
+multu $2,$3,$4
+madd $2,$3
+madd $2,$3,$4
+maddu $2,$3,$4
+madd.s $f0,$f1,$f2
+adda.s $f0,$f1
+rsqrt.s $f0,$f1,$f2
+sqrt.s $f0,$f1
+recip.s $f0,$f1
+cvt.s.w $f0,$f1
+cvt.w.s $f0,$f1
+trunc.w.s $f0,$f1
+round.w.s $f0,$f1
+neg.s $f0,$f1

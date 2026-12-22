@@ -1,0 +1,22 @@
+1:;mtsab $2,1;bne $2,$3,1b
+1:;tgeiu $2,1;bne $2,$3,1b
+1:;teqi $2,1;bne $2,$3,1b
+1:;bltzal $2,2f;nop;2:;bne $2,$3,1b
+1:;.word 0x06080046;bne $2,$3,1b
+1:;.word 0x06130046;bne $2,$3,1b
+1:;.word 0x46010046;bne $2,$3,1b
+1:;.word 0x46040046;bne $2,$3,1b
+1:;.word 0x0be00008;bne $2,$3,1b
+1:;.word 0x03e00009;bne $2,$3,1b
+.section .other0,"ax";l0:;.section .code0,"ax";addu $2,$2,1;b l0
+.section .other1,"ax";l1:;.word 1,2,3;.p2align 4;.section .code1,"ax";addu $2,$2,1;b l1
+.section .other2,"ax";.word 1;l2:;.word 1;.p2align 4;.section .code2,"ax";b l2
+.section .other3,"ax";l3:;.space 28;.p2align 5;.section .code3,"ax";addu $2,$2,1;b l3
+.section .other4,"ax";l4:;.word 1;.p2align 2;.word 1;.section .code4,"ax";addu $2,$2,1;beq $2,$3,l4
+.subsection 1;l5:;nop;nop;.subsection 0;nop;b l5
+.subsection 1;l6:;nop;.p2align 3;nop;.subsection 0;nop;b l6
+l7=.;nop;b l7
+l8=.+4;nop;b l8
+nop;.comm l9,4;b l9
+l10:;nop;b l10+4
+l11:;nop;b l11-.+l11

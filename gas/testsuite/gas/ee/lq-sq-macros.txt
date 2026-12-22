@@ -1,0 +1,13 @@
+lq $4,foo
+lq $4,foo+0x8000
+lq $4,foo($5)
+lq $4,foo($4)
+lq $4,0x12344($5)
+lq $4,0x12344($4)
+lq $4,0x8000
+sq $4,foo
+sq $4,foo($5)
+sq $4,0x12344($4)
+sq $4,-0x8010($5)
+.set noat;lq $4,foo($5);.set at
+.set noat;sq $4,foo($5);.set at

@@ -1,5 +1,15 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* gas/ee/ee.exp: New file.
+	* gas/ee/*.txt, gas/ee/*.out: New files: statement lists and their
+	results.
+	* gas/ee/*.s, gas/ee/*.o: New files: whole files and their
+	objects.  r5900.s, break5900.s and vu0.s are from gas/mips.
+	* gas/ee/itbl.s, gas/ee/*.itbl: New files: a source and instruction
+	tables to read with it.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* lib/gas-defs.exp (gas_finish): Close only a spawned assembler.
 
 2002-03-15  Chris G. Demetriou  <cgd@broadcom.com>

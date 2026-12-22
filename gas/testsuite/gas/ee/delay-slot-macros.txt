@@ -1,0 +1,8 @@
+b 1f;li $2,0x12345678;1:
+b 1f;li $2,5;1:
+b 1f;li $2,0x120000;1:
+beql $2,$3,1f;div $2,$4,$5;1:
+jal foo;ulw $2,3($4);nop
+jal foo;move $2,$3;li $4,0x12345678
+bgez $2,1f;lw $2,0x12345678($3);1:
+.set reorder;b 1f;li $2,0x12345678;1:
