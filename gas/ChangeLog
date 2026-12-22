@@ -1,5 +1,12 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	2002-03-18  Alexandre Oliva  <aoliva@redhat.com>
+	* config/tc-mips.c (md_estimate_size_before_relax): Do not modify
+	the EXTENDED bit here; report the estimate according to the
+	current size.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (md_convert_frag): Use memmove, not memcpy.
 
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
