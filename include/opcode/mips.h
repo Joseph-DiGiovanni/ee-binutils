@@ -344,6 +344,7 @@ struct mips_opcode
 #define CPU_R4600	4600
 #define CPU_R4650	4650
 #define CPU_R5000	5000
+#define CPU_R5900	5900
 #define CPU_R6000	6000
 #define CPU_R8000	8000
 #define CPU_R10000	10000

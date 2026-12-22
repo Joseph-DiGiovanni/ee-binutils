@@ -871,6 +871,7 @@ mips_cpu_to_str (cpu)
     case CPU_R4600: return "R4600";
     case CPU_R4650: return "R4650";
     case CPU_R5000: return "R5000";
+    case CPU_R5900: return "R5900";
     case CPU_R6000: return "R6000";
     case CPU_R8000: return "R8000";
     case CPU_R10000: return "R10000";
@@ -982,6 +983,10 @@ md_begin ()
 	       || strcmp (cpu, "mips64vr5000") == 0)
         mips_cpu = CPU_R5000;
 
+      else if (strcmp (cpu, "r5900") == 0
+	       || strcmp (cpu, "mips64r5900") == 0)
+        mips_cpu = CPU_R5900;
+
       else if (strcmp (cpu, "r8000") == 0
 	       || strcmp (cpu, "mips4") == 0)
         mips_cpu = CPU_R8000;
@@ -1010,7 +1015,8 @@ md_begin ()
 	   || mips_cpu == CPU_R4400
 	   || mips_cpu == CPU_R4300
 	   || mips_cpu == CPU_R4600
-	   || mips_cpu == CPU_R4650)
+	   || mips_cpu == CPU_R4650
+	   || mips_cpu == CPU_R5900)
     mips_isa_from_cpu = 3;
 
   else if (mips_cpu == CPU_R5000
@@ -8968,6 +8974,10 @@ struct option md_longopts[] =
   {"32",          no_argument, NULL, OPTION_32},
   {"64",          no_argument, NULL, OPTION_64},
 #endif
+#define OPTION_M5900 (OPTION_MD_BASE + 30)
+  {"m5900", no_argument, NULL, OPTION_M5900},
+#define OPTION_NO_M5900 (OPTION_MD_BASE + 31)
+  {"no-m5900", no_argument, NULL, OPTION_NO_M5900},
 
   {NULL, no_argument, NULL, 0}
 };
@@ -9119,6 +9129,8 @@ md_parse_option (c, arg)
 		    || strcmp (p, "5k") == 0
 		    || strcmp (p, "5K") == 0)
 		  mips_cpu = CPU_R5000;
+		else if (strcmp (p, "5900") == 0)
+		  mips_cpu = CPU_R5900;
 		break;
 
 	      case '6':
@@ -9209,6 +9221,13 @@ md_parse_option (c, arg)
       break;
 
     case OPTION_NO_M3900:
+      break;
+
+    case OPTION_M5900:
+      mips_cpu = CPU_R5900;
+      break;
+
+    case OPTION_NO_M5900:
       break;
 
     case OPTION_MIPS16:
@@ -9414,6 +9433,7 @@ MIPS options:\n\
   show (stream, "4600", &column, &first);
   show (stream, "4650", &column, &first);
   show (stream, "5000", &column, &first);
+  show (stream, "5900", &column, &first);
   show (stream, "6000", &column, &first);
   show (stream, "8000", &column, &first);
   show (stream, "10000", &column, &first);
@@ -9433,6 +9453,7 @@ MIPS options:\n\
   show (stream, "4010", &column, &first);
   show (stream, "4100", &column, &first);
   show (stream, "4650", &column, &first);
+  show (stream, "5900", &column, &first);
   fputc ('\n', stream);
 
   fprintf (stream, _("\

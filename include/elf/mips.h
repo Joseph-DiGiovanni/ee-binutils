@@ -156,6 +156,7 @@ END_RELOC_NUMBERS (R_MIPS_maxext)
 /* -mips32 code.
    It is easier to treat MIPS32 as a machine rather than an architecture.  */
 #define E_MIPS_MACH_MIPS32	0x00890000
+#define E_MIPS_MACH_5900	0x00920000
 
 /* Processor specific section indices.  These sections do not actually
    exist.  Symbols with a st_shndx field corresponding to one of these

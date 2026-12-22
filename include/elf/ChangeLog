@@ -1,3 +1,7 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* mips.h (E_MIPS_MACH_5900): Define.
+
 2000-09-29  Hans-Peter Nilsson  <hp@axis.com>
 
 	* cris.h (EF_CRIS_UNDERSCORE): New.
