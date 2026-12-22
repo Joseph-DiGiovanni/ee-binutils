@@ -1,3 +1,7 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* gdb, mmalloc, readline, sim: Remove.
+
 2000-09-30  Alexandre Oliva  <aoliva@redhat.com>
 
 	* ltconfig, ltmain.sh, libtool.m4: Updated from libtool
