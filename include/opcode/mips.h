@@ -130,6 +130,11 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  *
 #define OP_MASK_SEL		0x7	/* The sel field of mfcZ and mtcZ. */
 #define OP_SH_CODE20		6	/* 20 bit breakpoint code */
 #define OP_MASK_CODE20		0xfffff
+/* VR5400 vector instruction fields.  */
+#define OP_MASK_VECBYTE		0x7	/* vector element */
+#define OP_SH_VECBYTE		22
+#define OP_MASK_VECALIGN	0x7	/* vector byte alignment */
+#define OP_SH_VECALIGN		21
 /* R5900 VU0 macro instruction fields.  */
 #define OP_MASK_DEST		0xf	/* xyzw destination mask */
 #define OP_SH_DEST		21
@@ -212,6 +217,11 @@ struct mips_opcode
    "V" 5 bit same register used as floating source and destination (OP_*_FS)
    "W" 5 bit same register used as floating target and destination (OP_*_FT)
 
+   VR5400 vector instructions:
+   "e" 3 bit vector element, written in brackets after "T" (OP_*_VECBYTE)
+   "%" 3 bit vector byte alignment (OP_*_VECALIGN)
+   "[" "]" the brackets around "e"
+
    Coprocessor instructions:
    "E" 5 bit target register (OP_*_RT)
    "G" 5 bit destination register (OP_*_RD)
@@ -258,9 +268,9 @@ struct mips_opcode
    ","  separates operands
 
    Characters used so far, for quick reference when adding more:
-   "<>(),+"
+   "<>(),+%[]"
    "ABCDEFGHILMNPSTRVW"
-   "abcdfhijklmopqrstuvwxz"
+   "abcdefhijklmopqrstuvwxz"
 */
 
 /* These are the bits which may be set in the pinfo field of an
@@ -367,6 +377,8 @@ struct mips_opcode
 #define INSN_MIPS32                 0x00000100
 /* R5900 (Emotion Engine) instruction.  */
 #define INSN_5900                   0x00000200
+/* NEC VR5400 instruction.  */
+#define INSN_5400                   0x00000400
 /* 32-bit code running on a ISA3+ CPU. */
 #define INSN_GP32                   0x00001000
 
@@ -384,6 +396,7 @@ struct mips_opcode
 #define CPU_R4600	4600
 #define CPU_R4650	4650
 #define CPU_R5000	5000
+#define CPU_VR5400	5400
 #define CPU_R5900	5900
 #define CPU_R6000	6000
 #define CPU_R8000	8000
@@ -409,6 +422,7 @@ struct mips_opcode
      || ((cpu == CPU_VR4100 || cpu == CPU_R4111)			\
 	 && ((insn)->membership & INSN_4100) != 0)			\
      || (cpu == CPU_MIPS32 && ((insn)->membership & INSN_MIPS32) != 0)	\
+     || (cpu == CPU_VR5400 && ((insn)->membership & INSN_5400) != 0)	\
      || (cpu == CPU_R5900 && ((insn)->membership & INSN_5900) != 0)	\
      || (cpu == CPU_R3900  && ((insn)->membership & INSN_3900) != 0))
 
