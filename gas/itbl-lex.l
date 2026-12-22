@@ -82,7 +82,7 @@ HEX	[0-9A-Fa-f]
   }
 ";"|"#"	{
     int c;
-    while ((c = input ()) !=  EOF) 
+    while ((c = input ()) !=  EOF && c != 0) 
       {
         if (c ==  '\n') 
     	{

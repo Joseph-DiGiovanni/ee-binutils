@@ -1,3 +1,10 @@
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* ldlex.l (comment): End a comment where input returns 0, too.
+	(yy_input): Use YY_CURRENT_BUFFER.
+	* ldlang.c (walk_wild): Use FNM_PATHNAME, which the C library
+	declares without _GNU_SOURCE.
+
 2002-03-14  Alan Modra  <amodra@bigpond.net.au>
 
 	* ldlang.c (lang_check): Remove the word size check added in last

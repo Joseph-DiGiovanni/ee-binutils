@@ -610,7 +610,7 @@ yy_input (buf, result, max_size)
      int max_size;
 {
   *result = 0; 
-  if (yy_current_buffer->yy_input_file)
+  if (YY_CURRENT_BUFFER->yy_input_file)
     {
       if (yyin)
 	{
@@ -631,7 +631,7 @@ comment ()
   while (1)
   {
     c = input();
-    while (c != '*' && c != EOF) 
+    while (c != '*' && c != EOF && c != 0) 
     {
       if (c == '\n')
 	lineno++;
@@ -650,7 +650,7 @@ comment ()
     if (c == '\n')
       lineno++;
 
-    if (c == EOF)
+    if (c == EOF || c == 0)
     {
       einfo( "%F%P: EOF in comment\n");
       break;

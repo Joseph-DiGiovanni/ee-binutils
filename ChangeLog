@@ -1,5 +1,12 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* configure.in: Unless CFLAGS is given, compile with -g -O2
+	-std=gnu89 -fcommon -w -U_GNU_SOURCE
+	-D_LARGEFILE64_SOURCE -fno-builtin-printf -fno-builtin-fprintf
+	with GCC.  Configure without NLS unless --enable-nls is given.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* gdb, mmalloc, readline, sim: Remove.
 
 2002-03-16  Alexandre Oliva  <aoliva@redhat.com>
