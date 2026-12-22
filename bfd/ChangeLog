@@ -1,5 +1,10 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* configure.in: Set the version to 2.12-ee-040921.
+	* configure: Regenerate.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* archures.c (bfd_mach_mips5400): Define.
 	* bfd-in2.h: Regenerate.
 	* cpu-mips.c (I_mips5400): New.
