@@ -7304,12 +7304,15 @@ macro2 (ip)
     ulh:
       if (offset_expr.X_add_number >= 0x7fff)
 	as_bad (_("operand overflow"));
-      macro_build ((char *) NULL, &icnt, &offset_expr,
-		   target_big_endian ? "lbu" : s, "t,o(b)", AT,
+      if (! target_big_endian)
+	offset_expr.X_add_number += 1;
+      macro_build ((char *) NULL, &icnt, &offset_expr, s, "t,o(b)", AT,
 		   (int) BFD_RELOC_LO16, breg);
-      offset_expr.X_add_number += 1;
-      macro_build ((char *) NULL, &icnt, &offset_expr,
-		   target_big_endian ? s : "lbu", "t,o(b)", treg,
+      if (! target_big_endian)
+	offset_expr.X_add_number -= 1;
+      else
+	offset_expr.X_add_number += 1;
+      macro_build ((char *) NULL, &icnt, &offset_expr, "lbu", "t,o(b)", treg,
 		   (int) BFD_RELOC_LO16, breg);
       macro_build ((char *) NULL, &icnt, (expressionS *) NULL, "sll", "d,w,<",
 		   AT, AT, 8);

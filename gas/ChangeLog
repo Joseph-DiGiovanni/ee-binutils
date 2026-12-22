@@ -1,5 +1,10 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (macro2) [M_ULH, M_ULHU]: Load the high byte
+	first, and sign-extend it for M_ULH.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (md_longopts): Add --semicomm.
 	(md_parse_option): Ignore it.
 
