@@ -1,5 +1,36 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	2002-06-14  H.J. Lu  <hjl@gnu.org>
+	            Daniel Jacobowitz  <drow@mvista.com>
+	* dwarf2dbg.h (dwarf2_directive_file): Return char *.
+	* dwarf2dbg.c (dwarf2_directive_file): Return filename.
+	* read.c (s_app_file_string): New function.
+	(s_app_file): Call it.
+	* read.h (s_app_file_string): Add declaration.
+	* configure.in: Remove MIPS_STABS_ELF.
+	* configure: Regenerate.
+	* config.in: Regenerate.
+	* config/obj-elf.h (ECOFF_DEBUGGING): Define to mips_flag_mdebug
+	for MIPS targets.
+	* config/tc-mips.c (mips_flag_mdebug): New, on by default.
+	(append_insn): Call dwarf2_emit_insn.
+	(s_mips_file): Renamed from s_file.  Without .mdebug, make a
+	DWARF-2 file entry, and set the file name with the first one.
+	(s_mips_loc): New function.
+	(mips_nonecoff_pseudo_table): Use them.
+	(pdr_seg): Declare unconditionally.
+	(md_begin): Always generate .pdr unless ECOFF_DEBUGGING or not
+	ELF.
+	(s_mips_end): Likewise.  Generate stabs function markers.
+	(s_mips_ent): Generate stabs function markers.
+	(s_mips_frame, s_mips_mask): Always generate .pdr unless
+	ECOFF_DEBUGGING or not ELF.
+	(md_longopts): Add "mdebug" and "no-mdebug".
+	(md_parse_option): Handle them.
+	* doc/as.texinfo: Document -mdebug and -no-mdebug.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (md_estimate_size_before_relax): Use
 	as_warn_where.
 

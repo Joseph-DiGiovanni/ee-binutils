@@ -163,9 +163,6 @@
 /* Define as 1 if big endian. */
 #undef TARGET_BYTES_BIG_ENDIAN
 
-/* Use ELF stabs for MIPS, not ECOFF stabs */
-#undef MIPS_STABS_ELF
-
 /* Default architecture. */
 #undef DEFAULT_ARCH
 
