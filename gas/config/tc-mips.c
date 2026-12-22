@@ -12275,10 +12275,10 @@ md_estimate_size_before_relax (fragp, segtype)
 			  + fragp->fr_fix
 			  - RELAX_OLD (fragp->fr_subtype)
 			  + RELAX_RELOC1 (fragp->fr_subtype));
-      /* FIXME: This really needs as_warn_where.  */
       if (RELAX_WARN (fragp->fr_subtype))
-	as_warn (_("AT used after \".set noat\" or macro used after "
-		   "\".set nomacro\""));
+	as_warn_where (fragp->fr_file, fragp->fr_line,
+		       _("AT used after \".set noat\" or macro used after "
+			 "\".set nomacro\""));
 
       return RELAX_NEW (fragp->fr_subtype) - RELAX_OLD (fragp->fr_subtype);
     }

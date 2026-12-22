@@ -1,5 +1,10 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (md_estimate_size_before_relax): Use
+	as_warn_where.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	2002-04-22  Eric Christopher  <echristo@redhat.com>
 	            Chris Demetriou  <cgd@broadcom.com>
 	* config/tc-mips.c (macro_build): Add warning if macro
