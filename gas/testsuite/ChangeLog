@@ -1,5 +1,16 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* gas/ee/cop-system.txt, gas/ee/lq-sq-macros.txt: Add lqc2 and
+	sqc2 of any address.
+	* gas/ee/cop-system.out, gas/ee/lq-sq-macros.out: Update.
+	* gas/ee/vu0-case.txt: Remove pmtlo of bad operands.
+	* gas/ee/vu0-case.out: Update.
+	* gas/ee/ee.exp: Do not test pmthi, pmthl.lw and pmtlo without
+	operands on the R5900.
+	* gas/ee/pmthi-other-cpus.out: Remove.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* gas/ee/unaligned-mips1.out, gas/ee/unaligned.out: Update.
 
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>

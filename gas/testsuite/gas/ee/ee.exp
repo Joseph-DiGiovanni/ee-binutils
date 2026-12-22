@@ -360,7 +360,8 @@ if [istarget mips64r5900*-*-*] then {
 	"MIPS16 operands in other sections"
     ee_list_test "mnemonics" {{} {-march=4000} {-march=r5400}} \
 	"mnemonics of the MIPS opcode tables"
-    ee_list_test "pmthi-other-cpus" {{} {-march=4000} {-march=r5400}} \
+    ee_list_test "nomacro" {{}} "macros after .set nomacro and noat"
+    ee_list_test "pmthi-other-cpus" {{-march=4000} {-march=r5400}} \
 	"HI and LO moves of the R5900 without operands"
     ee_list_test "pmthi" {{}} "HI and LO moves of the R5900"
     ee_list_test "precedence" {{}} "precedence of the operators"

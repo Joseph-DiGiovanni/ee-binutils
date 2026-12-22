@@ -1,10 +1,14 @@
 lqc2 vf1,0($4)
 lqc2 $vf1,-16($4)
 lqc2 vf1,($4)
+lqc2 vf1,foo
+lqc2 vf1,foo($4)
+lqc2 vf1,0x8000($4)
 lqc2 vf1,%lo(foo)($4)
 lqc2 vf31,0($sp)
 lqc2 vf1xyzw,0($4)
 sqc2 vf1,0($4)
+sqc2 vf1,foo
 qmfc2 $2,vf1
 qmfc2 $2,$vf1
 qmfc2.i $2,vf1

@@ -9,5 +9,10 @@ sq $4,foo
 sq $4,foo($5)
 sq $4,0x12344($4)
 sq $4,-0x8010($5)
+lqc2 $vf4,foo
+lqc2 $vf4,foo($5)
+lqc2 $vf4,0x12340($5)
+sqc2 $vf4,foo
+sqc2 $vf4,-0x8010($5)
 .set noat;lq $4,foo($5);.set at
 .set noat;sq $4,foo($5);.set at

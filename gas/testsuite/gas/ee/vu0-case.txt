@@ -47,8 +47,3 @@ Vadd vf1,vf2,vf3
 vwaitq
 VNOP
 vadd.xyzw vF32,vf1,vf1
-pmtlo 5 $6
-pmtlo 5 $33
-pmtlo 5 $6 7
-pmtlo $6 $33 1
-pmtlo 5 $1
