@@ -11963,7 +11963,7 @@ nopic_need_relax (sym, before_relaxing)
   if (sym == 0)
     return 0;
 
-  if (USE_GLOBAL_POINTER_OPT && g_switch_value > 0)
+  if (USE_GLOBAL_POINTER_OPT)
     {
       const char *symname;
       int change;

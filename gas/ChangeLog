@@ -1,5 +1,10 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (nopic_need_relax): Do not return early if
+	g_switch_value is zero.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* dwarf2dbg.c (loc_directive_used): New.
 	(dwarf2_directive_loc): Set it.
 	(dwarf2_where): Use the line of the last .loc directive if it is
