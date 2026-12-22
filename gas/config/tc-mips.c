@@ -285,6 +285,7 @@ static int mips_32bitmode = 0;
    require nops to be inserted.  */
 
 #define hilo_interlocks (mips_arch == CPU_R4010                       \
+                         || mips_arch == CPU_R5900                    \
                          || mips_arch == CPU_SB1                      \
                          )
 
@@ -293,13 +294,15 @@ static int mips_32bitmode = 0;
 #define gpr_interlocks \
   (mips_opts.isa != ISA_MIPS1  \
    || mips_arch == CPU_R3900    \
-   || mips_arch == CPU_VR5400)
+   || mips_arch == CPU_VR5400   \
+   || mips_arch == CPU_R5900)
 
 /* As with other "interlocks" this is used by hardware that has FP
    (co-processor) interlocks.  */
 /* Itbl support may require additional care here.  */
 #define cop_interlocks (mips_arch == CPU_R4300                        \
                         || mips_arch == CPU_VR5400                    \
+                        || mips_arch == CPU_R5900                     \
                         || mips_arch == CPU_SB1                       \
 			)
 
