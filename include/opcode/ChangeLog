@@ -1,5 +1,11 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* mips.h (INSN_5900): Define.  Document "m".
+	(OPCODE_IS_MEMBER): Check it.
+	(M_LQ_AB, M_SQ_AB): New macros.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* mips.h (CPU_R5900): Define.
 
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>

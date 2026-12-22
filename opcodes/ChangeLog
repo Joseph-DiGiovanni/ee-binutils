@@ -1,3 +1,15 @@
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* mips-opc.c (EE): Define.
+	(G1, G3): Include EE.
+	(mips_builtin_opcodes): Add the R5900 and MMI instructions, the
+	two-operand forms of the three-operand MMI instructions, div1 and
+	divu1, the older MMI names pexoh, pexow, phmaddh, phmsubh and
+	pintoh, and lq and sq of any address.  Add R5900 entries for
+	movn, movz and break with a 20-bit code, and an R5900 macro for
+	trunc.w.s with a general register.  Accept bc1fl and bc1tl on
+	the R5900 in any ISA.
+
 2002-03-16  Chris Demetriou  <cgd@broadcom.com>
 
 	* mips-opc.c (M3D): Tweak comment.

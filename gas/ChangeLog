@@ -1,5 +1,16 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (BREAK_FMT, BREAK_OVERFLOW): Define.
+	(macro_build, mips_ip): Reject double precision instructions on
+	the R5900.
+	(macro, macro2): Build the breaks of the divide, remainder and
+	multiply macros with BREAK_FMT and BREAK_OVERFLOW.
+	(macro) [M_LQ_AB, M_SQ_AB]: New cases.
+	(macro2) [M_TRUNCWS]: Use cvt.w.s on the R5900.
+	(validate_mips_insn, mips_ip): Handle "m".
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/atof-ieee.c (TC_LARGEST_EXPONENT_IS_NORMAL): Take the
 	precision as an argument.
 	(gen_to_words): Pass it.

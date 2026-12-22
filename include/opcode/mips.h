@@ -207,13 +207,14 @@ struct mips_opcode
    "W" 5 bit same register used as floating target and destination (OP_*_FT)
 
    Other:
+   "m" matches nothing
    "()" parens surrounding optional value
    ","  separates operands
 
    Characters used so far, for quick reference when adding more:
    "<>(),"
    "ABCDEFGHIJLMNPRSTUVW"
-   "abcdfhijklopqrstuvwxz"
+   "abcdfhijklmopqrstuvwxz"
 */
 
 /* These are the bits which may be set in the pinfo field of an
@@ -321,6 +322,8 @@ struct mips_opcode
 #define INSN_10000                0x00100000
 /* Broadcom SB-1 instruction.  */
 #define INSN_SB1                  0x00200000
+/* R5900 (Emotion Engine) instruction.  */
+#define INSN_5900                 0x00800000
 
 /* MIPS ISA defines, use instead of hardcoding ISA level.  */
 
@@ -377,6 +380,7 @@ struct mips_opcode
      || ((cpu == CPU_MIPS32 || cpu == CPU_MIPS64)			\
 	 && ((insn)->membership & INSN_ISA32) != 0)			\
      || (cpu == CPU_MIPS64 && ((insn)->membership & INSN_ISA64) != 0)	\
+     || (cpu == CPU_R5900 && ((insn)->membership & INSN_5900) != 0)	\
      || 0)	/* Please keep this term for easier source merging.  */
 
 /* This is a list of macro expanded instructions.
@@ -487,6 +491,7 @@ enum
   M_LI_SS,
   M_LL_AB,
   M_LLD_AB,
+  M_LQ_AB,
   M_LS_A,
   M_LW_A,
   M_LW_AB,
@@ -552,6 +557,7 @@ enum
   M_SLTU_I,
   M_SNE,
   M_SNE_I,
+  M_SQ_AB,
   M_SB_A,
   M_SB_AB,
   M_SH_A,
