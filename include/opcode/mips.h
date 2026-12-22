@@ -327,6 +327,8 @@ struct mips_opcode
 #define INSN_3900                   0x00000080
 /* MIPS32 instruction (4Kc, 4Km, 4Kp).  */
 #define INSN_MIPS32                 0x00000100
+/* R5900 (Emotion Engine) instruction.  */
+#define INSN_5900                   0x00000200
 /* 32-bit code running on a ISA3+ CPU. */
 #define INSN_GP32                   0x00001000
 
@@ -369,6 +371,7 @@ struct mips_opcode
      || ((cpu == CPU_VR4100 || cpu == CPU_R4111)			\
 	 && ((insn)->membership & INSN_4100) != 0)			\
      || (cpu == CPU_MIPS32 && ((insn)->membership & INSN_MIPS32) != 0)	\
+     || (cpu == CPU_R5900 && ((insn)->membership & INSN_5900) != 0)	\
      || (cpu == CPU_R3900  && ((insn)->membership & INSN_3900) != 0))
 
 /* This is a list of macro expanded instructions.
@@ -478,6 +481,7 @@ enum {
     M_LI_SS,
     M_LL_AB,
     M_LLD_AB,
+    M_LQ_AB,
     M_LS_A,
     M_LW_A,
     M_LW_AB,
@@ -542,6 +546,7 @@ enum {
     M_SLTU_I,
     M_SNE,
     M_SNE_I,
+    M_SQ_AB,
     M_SB_A,
     M_SB_AB,
     M_SH_A,

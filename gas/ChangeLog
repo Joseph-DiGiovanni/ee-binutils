@@ -1,5 +1,15 @@
 2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (BREAK_FMT): Define.
+	(macro_build, mips_ip): Reject double precision instructions on
+	the R5900.
+	(macro, macro2): Build the breaks of the divide and remainder
+	macros with BREAK_FMT.
+	(macro) [M_LQ_AB, M_SQ_AB]: New cases.
+	(macro2) [M_TRUNCWS]: Use cvt.w.s on the R5900.
+
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/atof-ieee.c (TC_LARGEST_EXPONENT_IS_NORMAL): Default to 0.
 	(gen_to_words): If it is nonzero, warn about NaNs and infinities and
 	accept numbers with the largest exponent.

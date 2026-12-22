@@ -1,3 +1,14 @@
+2026-12-21  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
+	* mips-opc.c (EE): Define.
+	(G1, G3): Include EE.
+	(mips_builtin_opcodes): Add the R5900 and MMI instructions, the
+	two-operand forms of the three-operand MMI instructions, div1 and
+	divu1, the older MMI names pexoh, pexow, phmaddh, phmsubh and
+	pintoh, and lq and sq of any address.  Add R5900 entries for
+	movn, movz and break with a 20-bit code, and an R5900 macro for
+	trunc.w.s with a general register.
+
 2000-10-20  Jakub Jelinek  <jakub@redhat.com>
 
 	* sparc-dis.c (v9a_asr_reg_names): Add v9b ASRs.

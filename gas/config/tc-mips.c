@@ -638,6 +638,11 @@ static const unsigned int mips16_to_32_reg_map[] =
 #define internalError() as_fatal (_("MIPS internal Error"));
 #endif
 
+/* The operand format of the break the divide and remainder macros emit:
+   the R5900's break takes its code in bits 6..25 ("B"), the other CPUs'
+   in bits 16..25 ("c").  */
+#define BREAK_FMT (mips_cpu == CPU_R5900 ? "B" : "c")
+
 enum mips_regclass { MIPS_GR_REG, MIPS_FP_REG, MIPS16_REG };
 
 static int insn_uses_reg PARAMS ((struct mips_cl_insn *ip,
@@ -2565,7 +2570,8 @@ macro_build (place, counter, ep, name, fmt, va_alist)
 	  && insn.insn_mo->pinfo != INSN_MACRO
 	  && OPCODE_IS_MEMBER (insn.insn_mo, mips_opts.isa, mips_cpu,
 			       mips_gp32)
-	  && (mips_cpu != CPU_R4650 || (insn.insn_mo->pinfo & FP_D) == 0))
+	  && ((mips_cpu != CPU_R4650 && mips_cpu != CPU_R5900)
+	      || (insn.insn_mo->pinfo & FP_D) == 0))
 	break;
 
       ++insn.insn_mo;
@@ -4005,7 +4011,7 @@ macro (ip)
 	  if (mips_trap)
 	    macro_build ((char *) NULL, &icnt, NULL, "teq", "s,t", 0, 0);
 	  else
-	      macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
+	      macro_build ((char *) NULL, &icnt, NULL, "break", BREAK_FMT, 7);
 	  return;
 	}
 
@@ -4026,7 +4032,7 @@ macro (ip)
 	  macro_build ((char *) NULL, &icnt, NULL,
 		       dbl ? "ddiv" : "div",
 		       "z,s,t", sreg, treg);
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
+	    macro_build ((char *) NULL, &icnt, NULL, "break", BREAK_FMT, 7);
 	}
       expr1.X_add_number = -1;
       macro_build ((char *) NULL, &icnt, &expr1,
@@ -4065,7 +4071,7 @@ macro (ip)
 	     that later insns are available for delay slot filling.  */
 	  --mips_opts.noreorder;
 
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 6);
+	    macro_build ((char *) NULL, &icnt, NULL, "break", BREAK_FMT, 6);
 	}
       macro_build ((char *) NULL, &icnt, NULL, s, "d", dreg);
       break;
@@ -4112,7 +4118,7 @@ macro (ip)
 	  if (mips_trap)
 	    macro_build ((char *) NULL, &icnt, NULL, "teq", "s,t", 0, 0);
 	  else
-	      macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
+	      macro_build ((char *) NULL, &icnt, NULL, "break", BREAK_FMT, 7);
 	  return;
 	}
       if (imm_expr.X_op == O_constant && imm_expr.X_add_number == 1)
@@ -4183,7 +4189,7 @@ macro (ip)
 	  /* We want to close the noreorder block as soon as possible, so
 	     that later insns are available for delay slot filling.  */
 	  --mips_opts.noreorder;
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 7);
+	    macro_build ((char *) NULL, &icnt, NULL, "break", BREAK_FMT, 7);
 	}
       macro_build ((char *) NULL, &icnt, NULL, s2, "d", dreg);
       return;
@@ -4915,6 +4921,9 @@ macro (ip)
       goto ld;
     case M_LWU_AB:
       s = "lwu";
+      goto ld;
+    case M_LQ_AB:
+      s = "lq";
     ld:
       if (breg == treg || coproc || lr)
 	{
@@ -4993,6 +5002,9 @@ macro (ip)
       goto st;
     case M_SDR_AB:
       s = "sdr";
+      goto st;
+    case M_SQ_AB:
+      s = "sq";
     st:
       tempreg = AT;
       used_at = 1;
@@ -6070,7 +6082,7 @@ macro2 (ip)
 	  expr1.X_add_number = 8;
 	  macro_build ((char *) NULL, &icnt, &expr1, "beq", "s,t,p", dreg, AT);
 	  macro_build ((char *) NULL, &icnt, NULL, "nop", "", 0);
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 6);
+	    macro_build ((char *) NULL, &icnt, NULL, "break", BREAK_FMT, 6);
 	}
       --mips_opts.noreorder;
       macro_build ((char *) NULL, &icnt, NULL, "mflo", "d", dreg);
@@ -6103,7 +6115,7 @@ macro2 (ip)
 	  expr1.X_add_number = 8;
 	  macro_build ((char *) NULL, &icnt, &expr1, "beq", "s,t,p", AT, 0);
 	  macro_build ((char *) NULL, &icnt, NULL, "nop", "", 0);
-	    macro_build ((char *) NULL, &icnt, NULL, "break", "c", 6);
+	    macro_build ((char *) NULL, &icnt, NULL, "break", BREAK_FMT, 6);
 	}
       --mips_opts.noreorder;
       break;
@@ -6458,6 +6470,15 @@ macro2 (ip)
       break;
 
     case M_TRUNCWS:
+      /* The R5900's cvt.w.s always rounds toward zero.  */
+      if (mips_cpu == CPU_R5900)
+	{
+	  macro_build ((char *) NULL, &icnt, NULL, "cvt.w.s", "D,S",
+		       (ip->insn_opcode >> 6) & 0x1f,
+		       (ip->insn_opcode >> 11) & 0x1f);
+	  break;
+	}
+      /* Fall through.  */
     case M_TRUNCWD:
       assert (mips_opts.isa == 1);
       sreg = (ip->insn_opcode >> 11) & 0x1f;	/* floating reg */
@@ -7121,7 +7142,8 @@ mips_ip (str, ip)
 
       if (insn->pinfo != INSN_MACRO)
 	{
-	  if (mips_cpu == CPU_R4650 && (insn->pinfo & FP_D) != 0)
+	  if ((mips_cpu == CPU_R4650 || mips_cpu == CPU_R5900)
+	      && (insn->pinfo & FP_D) != 0)
 	    ok = false;
 	}
 
