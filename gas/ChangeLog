@@ -1,5 +1,16 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/tc-mips.c (gpr_interlocks, cop_interlocks): True for the
+	VR5400.
+	(mips_cpu_info_table): Add the VR5400.
+	(md_longopts): Add -m5400 and -no-m5400.
+	(md_parse_option): Handle them.
+	(md_show_usage): List 5400.
+	(validate_mips_insn): Handle "e", "%", "[" and "]".
+	(mips_ip): Likewise.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (mips_vu0_name, mips_vu0_any, mips_vu0_reg)
 	(mips_vu0_dest_bit, mips_vu0_operand_dest): New functions.
 	(validate_mips_insn): Handle the "+" operands.

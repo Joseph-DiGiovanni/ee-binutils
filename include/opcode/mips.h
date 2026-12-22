@@ -133,6 +133,11 @@ Software Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  *
 #define OP_MASK_SEL		0x7	/* The sel field of mfcZ and mtcZ.  */
 #define OP_SH_CODE19		6       /* 19 bit wait code.  */
 #define OP_MASK_CODE19		0x7ffff
+/* VR5400 vector instruction fields.  */
+#define OP_MASK_VECBYTE		0x7	/* vector element */
+#define OP_SH_VECBYTE		22
+#define OP_MASK_VECALIGN	0x7	/* vector byte alignment */
+#define OP_SH_VECALIGN		21
 /* R5900 VU0 macro instruction fields.  */
 #define OP_MASK_DEST		0xf	/* xyzw destination mask */
 #define OP_SH_DEST		21
@@ -217,6 +222,25 @@ struct mips_opcode
    "V" 5 bit same register used as floating source and destination (OP_*_FS)
    "W" 5 bit same register used as floating target and destination (OP_*_FT)
 
+   VR5400 vector instructions:
+   "e" 3 bit vector element, written in brackets after "T" (OP_*_VECBYTE)
+   "%" 3 bit vector byte alignment (OP_*_VECALIGN)
+   "[" "]" the brackets around "e"
+
+   Coprocessor instructions:
+   "E" 5 bit target register (OP_*_RT)
+   "G" 5 bit destination register (OP_*_RD)
+   "H" 3 bit sel field for (d)mtc* and (d)mfc* (OP_*_SEL)
+   "P" 5 bit performance-monitor register (OP_*_PERFREG)
+
+   Macro instructions:
+   "A" General 32 bit expression
+   "I" 32 bit immediate
+   "F" 64 bit floating point constant in .rdata
+   "L" 64 bit floating point constant in .lit8
+   "f" 32 bit floating point constant
+   "l" 32 bit floating point constant in .lit4
+
    R5900 VU0 macro instructions ("+" followed by one character):
    "+D" destination mask written as a suffix of the mnemonic
 	(.xyzw, any order); no suffix means xyzw
@@ -250,9 +274,9 @@ struct mips_opcode
    ","  separates operands
 
    Characters used so far, for quick reference when adding more:
-   "<>(),+"
+   "<>(),+%[]"
    "ABCDEFGHIJLMNPRSTUVW"
-   "abcdfhijklmopqrstuvwxz"
+   "abcdefhijklmopqrstuvwxz"
 */
 
 /* These are the bits which may be set in the pinfo field of an
@@ -360,6 +384,8 @@ struct mips_opcode
 #define INSN_10000                0x00100000
 /* Broadcom SB-1 instruction.  */
 #define INSN_SB1                  0x00200000
+/* NEC VR5400 instruction.  */
+#define INSN_5400                 0x00400000
 /* R5900 (Emotion Engine) instruction.  */
 #define INSN_5900                 0x00800000
 
@@ -389,6 +415,7 @@ struct mips_opcode
 #define CPU_R4600	4600
 #define CPU_R4650	4650
 #define CPU_R5000	5000
+#define CPU_VR5400	5400
 #define CPU_R5900	5900
 #define CPU_R6000	6000
 #define CPU_R8000	8000
@@ -418,6 +445,7 @@ struct mips_opcode
      || ((cpu == CPU_MIPS32 || cpu == CPU_MIPS64)			\
 	 && ((insn)->membership & INSN_ISA32) != 0)			\
      || (cpu == CPU_MIPS64 && ((insn)->membership & INSN_ISA64) != 0)	\
+     || (cpu == CPU_VR5400 && ((insn)->membership & INSN_5400) != 0)	\
      || (cpu == CPU_R5900 && ((insn)->membership & INSN_5900) != 0)	\
      || 0)	/* Please keep this term for easier source merging.  */
 

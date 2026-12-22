@@ -292,12 +292,14 @@ static int mips_32bitmode = 0;
    from the GPRs, and thus does not require nops to be inserted.  */
 #define gpr_interlocks \
   (mips_opts.isa != ISA_MIPS1  \
-   || mips_arch == CPU_R3900)
+   || mips_arch == CPU_R3900    \
+   || mips_arch == CPU_VR5400)
 
 /* As with other "interlocks" this is used by hardware that has FP
    (co-processor) interlocks.  */
 /* Itbl support may require additional care here.  */
 #define cop_interlocks (mips_arch == CPU_R4300                        \
+                        || mips_arch == CPU_VR5400                    \
                         || mips_arch == CPU_SB1                       \
 			)
 
@@ -7603,6 +7605,10 @@ validate_mips_insn (opc)
       case ',': break;
       case '(': break;
       case ')': break;
+      case '[': break;
+      case ']': break;
+      case 'e':	USE_BITS (OP_MASK_VECBYTE,	OP_SH_VECBYTE);	break;
+      case '%':	USE_BITS (OP_MASK_VECALIGN,	OP_SH_VECALIGN); break;
       case '<': USE_BITS (OP_MASK_SHAMT,	OP_SH_SHAMT);	break;
       case '>':	USE_BITS (OP_MASK_SHAMT,	OP_SH_SHAMT);	break;
       case 'A': break;
@@ -8025,12 +8031,38 @@ mips_ip (str, ip)
 		return;
 
 	    case ')':		/* these must match exactly */
+	    case '[':
+	    case ']':
 	      if (*s++ == *args)
 		continue;
 	      break;
 
 	    case 'm':		/* matches nothing */
 	      break;
+
+	    case 'e':		/* VR5400 vector element */
+	      my_getExpression (&imm_expr, s);
+	      check_absolute_expr (ip, &imm_expr);
+	      if ((unsigned long) imm_expr.X_add_number
+		  > (unsigned long) OP_MASK_VECBYTE)
+		as_bad (_("bad byte vector index (%ld)"),
+			(long) imm_expr.X_add_number);
+	      ip->insn_opcode |= imm_expr.X_add_number << OP_SH_VECBYTE;
+	      imm_expr.X_op = O_absent;
+	      s = expr_end;
+	      continue;
+
+	    case '%':		/* VR5400 vector byte alignment */
+	      my_getExpression (&imm_expr, s);
+	      check_absolute_expr (ip, &imm_expr);
+	      if ((unsigned long) imm_expr.X_add_number
+		  > (unsigned long) OP_MASK_VECALIGN)
+		as_bad (_("bad byte vector index (%ld)"),
+			(long) imm_expr.X_add_number);
+	      ip->insn_opcode |= imm_expr.X_add_number << OP_SH_VECALIGN;
+	      imm_expr.X_op = O_absent;
+	      s = expr_end;
+	      continue;
 
 	    case '<':		/* must be at least one digit */
 	      /*
@@ -10282,9 +10314,8 @@ struct option md_longopts[] =
   {"mips3d", no_argument, NULL, OPTION_MIPS3D},
 #define OPTION_NO_MIPS3D (OPTION_MD_BASE + 34)
   {"no-mips3d", no_argument, NULL, OPTION_NO_MIPS3D},
-
 #ifdef OBJ_ELF
-#define OPTION_ELF_BASE    (OPTION_MD_BASE + 37)
+#define OPTION_ELF_BASE    (OPTION_MD_BASE + 39)
 #define OPTION_CALL_SHARED (OPTION_ELF_BASE + 0)
   {"KPIC",        no_argument, NULL, OPTION_CALL_SHARED},
   {"call_shared", no_argument, NULL, OPTION_CALL_SHARED},
@@ -10305,6 +10336,10 @@ struct option md_longopts[] =
 #define OPTION_NO_MDEBUG   (OPTION_ELF_BASE + 8)
   {"no-mdebug", no_argument, NULL, OPTION_NO_MDEBUG},
 #endif /* OBJ_ELF */
+#define OPTION_M5400 (OPTION_MD_BASE + 37)
+  {"m5400", no_argument, NULL, OPTION_M5400},
+#define OPTION_NO_M5400 (OPTION_MD_BASE + 38)
+  {"no-m5400", no_argument, NULL, OPTION_NO_M5400},
 #define OPTION_M5900 (OPTION_MD_BASE + 35)
   {"m5900", no_argument, NULL, OPTION_M5900},
 #define OPTION_NO_M5900 (OPTION_MD_BASE + 36)
@@ -10495,6 +10530,18 @@ md_parse_option (c, arg)
       break;
 
     case OPTION_NO_M3900:
+      break;
+
+    case OPTION_M5400:
+      if ((mips_arch != CPU_UNKNOWN && mips_arch != CPU_VR5400)
+	  || (mips_tune != CPU_UNKNOWN && mips_tune != CPU_VR5400))
+        as_warn(_("A different -march= or -mtune= was already specified, "
+		  "they are now -m5400"));
+      mips_arch = CPU_VR5400;
+      mips_tune = CPU_VR5400;
+      break;
+
+    case OPTION_NO_M5400:
       break;
 
     case OPTION_M5900:
@@ -10767,6 +10814,7 @@ MIPS options:\n\
   show (stream, "5230", &column, &first);
   show (stream, "5231", &column, &first);
   show (stream, "5261", &column, &first);
+  show (stream, "5400", &column, &first);
   show (stream, "5721", &column, &first);
   show (stream, "5900", &column, &first);
   show (stream, "6000", &column, &first);
@@ -10787,6 +10835,7 @@ MIPS options:\n\
   show (stream, "4010", &column, &first);
   show (stream, "4100", &column, &first);
   show (stream, "4650", &column, &first);
+  show (stream, "5400", &column, &first);
   show (stream, "5900", &column, &first);
   fputc ('\n', stream);
 
@@ -13947,6 +13996,10 @@ static const struct mips_cpu_info mips_cpu_info_table[] =
   { "rm5721",         0,      ISA_MIPS4,      CPU_R5000, },
   { "r5k",            0,      ISA_MIPS4,      CPU_R5000, },
   { "r7000",          0,      ISA_MIPS4,      CPU_R5000, },
+
+  /* VR5400 CPU */
+  { "VR5400",         0,      ISA_MIPS4,      CPU_VR5400, },
+  { "r5400",          0,      ISA_MIPS4,      CPU_VR5400, },
 
   /* R5900 CPU */
   { "R5900",          0,      ISA_MIPS3,      CPU_R5900, },
