@@ -72,6 +72,11 @@ extern void mips_handle_align PARAMS ((struct frag *));
 #define TARGET_FORMAT mips_target_format()
 extern const char *mips_target_format PARAMS ((void));
 
+/* The R5900 has no NaNs and infinities of single precision.  */
+#define TC_LARGEST_EXPONENT_IS_NORMAL(PRECISION) \
+  mips_largest_exponent_is_normal (PRECISION)
+extern int mips_largest_exponent_is_normal PARAMS ((int));
+
 struct mips_cl_insn
 {
   unsigned long insn_opcode;

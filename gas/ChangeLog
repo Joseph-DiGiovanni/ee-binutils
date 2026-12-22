@@ -1,5 +1,13 @@
 2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
 
+	* config/atof-ieee.c (TC_LARGEST_EXPONENT_IS_NORMAL): Take the
+	precision as an argument.
+	(gen_to_words): Pass it.
+	* config/tc-mips.h (TC_LARGEST_EXPONENT_IS_NORMAL): Define.
+	* config/tc-mips.c (mips_largest_exponent_is_normal): New function.
+
+2026-12-22  Joseph DiGiovanni  <good.yard7176@jdigi.net>
+
 	* config/tc-mips.c (mips_cpu_info_table): Add the R5900.
 	(md_longopts): Add -m5900 and -no-m5900.
 	(md_parse_option): Handle them.

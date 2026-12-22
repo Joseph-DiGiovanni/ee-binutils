@@ -9609,6 +9609,16 @@ my_getExpression (ep, str)
     S_SET_VALUE (ep->X_add_symbol, val + 1);
 }
 
+/* Return nonzero if the numbers of PRECISION littlenums with the
+   largest exponent are ordinary ones instead of NaNs and infinities.  */
+
+int
+mips_largest_exponent_is_normal (precision)
+     int precision;
+{
+  return precision == 2 && mips_arch == CPU_R5900;
+}
+
 /* Turn a string in input_line_pointer into a floating point constant
    of type TYPE, and store the appropriate bytes in *LITP.  The number
    of LITTLENUMS emitted is stored in *SIZEP.  An error message is
